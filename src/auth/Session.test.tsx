@@ -8,6 +8,7 @@ import { Session } from './Session'
 
 const registerUser = vi.fn()
 const signOut = vi.fn()
+const signIn = vi.fn()
 let authState = { isLoading: false, isAuthenticated: true }
 
 vi.mock('../api/client', async (orig) => {
@@ -18,7 +19,7 @@ vi.mock('./useLeadAuth', () => ({
   useLeadAuth: () => ({
     ...authState,
     userKey: 'auth0|1',
-    signIn: vi.fn(),
+    signIn,
     signOut,
     getTokens: async () => ({ accessToken: 'access', idToken: 'id' }),
   }),
@@ -44,6 +45,8 @@ describe('Session gate', () => {
   beforeEach(() => {
     registerUser.mockReset()
     signOut.mockReset()
+    signIn.mockReset()
+    sessionStorage.clear()
     authState = { isLoading: false, isAuthenticated: true }
   })
 
@@ -75,5 +78,51 @@ describe('Session gate', () => {
     renderGate()
     await userEvent.click(await screen.findByRole('button', { name: /volver a intentarlo/i }))
     await waitFor(() => expect(screen.getByText('casos')).toBeInTheDocument())
+  })
+
+  it('shows the loading panel while auth is loading, without registering', () => {
+    authState = { isLoading: true, isAuthenticated: false }
+    renderGate()
+    expect(screen.getByText(/preparando tu mesa/i)).toBeInTheDocument()
+    expect(registerUser).not.toHaveBeenCalled()
+  })
+
+  it('shows the loading panel while the registration is pending', () => {
+    registerUser.mockReturnValue(new Promise(() => undefined))
+    renderGate()
+    expect(screen.getByText(/preparando tu mesa/i)).toBeInTheDocument()
+    expect(screen.queryByText('casos')).not.toBeInTheDocument()
+  })
+
+  it('retries sign-in once on a 401, remembering it for the tab', async () => {
+    registerUser.mockRejectedValue(new ApiError(401, 'UNAUTHORIZED'))
+    renderGate()
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith('/lead'))
+    expect(signIn).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem('mystery.relogin')).toBe('1')
+    expect(screen.getByText(/preparando tu mesa/i)).toBeInTheDocument()
+  })
+
+  it('shows the error instead of looping when a re-login already happened', async () => {
+    sessionStorage.setItem('mystery.relogin', '1')
+    registerUser.mockRejectedValue(new ApiError(401, 'UNAUTHORIZED'))
+    renderGate()
+    expect(await screen.findByRole('button', { name: /volver a intentarlo/i })).toBeInTheDocument()
+    expect(signIn).not.toHaveBeenCalled()
+  })
+
+  it('clears the re-login flag after a successful registration once registration succeeds', async () => {
+    sessionStorage.setItem('mystery.relogin', '1')
+    registerUser.mockResolvedValue({ id: 'u', email: 'a@b.c' })
+    renderGate()
+    expect(await screen.findByText('casos')).toBeInTheDocument()
+    expect(sessionStorage.getItem('mystery.relogin')).toBeNull()
+  })
+
+  it('lets the user sign out from the generic failure state', async () => {
+    registerUser.mockRejectedValue(new ApiError(500, 'INTERNAL_SERVER_ERROR'))
+    renderGate()
+    await userEvent.click(await screen.findByRole('button', { name: /cerrar sesión/i }))
+    expect(signOut).toHaveBeenCalled()
   })
 })

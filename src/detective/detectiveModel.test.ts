@@ -29,6 +29,16 @@ describe('announcementKey and outcomeFor', () => {
     expect(out).toEqual({ kind: 'wrong', characterId: 'c2' })
     expect(announcementKey(live('stage.hintRevealed'))).toBe('detective.announce.hint')
   })
+  it('announces each live event type, and nothing for unrelated ones', () => {
+    expect(announcementKey(live('stage.unlocked'))).toBe('detective.announce.stage')
+    expect(announcementKey(live('accusation.failed'))).toBe('detective.announce.wrong')
+    expect(announcementKey(live('accusation.attemptsExhausted'))).toBe('detective.announce.wrong')
+    expect(announcementKey(live('accusation.succeeded'))).toBe('detective.announce.solved')
+    expect(announcementKey(live('board.noteAdded'))).toBeNull()
+  })
+  it('leaves the accused undefined when the payload has no string characterId', () => {
+    expect(outcomeFor({ type: 'accusation.failed', replayed: false, payload: { characterId: 3 } })).toEqual({ kind: 'wrong', characterId: undefined })
+  })
   it('shows case closed on success and nothing for other events', () => {
     expect(outcomeFor({ type: 'accusation.succeeded', replayed: false, payload: {} })?.kind).toBe('solved')
     expect(outcomeFor({ type: 'stage.unlocked', replayed: false, payload: {} })).toBeNull()
@@ -43,5 +53,12 @@ describe('codeFromHash', () => {
     expect(codeFromHash('')).toBeUndefined()
     expect(codeFromHash('#other=1')).toBeUndefined()
     expect(codeFromHash('#code=')).toBeUndefined()
+    expect(codeFromHash('#code')).toBeUndefined()
+  })
+  it('finds the code among other parameters and keeps an equals sign inside it', () => {
+    expect(codeFromHash('#a=1&code=x=y%3D&b=2')).toBe('x=y=')
+  })
+  it('returns undefined for malformed percent-encoding', () => {
+    expect(codeFromHash('#code=%E0%A4%A')).toBeUndefined()
   })
 })

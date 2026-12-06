@@ -1,0 +1,136 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { config } from '../config'
+import { previewCases } from '../preview/fixtures'
+import { seatStore } from '../seat/seatStore'
+import { server } from '../test/server'
+import { apiError } from '../test/handlers'
+import CaseList from './CaseList'
+
+vi.mock('../auth/useLeadAuth', () => ({
+  useLeadAuth: () => ({ getTokens: async () => ({ accessToken: 'access', idToken: 'id' }), userKey: 'u' }),
+}))
+
+const api = (path: string) => `${config.apiBaseUrl}${path}`
+
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>
+}
+
+function renderList() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/lead']}>
+        <Routes>
+          <Route path="/lead" element={<CaseList />} />
+          <Route path="/lead/:id" element={<Where />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+describe('CaseList', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('shows a loading state, then the purchased cases with formatted dates', async () => {
+    renderList()
+    expect(screen.getByRole('heading', { name: 'Buscando en el archivo…' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Tus casos' })).toBeInTheDocument()
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(previewCases.length)
+    expect(within(items[0]).getByRole('heading', { name: previewCases[0].title })).toBeInTheDocument()
+    expect(within(items[0]).getByText(/Comprado el 21 de noviembre de 2026/)).toBeInTheDocument()
+    expect(within(items[0]).getByRole('img', { name: `Portada de ${previewCases[0].title}` })).toBeInTheDocument()
+  })
+
+  it('shows the empty state when there are no cases', async () => {
+    server.use(http.get(api('/v1/api/cases'), () => HttpResponse.json([])))
+    renderList()
+    expect(await screen.findByRole('heading', { name: 'Aún no tienes casos' })).toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
+
+  it('maps an API error code to its message and retries', async () => {
+    let calls = 0
+    server.use(
+      http.get(api('/v1/api/cases'), () => {
+        calls += 1
+        return calls === 1 ? apiError(403, 'FORBIDDEN') : HttpResponse.json(previewCases)
+      }),
+    )
+    renderList()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('No hemos podido abrir el archivo')
+    expect(alert).toHaveTextContent('Tu cuenta no tiene permiso para hacer esto.')
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
+    expect(await screen.findByRole('heading', { name: 'Tus casos' })).toBeInTheDocument()
+  })
+
+  it('falls back to the generic message for an unknown error code', async () => {
+    server.use(http.get(api('/v1/api/cases'), () => apiError(500, 'SOMETHING_NEW')))
+    renderList()
+    expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido abrir el archivo')
+  })
+
+  it('replaces a broken cover with a placeholder', async () => {
+    renderList()
+    const img = await screen.findByRole('img', { name: `Portada de ${previewCases[1].title}` })
+    img.dispatchEvent(new Event('error'))
+    expect(await screen.findByText('Sin portada')).toBeInTheDocument()
+  })
+
+  it('opens an investigation: registers the lead, saves the seat and goes to the desk', async () => {
+    let created: unknown
+    let auth: string | null = null
+    server.use(
+      http.post(api('/v1/api/investigations'), async ({ request }) => {
+        created = await request.json()
+        auth = request.headers.get('Authorization')
+        return HttpResponse.json({
+          id: 'inv-1',
+          caseId: previewCases[1].id,
+          userId: 'u1',
+          displayCode: '12345678',
+          status: 'ONGOING',
+          startedAt: '2026-12-06T10:00:00Z',
+          progress: { stage: 's1', hintsUsed: 0 },
+        })
+      }),
+      http.post(api('/v1/api/investigations/inv-1/members/lead'), () =>
+        HttpResponse.json({ id: 'm-lead', investigationId: 'inv-1', role: 'LEAD', registeredAt: '2026-12-06T10:00:00Z' }),
+      ),
+    )
+    renderList()
+    await userEvent.click(await screen.findByRole('button', { name: `Abrir expediente: ${previewCases[1].title}` }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/lead/inv-1'))
+    expect(created).toEqual({ caseId: previewCases[1].id })
+    expect(auth).toBe('Bearer access')
+    expect(seatStore.get('inv-1')).toEqual({ investigationId: 'inv-1', memberId: 'm-lead', role: 'LEAD' })
+    expect(seatStore.displayCode('inv-1')).toBe('12345678')
+  })
+
+  it('disables every card while opening and labels the busy one', async () => {
+    server.use(http.post(api('/v1/api/investigations'), () => new Promise(() => undefined)))
+    renderList()
+    await userEvent.click(await screen.findByRole('button', { name: `Abrir expediente: ${previewCases[0].title}` }))
+    expect(await screen.findByRole('button', { name: `Abrir expediente: ${previewCases[0].title}` })).toHaveTextContent('Abriendo…')
+    for (const b of screen.getAllByRole('button')) expect(b).toBeDisabled()
+  })
+
+  it('shows the mapped error and stays on the list when opening fails', async () => {
+    server.use(http.post(api('/v1/api/investigations'), () => apiError(404, 'CASE_NOT_FOUND')))
+    renderList()
+    await userEvent.click(await screen.findByRole('button', { name: `Abrir expediente: ${previewCases[0].title}` }))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('No hemos podido abrir ese expediente')
+    expect(alert).toHaveTextContent('No encontramos ese caso en tu archivo.')
+    expect(screen.queryByTestId('where')).not.toBeInTheDocument()
+    expect(seatStore.findByRole('LEAD')).toBeUndefined()
+  })
+})

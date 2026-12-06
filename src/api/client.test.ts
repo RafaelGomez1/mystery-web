@@ -1,0 +1,238 @@
+import { http, HttpResponse } from 'msw'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { config } from '../config'
+import { apiError } from '../test/handlers'
+import { server } from '../test/server'
+import { api, ApiError, bearerFetch, seatFetch } from './client'
+
+const url = (p: string) => `${config.apiBaseUrl}${p}`
+
+describe('ApiError', () => {
+  it('carries status and code, and uses the code as message', () => {
+    const e = new ApiError(404, 'CASE_NOT_FOUND')
+    expect(e).toBeInstanceOf(Error)
+    expect(e.name).toBe('ApiError')
+    expect(e.status).toBe(404)
+    expect(e.code).toBe('CASE_NOT_FOUND')
+    expect(e.message).toBe('CASE_NOT_FOUND')
+  })
+})
+
+describe('request mapping', () => {
+  it('maps a network failure to NETWORK / status 0', async () => {
+    server.use(http.get(url('/x'), () => HttpResponse.error()))
+    await expect(seatFetch('/x')).rejects.toMatchObject({ status: 0, code: 'NETWORK' })
+  })
+
+  it('reads the code from a JSON error body', async () => {
+    server.use(http.get(url('/x'), () => apiError(409, 'STAGE_NOT_FINAL')))
+    await expect(seatFetch('/x')).rejects.toMatchObject({ status: 409, code: 'STAGE_NOT_FINAL' })
+  })
+
+  it('falls back to UNKNOWN for a non-JSON error body', async () => {
+    server.use(http.get(url('/x'), () => new HttpResponse('<html>boom</html>', { status: 502 })))
+    await expect(seatFetch('/x')).rejects.toMatchObject({ status: 502, code: 'UNKNOWN' })
+  })
+
+  it('falls back to UNKNOWN when the JSON body has no code', async () => {
+    server.use(http.get(url('/x'), () => HttpResponse.json({ message: 'nope' }, { status: 500 })))
+    await expect(seatFetch('/x')).rejects.toMatchObject({ status: 500, code: 'UNKNOWN' })
+  })
+
+  it('returns undefined on 204 and parsed JSON otherwise', async () => {
+    server.use(
+      http.delete(url('/x'), () => new HttpResponse(null, { status: 204 })),
+      http.get(url('/y'), () => HttpResponse.json({ a: 1 })),
+    )
+    await expect(seatFetch('/x', { method: 'DELETE' })).resolves.toBeUndefined()
+    await expect(seatFetch('/y')).resolves.toEqual({ a: 1 })
+  })
+})
+
+describe('credentials and headers', () => {
+  it('bearerFetch sends the bearer token, JSON body, and omits cookies', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch')
+    let seen: { auth: string | null; type: string | null; body: unknown } | undefined
+    server.use(
+      http.post(url('/b'), async ({ request }) => {
+        seen = {
+          auth: request.headers.get('Authorization'),
+          type: request.headers.get('Content-Type'),
+          body: await request.json(),
+        }
+        return HttpResponse.json({})
+      }),
+    )
+    await bearerFetch('/b', 'fake-token', { method: 'POST', body: { k: 'v' } })
+    expect(seen).toEqual({ auth: 'Bearer fake-token', type: 'application/json', body: { k: 'v' } })
+    expect(spy.mock.calls[0][1]).toMatchObject({ credentials: 'omit', method: 'POST' })
+    spy.mockRestore()
+  })
+
+  it('seatFetch includes credentials and sends no content type without a body', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch')
+    let type: string | null = 'unset'
+    server.use(
+      http.get(url('/s'), ({ request }) => {
+        type = request.headers.get('Content-Type')
+        return HttpResponse.json({})
+      }),
+    )
+    await seatFetch('/s')
+    expect(type).toBeNull()
+    expect(spy.mock.calls[0][1]).toMatchObject({ credentials: 'include', method: 'GET' })
+    spy.mockRestore()
+  })
+})
+
+describe('real api endpoints', () => {
+  const calls: { method: string; path: string; auth: string | null; body: unknown }[] = []
+  function catchAll() {
+    calls.length = 0
+    server.use(
+      http.all(/.*\/v1\/api\/.*/, async ({ request }) => {
+        const u = new URL(request.url)
+        const text = await request.text()
+        calls.push({
+          method: request.method,
+          path: u.pathname + u.search,
+          auth: request.headers.get('Authorization'),
+          body: text ? JSON.parse(text) : undefined,
+        })
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+  }
+
+  it('builds the right method, path, auth and body for every call', async () => {
+    catchAll()
+    await api.registerUser('T', 'ID')
+    await api.searchCases('T')
+    await api.createInvestigation('T', 'case1')
+    await api.registerLead('T', 'i1')
+    await api.registerDisplay('12345678')
+    await api.registerDetective('INVITE')
+    await api.findInvestigation('i1')
+    await api.issueInviteCode('T', 'i1')
+    await api.searchMembers('i1')
+    await api.searchEvidences('i1')
+    await api.searchBoard('i1')
+    await api.searchCharacters('case1', 'i1')
+    await api.addNote('T', 'i1', { noteId: 'n1', text: 'hi', characterId: 'c1' })
+    await api.editNote('T', 'i1', 'n1', 'edited')
+    await api.removeNote('T', 'i1', 'n1')
+    await api.removeMember('T', 'i1', 'm1')
+    await api.searchPhone('i1', 5)
+    await api.solve('T', 'i1', 'c3')
+    await api.abandon('T', 'i1')
+    await api.revealHint('T', 'i1', 's1', 'h1')
+    await api.revealSolution('T', 'i1', 's1')
+    await api.unlockNextStage('T', 'i1', 's1')
+    const B = 'Bearer T'
+    expect(calls).toEqual([
+      { method: 'POST', path: '/v1/api/users', auth: B, body: undefined },
+      { method: 'GET', path: '/v1/api/cases', auth: B, body: undefined },
+      { method: 'POST', path: '/v1/api/investigations', auth: B, body: { caseId: 'case1' } },
+      { method: 'POST', path: '/v1/api/investigations/i1/members/lead', auth: B, body: undefined },
+      { method: 'POST', path: '/v1/api/investigations/members/display', auth: null, body: { displayCode: '12345678' } },
+      { method: 'POST', path: '/v1/api/investigations/members/detective', auth: null, body: { inviteCode: 'INVITE' } },
+      { method: 'GET', path: '/v1/api/investigations/i1', auth: null, body: undefined },
+      { method: 'POST', path: '/v1/api/investigations/i1/invite-code', auth: B, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1/members', auth: null, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1/evidences', auth: null, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1/board', auth: null, body: undefined },
+      { method: 'GET', path: '/v1/api/cases/case1/characters?investigationId=i1', auth: null, body: undefined },
+      { method: 'POST', path: '/v1/api/investigations/i1/board/notes', auth: B, body: { noteId: 'n1', text: 'hi', characterId: 'c1' } },
+      { method: 'PATCH', path: '/v1/api/investigations/i1/board/notes/n1', auth: B, body: { text: 'edited' } },
+      { method: 'DELETE', path: '/v1/api/investigations/i1/board/notes/n1', auth: B, body: undefined },
+      { method: 'DELETE', path: '/v1/api/investigations/i1/members/m1', auth: B, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1/phone?after=5&limit=100', auth: null, body: undefined },
+      { method: 'POST', path: '/v1/api/investigations/i1/solve', auth: B, body: { characterId: 'c3' } },
+      { method: 'POST', path: '/v1/api/investigations/i1/abandon', auth: B, body: undefined },
+      { method: 'POST', path: '/v1/api/investigations/i1/stages/s1/hints/h1/reveal', auth: B, body: undefined },
+      { method: 'POST', path: '/v1/api/investigations/i1/stages/s1/reveal', auth: B, body: undefined },
+      { method: 'POST', path: '/v1/api/investigations/i1/stages/s1/unlock', auth: B, body: undefined },
+    ])
+  })
+
+  it('sends the id token header on registerUser', async () => {
+    let id: string | null = null
+    server.use(
+      http.post(url('/v1/api/users'), ({ request }) => {
+        id = request.headers.get('X-Id-Token')
+        return HttpResponse.json({ id: 'u' })
+      }),
+    )
+    await api.registerUser('T', 'ID')
+    expect(id).toBe('ID')
+  })
+})
+
+describe('preview api', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  async function loadPreview() {
+    vi.stubEnv('VITE_PREVIEW_MOCK', 'true')
+    vi.resetModules()
+    const client = await import('./client')
+    const store = await import('../seat/seatStore')
+    return { ...client, seatStore: store.seatStore, fixtures: await import('../preview/fixtures') }
+  }
+
+  it('is selected by VITE_PREVIEW_MOCK and never hits the network', async () => {
+    const { api: p, fixtures } = await loadPreview()
+    expect(await p.registerUser('t', 'i')).toEqual(fixtures.previewUser)
+    expect(await p.searchCases('t')).toEqual(fixtures.previewCases)
+    expect((await p.createInvestigation('t', 'case-x')).caseId).toBe('case-x')
+    expect((await p.registerLead('t', 'inv9')).role).toBe('LEAD')
+    expect((await p.registerDisplay('04817352')).role).toBe('DISPLAY')
+    await expect(p.registerDisplay('00000000')).rejects.toMatchObject({ code: 'INVESTIGATION_NOT_JOINABLE' })
+    await expect(p.registerDetective('wrong')).rejects.toMatchObject({ status: 404 })
+    expect((await p.registerDetective('preview-invite-code-not-a-real-secret')).role).toBe('DETECTIVE')
+    expect(await p.searchCharacters('c', 'i')).toEqual(fixtures.previewCharacters)
+    expect((await p.issueInviteCode('t', 'i')).code).toBeTruthy()
+    expect(await p.searchPhone('i', 2)).toEqual({ entries: fixtures.previewPhone.filter((e) => e.number > 2) })
+    expect(Array.isArray(await p.searchEvidences('i'))).toBe(true)
+    expect((await p.searchBoard('i')).generalNotes.length).toBeGreaterThan(0)
+  })
+
+  it('manages board notes and members in memory', async () => {
+    const { api: p } = await loadPreview()
+    await p.addNote('t', 'i', { noteId: 'zz', text: 'nueva' })
+    expect((await p.searchBoard('i')).generalNotes.map((n) => n.text)).toContain('nueva')
+    await p.editNote('t', 'i', 'zz', 'cambiada')
+    expect((await p.searchBoard('i')).generalNotes.find((n) => n.id === 'zz')?.text).toBe('cambiada')
+    await p.removeNote('t', 'i', 'zz')
+    expect((await p.searchBoard('i')).generalNotes.some((n) => n.id === 'zz')).toBe(false)
+    const members = await p.searchMembers('i')
+    expect(members.length).toBeGreaterThan(0)
+    await p.removeMember('t', 'i', members[0].id)
+    expect((await p.searchMembers('i')).some((m) => m.id === members[0].id)).toBe(false)
+  })
+
+  it('narrows the state for a detective seat and advances the game', async () => {
+    const { api: p, seatStore: store } = await loadPreview()
+    const lead = await p.findInvestigation('i1')
+    expect(lead.currentStage.solutionRevealed).toBe(false)
+    await p.revealSolution('t', 'i1', 's2')
+    expect((await p.findInvestigation('i1')).currentStage.solution).toBeTruthy()
+    store.save({ investigationId: 'i2', memberId: 'm', role: 'DETECTIVE' })
+    const detective = await p.findInvestigation('i2')
+    expect(detective.currentStage.solution).toBeUndefined()
+    expect((detective.currentStage.hints ?? []).every((h) => h.revealed)).toBe(true)
+    expect(lead.currentStage.number).toBe(2)
+    await p.revealHint('t', 'i1', 's2', 'h1-2')
+    expect((await p.findInvestigation('i1')).hintsUsed).toBe(2)
+    await p.unlockNextStage('t', 'i1', 's2')
+    expect((await p.findInvestigation('i1')).currentStage.number).toBe(3)
+    await expect(p.solve('t', 'i1', 'c1')).resolves.toBeUndefined()
+    await expect(p.solve('t', 'i1', 'c3')).resolves.toBeUndefined()
+    expect((await p.findInvestigation('i1')).status).toBe('FINISHED')
+    await expect(p.solve('t', 'i1', 'c1')).rejects.toMatchObject({ code: 'INVESTIGATION_ALREADY_FINISHED' })
+    await p.abandon('t', 'i1')
+    expect((await p.findInvestigation('i1')).status).toBe('CANCELED')
+  })
+})

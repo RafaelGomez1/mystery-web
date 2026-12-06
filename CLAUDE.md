@@ -6,6 +6,9 @@ React 19 + TypeScript + Vite 8 frontend. Source in `src/`.
 - `npm run dev` — dev server
 - `npm run lint` — ESLint
 - `npm run build` — `tsc -b && vite build` (run before calling UI work done)
+- `npm test` — Vitest (unit + integration, jsdom, MSW). `npm run test:coverage` enforces the gate (90% lines/statements, 85% branches).
+- `npm run test:e2e` — Playwright (`e2e/`): builds and serves the app itself, phone/tablet/desktop/TV projects + preview smoke. Needs browsers: `npx playwright install chromium webkit` (or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE`).
+- `make check` — lint + coverage + e2e + build
 
 ## Skills (project-scoped, in `.claude/skills/`)
 Installed by `scripts/install-skills.sh` (pinned commits). Use them like this:
