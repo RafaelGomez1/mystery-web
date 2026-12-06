@@ -157,3 +157,11 @@
 @media (min-width: 900px) and (max-width: 1799px) {
   :root.is-wall { font-size: clamp(16px, 1.5625vw, 28px); }
 }
+
+/* Detective (field notebook): paper pages on the night desk. Ruled lines only sit on a solid paper fill. */
+:root {
+  --c-rule: rgb(42 32 23 / 0.12);
+  --c-ribbon: var(--c-brass);
+  --tabbar-h: 3.5rem;
+  --t-outcome: 6000ms;
+}

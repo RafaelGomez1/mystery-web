@@ -54,3 +54,22 @@ The Display (shared wall) reuses the system above and adds only what a ten-foot,
 - **Scale**: `--board-scale` (1 down to 0.8) shrinks names and notes to fit; below 0.8 the board pages by characters. Note text at 0.8 is still 28px at 1080p.
 - **Safe margin**: 5vw and 5vh from 1800px wide (TV overscan), 1.25rem and 1rem below.
 - **Motion** (transform and opacity only): slip drop 360ms, string draw 640ms, buzz 600ms, takeover in 260ms. All collapse under `prefers-reduced-motion`.
+
+## Detective extension (v0.3)
+The Detective (phone, read-only) reuses the system above. `scripts/search.py` still needs Python 3.10+ (this machine has 3.9), so
+this was derived by hand from the skill's rules: `bottom-nav-limit`, `tab-badge` (sparingly, clear on visit), `modal-escape` (swipe
+or button to close), `contextual-live-badge-updates` (announce a full phrase, do not move focus), `toast-accessibility` (polite).
+Tokens are in `src/styles/tokens.css`. Direction: a **field notebook** (paper pages, ruled lines, ribbon bookmark) on the night desk.
+- **Notebook page**: `--c-paper` surface, ink text (`--c-ink`, 13:1), faint ruled lines (`--c-rule`) only as a background under
+  a solid paper fill, never behind small text without that fill. Radius 6px, paper shadow.
+- **Bottom tabs** (phone, 2 items: Caso, Personajes): 56px tall, icon + label, safe-area padding. The active tab shows a brass
+  **ribbon** (a notched strip hanging from the bar's top edge) and a bold label: shape plus text, never color alone.
+- **New dot**: 10px string-red dot with a text twin ("Novedades") for screen readers. Appears on an inactive tab when a stage or
+  hint changed, clears when the tab opens.
+- **Portrait gallery**: 2 columns on phone, 3 at 768px, 4 at 1100px. Polaroid-style card, name in typewriter on the strip.
+- **Character card**: bottom sheet on phone (rises with transform, drag handle, swipe-down, Esc and a Close button), centered
+  modal at 768px+. Backdrop dims the page; it does not blur it.
+- **Outcome sheet**: full-screen paper with a large rubber stamp (WRONG in string red, CASE CLOSED in brass), the accused portrait
+  and a text line. Auto-dismisses after 6 s and has a Close button. Reduced motion: the stamp is simply shown.
+- **Layout**: phone one column plus bottom tabs; 768px+ two columns (Case 3fr, Characters 2fr), no tabs; content max 72rem;
+  1800px+ one column with the root scale. No sound: no mute control or unlock gate in this tree.

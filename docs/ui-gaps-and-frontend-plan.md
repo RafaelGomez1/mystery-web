@@ -134,7 +134,7 @@ All paths under `src/main/kotlin/mystery/game/backend/investigation/` unless not
 - **Shared components:** evidence gallery, phone feed, character wall, stage header. Display is large type and read-only, Lead is
   controls, Detective is mobile reading.
 - **Join links:** `https://app/join#code=...`, code in the fragment so it stays out of server logs.
-- **Detective:** reference tool (challenge, evidences, characters, phone). Optional private notes in `localStorage`, never sent to
+- **Detective:** reference tool (challenge, revealed hints, evidences, characters). No phone and no sound: the phone is Display only. Optional private notes in `localStorage`, never sent to
   the server; can wait until after beta.
 - **End and error states:** the end is `FINISHED` whatever the cause; a seat call that fails with `401` shows "this investigation has been abandoned"; a replaced display needs its own message.
 - **Build order:** shared live core, then Detective (smallest), then Display, then Lead. The hint controls of the Lead are

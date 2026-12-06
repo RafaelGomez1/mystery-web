@@ -10,8 +10,11 @@ import {
   previewInvestigation,
   previewMember,
   previewDisplayMember,
+  previewDetectiveMember,
+  forDetective,
   previewUser,
 } from '../preview/fixtures'
+import { seatStore } from '../seat/seatStore'
 import type { components } from './schema'
 
 export type CaseSummary = components['schemas']['CaseSummaryResponse']
@@ -87,6 +90,8 @@ const realApi = {
     }),
   registerDisplay: (displayCode: string) =>
     seatFetch<MemberResponse>('/v1/api/investigations/members/display', { method: 'POST', body: { displayCode } }),
+  registerDetective: (inviteCode: string) =>
+    seatFetch<MemberResponse>('/v1/api/investigations/members/detective', { method: 'POST', body: { inviteCode } }),
   findInvestigation: (investigationId: string) =>
     seatFetch<InvestigationState>(`/v1/api/investigations/${investigationId}`),
   issueInviteCode: (token: string, investigationId: string) =>
@@ -134,7 +139,12 @@ const previewApi: typeof realApi = {
   createInvestigation: async (_token, caseId) => previewInvestigation(caseId),
   registerLead: async (_token, investigationId) => previewMember(investigationId),
   registerDisplay: async (displayCode) => previewDisplayMember(displayCode),
-  findInvestigation: async (investigationId) => previewGame.state(investigationId),
+  registerDetective: async (inviteCode) => previewDetectiveMember(inviteCode),
+  findInvestigation: async (investigationId) => {
+    const state = previewGame.state(investigationId)
+    // The real API narrows the state per seat: a detective gets revealed hints only and never the solution.
+    return seatStore.get(investigationId)?.role === 'DETECTIVE' ? forDetective(state) : state
+  },
   issueInviteCode: async () => previewInviteCode(),
   searchMembers: async (investigationId) => previewMemberStore.list(investigationId),
   searchEvidences: async () => previewGame.evidences(),

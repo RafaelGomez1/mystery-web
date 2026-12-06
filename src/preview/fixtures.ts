@@ -59,11 +59,31 @@ export const previewDisplayMember = (displayCode: string): MemberResponse => {
   return { id: 'm-display', investigationId: INVESTIGATION_ID, role: 'DISPLAY', registeredAt: new Date().toISOString() }
 }
 
+/** Preview only: the sample invite code (see previewInviteCode) joins; any other code is "not joinable". */
+const PREVIEW_INVITE = 'preview-invite-code-not-a-real-secret'
+let detectiveCount = 0
+export const previewDetectiveMember = (inviteCode: string): MemberResponse => {
+  if (inviteCode !== PREVIEW_INVITE) throw new ApiError(404, 'INVESTIGATION_NOT_JOINABLE')
+  const names = ['Zorro Veloz', 'Lince Astuto', 'Búho Sereno', 'Gato Callado']
+  const name = names[detectiveCount++ % names.length]
+  return { id: `m-detective-${detectiveCount}`, investigationId: INVESTIGATION_ID, role: 'DETECTIVE', name, registeredAt: new Date().toISOString() }
+}
+
+/** What a detective's seat gets from the real API: revealed hints only, no solution, no total. */
+export function forDetective(state: InvestigationState): InvestigationState {
+  const stage = state.currentStage
+  if (!stage) return state
+  const { solution: _solution, solutionRevealed: _revealed, ...rest } = stage as typeof stage & { solution?: string; solutionRevealed?: boolean }
+  void _solution
+  void _revealed
+  return { ...state, currentStage: { ...rest, hints: (stage.hints ?? []).filter((h) => h.revealed) } } as InvestigationState
+}
+
 /** Preview only: simulated server-sent events (see src/preview/console.ts). */
 export const previewBus = new EventTarget()
 
 export const previewInviteCode = (): InviteCode => ({
-  code: 'preview-invite-code-not-a-real-secret',
+  code: PREVIEW_INVITE,
   expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
 })
 

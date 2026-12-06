@@ -226,9 +226,60 @@ export const es = {
     open: 'En directo',
     closed: 'Sin conexión',
   },
-  join: {
-    title: 'Unirse a la investigación',
-    text: 'Esta pantalla estará lista muy pronto. Por ahora, la puerta sigue cerrada.',
+  detective: {
+    title: 'Cuaderno de campo',
+    join: {
+      title: 'Únete a la investigación',
+      lead: 'Abre el enlace que te ha pasado quien dirige el caso, o escribe aquí el código de invitación.',
+      entering: 'Abriendo la puerta…',
+      codeLabel: 'Código de invitación',
+      enter: 'Entrar',
+      failed: 'No se puede entrar con ese código. Pide uno nuevo a quien dirige el caso.',
+      networkFailed: 'No hay conexión con el servidor. Comprueba tu red e inténtalo de nuevo.',
+      full: 'La investigación está completa. Pregunta a quien dirige el caso.',
+    },
+    welcome: {
+      lead: 'Tu nombre en este caso es',
+      text: 'Es el que verán los demás. Si recargas la página, seguirás siendo tú.',
+      open: 'Abrir el expediente',
+    },
+    header: { you: 'Detective {{name}}', anon: 'Detective' },
+    tabs: { label: 'Secciones', case: 'Caso', characters: 'Personajes', new: 'Novedades en el caso' },
+    case: { title: 'Caso' },
+    characters: {
+      title: 'Personajes',
+      loading: 'Buscando en el archivo…',
+      empty: 'Este caso aún no tiene personajes.',
+      failed: 'No se han podido cargar los personajes.',
+      open: 'Ver a {{name}}',
+    },
+    announce: {
+      stage: 'Nueva etapa del caso.',
+      hint: 'Nueva pista revelada.',
+      wrong: 'Acusación fallida.',
+      solved: 'Caso resuelto.',
+    },
+    outcome: {
+      wrong: 'Falso',
+      wrongText: 'Habéis señalado a {{name}}, pero no es quien buscáis.',
+      wrongTextAnon: 'Esa no es la persona que buscáis.',
+      solved: 'Caso cerrado',
+      solvedText: '¡Habéis dado con el culpable!',
+    },
+    end: {
+      stamp: 'Caso cerrado',
+      title: 'La investigación ha terminado',
+      text: 'Mirad la pantalla de la sala: allí se cuenta el final.',
+    },
+    gone: {
+      title: 'Investigación abandonada',
+      text: 'Quien dirigía el caso ha cerrado este expediente.',
+      again: 'Unirme con otro código',
+    },
+    removed: {
+      title: 'Has salido de la investigación',
+      text: 'Ya no estás en este caso. Pide un código nuevo para volver.',
+    },
   },
   display: {
     title: 'Pantalla de la sala',

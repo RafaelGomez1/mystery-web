@@ -208,8 +208,10 @@ actions are expected on a touch device.
 
 The field notebook. Phone first, read-only, quiet.
 
-- **Sections:** Case (stage bar, hints, evidences), Characters, Phone. A bottom navigation on phone; side navigation on
-  tablet and laptop.
+- **Sections:** Case (stage, challenge, revealed hints, evidences) and Characters. Two bottom tabs on phone, with a ribbon
+  bookmark on the active one and a "new" dot on Case when a stage or hint changes while it is not open. From 768px both
+  sections sit side by side with no navigation.
+- **No phone and no sound.** The in-game phone is a Display feature; the Detective has no audio, mute control or unlock gate.
 - **Characters:** a gallery of portraits and names, so detectives can see who is involved. Tapping a portrait opens a
   larger card. No accusation controls, ever.
 - **Evidences and hints:** as in section 3, with only revealed hints.
@@ -294,7 +296,7 @@ tablet; a bottom tab on phone-size screens).
 |---|---|---|---|---|
 | Lead | Bottom tabs: Actions, Case, Board, Members, Phone | Left rail, two panels | Three panels: actions, board, members, stage bar on top | Read-friendly layout, focusable controls |
 | Display | Board and Evidences switcher, phone as a bottom tab | Board, collapsible phone dock | Board with a permanent phone dock | Full-screen board, permanent phone dock, paged characters when dense |
-| Detective | Bottom tabs: Case, Characters, Phone | Side nav, two columns | Side nav, two columns | Large single column |
+| Detective | Bottom tabs: Case, Characters | Case and Characters side by side, no nav | Case and Characters side by side, no nav | Large single column |
 
 ## 9. Accessibility
 
@@ -312,8 +314,8 @@ tablet; a bottom tab on phone-size screens).
 | `stage.unlocked` | Page-turn, new evidence envelope, stage stamp | Stage bar updates, evidences refresh | Stage bar updates, evidences refresh |
 | `stage.hintRevealed` | Wax seal, text types in | Hint row turns revealed | Hint count and text appear |
 | `stage.solutionRevealed` | Folder opens | Solution shown, unlock enabled | Nothing |
-| `phone.messageReceived` | Handset buzz, message slides in | Phone tab badge | Phone tab badge |
-| `phone.callReceived` | Ring, call panel | Phone tab badge | Phone tab badge |
+| `phone.messageReceived` | Handset buzz, message slides in | Phone tab badge | Nothing (no phone) |
+| `phone.callReceived` | Ring, call panel | Phone tab badge | Nothing (no phone) |
 | `board.noteAdded`, `board.noteEdited`, `board.noteRemoved` | Pin, string, paper animations | None (re-reads after own writes) | Not available |
 | `member.joined`, `member.removed` | Count badge updates | Members list refreshes | Not available |
 | `accusation.failed` | Wrong stamp, attempts left | Wrong stamp, attempts left, retry | Wrong stamp |
