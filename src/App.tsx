@@ -1,0 +1,46 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AuthProvider } from './auth/AuthProvider'
+import { Session } from './auth/Session'
+import { LeadLayout } from './components/LeadLayout'
+import { StatusPanel } from './components/StatusPanel'
+import i18n from './i18n'
+import SignIn from './pages/SignIn'
+import Callback from './pages/Callback'
+import Join from './pages/Join'
+import NotFound from './pages/NotFound'
+
+// The Lead tree is lazy so a future detective never downloads it.
+const CaseList = lazy(() => import('./pages/CaseList'))
+const Desk = lazy(() => import('./pages/Desk'))
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { refetchOnWindowFocus: false } },
+})
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <QueryClientProvider client={queryClient}>
+          <Suspense fallback={<StatusPanel tone="loading" title={i18n.t('common.loading')} />}>
+            <Routes>
+              <Route path="/" element={<Navigate to="/lead" replace />} />
+              <Route path="/signin" element={<SignIn />} />
+              <Route path="/callback" element={<Callback />} />
+              <Route path="/join" element={<Join />} />
+              <Route path="/lead" element={<Session />}>
+                <Route element={<LeadLayout />}>
+                  <Route index element={<CaseList />} />
+                  <Route path=":investigationId" element={<Desk />} />
+                </Route>
+              </Route>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </QueryClientProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}

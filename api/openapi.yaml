@@ -1,0 +1,3473 @@
+openapi: 3.0.3
+info:
+  title: Mystery API
+  version: 0.0.1
+  description: >
+    Source of truth for the mystery game HTTP API. Endpoints, requests, responses and error codes
+    are generated from this file (`./gradlew openApiGenerate`). Never hand-write API DTOs.
+tags:
+  - name: RegisterUser
+    x-displayName: Register the user
+    description: Register the signed-in user, or return the already registered one.
+  - name: CreateCase
+    x-displayName: Create a case
+    description: Create a purchased case for the signed-in user, or return the one already created for the purchase.
+  - name: SearchCases
+    x-displayName: List cases
+    description: List the cases of the signed-in user.
+  - name: SearchCharacters
+    x-displayName: List the characters of a case
+    description: List the characters of a case of the signed-in user.
+  - name: StoreDocument
+    x-displayName: Store a document of a case
+    description: Store the cover, a character portrait, an evidence image or a phone recording of a case.
+  - name: DeleteDocument
+    x-displayName: Delete a document of a case
+    description: Delete the cover, a character portrait, an evidence image or a phone recording of a case.
+  - name: CreateInvestigation
+    x-displayName: Start an investigation
+    description: Start an investigation of a case, or return the active one.
+  - name: FindInvestigation
+    x-displayName: Get an investigation
+    description: Read the status of an investigation and the content of its current stage, as the seat's role may see it.
+  - name: AbandonInvestigation
+    x-displayName: Abandon an investigation
+    description: Abandon an ongoing investigation and close every open event stream.
+  - name: SolveInvestigation
+    x-displayName: Accuse the culprit
+    description: Name the culprit on the last stage; the outcome arrives as an accusation event.
+  - name: FindCulprit
+    x-displayName: Read the culprit
+    description: Read the culprit and the walkthrough once the accusation attempts are exhausted; display only.
+  - name: RevealHint
+    x-displayName: Reveal a hint
+    description: Reveal a hint of the current stage to the display and the lead.
+  - name: RevealSolution
+    x-displayName: Reveal the solution
+    description: Reveal the solution of the current stage to the display and the lead.
+  - name: UnlockNextStage
+    x-displayName: Unlock the next stage
+    description: Unlock the stage after the current one once the current solution is revealed.
+  - name: IssueInviteCode
+    x-displayName: Issue an invite code
+    description: Issue the short-lived code a detective uses to join.
+  - name: RegisterLead
+    x-displayName: Register the lead
+    description: Register the lead seat of an investigation for the owner's browser.
+  - name: RegisterDisplay
+    x-displayName: Register the display
+    description: Register the display screen with the display code.
+  - name: RegisterDetective
+    x-displayName: Register a detective
+    description: Register a detective with an invite code.
+  - name: SearchMembers
+    x-displayName: List members
+    description: List the members of an investigation.
+  - name: RemoveMember
+    x-displayName: Remove a member
+    description: Remove a member from an investigation.
+  - name: RecordInvestigationEvent
+    x-displayName: Record an event
+    description: Append an event to the investigation's log.
+  - name: StreamInvestigationEvents
+    x-displayName: Stream events
+    description: Subscribe to the events of an investigation (Server-Sent Events).
+  - name: SearchPhoneEntries
+    x-displayName: List phone entries
+    description: List the messages and calls the in-game phone of an investigation has received.
+  - name: SearchEvidences
+    x-displayName: List evidences
+    description: List the evidences of the current stage of an investigation and of every stage before it.
+  - name: AddBoardNote
+    x-displayName: Add a board note
+    description: Add a general note, or a note about a character, to the board of an investigation.
+  - name: EditBoardNote
+    x-displayName: Edit a board note
+    description: Change the text of a note on the board of an investigation.
+  - name: RemoveBoardNote
+    x-displayName: Remove a board note
+    description: Remove a note from the board of an investigation.
+  - name: SearchBoardNotes
+    x-displayName: List board notes
+    description: List the notes of the board of an investigation, for the display screen and the lead.
+x-tagGroups:
+  - name: Users
+    tags:
+      - RegisterUser
+  - name: Cases
+    tags:
+      - CreateCase
+      - SearchCases
+      - SearchCharacters
+      - StoreDocument
+      - DeleteDocument
+  - name: Investigations
+    tags:
+      - CreateInvestigation
+      - FindInvestigation
+      - AbandonInvestigation
+      - SolveInvestigation
+      - FindCulprit
+      - RevealHint
+      - RevealSolution
+      - UnlockNextStage
+      - IssueInviteCode
+      - SearchEvidences
+  - name: Members
+    tags:
+      - RegisterLead
+      - RegisterDisplay
+      - RegisterDetective
+      - SearchMembers
+      - RemoveMember
+  - name: Events
+    tags:
+      - RecordInvestigationEvent
+      - StreamInvestigationEvents
+  - name: Phone
+    tags:
+      - SearchPhoneEntries
+  - name: Board
+    tags:
+      - AddBoardNote
+      - EditBoardNote
+      - RemoveBoardNote
+      - SearchBoardNotes
+paths:
+  /v1/api/users:
+    post:
+      tags:
+        - RegisterUser
+      operationId: registerUser
+      summary: Register the signed-in user, or return the already registered one.
+      description: >
+        Registers the user identified by the access token. The user id is the token's user id claim; the
+        request has no body. The signed-in user's ID token travels in the `X-Id-Token` header. The ID token
+        is only read here, never stored. Its email claim is required and stored on the user, refreshed on every
+        call; it counts only when the ID token's `email_verified` claim is true. An email that is missing,
+        unverified or not valid fails the call with `400` (`MISSING_EMAIL`) and nothing is stored. Its given name
+        and surname claims are stored as the user's profile and refreshed on every call; one that is missing or
+        not valid is treated as absent. A profile that is complete replaces the stored one; an incomplete one
+        leaves the stored profile unchanged. Both cases answer `200`.
+        Clients call this once after every sign-in. Two simultaneous first calls for the
+        same user both succeed; the stored registration date is then the later of the two.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: X-Id-Token
+          in: header
+          required: true
+          description: >
+            The ID token issued to the client for the same signed-in user as the access token (same `sub`).
+            Its audience is the client id, so it is never accepted as an access token.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The user that was just registered, or the already registered one.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: >
+            The token's user id is not a UUID (`INVALID_USER_ID`), the ID token has no verified valid email
+            (`MISSING_EMAIL`) or the ID token header is missing (`INVALID_REQUEST`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserErrorResponse'
+        '401':
+          description: >
+            The access token is missing, expired or not accepted (`UNAUTHORIZED`). Tokens are checked for
+            issuer, audience and a user id claim. The ID token must be valid for the client, unexpired and
+            belong to the same user as the access token. A blank ID token header is also `401`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/cases:
+    post:
+      tags:
+        - CreateCase
+      operationId: createCase
+      summary: Create a case for the user named in the body, or return the one already created for the purchase.
+      description: >
+        Creates a case owned by the user named in `ownerId`. Temporary, for development only: it needs no access token,
+        so the owner is whatever the body says and anyone who can reach the API can create a case for any user; it
+        will get its authentication back. `purchaseId` is the idempotency
+        key: when a case already exists for it and it belongs to the same owner, nothing is created, the request
+        content is ignored and the existing case id is returned with `200`. A first call answers `201`.
+        `caseReference` identifies the catalog case this one is a copy of; every copy shares it. `purchasedAt` cannot
+        be in the future. A case needs at least one stage and one character, and its last stage, and only that one,
+        is the culprit selection. Media (`recording`, image and voice-note `key`) are object keys in the
+        media storage, never URLs.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCaseRequest'
+      responses:
+        '201':
+          description: The case was created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseCreatedResponse'
+        '200':
+          description: A case of the same user already exists for the `purchaseId`; its id is returned and nothing changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseCreatedResponse'
+        '400':
+          description: >
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or a field is missing;
+            `INVALID_USER_ID`, `INVALID_PURCHASE_ID`, `INVALID_CASE_REFERENCE`, `INVALID_PURCHASED_AT` or
+            `INVALID_CASE_CONTENT` (`CaseErrorResponse`) when a value is not valid.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/CaseErrorResponse'
+        '409':
+          description: The `purchaseId` already belongs to another user (`CASE_PURCHASE_CONFLICT`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseErrorResponse'
+        '415':
+          description: The request is not `application/json` (`INVALID_REQUEST`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: >
+            The case breaks a rule (`CaseErrorResponse`): `PURCHASE_DATE_IN_THE_FUTURE`, `CASE_WITHOUT_STAGES`,
+            `CASE_WITHOUT_CHARACTERS`, `CASE_WITHOUT_CULPRIT_SELECTION`, `DUPLICATE_STAGE_ID`,
+            `DUPLICATE_STAGE_NUMBER`, `STAGE_NUMBERS_NOT_CONSECUTIVE`, `DUPLICATE_CHARACTER_ID`, `DUPLICATE_HINT_ID`,
+            `DUPLICATE_HINT_NUMBER`, `HINT_NUMBERS_NOT_CONSECUTIVE`, `DUPLICATE_EVIDENCE_ID`, `DUPLICATE_PHONE_EVENT_ID`,
+            `CULPRIT_SELECTION_NOT_ON_LAST_STAGE`, `CULPRIT_NOT_A_CHARACTER`, `PHONE_EVENT_REFERENCES_UNKNOWN_STAGE`,
+            `PHONE_EVENT_REFERENCES_UNKNOWN_HINT` or `PHONE_EVENT_REFERENCES_UNKNOWN_CHARACTER`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseErrorResponse'
+        '500':
+          description: >
+            Unexpected failure (`INTERNAL_SERVER_ERROR`). Two truly simultaneous creates for the same `purchaseId`
+            can also end here: the unique index keeps a single case and the losing request fails; retrying returns
+            the existing case.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - SearchCases
+      operationId: searchCases
+      summary: List the cases of the signed-in user.
+      description: >
+        Returns a summary of every case owned by the user identified by the access token, newest purchase first.
+        A user without cases gets an empty list.
+        Each summary carries `coverUrl`, a signed URL the cover can be downloaded from; it expires after 4 hours.
+      x-required-scopes:
+        - cases:search
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The cases of the user, possibly none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CaseSummaryResponse'
+        '400':
+          description: The token's user id is not a UUID (`INVALID_USER_ID`, `CaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/cases/{caseId}/documents:
+    post:
+      tags:
+        - StoreDocument
+      operationId: storeDocument
+      summary: Store a document of a case, replacing the one already stored.
+      description: >
+        Stores the uploaded file (the `file` part of a `multipart/form-data` body) as the document of the case named by the
+        `kind` and `targetId` query parameters. Temporary, for development
+        only: it needs no access token, so anyone who can reach the API can store documents; it will get its
+        authentication back. The documents belong to the catalog case (`caseReference`), so they are shared by every
+        purchased copy of it. `kind` is `cover` (no `targetId`), `character` (`targetId` is a character id of the case),
+        `evidence` (an evidence id of the case) or `phone` (a phone event id of the case). Storing again replaces the
+        document. Images (cover, character, evidence) are at most 10 MB; a phone recording is at most 25 MB. While it is
+        public, anyone who can reach the API can upload up to 25 MB per request, and a `caseReference` is not unique: a
+        case created with another case's `caseReference` can store and delete that catalog case's documents.
+      security: []
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Id of the case (a UUID, validated by the domain).
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+          description: One of `cover`, `character`, `evidence` or `phone`. Validated by the domain.
+        - name: targetId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Id of the character, evidence or phone event. Absent for the cover.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The document content.
+      responses:
+        '204':
+          description: The document was stored.
+        '400':
+          description: >
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when `kind` or the `file` part is missing or the body is malformed;
+            `INVALID_CASE_ID` (`CaseErrorResponse`), or `INVALID_DOCUMENT_KIND`, `INVALID_DOCUMENT_TARGET` or
+            `INVALID_DOCUMENT` (`DocumentErrorResponse`, an empty file) when a value is not valid.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/CaseErrorResponse'
+                  - $ref: '#/components/schemas/DocumentErrorResponse'
+        '404':
+          description: >
+            `CASE_NOT_FOUND` when the case does not exist, or `DOCUMENT_TARGET_NOT_FOUND` when the case has no such
+            character, evidence or phone event (`CaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseErrorResponse'
+        '413':
+          description: >
+            The file is larger than its kind allows (`DOCUMENT_TOO_LARGE`, `DocumentErrorResponse`), or larger than the
+            request limit (`INVALID_REQUEST`, `ErrorResponse`).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/DocumentErrorResponse'
+                  - $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: The request is not `multipart/form-data` (`INVALID_REQUEST`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - DeleteDocument
+      operationId: deleteDocument
+      summary: Delete a document of a case.
+      description: >
+        Deletes the document named by `kind` and `targetId` (same rules as when storing). Temporary, for development
+        only: it needs no access token. The documents belong to the catalog case, so the deletion affects every
+        purchased copy. Deleting a document that is not stored changes nothing and answers `204` too. While it is public,
+        a case created with another case's `caseReference` (not unique) can delete that catalog case's documents.
+      security: []
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Id of the case (a UUID, validated by the domain).
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+          description: One of `cover`, `character`, `evidence` or `phone`. Validated by the domain.
+        - name: targetId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Id of the character, evidence or phone event. Absent for the cover.
+      responses:
+        '204':
+          description: The document is not stored (it was deleted or never existed).
+        '400':
+          description: >
+            `INVALID_REQUEST` (`ErrorResponse`) when `kind` is missing; `INVALID_CASE_ID` (`CaseErrorResponse`), or
+            `INVALID_DOCUMENT_KIND` or `INVALID_DOCUMENT_TARGET` (`DocumentErrorResponse`) when a value is not valid.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/CaseErrorResponse'
+                  - $ref: '#/components/schemas/DocumentErrorResponse'
+        '404':
+          description: >
+            `CASE_NOT_FOUND` when the case does not exist, or `DOCUMENT_TARGET_NOT_FOUND` when the case has no such
+            character, evidence or phone event (`CaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/cases/{caseId}/characters:
+    get:
+      tags:
+        - SearchCharacters
+      operationId: searchCharacters
+      summary: List the characters of a case of the signed-in user.
+      description: >
+        Returns every character of the case, in the order of the case. The caller is identified only by the
+        per-investigation seat cookie `part-{investigationId}`, with the investigation named in the `investigationId`
+        query parameter; the `Authorization` header is ignored and any role of the seat may read the characters. The
+        case must be the one of the seat's investigation. `imageUrl` is a signed URL the portrait can be downloaded from;
+        it expires after 4 hours.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Id of the case (a UUID, validated by the domain).
+        - $ref: '#/components/parameters/InvestigationIdQuery'
+      responses:
+        '200':
+          description: The characters of the case.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CaseCharacterResponse'
+        '400':
+          description: The case id is not a UUID (`INVALID_CASE_ID`, `CaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseErrorResponse'
+        '401':
+          description: >
+            The seat cookie is missing, does not belong to the investigation in `investigationId`, or the investigation
+            is no longer active (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The case does not exist, is not the case of the seat's investigation, or its owner no longer has it (`CASE_NOT_FOUND`, `CaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations:
+    post:
+      tags:
+        - CreateInvestigation
+      operationId: createInvestigation
+      summary: Start an investigation of a case, or return the active one.
+      description: >
+        Creates an investigation for the signed-in user and the case; the user is the one identified by the
+        access token. When the user already has an active (ongoing) investigation of that case,
+        nothing is created and the existing one is returned. Both cases answer `200` with the same body.
+      x-required-scopes:
+        - investigations:create
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvestigationRequest'
+      responses:
+        '200':
+          description: The investigation that was just created, or the user's already active investigation of the case.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationResponse'
+        '400':
+          description: >
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or a field is
+            missing; `INVALID_CASE_ID` or `INVALID_USER_ID` (`InvestigationErrorResponse`) when an id is not a UUID.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/InvestigationErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The case does not exist or the signed-in user does not own it (`CASE_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '422':
+          description: The case has no stages, so there is nothing to start on (`CASE_WITHOUT_STAGES`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '500':
+          description: >
+            Unexpected failure (`INTERNAL_SERVER_ERROR`). Two truly simultaneous creates for the same user and
+            case can also end here: the unique index keeps a single active investigation and the losing request
+            fails; retrying returns the existing investigation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: No unique display code could be generated (`DISPLAY_CODE_GENERATION_EXHAUSTED`); retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+  /v1/api/investigations/{investigationId}:
+    get:
+      tags:
+        - FindInvestigation
+      operationId: findInvestigation
+      summary: Read the status of an investigation and the content of its current stage.
+      description: >
+        Returns the investigation's status and its current stage: title, number, the challenge and the number of stages
+        of the case. Only the current stage is returned, never the ones before it. The caller is identified only by the
+        per-investigation seat cookie `part-{investigationId}`, exactly as on the event stream; the `Authorization`
+        header is ignored and any role of the seat may read it. A seat exists only for an ongoing investigation or
+        one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`. What the answer holds depends on the seat's role. The
+        display and the lead also get `hintsUsed`, `accusationAttemptsLeft`, every hint of the current stage (`hints`,
+        ordered by `number`, each with its `id`, `number`, `text` and whether it is `revealed`) and, once the solution is
+        revealed, `solution` (the answer of a question stage or the walkthrough of the culprit selection stage). A
+        detective gets neither `hintsUsed`, `accusationAttemptsLeft` nor `solution`, and only the hints already revealed
+        (without `revealed`); `FINISHED` with `accusationAttemptsLeft` 0 means the lead used every accusation attempt. A hint
+        that has not been revealed is never returned to a detective, nor is the solution before it is revealed, the culprit,
+        the display code or the owner. The `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed` and `accusation.succeeded` events on
+        the event stream tell a client when to read this again.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+      responses:
+        '200':
+          description: The investigation and its current stage, as the seat's role may see them.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationStateResponse'
+        '400':
+          description: The investigation id is not a UUID (`INVALID_INVESTIGATION_ID`, `InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '401':
+          description: >
+            The seat cookie for this investigation is missing, unknown, belongs to another investigation or the
+            investigation is no longer active (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation (`INVESTIGATION_NOT_FOUND`), its case (`CASE_NOT_FOUND`) or its current stage
+            (`STAGE_NOT_FOUND`) does not exist (`InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '422':
+          description: The case of the investigation has no stages (`CASE_WITHOUT_STAGES`, `InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/events:
+    post:
+      tags:
+        - RecordInvestigationEvent
+      operationId: recordInvestigationEvent
+      summary: Record an event of an investigation.
+      description: >
+        Appends one event to the investigation's event log; the server assigns the next sequence number. Only the
+        user who owns the investigation can record events. Temporary, for development only: it requires no scope
+        and will be removed.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordInvestigationEventRequest'
+      responses:
+        '204':
+          description: The event was recorded.
+        '400':
+          description: >
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or its `type` is
+            missing or unknown; `INVALID_INVESTIGATION_ID`, `INVALID_USER_ID` or
+            `INVALID_STAGE_ID` (`InvestigationEventErrorResponse`) when a value is rejected by the domain.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/InvestigationEventErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`). One
+            answer covers both cases.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationEventErrorResponse'
+        '409':
+          description: The sequence number allocated for the event is already recorded (`EVENT_SEQUENCE_ALREADY_RECORDED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationEventErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - StreamInvestigationEvents
+      operationId: streamInvestigationEvents
+      summary: Subscribe to the events of an investigation (Server-Sent Events).
+      description: >
+        Keeps the connection open and sends, in sequence order, the events the caller's role may see. The caller is
+        identified only by the per-investigation seat cookie `part-{investigationId}` (the name carries the id of the
+        investigation in the path; OpenAPI cannot template a cookie name), set when the seat was registered; the role
+        (lead, display or detective) is the one of that seat and is never taken from the request. The `Authorization`
+        header is ignored. Without a last
+        event id the stream starts after the latest event and sends no backlog; with one (`Last-Event-ID` header,
+        or `lastEventId` query parameter, the header winning) it first replays the events after it, flagged
+        `replayed`, then continues live. Each SSE event has `id` = sequence, `event` = type and `data` = the JSON
+        of `StreamedInvestigationEvent`. A `: heartbeat` comment is sent every 20 seconds. Phone events
+        (`phone.messageReceived`, `phone.callReceived`) appear on the stream once their delay has elapsed: the server
+        promotes the due ones into the event log, with the next sequence number, while the stream is open and when it
+        opens. They carry only `phoneEventId`; the content is read from the phone operation.
+        Clients must accept `text/event-stream`: a request that accepts only `application/json` is not rejected and
+        gets no body. A seat exists only for a real investigation, so an unknown investigation is answered `401`. A
+        client that falls too far behind is disconnected; reconnecting with the last event id resumes from the log.
+        The seat is checked when the stream opens. `accusation.succeeded` and `accusation.attemptsExhausted` are followed by
+        `investigation.ended`, which finishes the investigation; abandoning it records `investigation.canceled` instead.
+        Both are terminal: the server sends the event and then closes the stream, so clients must close their `EventSource`
+        on either event instead of reconnecting (a reconnect after `investigation.canceled`, or more than 15 minutes after
+        `investigation.ended`, is answered `401`; within 15 minutes it receives the missed events and is closed again). The stream of a removed member, or of a display
+        replaced by a new display, is closed by the server within about 5 seconds, and a reconnect is refused. The
+        cookie is sent only if the frontend and the API share the same registrable domain (`SameSite=Lax`) and the
+        frontend asks for it: `credentials: 'include'` with `fetch`, `withCredentials: true` with `EventSource`.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+        - name: lastEventId
+          in: query
+          required: false
+          description: Last sequence already received, for clients that recreate the stream themselves.
+          schema:
+            type: integer
+            format: int64
+        - name: Last-Event-ID
+          in: header
+          required: false
+          description: Last sequence already received, sent by browsers when they reconnect on their own.
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: The event stream.
+          content:
+            text/event-stream:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StreamedInvestigationEventSse'
+        '401':
+          description: >
+            The seat cookie for this investigation is missing, unknown, belongs to another investigation or the
+            investigation is no longer active (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '400':
+          description: >
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when a last event id is not valid for its
+            type; `INVALID_INVESTIGATION_ID` or `INVALID_SEQUENCE_NUMBER`
+            (`InvestigationEventErrorResponse`) when a value is rejected by the domain.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/InvestigationEventErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/phone:
+    get:
+      tags:
+        - SearchPhoneEntries
+      operationId: searchPhoneEntries
+      summary: List the messages and calls the in-game phone has received.
+      description: >
+        Returns the entries of the investigation's phone in the order they arrived, starting after the entry number
+        `after` (default 0, which means from the first) and holding at most `limit` entries (default 100, at most 100).
+        A phone that has received nothing yet answers an empty list. The next page starts after the `number` of the
+        last entry returned. Entries are the full record of what the phone received: the phone events on the event
+        stream only announce that a new entry exists, with its `phoneEventId`, so a client reads the entries after the
+        last `number` it holds and ignores the ones it already has. The audio of a call (`audioUrl` of the entry) and of a voice note (`audioUrl` of its content) is a signed
+        URL the audio can be downloaded from; it expires after 4 hours and is signed again on every read. `recording` and the
+        image and voice-note `key` are object keys in the media storage, never URLs, and an image has no URL yet. The caller is identified only by the per-investigation seat cookie
+        `part-{investigationId}`, exactly as on the event stream; the `Authorization` header is ignored and any role
+        of the seat may read the phone. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown
+        investigation is answered `401`.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+        - name: after
+          in: query
+          required: false
+          description: Number of the last entry already received. Defaults to 0, which starts from the first entry.
+          schema:
+            type: integer
+            format: int32
+        - name: limit
+          in: query
+          required: false
+          description: Most entries to return, from 1 to 100. Defaults to 100.
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: The entries after `after`, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhoneEntriesResponse'
+        '400':
+          description: >
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when `after` or `limit` is not a number;
+            `INVALID_INVESTIGATION_ID`, `INVALID_PHONE_ENTRY_NUMBER`, `INVALID_PAGE_SIZE`, `INVALID_CASE_ID` or
+            `INVALID_USER_ID` (`PhoneErrorResponse`) when a value is rejected by the domain (the last two come from the seat,
+            so a client cannot cause them).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/PhoneErrorResponse'
+        '401':
+          description: >
+            The seat cookie for this investigation is missing, unknown, belongs to another investigation or the
+            investigation is no longer active (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation has no phone (`PHONE_NOT_FOUND`) or its owner no longer has its case (`CASE_NOT_FOUND`). Every
+            investigation opens its phone when it is created, so the first reports a server-side inconsistency, not
+            something the client can fix.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhoneErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/evidences:
+    get:
+      tags:
+        - SearchEvidences
+      operationId: searchEvidences
+      summary: List the evidences of the current stage and of every stage before it.
+      description: >
+        Returns the evidences of every stage from the first up to and including the investigation's current stage,
+        ordered by stage number and then in the order of the stage. Unlocking the next stage adds its evidences to the
+        answer. `documentUrl` is a signed URL the document can be downloaded from; it expires after 4 hours. The caller is
+        identified only by the per-investigation seat cookie `part-{investigationId}`, exactly as on the event stream;
+        the `Authorization` header is ignored and any role of the seat may read the evidences. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+      responses:
+        '200':
+          description: The evidences up to the current stage, in stage order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvestigationEvidenceResponse'
+        '400':
+          description: The investigation id is not a UUID (`INVALID_INVESTIGATION_ID`, `InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '401':
+          description: >
+            The seat cookie for this investigation is missing, unknown, belongs to another investigation or the
+            investigation is no longer active (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation (`INVESTIGATION_NOT_FOUND`), its case (`CASE_NOT_FOUND`) or its current stage
+            (`STAGE_NOT_FOUND`) does not exist (`InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '422':
+          description: The case of the investigation has no stages (`CASE_WITHOUT_STAGES`, `InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/invite-code:
+    post:
+      tags:
+        - IssueInviteCode
+      operationId: issueInviteCode
+      summary: Issue a short-lived invite code that lets a detective join the investigation.
+      description: >
+        Returns a signed code, valid for ten minutes from now, that a detective sends to `POST /v1/api/investigations/members/detective`.
+        Each call issues a new code and earlier codes stay valid until they expire. Only ongoing investigations can
+        issue codes. Only the user who owns the investigation can issue codes.
+      x-required-scopes:
+        - investigations:issue-invite-code
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+      responses:
+        '200':
+          description: The invite code and the instant it expires.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteCodeResponse'
+        '400':
+          description: The investigation id is not a UUID (`INVALID_INVESTIGATION_ID`, `InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`). One
+            answer covers both cases.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '409':
+          description: >
+            The investigation can no longer be joined: `INVESTIGATION_ALREADY_CANCELED`,
+            or `INVESTIGATION_ALREADY_FINISHED`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/abandon:
+    post:
+      tags:
+        - AbandonInvestigation
+      operationId: abandonInvestigation
+      summary: Abandon the investigation.
+      description: >
+        Moves an `ONGOING` investigation to `CANCELED` and records the `investigation.canceled` event, both in one
+        transaction. The progress is lost: a canceled investigation cannot be read again and its seats stop being accepted.
+        Every open event stream of the investigation receives `investigation.canceled` and is then closed by the server.
+        The case can be started again afterwards. Abandoning an already canceled investigation changes nothing and
+        records no new event. A finished (solved) investigation cannot be abandoned (`409`
+        `INVESTIGATION_ALREADY_FINISHED`). Only the user who owns the investigation can abandon it.
+      x-required-scopes:
+        - investigations:abandon
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+      responses:
+        '204':
+          description: The investigation is canceled.
+        '400':
+          description: The investigation id is not a UUID (`INVALID_INVESTIGATION_ID`, `InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`). One
+            answer covers both cases.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '409':
+          description: The investigation is finished (`INVESTIGATION_ALREADY_FINISHED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '422':
+          description: >
+            The current time is before the date of the investigation's current status
+            (`TRANSITION_DATE_BEFORE_CURRENT_STATUS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/solve:
+    post:
+      tags:
+        - SolveInvestigation
+      operationId: solveInvestigation
+      summary: Accuse a character of being the culprit.
+      description: >
+        The lead accuses one character of the case. The accusation is only accepted while the investigation is ongoing
+        and its current stage is the last stage of the case; before that the answer is `409` `STAGE_NOT_FINAL`. The
+        character must be one of the case (`404` `CHARACTER_NOT_FOUND`). Both a correct and a wrong accusation answer
+        `204`: the client learns the outcome only from the event stream. The lead has 3 wrong accusations per
+        investigation. A wrong accusation records the `accusation.failed` event, with the attempts left for the display
+        and the lead (`payload.attemptsLeft`, always 1 or 2), and the lead can accuse again until none is left. The
+        third wrong accusation moves the investigation to `FINISHED`, like a correct one, and records
+        `accusation.attemptsExhausted` instead of `accusation.failed`, followed by `investigation.ended`; the display then
+        reads the culprit and the walkthrough from `GET /v1/api/investigations/{investigationId}/culprit`. A correct accusation moves the investigation to
+        `FINISHED` and records `accusation.succeeded` followed by `investigation.ended`, all in one transaction.
+        The three `accusation` events are for everyone and carry the accused character in `payload.characterId`.
+        `investigation.ended` is terminal: every open event stream receives it and is then closed by the server. A finished
+        investigation cannot be accused again (`409` `INVESTIGATION_ALREADY_FINISHED`). For 15 minutes after the
+        accusation its seats keep working, the lead can still register a seat and a stream can reconnect, so a refresh
+        still shows the result; after that the investigation can no longer be read. No detective can join it and no
+        invite code can be issued. Only the user who owns the investigation (the lead) can accuse.
+      x-required-scopes:
+        - investigations:solve
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolveInvestigationRequest'
+      responses:
+        '204':
+          description: >
+            The accusation was recorded, whether it was right or wrong. The outcome arrives as the
+            `accusation.succeeded` or `accusation.failed` event on the event stream.
+        '400':
+          description: >
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or `characterId` is missing;
+            `INVALID_INVESTIGATION_ID`, `INVALID_CHARACTER_ID` or `INVALID_USER_ID` (`InvestigationErrorResponse`) when a
+            value is rejected by the domain.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/InvestigationErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`), the case
+            is not found (`CASE_NOT_FOUND`) or the character is not a character of the case (`CHARACTER_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '409':
+          description: >
+            The investigation was canceled or finished (`INVESTIGATION_ALREADY_CANCELED`, `INVESTIGATION_ALREADY_FINISHED`) or the current stage is not the last
+            stage of the case (`STAGE_NOT_FINAL`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '422':
+          description: >
+            The current time is before the date of the investigation's current status
+            (`TRANSITION_DATE_BEFORE_CURRENT_STATUS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/culprit:
+    get:
+      tags:
+        - FindCulprit
+      operationId: findCulprit
+      summary: Read the culprit and the walkthrough once the accusation attempts are exhausted.
+      description: >
+        Returns the character who did it and the walkthrough of the final stage. It is answered only after the lead used
+        the 3 accusation attempts without naming the culprit: before that, and after a correct accusation, the answer is
+        `409` `ACCUSATION_ATTEMPTS_NOT_EXHAUSTED`. The display reads it when it receives `accusation.attemptsExhausted`,
+        and again after a refresh when `GET /v1/api/investigations/{investigationId}` shows `FINISHED` with
+        `accusationAttemptsLeft` 0. The caller is identified only by the per-investigation seat cookie
+        `part-{investigationId}`; the `Authorization` header is ignored. Only the display seat can read it for now: a lead
+        or detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
+      x-seat-roles:
+        - DISPLAY
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+      responses:
+        '200':
+          description: The culprit and the walkthrough.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CulpritResponse'
+        '400':
+          description: The investigation id is not a UUID (`INVALID_INVESTIGATION_ID`, `InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '401':
+          description: >
+            The seat cookie for this investigation is missing, unknown, belongs to another investigation or the
+            investigation is no longer active (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The seat is not the display's (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation does not exist (`INVESTIGATION_NOT_FOUND`) or its case is not found (`CASE_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '409':
+          description: The accusation attempts are not exhausted (`ACCUSATION_ATTEMPTS_NOT_EXHAUSTED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/stages/{stageId}/hints/{hintId}/reveal:
+    post:
+      tags:
+        - RevealHint
+      operationId: revealHint
+      summary: Reveal a hint of the current stage.
+      description: >
+        Marks the hint as revealed for the current stage of the investigation and records the `stage.hintRevealed`
+        event, both in one transaction. Revealing an already revealed hint changes nothing and records no new event.
+        Hints are revealed in the order of their number: hint 1 first, then hint 2 and so on (`HINT_OUT_OF_ORDER`).
+        Only the user who owns the investigation (the lead) can reveal a hint.
+      x-required-scopes:
+        - investigations:reveal-hint
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+        - $ref: '#/components/parameters/StageIdPath'
+        - $ref: '#/components/parameters/HintIdPath'
+      responses:
+        '204':
+          description: The hint is revealed.
+        '400':
+          description: >
+            The investigation id, the stage id or the hint id is not valid (`INVALID_INVESTIGATION_ID`,
+            `INVALID_STAGE_ID`, `INVALID_HINT_ID`, `INVALID_USER_ID`, `InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`,
+            `CASE_NOT_FOUND`) or the hint is not a hint of the current stage (`HINT_NOT_FOUND`). A stage other than the
+            current one is answered `STAGE_NOT_CURRENT`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '409':
+          description: >
+            The investigation was canceled or finished (`INVESTIGATION_ALREADY_CANCELED`, `INVESTIGATION_ALREADY_FINISHED`), the stage is not the current stage (`STAGE_NOT_CURRENT`)
+            or the hint before this one is not revealed yet (`HINT_OUT_OF_ORDER`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '422':
+          description: >
+            The current time is before the date of the investigation's current status
+            (`TRANSITION_DATE_BEFORE_CURRENT_STATUS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/stages/{stageId}/reveal:
+    post:
+      tags:
+        - RevealSolution
+      operationId: revealSolution
+      summary: Reveal the solution of a stage, when it is the current one.
+      description: >
+        Marks the solution of the stage as revealed and records the `stage.solutionRevealed` event, both in one
+        transaction, when the stage is the investigation's current stage. When it is not the current stage (a request
+        that arrives late, after the investigation moved on, or one for a stage that does not exist), nothing changes,
+        no event is recorded and the answer is still `204`. Revealing the same solution again also changes nothing and
+        records no new event. Only the user who owns the investigation (the lead) can reveal the solution.
+      x-required-scopes:
+        - investigations:reveal-solution
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+        - $ref: '#/components/parameters/StageIdPath'
+      responses:
+        '204':
+          description: The solution is revealed, or nothing needed to change.
+        '400':
+          description: >
+            The investigation id, the stage id or the signed-in user id is not valid (`INVALID_INVESTIGATION_ID`,
+            `INVALID_STAGE_ID`, `INVALID_USER_ID`, `InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`). One
+            answer covers both cases.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '409':
+          description: >
+            The investigation was canceled or finished (`INVESTIGATION_ALREADY_CANCELED`, `INVESTIGATION_ALREADY_FINISHED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '422':
+          description: >
+            The current time is before the date of the investigation's current status
+            (`TRANSITION_DATE_BEFORE_CURRENT_STATUS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/stages/{stageId}/unlock:
+    post:
+      tags:
+        - UnlockNextStage
+      operationId: unlockNextStage
+      summary: Unlock the stage after the current one.
+      description: >
+        Unlocks the stage that comes AFTER `stageId`, when `stageId` is the investigation's current stage. When it is
+        not the current stage (a request that arrives late, after the investigation already moved on, or one for a
+        stage that is not reached yet or does not exist), nothing changes, no event is recorded and the answer is
+        still `204`, as long as the investigation is still ongoing and its case is still owned by the user (a
+        canceled or finished investigation answers `409`, a missing case `404` `CASE_NOT_FOUND`). For the current
+        stage, its solution must have been revealed first, otherwise the answer is
+        `409` `SOLUTION_NOT_REVEALED`. On the last stage of the case there is nothing to unlock (`409`
+        `NO_NEXT_STAGE`); abandoning the investigation is `/abandon`. On success the investigation moves to
+        the next stage and the `stage.unlocked` event is recorded, both in one transaction. Only the user who owns
+        the investigation (the lead) can unlock a stage.
+      x-required-scopes:
+        - investigations:unlock-next-stage
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+        - $ref: '#/components/parameters/StageIdPath'
+      responses:
+        '204':
+          description: The investigation moved to the next stage, or nothing needed to change.
+        '400':
+          description: >
+            The investigation id, the stage id or the signed-in user id is not valid (`INVALID_INVESTIGATION_ID`,
+            `INVALID_STAGE_ID`, `INVALID_USER_ID`, `InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`,
+            `CASE_NOT_FOUND`) or the current stage is not a stage of the case (`STAGE_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '409':
+          description: >
+            The investigation was canceled or finished (`INVESTIGATION_ALREADY_CANCELED`, `INVESTIGATION_ALREADY_FINISHED`), the solution of the current stage is not revealed
+            (`SOLUTION_NOT_REVEALED`) or the current stage is the last one
+            (`NO_NEXT_STAGE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '422':
+          description: >
+            The current time is before the date of the investigation's current status
+            (`TRANSITION_DATE_BEFORE_CURRENT_STATUS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/members/lead:
+    post:
+      tags:
+        - RegisterLead
+      operationId: registerLead
+      summary: Register the lead seat of an investigation for the browser of its owner.
+      description: >
+        Only the user who owns the investigation can take the lead seat, and only while the investigation is ongoing. The first call creates the seat and answers `201` with a `Set-Cookie` that carries the seat's credential.
+        A later call from the same browser, which sends that cookie back, answers `200` with the same seat and sets no
+        cookie. The cookie is per investigation: it is named `part-{investigationId}` and the browser sends it back
+        only for that investigation's paths. A cookie that is unknown, belongs to another role or is the cookie of
+        another investigation (a different name) is ignored and a new seat is created. A browser holds one cookie per
+        investigation: registering a second seat of the same investigation in the same browser replaces the first. The
+        cookie is sent back only if the frontend and the API share the same registrable domain (`SameSite=Lax`) and the
+        frontend uses `credentials: 'include'` (`EventSource`: `withCredentials: true`). The credential is never part of
+        a response body.
+      x-required-scopes:
+        - members:register-lead
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+      responses:
+        '201':
+          description: The new lead seat. Sets the `part-{investigationId}` cookie that identifies this browser as the lead.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/PartSetCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberResponse'
+        '200':
+          description: The lead seat this browser already holds. No cookie is set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberResponse'
+        '400':
+          description: >
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the request is malformed;
+            `INVALID_INVESTIGATION_ID` or `INVALID_USER_ID` (`MemberErrorResponse`) when an id is not a UUID.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/MemberErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`). One
+            answer covers both cases.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberErrorResponse'
+        '409':
+          description: The investigation is not ongoing (`INVESTIGATION_NOT_ACTIVE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/members/display:
+    post:
+      tags:
+        - RegisterDisplay
+      operationId: registerDisplay
+      summary: Register the display screen with the display code of an investigation.
+      description: >
+        Public by design: the display code is the credential and no token is required. The code alone identifies the
+        investigation, so the response carries its `investigationId`. An investigation has at most one display, so
+        registering again replaces the previous display of that investigation. Only ongoing investigations can be
+        joined. Known gap: guesses are not rate limited yet, so this must be throttled in front of the API before it is
+        exposed publicly, because any correct code of an ongoing investigation takes over its display.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDisplayRequest'
+      responses:
+        '201':
+          description: The registered display. Sets the `part-{investigationId}` cookie that identifies this browser as the display.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/PartSetCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberResponse'
+        '400':
+          description: >
+            Invalid request (`INVALID_REQUEST`) when the body is malformed or `displayCode` is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation cannot be joined with that code (`INVESTIGATION_NOT_JOINABLE`). One generic answer covers a
+            malformed code, an unknown code and an investigation that is canceled or finished.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/members/detective:
+    post:
+      tags:
+        - RegisterDetective
+      operationId: registerDetective
+      summary: Register a detective with the invite code of an investigation.
+      description: >
+        Public by design: the invite code is the credential and no token is required. The investigation is the one the
+        signed code was issued for, and the response carries its `investigationId`. The server assigns the detective a
+        random name that is unique within the investigation. Only ongoing investigations can be joined.
+        Known gaps: an invite code can be reused until it expires and an investigation has no member limit yet.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDetectiveRequest'
+      responses:
+        '201':
+          description: >
+            The registered detective, with the name assigned to it. Sets the `part-{investigationId}` cookie that
+            identifies this browser as that detective.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/PartSetCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberResponse'
+        '400':
+          description: >
+            Invalid request (`INVALID_REQUEST`) when the body is malformed or `inviteCode` is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation cannot be joined with that code (`INVESTIGATION_NOT_JOINABLE`). One generic answer covers a
+            malformed, tampered, unknown or expired code and an investigation that is canceled or finished.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: No unique detective name could be generated (`DETECTIVE_NAME_GENERATION_EXHAUSTED`); retry later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberErrorResponse'
+  /v1/api/investigations/{investigationId}/members:
+    get:
+      tags:
+        - SearchMembers
+      operationId: searchMembers
+      summary: List the members of an investigation.
+      description: >
+        Returns the lead, the display and the detectives of the investigation ordered by `registeredAt` ascending. An
+        investigation without members answers an empty list.
+        The caller is identified only by the per-investigation seat cookie `part-{investigationId}`, exactly as on the
+        event stream; the `Authorization` header is ignored. Only the display and lead seats can list the members: a
+        detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`. The `member.joined` and `member.removed` events on the event stream tell
+        the display and the lead when the list changed; they then read it again.
+      x-seat-roles:
+        - DISPLAY
+        - LEAD
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+      responses:
+        '200':
+          description: The members of the investigation, possibly none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberResponse'
+        '400':
+          description: >
+            The investigation id is not a UUID (`INVALID_INVESTIGATION_ID`, `MemberErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberErrorResponse'
+        '401':
+          description: >
+            The seat cookie for this investigation is missing, unknown, belongs to another investigation or the
+            investigation is no longer active (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The seat is a detective's (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The investigation does not exist (`INVESTIGATION_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/members/{memberId}:
+    delete:
+      tags:
+        - RemoveMember
+      operationId: removeMember
+      summary: Remove a member from an investigation.
+      description: >
+        Removes the display or the detective with that id from the investigation. Only the user who owns the
+        investigation can remove members.
+      x-required-scopes:
+        - members:remove
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+        - $ref: '#/components/parameters/MemberIdPath'
+      responses:
+        '204':
+          description: The member was removed.
+        '400':
+          description: >
+            An id is not a UUID (`INVALID_INVESTIGATION_ID`, `INVALID_MEMBER_ID` or `INVALID_USER_ID`,
+            `MemberErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            `INVESTIGATION_NOT_FOUND` when the investigation does not exist or the signed-in user does not own it (one
+            answer covers both cases); `MEMBER_NOT_FOUND` when the investigation has no member with that id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/board:
+    get:
+      tags:
+        - SearchBoardNotes
+      operationId: searchBoardNotes
+      summary: List the notes of the board.
+      description: >
+        Returns the notes of the board: the general notes, and the notes about characters grouped by character. Notes
+        keep the order they were added in, and the character groups follow the order of their first note. The
+        `board.noteAdded`, `board.noteEdited` and `board.noteRemoved` events on the event stream tell the display which note
+        changed (`payload.noteId`); it then reads the board again. The lead gets none of these events: it is the only seat
+        that writes the board, so it reads the board again after each of its own writes.
+        The caller is identified only by the per-investigation seat cookie `part-{investigationId}`, exactly as on the
+        event stream; the `Authorization` header is ignored. Only the display and lead seats can read the board: a
+        detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
+      x-seat-roles:
+        - DISPLAY
+        - LEAD
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+      responses:
+        '200':
+          description: The notes of the board.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardNotesResponse'
+        '400':
+          description: >
+            The investigation id is not a UUID (`INVALID_INVESTIGATION_ID`, `BoardErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardErrorResponse'
+        '401':
+          description: >
+            The seat cookie for this investigation is missing, unknown, belongs to another investigation or the
+            investigation is no longer active (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: >
+            The seat is a detective's (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation has no board (`BOARD_NOT_FOUND`). Every investigation opens its board when it is created, so
+            this reports a server-side inconsistency, not something the client can fix.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardErrorResponse'
+        '500':
+          description: >
+            Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/board/notes:
+    post:
+      tags:
+        - AddBoardNote
+      operationId: addBoardNote
+      summary: Add a note to the board.
+      description: >
+        Adds a note to the board of the investigation and records the `board.noteAdded` event for the display, both in one
+        transaction. Without `characterId` the note is a general note; with it the note is about that character of the
+        case, and the server resolves the character's name from the case: the client never sends it. The client chooses
+        the `noteId`, so the call is idempotent: adding a `noteId` that is already on the board changes nothing, records
+        no event and answers `204` too. A board holds at most 50 notes and a note text at most 500 characters. Only the
+        user who owns the investigation (the lead) can add notes, and only while the investigation is ongoing.
+      x-required-scopes:
+        - board:add-note
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddBoardNoteRequest'
+      responses:
+        '204':
+          description: The note is on the board.
+        '400':
+          description: >
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or `noteId` or `text` is missing;
+            `INVALID_INVESTIGATION_ID`, `INVALID_USER_ID`, `INVALID_NOTE_ID`, `INVALID_NOTE_TEXT` or `INVALID_CHARACTER_ID`
+            (`BoardErrorResponse`) when a value is rejected by the domain.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/BoardErrorResponse'
+        '401':
+          description: >
+            The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: >
+            The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`), the
+            investigation has no board (`BOARD_NOT_FOUND`), the case is not found for the user (`CASE_NOT_FOUND`) or the
+            character is not in the case (`CHARACTER_NOT_IN_CASE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardErrorResponse'
+        '409':
+          description: >
+            The investigation is no longer ongoing (`INVESTIGATION_NOT_ACTIVE`) or the board already holds 50 notes
+            (`BOARD_FULL`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardErrorResponse'
+        '500':
+          description: >
+            Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/board/notes/{noteId}:
+    patch:
+      tags:
+        - EditBoardNote
+      operationId: editBoardNote
+      summary: Change the text of a note on the board.
+      description: >
+        Replaces the text of the note and records the `board.noteEdited` event for the display, both in one transaction.
+        Sending the text the note already has changes nothing and records no event. Only the user who owns the
+        investigation (the lead) can edit notes, and only while the investigation is ongoing.
+      x-required-scopes:
+        - board:edit-note
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+        - $ref: '#/components/parameters/NoteIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditBoardNoteRequest'
+      responses:
+        '204':
+          description: The note has the new text.
+        '400':
+          description: >
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or `text` is missing;
+            `INVALID_INVESTIGATION_ID`, `INVALID_USER_ID`, `INVALID_NOTE_ID` or `INVALID_NOTE_TEXT` (`BoardErrorResponse`) when a
+            value is rejected by the domain.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/BoardErrorResponse'
+        '401':
+          description: >
+            The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: >
+            The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`), the
+            investigation has no board (`BOARD_NOT_FOUND`) or the note is not on the board (`NOTE_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardErrorResponse'
+        '409':
+          description: >
+            The investigation is no longer ongoing (`INVESTIGATION_NOT_ACTIVE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardErrorResponse'
+        '500':
+          description: >
+            Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - RemoveBoardNote
+      operationId: removeBoardNote
+      summary: Remove a note from the board.
+      description: >
+        Removes the note and records the `board.noteRemoved` event for the display, both in one transaction. Removing a note
+        that is not on the board changes nothing, records no event and answers `204` too. Only the user who owns the
+        investigation (the lead) can remove notes, and only while the investigation is ongoing.
+      x-required-scopes:
+        - board:remove-note
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+        - $ref: '#/components/parameters/NoteIdPath'
+      responses:
+        '204':
+          description: The note is not on the board.
+        '400':
+          description: >
+            `INVALID_INVESTIGATION_ID`, `INVALID_USER_ID` or `INVALID_NOTE_ID` (`BoardErrorResponse`) when a value is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardErrorResponse'
+        '401':
+          description: >
+            The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: >
+            The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: >
+            The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`) or the
+            investigation has no board (`BOARD_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardErrorResponse'
+        '409':
+          description: >
+            The investigation is no longer ongoing (`INVESTIGATION_NOT_ACTIVE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardErrorResponse'
+        '500':
+          description: >
+            Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  headers:
+    PartSetCookie:
+      description: >
+        The per-investigation cookie `part-{investigationId}` (the name carries the investigation's id) that identifies
+        this browser as the registered member: `HttpOnly`, `Secure`, `SameSite=Lax`,
+        `Path=/v1/api`, `Max-Age=86400`. Its value is opaque and secret; the browser
+        sends it back automatically. There is one cookie per investigation per browser: registering another seat of the
+        same investigation in the same browser replaces it. It requires the frontend and the API to be on the same
+        registrable domain (`SameSite=Lax`) and the frontend to use `credentials: 'include'` (`EventSource`:
+        `withCredentials: true`).
+      schema:
+        type: string
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: part-{investigationId}
+      description: >
+        Credential of the seat registered for the investigation in the path, held in the HttpOnly cookie
+        `part-<investigationId>` (the id is the one in the path, or the `investigationId` query parameter on paths that
+        are not below an investigation; OpenAPI cannot template a cookie name). It is set by the register operations
+        with `Path=/v1/api` and sent back by the browser on every API path.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        Access token issued by the identity provider for this API's audience. It must carry the application's
+        user id claim. Operations that list `x-required-scopes` also need those values in the token's `permissions`
+        claim; a token without them is answered `403` (`FORBIDDEN`). Operations without `x-required-scopes` need only a
+        valid token (`registerUser` and `recordInvestigationEvent` until they get their own rules).
+  parameters:
+    InvestigationIdPath:
+      name: investigationId
+      in: path
+      required: true
+      description: Identifier (UUID) of the investigation. Validated by the domain.
+      schema:
+        type: string
+    InvestigationIdQuery:
+      name: investigationId
+      in: query
+      required: true
+      description: >
+        Identifier (UUID) of the investigation whose seat cookie authenticates the request, for the paths that are not
+        below `/v1/api/investigations/{investigationId}`. Validated by the domain.
+      schema:
+        type: string
+    StageIdPath:
+      name: stageId
+      in: path
+      required: true
+      description: Identifier (UUID) of the stage of the case. Validated by the domain.
+      schema:
+        type: string
+    HintIdPath:
+      name: hintId
+      in: path
+      required: true
+      description: Identifier (UUID) of the hint of the stage. Validated by the domain.
+      schema:
+        type: string
+    NoteIdPath:
+      name: noteId
+      in: path
+      required: true
+      description: Identifier (UUID) of the note on the board. Validated by the domain.
+      schema:
+        type: string
+    MemberIdPath:
+      name: memberId
+      in: path
+      required: true
+      description: Identifier (UUID) of the member. Validated by the domain.
+      schema:
+        type: string
+  schemas:
+    ErrorCode:
+      type: string
+      description: Stable codes for request-level and unexpected failures.
+      enum:
+        - INVALID_REQUEST
+        - UNAUTHORIZED
+        - FORBIDDEN
+        - INTERNAL_SERVER_ERROR
+    ErrorResponse:
+      type: object
+      description: >
+        Error body for request-level and unexpected failures. Each model adds its own
+        `<Model>ErrorResponse` with a `<Model>ErrorCode` enum for its business failures.
+      required:
+        - timestamp
+        - code
+        - error
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        error:
+          type: string
+          description: Short, stable, client-safe message.
+    UserErrorCode:
+      type: string
+      description: Stable codes for user failures, one per business failure of the model.
+      enum:
+        - INVALID_USER_ID
+        - MISSING_EMAIL
+    UserErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - code
+        - error
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        code:
+          $ref: '#/components/schemas/UserErrorCode'
+        error:
+          type: string
+          description: Short, stable, client-safe message.
+    UserResponse:
+      type: object
+      required:
+        - id
+        - email
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The application's user id.
+        givenName:
+          type: string
+          description: The stored given name. Absent while the profile is not provided.
+        surname:
+          type: string
+          description: The stored surname. Absent while the profile is not provided.
+        email:
+          type: string
+          description: The stored email address. Always present.
+    CaseErrorCode:
+      type: string
+      description: Stable codes for case failures, one per business failure of the model.
+      enum:
+        - INVALID_USER_ID
+        - INVALID_CASE_ID
+        - INVALID_PURCHASE_ID
+        - INVALID_CASE_REFERENCE
+        - INVALID_PURCHASED_AT
+        - INVALID_CASE_CONTENT
+        - CASE_NOT_FOUND
+        - PURCHASE_DATE_IN_THE_FUTURE
+        - CASE_PURCHASE_CONFLICT
+        - CASE_WITHOUT_STAGES
+        - CASE_WITHOUT_CHARACTERS
+        - CASE_WITHOUT_CULPRIT_SELECTION
+        - DUPLICATE_STAGE_ID
+        - DUPLICATE_STAGE_NUMBER
+        - STAGE_NUMBERS_NOT_CONSECUTIVE
+        - DUPLICATE_CHARACTER_ID
+        - DUPLICATE_HINT_ID
+        - DUPLICATE_HINT_NUMBER
+        - HINT_NUMBERS_NOT_CONSECUTIVE
+        - DUPLICATE_EVIDENCE_ID
+        - DUPLICATE_PHONE_EVENT_ID
+        - CULPRIT_SELECTION_NOT_ON_LAST_STAGE
+        - CULPRIT_NOT_A_CHARACTER
+        - PHONE_EVENT_REFERENCES_UNKNOWN_STAGE
+        - PHONE_EVENT_REFERENCES_UNKNOWN_HINT
+        - PHONE_EVENT_REFERENCES_UNKNOWN_CHARACTER
+        - DOCUMENT_TARGET_NOT_FOUND
+    CaseErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - code
+        - error
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        code:
+          $ref: '#/components/schemas/CaseErrorCode'
+        error:
+          type: string
+          description: Short, stable, client-safe message.
+    DocumentErrorCode:
+      type: string
+      description: Stable codes for document failures, one per business failure of the model.
+      enum:
+        - INVALID_DOCUMENT_KIND
+        - INVALID_DOCUMENT_TARGET
+        - INVALID_DOCUMENT
+        - DOCUMENT_TOO_LARGE
+    DocumentErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - code
+        - error
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        code:
+          $ref: '#/components/schemas/DocumentErrorCode'
+        error:
+          type: string
+          description: Short, stable, client-safe message.
+    CaseCreatedResponse:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          format: uuid
+    CaseSummaryResponse:
+      type: object
+      required:
+        - id
+        - caseReference
+        - title
+        - purchasedAt
+        - coverUrl
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseReference:
+          type: string
+          format: uuid
+          description: Catalog case this one is a copy of.
+        title:
+          type: string
+        purchasedAt:
+          type: string
+          format: date-time
+        coverUrl:
+          type: string
+          description: Signed URL of the cover image (image/png). It expires after 4 hours and is signed again on every read.
+    CaseCharacterResponse:
+      type: object
+      required:
+        - id
+        - name
+        - imageUrl
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        imageUrl:
+          type: string
+          description: Signed URL of the portrait. It expires after 4 hours.
+    CreateCaseRequest:
+      type: object
+      required:
+        - ownerId
+        - purchaseId
+        - caseReference
+        - purchasedAt
+        - title
+        - stages
+        - characters
+        - phoneEvents
+      properties:
+        ownerId:
+          type: string
+          description: User who owns the case (UUID). Validated by the domain.
+        purchaseId:
+          type: string
+          description: Idempotency key of the purchase (UUID). Validated by the domain.
+        caseReference:
+          type: string
+          description: Catalog case this one is a copy of (UUID). Validated by the domain.
+        purchasedAt:
+          type: string
+          format: date-time
+        title:
+          type: string
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseStageRequest'
+        characters:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseCharacterRequest'
+        phoneEvents:
+          type: array
+          items:
+            $ref: '#/components/schemas/CasePhoneEventRequest'
+    CaseStageRequest:
+      type: object
+      required:
+        - id
+        - number
+        - title
+        - challenge
+        - hints
+      properties:
+        id:
+          type: string
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+          description: >
+            Position of the stage in the case, starting at 1. The numbers of a case must be unique and consecutive
+            (1..N); stages are stored and played in number order, and the culprit selection must be the highest.
+        title:
+          type: string
+        challenge:
+          $ref: '#/components/schemas/CaseChallengeRequest'
+        hints:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseHintRequest'
+        evidences:
+          type: array
+          description: The evidences of the stage. Optional, absent means none.
+          items:
+            $ref: '#/components/schemas/CaseEvidenceRequest'
+    CaseEvidenceRequest:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identifier of the evidence, unique within the case. The evidence's stored document is identified by this id.
+        name:
+          type: string
+    CaseHintRequest:
+      type: object
+      required:
+        - id
+        - number
+        - text
+      properties:
+        id:
+          type: string
+          description: Identifier (UUID) of the hint, unique within its stage.
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Position of the hint in its stage. The numbers of a stage are unique and run from 1 without gaps.
+        text:
+          type: string
+    CaseChallengeRequest:
+      type: object
+      description: The challenge of a stage, discriminated by `type`.
+      oneOf:
+        - $ref: '#/components/schemas/QuestionChallengeRequest'
+        - $ref: '#/components/schemas/CulpritSelectionChallengeRequest'
+      discriminator:
+        propertyName: type
+        mapping:
+          question: '#/components/schemas/QuestionChallengeRequest'
+          culpritSelection: '#/components/schemas/CulpritSelectionChallengeRequest'
+    QuestionChallengeRequest:
+      type: object
+      required:
+        - type
+        - text
+        - solution
+      properties:
+        type:
+          type: string
+        text:
+          type: string
+        solution:
+          type: string
+    CulpritSelectionChallengeRequest:
+      type: object
+      required:
+        - type
+        - culprit
+        - walkthrough
+      properties:
+        type:
+          type: string
+        culprit:
+          type: string
+          description: Id of the character who did it.
+        walkthrough:
+          type: string
+    CaseCharacterRequest:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    CasePhoneEventRequest:
+      type: object
+      required:
+        - id
+        - trigger
+        - delaySeconds
+        - action
+      properties:
+        id:
+          type: string
+        trigger:
+          $ref: '#/components/schemas/CaseTriggerRequest'
+        delaySeconds:
+          type: integer
+          format: int64
+          minimum: 0
+        action:
+          $ref: '#/components/schemas/CasePhoneActionRequest'
+    CaseTriggerRequest:
+      type: object
+      description: What fires a phone event, discriminated by `type`.
+      oneOf:
+        - $ref: '#/components/schemas/StageUnlockedTriggerRequest'
+        - $ref: '#/components/schemas/HintRevealedTriggerRequest'
+        - $ref: '#/components/schemas/SolutionRevealedTriggerRequest'
+      discriminator:
+        propertyName: type
+        mapping:
+          stageUnlocked: '#/components/schemas/StageUnlockedTriggerRequest'
+          hintRevealed: '#/components/schemas/HintRevealedTriggerRequest'
+          solutionRevealed: '#/components/schemas/SolutionRevealedTriggerRequest'
+    StageUnlockedTriggerRequest:
+      type: object
+      required:
+        - type
+        - stage
+      properties:
+        type:
+          type: string
+        stage:
+          type: string
+    HintRevealedTriggerRequest:
+      type: object
+      required:
+        - type
+        - stage
+        - hint
+      properties:
+        type:
+          type: string
+        stage:
+          type: string
+        hint:
+          type: string
+          description: Identifier (UUID) of a hint of that stage.
+    SolutionRevealedTriggerRequest:
+      type: object
+      required:
+        - type
+        - stage
+      properties:
+        type:
+          type: string
+        stage:
+          type: string
+    CasePhoneActionRequest:
+      type: object
+      description: What a phone event does, discriminated by `type`.
+      oneOf:
+        - $ref: '#/components/schemas/MessageActionRequest'
+        - $ref: '#/components/schemas/CallActionRequest'
+      discriminator:
+        propertyName: type
+        mapping:
+          message: '#/components/schemas/MessageActionRequest'
+          call: '#/components/schemas/CallActionRequest'
+    MessageActionRequest:
+      type: object
+      required:
+        - type
+        - sender
+        - content
+      properties:
+        type:
+          type: string
+        sender:
+          $ref: '#/components/schemas/CaseSenderRequest'
+        content:
+          $ref: '#/components/schemas/CaseMessageContentRequest'
+    CallActionRequest:
+      type: object
+      required:
+        - type
+        - caller
+        - recording
+      properties:
+        type:
+          type: string
+        caller:
+          $ref: '#/components/schemas/CaseSenderRequest'
+        recording:
+          type: string
+          description: Object key of the recorded call in the media storage.
+    CaseSenderRequest:
+      type: object
+      description: Who sends a message or calls, discriminated by `type`.
+      oneOf:
+        - $ref: '#/components/schemas/KnownSenderRequest'
+        - $ref: '#/components/schemas/UnknownSenderRequest'
+      discriminator:
+        propertyName: type
+        mapping:
+          known: '#/components/schemas/KnownSenderRequest'
+          unknown: '#/components/schemas/UnknownSenderRequest'
+    KnownSenderRequest:
+      type: object
+      required:
+        - type
+        - character
+      properties:
+        type:
+          type: string
+        character:
+          type: string
+          description: Id of a character of the case.
+    UnknownSenderRequest:
+      type: object
+      required:
+        - type
+        - label
+      properties:
+        type:
+          type: string
+        label:
+          type: string
+    CaseMessageContentRequest:
+      type: object
+      description: The content of a message, discriminated by `type`.
+      oneOf:
+        - $ref: '#/components/schemas/TextContentRequest'
+        - $ref: '#/components/schemas/ImageContentRequest'
+        - $ref: '#/components/schemas/VoiceNoteContentRequest'
+      discriminator:
+        propertyName: type
+        mapping:
+          text: '#/components/schemas/TextContentRequest'
+          image: '#/components/schemas/ImageContentRequest'
+          voiceNote: '#/components/schemas/VoiceNoteContentRequest'
+    TextContentRequest:
+      type: object
+      required:
+        - type
+        - text
+      properties:
+        type:
+          type: string
+        text:
+          type: string
+    ImageContentRequest:
+      type: object
+      required:
+        - type
+        - key
+      properties:
+        type:
+          type: string
+        key:
+          type: string
+          description: Object key of the image in the media storage.
+    VoiceNoteContentRequest:
+      type: object
+      required:
+        - type
+        - key
+      properties:
+        type:
+          type: string
+        key:
+          type: string
+          description: Object key of the voice note in the media storage.
+    InvestigationErrorCode:
+      type: string
+      description: Stable codes for investigation failures, one per business failure of the model.
+      enum:
+        - INVALID_INVESTIGATION_ID
+        - INVALID_CASE_ID
+        - INVALID_USER_ID
+        - INVALID_STAGE_ID
+        - INVALID_HINT_ID
+        - INVALID_DISPLAY_CODE
+        - DISPLAY_CODE_GENERATION_EXHAUSTED
+        - CASE_NOT_FOUND
+        - CASE_WITHOUT_STAGES
+        - INVESTIGATION_NOT_FOUND
+        - STAGE_NOT_FOUND
+        - HINT_NOT_FOUND
+        - HINT_OUT_OF_ORDER
+        - STAGE_NOT_CURRENT
+        - SOLUTION_NOT_REVEALED
+        - NO_NEXT_STAGE
+        - INVESTIGATION_ALREADY_CANCELED
+        - INVESTIGATION_ALREADY_FINISHED
+        - STAGE_NOT_FINAL
+        - ACCUSATION_ATTEMPTS_NOT_EXHAUSTED
+        - CHARACTER_NOT_FOUND
+        - INVALID_CHARACTER_ID
+        - TRANSITION_DATE_BEFORE_CURRENT_STATUS
+    InvestigationErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - code
+        - error
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        code:
+          $ref: '#/components/schemas/InvestigationErrorCode'
+        error:
+          type: string
+          description: Short, stable, client-safe message.
+    InvestigationStatus:
+      type: string
+      enum:
+        - ONGOING
+        - CANCELED
+        - FINISHED
+    SolveInvestigationRequest:
+      type: object
+      required:
+        - characterId
+      properties:
+        characterId:
+          type: string
+          description: Identifier of the character of the case the lead accuses.
+    CreateInvestigationRequest:
+      type: object
+      required:
+        - caseId
+      properties:
+        caseId:
+          type: string
+          description: Identifier (UUID) of the case to investigate.
+    InvestigationProgress:
+      type: object
+      required:
+        - stage
+        - hintsUsed
+      properties:
+        stage:
+          type: string
+        hintsUsed:
+          type: integer
+          format: int32
+          minimum: 0
+    InvestigationResponse:
+      type: object
+      required:
+        - id
+        - caseId
+        - userId
+        - displayCode
+        - status
+        - startedAt
+        - progress
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        displayCode:
+          type: string
+          description: Eight-digit code shown to the user.
+          example: '04817352'
+        status:
+          $ref: '#/components/schemas/InvestigationStatus'
+        startedAt:
+          type: string
+          format: date-time
+        progress:
+          $ref: '#/components/schemas/InvestigationProgress'
+    InvestigationStateResponse:
+      type: object
+      description: >
+        The status of an investigation and its current stage. `hintsUsed` and `accusationAttemptsLeft` are absent for a detective.
+      required:
+        - id
+        - caseId
+        - status
+        - startedAt
+        - currentStage
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/InvestigationStatus'
+        startedAt:
+          type: string
+          format: date-time
+        hintsUsed:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Hints revealed so far. Absent for a detective.
+        accusationAttemptsLeft:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 3
+          description: >
+            Wrong accusations the lead can still make. Absent for a detective. With status `FINISHED` and 0 left, the
+            attempts were used up and the culprit is read with the culprit operation.
+        currentStage:
+          $ref: '#/components/schemas/CurrentStageResponse'
+    CulpritResponse:
+      type: object
+      description: The character who did it and the walkthrough of the final stage.
+      required:
+        - culprit
+        - walkthrough
+      properties:
+        culprit:
+          $ref: '#/components/schemas/CulpritCharacterResponse'
+        walkthrough:
+          type: string
+    CulpritCharacterResponse:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          description: Identifier of the character in the case.
+        name:
+          type: string
+    CurrentStageResponse:
+      type: object
+      description: >
+        The stage the investigation is on. `hints` holds every hint of the stage for the display and the lead and only the
+        revealed ones for a detective. `solution` is absent for a detective and until the lead reveals it, and
+        `solutionRevealed` tells the display and the lead whether it was revealed; it is absent for a detective. Every
+        stage has a solution, so there is nothing else to wait for: the next stage can be unlocked once it is `true`.
+      required:
+        - id
+        - number
+        - title
+        - totalStages
+        - challenge
+      properties:
+        id:
+          type: string
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+        title:
+          type: string
+        totalStages:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Number of stages of the case.
+        challenge:
+          $ref: '#/components/schemas/StageChallengeResponse'
+        hints:
+          type: array
+          description: >
+            The hints of this stage, ordered by number. The display and the lead get all of them; a detective gets only
+            the ones the lead has revealed.
+          items:
+            $ref: '#/components/schemas/StageHintResponse'
+        solution:
+          type: string
+          description: >
+            The answer of a question stage, or the walkthrough of the culprit selection stage, once the lead has revealed
+            it. Absent before that and for a detective.
+        solutionRevealed:
+          type: boolean
+          description: >
+            Whether the lead has revealed the solution of this stage. Absent for a detective.
+    StageChallengeResponse:
+      type: object
+      description: The challenge of the stage, discriminated by `type`.
+      oneOf:
+        - $ref: '#/components/schemas/QuestionStageChallengeResponse'
+        - $ref: '#/components/schemas/CulpritSelectionStageChallengeResponse'
+      discriminator:
+        propertyName: type
+        mapping:
+          question: '#/components/schemas/QuestionStageChallengeResponse'
+          culpritSelection: '#/components/schemas/CulpritSelectionStageChallengeResponse'
+    QuestionStageChallengeResponse:
+      type: object
+      required:
+        - type
+        - text
+      properties:
+        type:
+          type: string
+        text:
+          type: string
+    CulpritSelectionStageChallengeResponse:
+      type: object
+      description: The lead names the culprit among the characters; there is no text to show.
+      required:
+        - type
+      properties:
+        type:
+          type: string
+    StageHintResponse:
+      type: object
+      required:
+        - id
+        - number
+        - text
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Position of the hint in its stage. Hints are revealed in this order.
+        text:
+          type: string
+        revealed:
+          type: boolean
+          description: Whether the lead has revealed the hint. Absent for a detective, who only gets revealed hints.
+    InvestigationEventErrorCode:
+      type: string
+      description: Stable codes for investigation event failures, one per business failure of the model.
+      enum:
+        - INVALID_INVESTIGATION_ID
+        - INVALID_USER_ID
+        - INVESTIGATION_NOT_FOUND
+        - INVALID_STAGE_ID
+        - INVALID_HINT_ID
+        - INVALID_HINT_NUMBER
+        - INVALID_SEQUENCE_NUMBER
+        - INVALID_PAGE_SIZE
+        - EVENT_SEQUENCE_ALREADY_RECORDED
+    InvestigationEventErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - code
+        - error
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        code:
+          $ref: '#/components/schemas/InvestigationEventErrorCode'
+        error:
+          type: string
+          description: Short, stable, client-safe message.
+    RecordInvestigationEventRequest:
+      type: object
+      description: An event to record, discriminated by `type`.
+      oneOf:
+        - $ref: '#/components/schemas/StageUnlockedEventRequest'
+        - $ref: '#/components/schemas/StageSolutionRevealedEventRequest'
+      discriminator:
+        propertyName: type
+        mapping:
+          stage.unlocked: '#/components/schemas/StageUnlockedEventRequest'
+          stage.solutionRevealed: '#/components/schemas/StageSolutionRevealedEventRequest'
+    StageUnlockedEventRequest:
+      type: object
+      required:
+        - type
+        - stage
+      properties:
+        type:
+          type: string
+        stage:
+          type: string
+    StageSolutionRevealedEventRequest:
+      type: object
+      required:
+        - type
+        - stage
+      properties:
+        type:
+          type: string
+        stage:
+          type: string
+    InvestigationEventAudience:
+      type: string
+      enum:
+        - EVERYONE
+        - DISPLAY_AND_LEAD
+        - DISPLAY_ONLY
+        - LEAD_ONLY
+    InvestigationEventPayload:
+      type: object
+      description: >
+        Facts of the event. `stage` is set on stage and hint events and `hint` and `hintNumber` only on hint events; all are `null`
+        on events that carry no data, such as `investigation.ended`. `characterId` is set only on `accusation.succeeded`,
+        `accusation.failed` and `accusation.attemptsExhausted`. `attemptsLeft` is set only on `accusation.failed` for the display and the lead. `phone.messageReceived` and
+        `phone.callReceived` events only announce a new phone entry: they set only `phoneEventId`, and the
+        content is read from `GET /v1/api/investigations/{investigationId}/phone`. The same `phoneEventId` can be
+        announced more than once, so clients treat it as "something new arrived" and ignore entries they already have. A field that
+        does not apply to the event type is absent or `null`.
+      properties:
+        stage:
+          type: string
+        hint:
+          type: string
+          format: uuid
+        hintNumber:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Position of the revealed hint in its stage. Set only on `stage.hintRevealed`.
+        phoneEventId:
+          type: string
+          description: Identifier of the phone event in the case, stable across investigations.
+        characterId:
+          type: string
+          description: >
+            Character the lead accused. Set only on `accusation.succeeded`, `accusation.failed` and
+            `accusation.attemptsExhausted`; the type tells whether the accusation was right and whether it was the last attempt.
+        attemptsLeft:
+          type: integer
+          format: int32
+          minimum: 1
+          description: >
+            Wrong accusations the lead can still make. Set only on `accusation.failed`, and absent for a detective.
+            It is never 0: using the last attempt records `accusation.attemptsExhausted` instead.
+        noteId:
+          type: string
+          format: uuid
+          description: >
+            Note of the board that changed. Set only on `board.noteAdded`, `board.noteEdited` and `board.noteRemoved`,
+            so the display can animate that note before it reads the board again. After `board.noteRemoved` the note
+            is no longer on the board.
+        memberId:
+          type: string
+          format: uuid
+          description: >
+            Member that joined or was removed. Set only on `member.joined` and `member.removed`; after
+            `member.removed` the member is no longer in the list of members.
+        role:
+          type: string
+          enum:
+            - lead
+            - display
+            - detective
+          description: Role the member joined as. Set only on `member.joined`.
+        detectiveName:
+          type: string
+          description: Name given to the detective. Set only on `member.joined` when `role` is `detective`.
+    PhoneErrorCode:
+      type: string
+      description: Stable codes for phone failures, one per business failure of the model.
+      enum:
+        - INVALID_INVESTIGATION_ID
+        - INVALID_PHONE_ENTRY_NUMBER
+        - INVALID_PAGE_SIZE
+        - INVALID_CASE_ID
+        - INVALID_USER_ID
+        - PHONE_NOT_FOUND
+        - CASE_NOT_FOUND
+    PhoneErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - code
+        - error
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        code:
+          $ref: '#/components/schemas/PhoneErrorCode'
+        error:
+          type: string
+          description: Short, stable, client-safe message.
+    InvestigationEvidenceResponse:
+      type: object
+      required:
+        - id
+        - name
+        - stageId
+        - stageNumber
+        - documentUrl
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        stageId:
+          type: string
+        stageNumber:
+          type: integer
+          format: int32
+        documentUrl:
+          type: string
+          description: Signed URL of the document. It expires after 4 hours.
+    PhoneEntriesResponse:
+      type: object
+      required:
+        - entries
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/PhoneEntryResponse'
+    PhoneEntryResponse:
+      type: object
+      description: One message or call the phone received, discriminated by `type`.
+      oneOf:
+        - $ref: '#/components/schemas/PhoneMessageEntryResponse'
+        - $ref: '#/components/schemas/PhoneCallEntryResponse'
+      discriminator:
+        propertyName: type
+        mapping:
+          message: '#/components/schemas/PhoneMessageEntryResponse'
+          call: '#/components/schemas/PhoneCallEntryResponse'
+    PhoneMessageEntryResponse:
+      type: object
+      required:
+        - type
+        - number
+        - phoneEventId
+        - receivedAt
+        - sender
+        - content
+      properties:
+        type:
+          type: string
+        number:
+          type: integer
+          format: int32
+          description: Position of the entry in the phone, starting at 1 and without gaps.
+        phoneEventId:
+          type: string
+          description: Identifier of the phone event in the case, stable across investigations.
+        receivedAt:
+          type: string
+          format: date-time
+        sender:
+          $ref: '#/components/schemas/PhoneSenderPayload'
+        content:
+          $ref: '#/components/schemas/PhoneMessageContentPayload'
+    PhoneCallEntryResponse:
+      type: object
+      required:
+        - type
+        - number
+        - phoneEventId
+        - receivedAt
+        - caller
+        - recording
+        - audioUrl
+      properties:
+        type:
+          type: string
+        number:
+          type: integer
+          format: int32
+          description: Position of the entry in the phone, starting at 1 and without gaps.
+        phoneEventId:
+          type: string
+          description: Identifier of the phone event in the case, stable across investigations.
+        receivedAt:
+          type: string
+          format: date-time
+        caller:
+          $ref: '#/components/schemas/PhoneSenderPayload'
+        recording:
+          type: string
+          description: Object key of the recorded call in the media storage.
+        audioUrl:
+          type: string
+          description: Signed URL of the recorded call (audio/mpeg). It expires after 4 hours.
+    PhoneSenderPayload:
+      type: object
+      description: Who sent a message or called, discriminated by `type`.
+      oneOf:
+        - $ref: '#/components/schemas/KnownPhoneSenderPayload'
+        - $ref: '#/components/schemas/UnknownPhoneSenderPayload'
+      discriminator:
+        propertyName: type
+        mapping:
+          known: '#/components/schemas/KnownPhoneSenderPayload'
+          unknown: '#/components/schemas/UnknownPhoneSenderPayload'
+    KnownPhoneSenderPayload:
+      type: object
+      required:
+        - type
+        - characterId
+        - name
+      properties:
+        type:
+          type: string
+        characterId:
+          type: string
+        name:
+          type: string
+    UnknownPhoneSenderPayload:
+      type: object
+      required:
+        - type
+        - label
+      properties:
+        type:
+          type: string
+        label:
+          type: string
+    PhoneMessageContentPayload:
+      type: object
+      description: The content of a phone message, discriminated by `type`.
+      oneOf:
+        - $ref: '#/components/schemas/TextPhoneContentPayload'
+        - $ref: '#/components/schemas/ImagePhoneContentPayload'
+        - $ref: '#/components/schemas/VoiceNotePhoneContentPayload'
+      discriminator:
+        propertyName: type
+        mapping:
+          text: '#/components/schemas/TextPhoneContentPayload'
+          image: '#/components/schemas/ImagePhoneContentPayload'
+          voiceNote: '#/components/schemas/VoiceNotePhoneContentPayload'
+    TextPhoneContentPayload:
+      type: object
+      required:
+        - type
+        - text
+      properties:
+        type:
+          type: string
+        text:
+          type: string
+    ImagePhoneContentPayload:
+      type: object
+      required:
+        - type
+        - key
+      properties:
+        type:
+          type: string
+        key:
+          type: string
+          description: Object key of the image in the media storage.
+    VoiceNotePhoneContentPayload:
+      type: object
+      required:
+        - type
+        - key
+        - audioUrl
+      properties:
+        type:
+          type: string
+        key:
+          type: string
+          description: Object key of the voice note in the media storage.
+        audioUrl:
+          type: string
+          description: Signed URL of the voice note (audio/mpeg). It expires after 4 hours.
+    StreamedInvestigationEventSse:
+      type: object
+      description: >
+        One server-sent event of the stream: `id` is the sequence, `event` is the type and `data` is a
+        `StreamedInvestigationEvent`. The generator maps this schema to Spring's `ServerSentEvent` of it
+        (`schemaMappings` in `build.gradle.kts`), so the interface returns a `Flow` that can set `id` and `event`.
+    StreamedInvestigationEvent:
+      type: object
+      required:
+        - investigationId
+        - sequence
+        - type
+        - audience
+        - createdAt
+        - payload
+        - replayed
+      properties:
+        investigationId:
+          type: string
+          format: uuid
+        sequence:
+          type: integer
+          format: int64
+        type:
+          type: string
+          example: stage.unlocked
+          description: >
+            One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`,
+            `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`,
+            `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events.
+            `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included.
+            `member.joined` and `member.removed` are for the display and the lead
+            (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the
+            feed's seat check (about 5 seconds) closes its stream.
+        audience:
+          $ref: '#/components/schemas/InvestigationEventAudience'
+        createdAt:
+          type: string
+          format: date-time
+        payload:
+          $ref: '#/components/schemas/InvestigationEventPayload'
+        replayed:
+          type: boolean
+          description: True when the event was sent from the log after a reconnect, so clients must not replay moments.
+    InvestigationEventResponse:
+      type: object
+      required:
+        - investigationId
+        - sequence
+        - type
+        - audience
+        - createdAt
+        - payload
+      properties:
+        investigationId:
+          type: string
+          format: uuid
+        sequence:
+          type: integer
+          format: int64
+        type:
+          type: string
+          example: stage.unlocked
+          description: >
+            One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`,
+            `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`,
+            `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events.
+            `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included.
+            `member.joined` and `member.removed` are for the display and the lead
+            (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the
+            feed's seat check (about 5 seconds) closes its stream.
+        audience:
+          $ref: '#/components/schemas/InvestigationEventAudience'
+        createdAt:
+          type: string
+          format: date-time
+        payload:
+          $ref: '#/components/schemas/InvestigationEventPayload'
+    InviteCodeResponse:
+      type: object
+      required:
+        - code
+        - expiresAt
+      properties:
+        code:
+          type: string
+          description: Signed, opaque invite code. Treat it as a secret until it expires.
+        expiresAt:
+          type: string
+          format: date-time
+    BoardErrorCode:
+      type: string
+      description: Stable codes for board failures, one per business failure of the model.
+      enum:
+        - INVALID_INVESTIGATION_ID
+        - INVALID_USER_ID
+        - INVALID_NOTE_ID
+        - INVALID_NOTE_TEXT
+        - INVALID_CHARACTER_ID
+        - INVESTIGATION_NOT_FOUND
+        - INVESTIGATION_NOT_ACTIVE
+        - BOARD_NOT_FOUND
+        - NOTE_NOT_FOUND
+        - BOARD_FULL
+        - CASE_NOT_FOUND
+        - CHARACTER_NOT_IN_CASE
+    BoardErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - code
+        - error
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        code:
+          $ref: '#/components/schemas/BoardErrorCode'
+        error:
+          type: string
+          description: Short, stable, client-safe message.
+    AddBoardNoteRequest:
+      type: object
+      required:
+        - noteId
+        - text
+      properties:
+        noteId:
+          type: string
+          description: Identifier (UUID) the client chooses for the note. Adding an id already on the board changes nothing. Validated by the domain.
+        text:
+          type: string
+          description: Text of the note, 1 to 500 characters and not blank. Validated by the domain.
+        characterId:
+          type: string
+          description: Identifier of a character of the case. Absent for a general note. The server resolves the character's name.
+    EditBoardNoteRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          description: New text of the note, 1 to 500 characters and not blank. Validated by the domain.
+    BoardNoteResponse:
+      type: object
+      required:
+        - id
+        - text
+      properties:
+        id:
+          type: string
+          format: uuid
+        text:
+          type: string
+    CharacterBoardNotesResponse:
+      type: object
+      required:
+        - characterId
+        - name
+        - notes
+      properties:
+        characterId:
+          type: string
+        name:
+          type: string
+          description: Name of the character in the case, as it was when the first note about it was added.
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardNoteResponse'
+    BoardNotesResponse:
+      type: object
+      required:
+        - generalNotes
+        - characterNotes
+      properties:
+        generalNotes:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardNoteResponse'
+        characterNotes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CharacterBoardNotesResponse'
+    MemberErrorCode:
+      type: string
+      description: Stable codes for member failures, one per business failure of the model.
+      enum:
+        - INVALID_INVESTIGATION_ID
+        - INVALID_MEMBER_ID
+        - INVALID_USER_ID
+        - INVESTIGATION_NOT_FOUND
+        - INVESTIGATION_NOT_ACTIVE
+        - INVESTIGATION_NOT_JOINABLE
+        - MEMBER_NOT_FOUND
+        - DETECTIVE_NAME_GENERATION_EXHAUSTED
+    MemberErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - code
+        - error
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        code:
+          $ref: '#/components/schemas/MemberErrorCode'
+        error:
+          type: string
+          description: Short, stable, client-safe message.
+    MemberRole:
+      type: string
+      enum:
+        - LEAD
+        - DISPLAY
+        - DETECTIVE
+    RegisterDisplayRequest:
+      type: object
+      required:
+        - displayCode
+      properties:
+        displayCode:
+          type: string
+          description: Eight-digit display code of the investigation. Validated by the domain.
+    RegisterDetectiveRequest:
+      type: object
+      required:
+        - inviteCode
+      properties:
+        inviteCode:
+          type: string
+          description: Invite code issued for the investigation. Validated by the domain.
+    MemberResponse:
+      type: object
+      required:
+        - id
+        - investigationId
+        - role
+        - registeredAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        investigationId:
+          type: string
+          format: uuid
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        name:
+          type: string
+          nullable: true
+          description: Name assigned to a `DETECTIVE`; null for the `DISPLAY` and the `LEAD`.
+        registeredAt:
+          type: string
+          format: date-time

@@ -1,0 +1,126 @@
+/* Mystery design tokens. Source of truth: docs/design-system.md.
+   Dark ("night desk") is the default; light ("daylight desk") follows the OS
+   unless data-theme is set on <html>. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --c-desk: #14100c;
+  --c-surface: #1f1812;
+  --c-raised: #2a2119;
+  --c-line: #4a3b2c;
+  --c-paper: #f2e6cc;
+  --c-ink: #2a2017;
+
+  /* Text */
+  --c-text: #efe4cf;
+  --c-text-muted: #b9aa8e;
+
+  /* Accents */
+  --c-brass: #d9b15a;
+  --c-on-brass: #1a1208;
+  --c-string: #e8564a;
+  --c-on-string: #ffffff;
+  --c-string-solid: #b8362c;
+  --c-ok: #7fb38a;
+  --c-focus: #f2c96d;
+
+  /* Type */
+  --font-typewriter: 'Special Elite', 'Courier New', monospace;
+  --font-hand: 'Caveat', 'Segoe Print', cursive;
+  --font-sans: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --fs-xs: 0.8125rem;  /* 13px, smallest allowed */
+  --fs-sm: 0.9375rem;  /* 15px */
+  --fs-md: 1rem;       /* 16px body minimum */
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.625rem;
+  --fs-2xl: clamp(2rem, 1.4rem + 3vw, 3.25rem);
+  --lh-body: 1.55;
+  --lh-tight: 1.15;
+
+  /* Space (4px base) */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4.5rem;
+
+  /* Shape */
+  --r-sm: 6px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --shadow-paper: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 10px 30px rgb(0 0 0 / 0.5);
+  --shadow-lift: 0 16px 40px rgb(0 0 0 / 0.55);
+
+  /* Touch and layout */
+  --tap: 2.75rem; /* 44px */
+  --content-max: 72rem;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 140ms;
+  --t-base: 260ms;
+  --t-slow: 640ms;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    color-scheme: light;
+    --c-desk: #f1e8d4;
+    --c-surface: #fbf5e6;
+    --c-raised: #ffffff;
+    --c-line: #cdbd9e;
+    --c-paper: #fbf5e6;
+    --c-ink: #2a2017;
+    --c-text: #2a2017;
+    --c-text-muted: #5c4d3a;
+    --c-brass: #7a5a12;
+    --c-on-brass: #fbf5e6;
+    --c-string: #a82f26;
+    --c-on-string: #ffffff;
+    --c-string-solid: #a82f26;
+    --c-ok: #2f6b3e;
+    --c-focus: #7a5a12;
+    --shadow-paper: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 8px 22px rgb(60 40 10 / 0.18);
+    --shadow-lift: 0 14px 32px rgb(60 40 10 / 0.25);
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --c-desk: #f1e8d4;
+  --c-surface: #fbf5e6;
+  --c-raised: #ffffff;
+  --c-line: #cdbd9e;
+  --c-paper: #fbf5e6;
+  --c-ink: #2a2017;
+  --c-text: #2a2017;
+  --c-text-muted: #5c4d3a;
+  --c-brass: #7a5a12;
+  --c-on-brass: #fbf5e6;
+  --c-string: #a82f26;
+  --c-on-string: #ffffff;
+  --c-string-solid: #a82f26;
+  --c-ok: #2f6b3e;
+  --c-focus: #7a5a12;
+  --shadow-paper: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 8px 22px rgb(60 40 10 / 0.18);
+  --shadow-lift: 0 14px 32px rgb(60 40 10 / 0.25);
+}
+
+/* TV: ten-foot UI, scale everything from the root */
+@media (min-width: 1800px) {
+  :root { font-size: 175%; --content-max: 60rem; } /* 28px body at 1080p */
+}
+@media (min-width: 3000px) {
+  :root { font-size: 350%; } /* 56px body at 4K */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 1ms; --t-base: 1ms; --t-slow: 1ms; }
+}

@@ -1,0 +1,151 @@
+import { config } from '../config'
+import {
+  previewCases,
+  previewGame,
+  previewInviteCode,
+  previewBoard,
+  previewPhone,
+  previewCharacters,
+  previewMemberStore,
+  previewInvestigation,
+  previewMember,
+  previewUser,
+} from '../preview/fixtures'
+import type { components } from './schema'
+
+export type CaseSummary = components['schemas']['CaseSummaryResponse']
+export type UserResponse = components['schemas']['UserResponse']
+export type InvestigationResponse = components['schemas']['InvestigationResponse']
+export type InvestigationState = components['schemas']['InvestigationStateResponse']
+export type MemberResponse = components['schemas']['MemberResponse']
+export type InviteCode = components['schemas']['InviteCodeResponse']
+export type BoardNotes = components['schemas']['BoardNotesResponse']
+export type BoardNote = components['schemas']['BoardNoteResponse']
+export type Character = components['schemas']['CaseCharacterResponse']
+export type PhoneEntry = components['schemas']['PhoneEntryResponse']
+export type CurrentStage = components['schemas']['CurrentStageResponse']
+export type StageHint = components['schemas']['StageHintResponse']
+export type Evidence = components['schemas']['InvestigationEvidenceResponse']
+
+/** Error with the stable `code` of the API error body. Branch on `code`, never on the message. */
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  constructor(status: number, code: string) {
+    super(code)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+  }
+}
+
+type Init = { method?: string; body?: unknown; headers?: Record<string, string> }
+
+async function request<T>(path: string, init: Init, credentials: RequestCredentials): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`${config.apiBaseUrl}${path}`, {
+      method: init.method ?? 'GET',
+      credentials,
+      headers: {
+        ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...init.headers,
+      },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    })
+  } catch {
+    throw new ApiError(0, 'NETWORK')
+  }
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { code?: string } | null
+    throw new ApiError(response.status, body?.code ?? 'UNKNOWN')
+  }
+  if (response.status === 204) return undefined as T
+  return (await response.json()) as T
+}
+
+/** Bearer routes (Lead commands). The cookie is ignored there. */
+export function bearerFetch<T>(path: string, token: string, init: Init = {}) {
+  return request<T>(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } }, 'omit')
+}
+
+/** Seat routes: the HttpOnly part-<id> cookie travels with every call. */
+export function seatFetch<T>(path: string, init: Init = {}) {
+  return request<T>(path, init, 'include')
+}
+
+const realApi = {
+  registerUser: (token: string, idToken: string) =>
+    bearerFetch<UserResponse>('/v1/api/users', token, { method: 'POST', headers: { 'X-Id-Token': idToken } }),
+  searchCases: (token: string) => bearerFetch<CaseSummary[]>('/v1/api/cases', token),
+  createInvestigation: (token: string, caseId: string) =>
+    bearerFetch<InvestigationResponse>('/v1/api/investigations', token, { method: 'POST', body: { caseId } }),
+  registerLead: (token: string, investigationId: string) =>
+    bearerFetch<MemberResponse>(`/v1/api/investigations/${investigationId}/members/lead`, token, {
+      method: 'POST',
+    }),
+  findInvestigation: (investigationId: string) =>
+    seatFetch<InvestigationState>(`/v1/api/investigations/${investigationId}`),
+  issueInviteCode: (token: string, investigationId: string) =>
+    bearerFetch<InviteCode>(`/v1/api/investigations/${investigationId}/invite-code`, token, { method: 'POST' }),
+  searchMembers: (investigationId: string) =>
+    seatFetch<MemberResponse[]>(`/v1/api/investigations/${investigationId}/members`),
+  searchEvidences: (investigationId: string) =>
+    seatFetch<Evidence[]>(`/v1/api/investigations/${investigationId}/evidences`),
+  searchBoard: (investigationId: string) =>
+    seatFetch<BoardNotes>(`/v1/api/investigations/${investigationId}/board`),
+  searchCharacters: (caseId: string, investigationId: string) =>
+    seatFetch<Character[]>(`/v1/api/cases/${caseId}/characters?investigationId=${investigationId}`),
+  addNote: (token: string, investigationId: string, note: { noteId: string; text: string; characterId?: string }) =>
+    bearerFetch<void>(`/v1/api/investigations/${investigationId}/board/notes`, token, { method: 'POST', body: note }),
+  editNote: (token: string, investigationId: string, noteId: string, text: string) =>
+    bearerFetch<void>(`/v1/api/investigations/${investigationId}/board/notes/${noteId}`, token, {
+      method: 'PATCH',
+      body: { text },
+    }),
+  removeNote: (token: string, investigationId: string, noteId: string) =>
+    bearerFetch<void>(`/v1/api/investigations/${investigationId}/board/notes/${noteId}`, token, { method: 'DELETE' }),
+  removeMember: (token: string, investigationId: string, memberId: string) =>
+    bearerFetch<void>(`/v1/api/investigations/${investigationId}/members/${memberId}`, token, { method: 'DELETE' }),
+  searchPhone: (investigationId: string, after: number) =>
+    seatFetch<{ entries: PhoneEntry[] }>(`/v1/api/investigations/${investigationId}/phone?after=${after}&limit=100`),
+  solve: (token: string, investigationId: string, characterId: string) =>
+    bearerFetch<void>(`/v1/api/investigations/${investigationId}/solve`, token, { method: 'POST', body: { characterId } }),
+  abandon: (token: string, investigationId: string) =>
+    bearerFetch<void>(`/v1/api/investigations/${investigationId}/abandon`, token, { method: 'POST' }),
+  revealHint: (token: string, investigationId: string, stageId: string, hintId: string) =>
+    bearerFetch<void>(
+      `/v1/api/investigations/${investigationId}/stages/${stageId}/hints/${hintId}/reveal`,
+      token,
+      { method: 'POST' },
+    ),
+  revealSolution: (token: string, investigationId: string, stageId: string) =>
+    bearerFetch<void>(`/v1/api/investigations/${investigationId}/stages/${stageId}/reveal`, token, { method: 'POST' }),
+  unlockNextStage: (token: string, investigationId: string, stageId: string) =>
+    bearerFetch<void>(`/v1/api/investigations/${investigationId}/stages/${stageId}/unlock`, token, { method: 'POST' }),
+}
+
+const previewApi: typeof realApi = {
+  registerUser: async () => previewUser,
+  searchCases: async () => previewCases,
+  createInvestigation: async (_token, caseId) => previewInvestigation(caseId),
+  registerLead: async (_token, investigationId) => previewMember(investigationId),
+  findInvestigation: async (investigationId) => previewGame.state(investigationId),
+  issueInviteCode: async () => previewInviteCode(),
+  searchMembers: async (investigationId) => previewMemberStore.list(investigationId),
+  searchEvidences: async () => previewGame.evidences(),
+  searchBoard: async () => previewBoard.read(),
+  searchCharacters: async () => previewCharacters,
+  addNote: async (_t, _i, note) => previewBoard.add(note),
+  editNote: async (_t, _i, noteId, text) => previewBoard.edit(noteId, text),
+  removeNote: async (_t, _i, noteId) => previewBoard.remove(noteId),
+  removeMember: async (_t, _i, memberId) => previewMemberStore.remove(memberId),
+  searchPhone: async (_i, after) => ({ entries: previewPhone.filter((e) => e.number > after) }),
+  solve: async (_t, _i, characterId) => previewGame.solve(characterId),
+  abandon: async () => previewGame.abandon(),
+  revealHint: async (_t, _i, _s, hintId) => previewGame.revealHint(hintId),
+  revealSolution: async () => previewGame.revealSolution(),
+  unlockNextStage: async () => previewGame.unlock(),
+}
+
+export const api = config.previewMock ? previewApi : realApi

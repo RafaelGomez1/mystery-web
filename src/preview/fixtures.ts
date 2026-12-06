@@ -1,0 +1,218 @@
+/** Sample data for `VITE_PREVIEW_MOCK=true` (design review and browser tests without a backend or Auth0). */
+import { ApiError } from '../api/client'
+import type {
+  BoardNotes,
+  CaseSummary,
+  PhoneEntry,
+  Character,
+  Evidence,
+  StageHint,
+  InviteCode,
+  InvestigationResponse,
+  InvestigationState,
+  MemberResponse,
+  UserResponse,
+} from '../api/client'
+
+function cover(hue: number, label: string): string {
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400'>` +
+    `<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'>` +
+    `<stop offset='0' stop-color='hsl(${hue} 35% 22%)'/><stop offset='1' stop-color='hsl(${hue} 40% 8%)'/></linearGradient></defs>` +
+    `<rect width='300' height='400' fill='url(%23g)'/>` +
+    `<circle cx='150' cy='150' r='70' fill='none' stroke='%23d9b15a' stroke-width='4'/>` +
+    `<path d='M200 200l50 60' stroke='%23d9b15a' stroke-width='10' stroke-linecap='round'/>` +
+    `<text x='150' y='340' text-anchor='middle' font-family='serif' font-size='26' fill='%23efe4cf'>${label}</text></svg>`
+  return `data:image/svg+xml;utf8,${svg}`
+}
+
+export const previewCases: CaseSummary[] = [
+  { id: '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed', caseReference: 'c1', title: 'El último tren a Chamartín', purchasedAt: '2026-11-21T18:30:00Z', coverUrl: cover(18, 'Último tren') },
+  { id: '2c1e7cde-ccfe-4c3e-8c6e-bc9e0cce5cfe', caseReference: 'c2', title: 'Veneno en el Teatro Real', purchasedAt: '2026-10-03T10:00:00Z', coverUrl: cover(350, 'Teatro Real') },
+  { id: '3d2f8def-ddff-4d4f-9d7f-cdaf0ddf6dff', caseReference: 'c3', title: 'La herencia de los Villaverde', purchasedAt: '2026-08-14T09:15:00Z', coverUrl: cover(40, 'Villaverde') },
+]
+
+export const previewUser: UserResponse = { id: 'u1', email: 'lead@example.com', givenName: 'Lucía' }
+
+const INVESTIGATION_ID = '9f8e7d6c-1111-4222-8333-444455556666'
+
+export const previewInvestigation = (caseId: string): InvestigationResponse => ({
+  id: INVESTIGATION_ID,
+  caseId,
+  userId: 'u1',
+  displayCode: '04817352',
+  status: 'ONGOING',
+  startedAt: new Date().toISOString(),
+  progress: { stage: 's1', hintsUsed: 0 },
+})
+
+export const previewMember = (investigationId: string): MemberResponse => ({
+  id: 'm-lead',
+  investigationId,
+  role: 'LEAD',
+  registeredAt: new Date().toISOString(),
+})
+
+export const previewInviteCode = (): InviteCode => ({
+  code: 'preview-invite-code-not-a-real-secret',
+  expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+})
+
+const initialMembers = (investigationId: string): MemberResponse[] => [
+  { id: 'm-lead', investigationId, role: 'LEAD', registeredAt: '2026-12-06T18:00:00Z' },
+  { id: 'm-display', investigationId, role: 'DISPLAY', registeredAt: '2026-12-06T18:02:00Z' },
+  { id: 'm-d1', investigationId, role: 'DETECTIVE', name: 'Zorro Veloz', registeredAt: '2026-12-06T18:05:00Z' },
+  { id: 'm-d2', investigationId, role: 'DETECTIVE', name: 'Lince Astuto', registeredAt: '2026-12-06T18:06:00Z' },
+]
+
+/** A tiny stateful game so the stage controls can be demoed without a backend. */
+function document_(label: string, hue: number): string {
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' fill='hsl(${hue} 30% 88%)'/>` +
+    `<rect x='24' y='24' width='352' height='252' fill='none' stroke='hsl(${hue} 25% 40%)' stroke-width='3' stroke-dasharray='8 6'/>` +
+    `<text x='200' y='150' text-anchor='middle' font-family='serif' font-size='28' fill='hsl(${hue} 30% 22%)'>${label}</text></svg>`
+  return `data:image/svg+xml;utf8,${svg.replace(/#/g, '%23')}`
+}
+
+const STAGES = [
+  { title: 'La llamada de madrugada', text: 'Alguien avisó a la policía a las 3:12. ¿Desde qué teléfono se hizo la llamada?', hints: ['Mira la hora del registro.', 'La cabina estaba junto al andén.', 'El número empieza por 91.'], solution: 'Desde la cabina del andén 4.' },
+  { title: 'El andén vacío', text: 'El tren llegó sin un solo pasajero a bordo, pero el billete de Elvira fue validado a las 2:58. ¿Quién pudo validarlo por ella y por qué razón querría hacerlo precisamente esa noche?', hints: ['Fíjate en la cartera encontrada.', 'El revisor no estaba de servicio.', 'Hay una segunda llave en el abrigo.'], solution: 'Fue el jefe de estación, que tenía su abono.' },
+  { title: 'Quién fue', text: '', hints: [], solution: 'Fue Elvira, con ayuda del revisor.' },
+]
+const EVIDENCES: (Evidence & { stageNumber: number })[] = [
+  { id: 'e1', name: 'Registro de llamadas', stageId: 's1', stageNumber: 1, documentUrl: document_('Registro de llamadas', 30) },
+  { id: 'e2', name: 'Nota en la cabina', stageId: 's1', stageNumber: 1, documentUrl: document_('Nota en la cabina', 200) },
+  { id: 'e3', name: 'Billete validado', stageId: 's2', stageNumber: 2, documentUrl: document_('Billete validado', 340) },
+  { id: 'e4', name: 'Cartera de Elvira', stageId: 's2', stageNumber: 2, documentUrl: document_('Cartera de Elvira', 20) },
+  { id: 'e5', name: 'Plano de la estación', stageId: 's3', stageNumber: 3, documentUrl: document_('Plano de la estación', 150) },
+]
+
+let stageIndex = 1
+let revealedHints = 1
+let solutionRevealed = false
+let status: 'ONGOING' | 'FINISHED' | 'CANCELED' = 'ONGOING'
+let attemptsLeft = 3
+const CULPRIT = 'c3'
+
+export const previewGame = {
+  state(id: string): InvestigationState {
+    const st = STAGES[stageIndex]
+    const hints: StageHint[] = st.hints.map((text, i) => ({ id: `h${stageIndex}-${i + 1}`, number: i + 1, text, revealed: i < revealedHints }))
+    return {
+      id,
+      caseId: previewCases[0].id,
+      status,
+      startedAt: new Date().toISOString(),
+      hintsUsed: revealedHints,
+      accusationAttemptsLeft: attemptsLeft,
+      currentStage: {
+        id: `s${stageIndex + 1}`,
+        number: stageIndex + 1,
+        title: st.title,
+        totalStages: STAGES.length,
+        challenge: stageIndex === STAGES.length - 1 ? { type: 'culpritSelection' } : { type: 'question', text: st.text },
+        hints,
+        solutionRevealed,
+        ...(solutionRevealed ? { solution: st.solution } : {}),
+      },
+    } as InvestigationState
+  },
+  solve(characterId: string) {
+    if (status !== 'ONGOING') throw new ApiError(409, 'INVESTIGATION_ALREADY_FINISHED')
+    if (stageIndex < STAGES.length - 1) throw new ApiError(409, 'STAGE_NOT_FINAL')
+    if (characterId === CULPRIT) status = 'FINISHED'
+    else {
+      attemptsLeft -= 1
+      if (attemptsLeft === 0) status = 'FINISHED'
+    }
+  },
+  abandon() {
+    status = 'CANCELED'
+  },
+  evidences: (): Evidence[] => EVIDENCES.filter((e) => e.stageNumber <= stageIndex + 1),
+  revealHint(hintId: string) {
+    const n = Number(hintId.split('-')[1])
+    if (n === revealedHints + 1) revealedHints = n
+  },
+  revealSolution() {
+    solutionRevealed = true
+  },
+  unlock() {
+    if (stageIndex < STAGES.length - 1) {
+      stageIndex += 1
+      revealedHints = 0
+      solutionRevealed = false
+    }
+  },
+}
+
+let members: MemberResponse[] | undefined
+export const previewMemberStore = {
+  list(investigationId: string): MemberResponse[] {
+    members ??= initialMembers(investigationId)
+    return [...members]
+  },
+  remove(memberId: string) {
+    members = (members ?? []).filter((m) => m.id !== memberId)
+  },
+}
+
+function portrait(hue: number, initials: string): string {
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 260'><rect width='200' height='260' fill='hsl(${hue} 25% 30%)'/>` +
+    `<circle cx='100' cy='100' r='44' fill='hsl(${hue} 30% 62%)'/><path d='M30 260c6-62 38-84 70-84s64 22 70 84z' fill='hsl(${hue} 30% 62%)'/>` +
+    `<text x='100' y='112' text-anchor='middle' font-family='serif' font-size='34' fill='hsl(${hue} 30% 16%)'>${initials}</text></svg>`
+  return `data:image/svg+xml;utf8,${svg.replace(/#/g, '%23')}`
+}
+
+export const previewCharacters: Character[] = [
+  { id: 'c1', name: 'Elvira Montes', imageUrl: portrait(20, 'EM') },
+  { id: 'c2', name: 'Ramón el revisor', imageUrl: portrait(200, 'RR') },
+  { id: 'c3', name: 'Don Aurelio', imageUrl: portrait(120, 'DA') },
+  { id: 'c4', name: 'Mercedes Ortiz', imageUrl: portrait(330, 'MO') },
+]
+
+const board = {
+  general: [{ id: 'n1', text: 'La llamada se hizo a las 3:12, justo antes de que llegara el tren.' }],
+  byCharacter: [
+    { characterId: 'c1', name: 'Elvira Montes', notes: [{ id: 'n2', text: 'Su billete se validó a las 2:58.' }, { id: 'n3', text: 'Nadie la vio subir.' }] },
+    { characterId: 'c2', name: 'Ramón el revisor', notes: [{ id: 'n4', text: 'No estaba de servicio esa noche.' }] },
+  ],
+}
+
+export const previewBoard = {
+  read(): BoardNotes {
+    return {
+      generalNotes: board.general.map((n) => ({ ...n })),
+      characterNotes: board.byCharacter.filter((c) => c.notes.length > 0).map((c) => ({ ...c, notes: c.notes.map((n) => ({ ...n })) })),
+    }
+  },
+  add(note: { noteId: string; text: string; characterId?: string }) {
+    if (!note.characterId) {
+      if (!board.general.some((n) => n.id === note.noteId)) board.general.push({ id: note.noteId, text: note.text })
+      return
+    }
+    let group = board.byCharacter.find((c) => c.characterId === note.characterId)
+    if (!group) {
+      group = { characterId: note.characterId, name: previewCharacters.find((c) => c.id === note.characterId)?.name ?? '', notes: [] }
+      board.byCharacter.push(group)
+    }
+    if (!group.notes.some((n) => n.id === note.noteId)) group.notes.push({ id: note.noteId, text: note.text })
+  },
+  edit(noteId: string, text: string) {
+    for (const n of [...board.general, ...board.byCharacter.flatMap((c) => c.notes)]) if (n.id === noteId) n.text = text
+  },
+  remove(noteId: string) {
+    board.general = board.general.filter((n) => n.id !== noteId)
+    for (const c of board.byCharacter) c.notes = c.notes.filter((n) => n.id !== noteId)
+  },
+}
+
+const t0 = Date.now()
+const at = (minAgo: number) => new Date(t0 - minAgo * 60000).toISOString()
+export const previewPhone: PhoneEntry[] = [
+  { type: 'message', number: 1, phoneEventId: 'p1', receivedAt: at(42), sender: { type: 'unknown', label: 'Número desconocido' }, content: { type: 'text', text: 'Sé lo que pasó en el andén 4. Mira en la taquilla.' } },
+  { type: 'call', number: 2, phoneEventId: 'p2', receivedAt: at(30), caller: { type: 'known', characterId: 'c2', name: 'Ramón el revisor' }, recording: 'k2', audioUrl: 'data:audio/mpeg;base64,' },
+  { type: 'message', number: 3, phoneEventId: 'p3', receivedAt: at(12), sender: { type: 'known', characterId: 'c1', name: 'Elvira Montes' }, content: { type: 'voiceNote', key: 'k3', audioUrl: 'data:audio/mpeg;base64,' } },
+  { type: 'message', number: 4, phoneEventId: 'p4', receivedAt: at(3), sender: { type: 'known', characterId: 'c4', name: 'Mercedes Ortiz' }, content: { type: 'image', key: 'k4' } },
+] as PhoneEntry[]
