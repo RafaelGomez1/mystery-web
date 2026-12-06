@@ -69,8 +69,13 @@ async function request<T>(path: string, init: Init, credentials: RequestCredenti
 }
 
 /** Bearer routes (Lead commands). The cookie is ignored there. */
-export function bearerFetch<T>(path: string, token: string, init: Init = {}) {
-  return request<T>(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } }, 'omit')
+export function bearerFetch<T>(
+  path: string,
+  token: string,
+  init: Init = {},
+  credentials: RequestCredentials = 'omit',
+) {
+  return request<T>(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } }, credentials)
 }
 
 /** Seat routes: the HttpOnly part-<id> cookie travels with every call. */
@@ -84,10 +89,15 @@ const realApi = {
   searchCases: (token: string) => bearerFetch<CaseSummary[]>('/v1/api/cases', token),
   createInvestigation: (token: string, caseId: string) =>
     bearerFetch<InvestigationResponse>('/v1/api/investigations', token, { method: 'POST', body: { caseId } }),
+  // Bearer to authenticate, but 'include' so the browser stores (and later resends) the part-<id> Set-Cookie.
+  // With 'omit' the cookie is silently dropped and every seat read afterwards is a 401.
   registerLead: (token: string, investigationId: string) =>
-    bearerFetch<MemberResponse>(`/v1/api/investigations/${investigationId}/members/lead`, token, {
-      method: 'POST',
-    }),
+    bearerFetch<MemberResponse>(
+      `/v1/api/investigations/${investigationId}/members/lead`,
+      token,
+      { method: 'POST' },
+      'include',
+    ),
   registerDisplay: (displayCode: string) =>
     seatFetch<MemberResponse>('/v1/api/investigations/members/display', { method: 'POST', body: { displayCode } }),
   registerDetective: (inviteCode: string) =>

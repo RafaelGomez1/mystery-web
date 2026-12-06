@@ -93,16 +93,47 @@ describe('Desk', () => {
 
   it('shows the abandoned screen without a local seat and never opens the stream', () => {
     renderDesk()
-    expect(screen.getByRole('heading', { name: 'Esta investigación ya no está activa' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No podemos acceder a esta investigación' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ir a tus casos' })).toHaveAttribute('href', '/lead')
     expect(FakeEventSource.instances).toHaveLength(0)
   })
 
-  it('shows the abandoned screen when the API answers 401', async () => {
+  it('shows the abandoned screen when the API answers 401 and the lead cannot retake the seat', async () => {
     seat()
+    serve(() => apiError(401, 'UNAUTHORIZED'))
+    server.use(http.post(api(`/v1/api/investigations/${ID}/members/lead`), () => apiError(401, 'UNAUTHORIZED')))
+    renderDesk()
+    expect(await screen.findByRole('link', { name: 'Ir a tus casos' })).toBeInTheDocument()
+  })
+
+  it('retakes the lead seat on a 401 and loads the desk once the cookie is back', async () => {
+    seat()
+    let registered = false
+    server.use(
+      http.post(api(`/v1/api/investigations/${ID}/members/lead`), () => {
+        registered = true
+        return HttpResponse.json({ id: 'm-lead', role: 'LEAD' }, { status: 201 })
+      }),
+    )
+    serve(() => (registered ? state() : apiError(401, 'UNAUTHORIZED')))
+    renderDesk()
+    expect(await screen.findByText('La llamada')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'No podemos acceder a esta investigación' })).not.toBeInTheDocument()
+  })
+
+  it('does not try to retake the seat for a detective', async () => {
+    seatStore.save({ investigationId: ID, memberId: 'm-d', role: 'DETECTIVE', name: 'Zorro' })
+    let posted = false
+    server.use(
+      http.post(api(`/v1/api/investigations/${ID}/members/lead`), () => {
+        posted = true
+        return HttpResponse.json({})
+      }),
+    )
     serve(() => apiError(401, 'UNAUTHORIZED'))
     renderDesk()
     expect(await screen.findByRole('link', { name: 'Ir a tus casos' })).toBeInTheDocument()
+    expect(posted).toBe(false)
   })
 
   it('shows a mapped error with retry when the state cannot be loaded', async () => {

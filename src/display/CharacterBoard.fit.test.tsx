@@ -190,10 +190,10 @@ describe('CharacterBoard content', () => {
 
   it('replaces a missing or broken photo with a placeholder', () => {
     const { container } = render(<CharacterBoard {...base} columns={[col('a', 'Ana', [], ''), col('b', 'Bruno')]} status="ready" />)
-    expect(screen.getAllByText('Sin foto')).toHaveLength(1)
+    expect(container.querySelectorAll('.polaroid__photo--missing[data-label="Sin foto"]')).toHaveLength(1)
     const img = container.querySelector('img') as HTMLImageElement
     fireEvent.error(img)
-    expect(screen.getAllByText('Sin foto')).toHaveLength(2)
+    expect(container.querySelectorAll('.polaroid__photo--missing[data-label="Sin foto"]')).toHaveLength(2)
   })
 
   it('shows the focused character with their notes, or "Sin notas", and closes with its button', async () => {

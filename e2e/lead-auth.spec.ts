@@ -44,12 +44,12 @@ test.describe('signed-out access', () => {
   })
 
   test('after signing in, the lead returns to the page they asked for', async ({ app }) => {
-    // No seat exists for this id in the browser, so the desk answers with its "no longer active" screen.
+    // No seat exists for this id in the browser, so the desk answers with its "can't access" screen.
     await app.goto('/lead/00000000-0000-4000-8000-000000000000')
     await app.waitForURL('**/signin')
     await app.getByRole('button', { name: 'Continuar con Google' }).click()
     await app.waitForURL('**/lead/00000000-0000-4000-8000-000000000000')
-    await expect(app.getByRole('heading', { name: 'Esta investigación ya no está activa' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'No podemos acceder a esta investigación' })).toBeVisible()
     await app.getByRole('link', { name: 'Ir a tus casos' }).click()
     await expect(app.getByRole('heading', { level: 1, name: 'Tus casos' })).toBeVisible()
   })

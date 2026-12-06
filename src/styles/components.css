@@ -24,7 +24,7 @@
 .btn--primary:hover:not(:disabled) { filter: brightness(1.08); }
 .btn--secondary { background: transparent; color: var(--c-text); border-color: var(--c-line); }
 .btn--secondary:hover:not(:disabled) { border-color: var(--c-brass); }
-.btn--ghost { background: transparent; color: var(--c-text-muted); padding-inline: var(--s-3); }
+.btn--ghost { background: transparent; color: var(--c-text-muted); padding-inline: var(--s-3); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--c-line); }
 .btn--ghost:hover:not(:disabled) { color: var(--c-text); }
 /* On the manila folder (ink on paper) */
 .btn--google {
@@ -37,6 +37,12 @@
 }
 .btn--google:hover:not(:disabled) { background: #f7f2e6; }
 .btn--google:active:not(:disabled) { box-shadow: 0 1px 0 var(--c-ink); transform: translateY(2px); }
+
+/* Surfaces: two recipes, one per kind of container. A card holds a group (padding s-4, radius md); a compact
+   card is one row or item inside a group (padding s-3, radius sm). Components add layout only, never their own
+   background, border, radius or padding. */
+.card, .invite, .hint-row, .code-card, .case-card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); padding: var(--s-4); }
+.card--compact, .member, .note, .suspect { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-sm); padding: var(--s-3); }
 
 /* Status panels: loading, error, empty. In the voice of a case clerk. */
 .status-screen { flex: 1; display: grid; place-items: center; padding: var(--s-5); }
@@ -96,4 +102,3 @@
 @media (min-width: 768px) { .app-header { padding-inline: var(--s-6); } .app-header__name { max-width: 20rem; } }
 /* Header content aligns with the page column on wide screens */
 @media (min-width: 1280px) { .app-header { padding-inline: max(var(--s-6), calc((100% - var(--content-max)) / 2 + var(--s-6))); } }
-.btn--ghost { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--c-line); }

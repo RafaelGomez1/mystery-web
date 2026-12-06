@@ -9,9 +9,9 @@ Tokens live in `src/styles/tokens.css`. Plain CSS variables, no UI kit.
 ## Color (contrast measured, WCAG ratios)
 | Token | Dark (default) | Light | Use |
 |---|---|---|---|
-| `--c-desk` | #14100C | #F1E8D4 | page background |
-| `--c-surface` | #1F1812 | #FBF5E6 | cards, folder |
-| `--c-raised` | #2A2119 | #FFFFFF | raised controls |
+| `--c-desk` | #0D0A07 | #E8DEC6 | page background |
+| `--c-surface` | #2A2118 | #FFFFFF | cards, folder |
+| `--c-raised` | #3A2E21 | #FFFDF7 | raised controls |
 | `--c-text` | #EFE4CF (15.0 on desk) | #2A2017 (13.1) | body |
 | `--c-text-muted` | #B9AA8E (6.9 on raised) | #5C4D3A (6.7) | secondary |
 | `--c-brass` | #D9B15A (8.7 on surface) | #7A5A12 (5.9) | primary actions, links, focus |
@@ -20,13 +20,13 @@ Tokens live in `src/styles/tokens.css`. Plain CSS variables, no UI kit.
 Rules: one attention accent (string red). Texture never sits under body text without a solid surface. No pure white fills in dark.
 
 ## Type
-- Typewriter **Special Elite**: titles, labels, stamps (never long text). Handwriting **Caveat**: notes only, never required reading.
+- Typewriter **Special Elite**: page and section titles, the brand, stamps, polaroid names and the big code digits only (never long text, never UI labels). Handwriting **Caveat**: Display wall slips only, never required reading. Tabs, counters, timers, keypad digits, badges and every Lead note or message are Atkinson.
 - Sans **Atkinson Hyperlegible**: all body and UI text. All self-hosted via `@fontsource` (no runtime font calls). Latin-ext covers Spanish.
-- Scale: 13 / 15 / 16 (body) / 20 / 26 / fluid 32-52 px. Nothing below 13px; body 16px, line-height 1.55. TV scales the root to 175% (1800px+, 28px body at 1080p) and 350% (3000px+, 56px at 4K), with content capped at 60rem.
+- Scale: 13 / 15 / 16 (body) / 20 / 26 / fluid 32-52 px. Nothing below 13px; body 16px, line-height 1.55. Only the Display wall (`:root.is-wall`) scales for TV: root 175% (1800px+, 28px body at 1080p) and 350% (3000px+, 56px at 4K), content capped at 60rem. Lead and Detective stay at 16px on every screen. `--c-line` is 3:1 against surfaces (borders must be visible); the fluid heading is 28-40px.
 
 ## Space, shape, layout
 4px base (4, 8, 12, 16, 24, 32, 48, 72). Radii 6 / 12 / 20. Tap targets 44px minimum, 8px apart. Content max 72rem on laptop and larger.
-Breakpoints are content-driven: phone one column and bottom tabs; 768px+ left rail; 1100px+ three panels.
+Breakpoints are content-driven: phone one column and bottom tabs; 768px+ left rail; 1100px+ two columns: the stage actions panel (wide, brass border) beside Case, Members and Phone, with the Board full width below.
 
 ## Components
 - **Folder card**: surface, 1px line border, tab on top edge, paper shadow. **Button primary**: brass fill with dark text, 44px tall;
@@ -73,3 +73,8 @@ Tokens are in `src/styles/tokens.css`. Direction: a **field notebook** (paper pa
   and a text line. Auto-dismisses after 6 s and has a Close button. Reduced motion: the stamp is simply shown.
 - **Layout**: phone one column plus bottom tabs; 768px+ two columns (Case 3fr, Characters 2fr), no tabs; content max 72rem;
   1800px+ one column with the root scale. No sound: no mute control or unlock gate in this tree.
+
+## Surfaces and naming (v0.4)
+- **Two surface recipes** in `components.css`: a *card* (`.card`, `.invite`, `.hint-row`, `.code-card`, `.case-card`: surface fill, 1px `--c-line` border, radius md, padding s-4) and a *compact card* (`.card--compact`, `.member`, `.note`, `.suspect`: radius sm, padding s-3). Components add layout only; they do not set their own background, border, radius or padding.
+- **One name, one meaning.** Lead page = `.lead-page*`; Detective notebook page = `.nb*`. The generic `.page*` family is gone. Stylesheets are still global, so a new class must be unique across `base`, `components`, `pages`, `display` and `detective`.
+- **Lead is flat.** Tilts, pins, manila tabs and ruled lines belong to the Display wall, polaroids and the Detective notebook. Lead screens (sign-in folder, case cards, desk panels, notes) are square to the grid with no rotation.

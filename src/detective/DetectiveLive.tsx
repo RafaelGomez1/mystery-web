@@ -118,12 +118,12 @@ export default function DetectiveLive() {
       <main className="dbody" id="main">
         {!finished && <h1 className="sr-only">{t('detective.title')}</h1>}
         {finished ? (
-          <section className="notebook page page--end" aria-labelledby="end-title">
+          <section className="notebook nb nb--end" aria-labelledby="end-title">
             <p className="dstamp dstamp--ok">{t('detective.end.stamp')}</p>
-            <h1 className="page__title" id="end-title">
+            <h1 className="nb__title" id="end-title">
               {t('detective.end.title')}
             </h1>
-            <p className="page__text">{t('detective.end.text')}</p>
+            <p className="nb__text">{t('detective.end.text')}</p>
           </section>
         ) : (
           <>

@@ -5,21 +5,21 @@
   color-scheme: dark;
 
   /* Surfaces */
-  --c-desk: #14100c;
-  --c-surface: #1f1812;
-  --c-raised: #2a2119;
-  --c-line: #4a3b2c;
+  --c-desk: #0d0a07;
+  --c-surface: #2a2118;
+  --c-raised: #3a2e21;
+  --c-line: #96805f;
   --c-paper: #f2e6cc;
   --c-ink: #2a2017;
 
   /* Text */
-  --c-text: #efe4cf;
-  --c-text-muted: #b9aa8e;
+  --c-text: #f3e9d6;
+  --c-text-muted: #c4b698;
 
   /* Accents */
-  --c-brass: #d9b15a;
+  --c-brass: #e0b95f;
   --c-on-brass: #1a1208;
-  --c-string: #e8564a;
+  --c-string: #ff6b5e;
   --c-on-string: #ffffff;
   --c-string-solid: #b8362c;
   --c-ok: #7fb38a;
@@ -35,7 +35,7 @@
   --fs-md: 1rem;       /* 16px body minimum */
   --fs-lg: 1.25rem;
   --fs-xl: 1.625rem;
-  --fs-2xl: clamp(2rem, 1.4rem + 3vw, 3.25rem);
+  --fs-2xl: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
   --lh-body: 1.55;
   --lh-tight: 1.15;
 
@@ -72,11 +72,11 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
     color-scheme: light;
-    --c-desk: #f1e8d4;
-    --c-surface: #fbf5e6;
-    --c-raised: #ffffff;
-    --c-line: #cdbd9e;
-    --c-paper: #fbf5e6;
+    --c-desk: #e8dec6;
+    --c-surface: #ffffff;
+    --c-raised: #fffdf7;
+    --c-line: #7d6c4b;
+    --c-paper: #f5e9c8;
     --c-ink: #2a2017;
     --c-text: #2a2017;
     --c-text-muted: #5c4d3a;
@@ -94,11 +94,11 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --c-desk: #f1e8d4;
-  --c-surface: #fbf5e6;
-  --c-raised: #ffffff;
-  --c-line: #cdbd9e;
-  --c-paper: #fbf5e6;
+  --c-desk: #e8dec6;
+  --c-surface: #ffffff;
+  --c-raised: #fffdf7;
+  --c-line: #7d6c4b;
+  --c-paper: #f5e9c8;
   --c-ink: #2a2017;
   --c-text: #2a2017;
   --c-text-muted: #5c4d3a;
@@ -114,11 +114,12 @@
 }
 
 /* TV: ten-foot UI, scale everything from the root */
+/* TV: ten-foot UI. Only the shared wall (Display) scales; Lead and Detective stay at 16px on any screen. */
 @media (min-width: 1800px) {
-  :root { font-size: 175%; --content-max: 60rem; } /* 28px body at 1080p */
+  :root.is-wall { font-size: 175%; --content-max: 60rem; } /* 28px body at 1080p */
 }
 @media (min-width: 3000px) {
-  :root { font-size: 350%; } /* 56px body at 4K */
+  :root.is-wall { font-size: 350%; } /* 56px body at 4K */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -136,6 +137,11 @@
   --c-polaroid: #f6efdc;
   --c-pin: #d9b15a;
   --c-pin-shadow: #6b4f12;
+  --c-manila: #d9bd87;
+  --c-manila-body: #e6cf9f;
+  --c-ink-red: #7a2a22;
+  --c-ink-muted: #5c4d3a;
+  --c-ink-line: #8a7a5e;
   --c-string-board: #d6453a;
 
   --board-scale: 1;

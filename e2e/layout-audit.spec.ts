@@ -21,13 +21,13 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoHorizontalOverflow(leadApp)
       await expectReadableText(leadApp)
       await expectTapTargets(leadApp)
-      await expectContentWidthCap(leadApp, '.page', { tvShare: 0.9 })
+      await expectContentWidthCap(leadApp, '.lead-page', { tvShare: 0.9 })
     })
 
     test('desk', async ({ leadApp }) => {
       await leadApp.getByRole('button', { name: /abrir expediente: el último tren/i }).click()
       await expect(leadApp).toHaveURL(/\/lead\/[^/]+$/)
-      await expect(leadApp.getByRole('tablist', { name: 'Secciones de la investigación' })).toBeAttached()
+      await expect(leadApp.getByRole('tablist', { name: 'Secciones de la investigación', includeHidden: true })).toBeAttached()
       await expect(leadApp.getByText('Etapa 1 de 3').first()).toBeVisible()
       await expectNoHorizontalOverflow(leadApp)
       await expectReadableText(leadApp)
@@ -41,7 +41,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoHorizontalOverflow(app)
       await expectReadableText(app, { paragraphs: true })
       await expectTapTargets(app)
-      await expectContentWidthCap(app, '.djoin-d', { tvRem: 60, desktopRem: 72 })
+      await expectContentWidthCap(app, '.djoin-d__card', { tvRem: 60, desktopRem: 72 })
     })
 
     test('display join', async ({ app }) => {

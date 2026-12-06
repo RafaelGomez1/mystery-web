@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import { Session } from './Session'
+import { Session, STALL_MS } from './Session'
 
 const registerUser = vi.fn()
 const signOut = vi.fn()
@@ -124,5 +124,40 @@ describe('Session gate', () => {
     renderGate()
     await userEvent.click(await screen.findByRole('button', { name: /cerrar sesión/i }))
     expect(signOut).toHaveBeenCalled()
+  })
+
+  describe('when the wait never ends', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    it('offers a way out when Auth0 never finishes loading', () => {
+      authState = { isLoading: true, isAuthenticated: false }
+      renderGate()
+      expect(screen.getByText('Preparando tu mesa…')).toBeInTheDocument()
+      act(() => void vi.advanceTimersByTime(STALL_MS))
+      expect(screen.getByText('Esto está tardando demasiado')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument()
+    })
+
+    it('offers a way out when the registration never answers, and resets local state', () => {
+      registerUser.mockReturnValue(new Promise(() => {}))
+      localStorage.setItem('mystery.seats', '{}')
+      const assign = vi.fn()
+      vi.stubGlobal('location', { ...window.location, assign })
+      renderGate()
+      act(() => void vi.advanceTimersByTime(STALL_MS))
+      expect(screen.getByText('Esto está tardando demasiado')).toBeInTheDocument()
+      act(() => screen.getByRole('button', { name: 'Empezar de nuevo' }).click())
+      expect(localStorage.getItem('mystery.seats')).toBeNull()
+      expect(assign).toHaveBeenCalledWith('/signin')
+      vi.unstubAllGlobals()
+    })
+
+    it('does not show the stall screen before the timeout', () => {
+      authState = { isLoading: true, isAuthenticated: false }
+      renderGate()
+      act(() => void vi.advanceTimersByTime(STALL_MS - 1))
+      expect(screen.queryByText('Esto está tardando demasiado')).not.toBeInTheDocument()
+    })
   })
 })

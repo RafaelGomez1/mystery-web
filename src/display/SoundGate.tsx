@@ -12,6 +12,12 @@ const NAVIGATION_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'Ar
 export function SoundGate({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation()
   const primary = useRef<HTMLButtonElement>(null)
+  // The key listener must outlive re-renders: DisplayLive re-renders while a key event is still being dispatched,
+  // and a listener removed and re-added mid-dispatch never sees that key. So it reads the latest callback from a ref.
+  const done = useRef(onDone)
+  useEffect(() => {
+    done.current = onDone
+  })
 
   const turnOn = () => {
     sound.unlock()
@@ -26,11 +32,11 @@ export function SoundGate({ onDone }: { onDone: () => void }) {
       if (event.target instanceof HTMLElement && event.target.dataset.silent && (event.key === 'Enter' || event.key === ' ')) return
       event.preventDefault()
       sound.unlock()
-      onDone()
+      done.current()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onDone])
+  }, [])
 
   return (
     <div className="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-text">

@@ -94,10 +94,10 @@ export default function CaseList() {
   }
 
   return (
-    <main className="page" id="main">
-      <header className="page__head">
-        <h1 className="page__title">{t('cases.title')}</h1>
-        <p className="page__lead">{t('cases.lead')}</p>
+    <main className="lead-page" id="main">
+      <header className="lead-page__head">
+        <h1 className="lead-page__title">{t('cases.title')}</h1>
+        <p className="lead-page__lead">{t('cases.lead')}</p>
       </header>
       {open.isError && (
         <div className="notice" role="alert">

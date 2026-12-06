@@ -11,7 +11,6 @@ export const es = {
     skipToContent: 'Ir al contenido',
   },
   signIn: {
-    folderTab: 'Expediente abierto',
     title: 'Dirige la investigación',
     lead: 'Reúne a tus amigos, reparte las pistas y no dejes escapar al culpable. Entra con tu cuenta para abrir tus casos.',
     google: 'Continuar con Google',
@@ -29,6 +28,11 @@ export const es = {
     missingEmailTitle: 'Tu cuenta de Google no tiene un correo verificado',
     missingEmailText:
       'Necesitamos un correo verificado para identificarte. Verifícalo en tu cuenta de Google o entra con otra cuenta.',
+    stalledTitle: 'Esto está tardando demasiado',
+    stalledText:
+      'No hemos podido confirmar tu sesión. Recarga la página; si sigue igual, empieza de nuevo y vuelve a entrar.',
+    reload: 'Recargar',
+    reset: 'Empezar de nuevo',
     failedTitle: 'No hemos podido preparar tu mesa',
     failedText: 'Algo ha fallado al registrarte. Inténtalo de nuevo.',
   },
@@ -66,8 +70,9 @@ export const es = {
       members: 'Miembros',
       phone: 'Teléfono',
     },
-    abandoned: 'Esta investigación ya no está activa',
-    abandonedText: 'Se abandonó o terminó hace tiempo (los casos resueltos se pueden ver unos 15 minutos). Vuelve a tus casos para abrir otro expediente.',
+    reconnecting: 'Recuperando tu sitio en la mesa…',
+    abandoned: 'No podemos acceder a esta investigación',
+    abandonedText: 'Puede que se haya abandonado o terminado hace tiempo (los casos resueltos se pueden ver unos 15 minutos), o que tu navegador no haya guardado la cookie de la investigación. Vuelve a tus casos para abrir otro expediente.',
     loadFailed: 'No hemos podido abrir la mesa de investigación',
     toCases: 'Ir a tus casos',
     backToCases: 'Tus casos',

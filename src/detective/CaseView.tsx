@@ -15,8 +15,8 @@ export function CaseView({ investigationId, state, failed, onRetry }: { investig
 
   if (!stage) {
     return (
-      <section className="notebook page" aria-labelledby="case-title">
-        <h2 className="page__title" id="case-title">
+      <section className="notebook nb" aria-labelledby="case-title">
+        <h2 className="nb__title" id="case-title">
           {t('detective.case.title')}
         </h2>
         {failed ? (
@@ -27,7 +27,7 @@ export function CaseView({ investigationId, state, failed, onRetry }: { investig
             </button>
           </div>
         ) : (
-          <p className="page__text">{t('desk.stageLoading')}</p>
+          <p className="nb__text">{t('desk.stageLoading')}</p>
         )}
       </section>
     )
@@ -35,15 +35,15 @@ export function CaseView({ investigationId, state, failed, onRetry }: { investig
 
   return (
     <>
-      <section className="notebook page" aria-labelledby="case-title">
-        <h2 className="page__title" id="case-title">
+      <section className="notebook nb" aria-labelledby="case-title">
+        <h2 className="nb__title" id="case-title">
           {stage.title}
         </h2>
-        <p className="page__text">{text ?? t('stage.finalPrompt')}</p>
+        <p className="nb__text">{text ?? t('stage.finalPrompt')}</p>
 
-        <h3 className="page__sub">{t('hints.title')}</h3>
+        <h3 className="nb__sub">{t('hints.title')}</h3>
         {hints.length === 0 ? (
-          <p className="page__muted">{t('hints.noneRevealed')}</p>
+          <p className="nb__muted">{t('hints.noneRevealed')}</p>
         ) : (
           <ol className="dhints">
             {hints.map((h) => (
@@ -54,7 +54,7 @@ export function CaseView({ investigationId, state, failed, onRetry }: { investig
             ))}
           </ol>
         )}
-        <p className="page__num">{t('desk.stage', { number: stage.number, total: stage.totalStages })}</p>
+        <p className="nb__num">{t('desk.stage', { number: stage.number, total: stage.totalStages })}</p>
       </section>
       <div className="desk-block">
         <EvidenceGallery investigationId={investigationId} currentStage={stage.number} />

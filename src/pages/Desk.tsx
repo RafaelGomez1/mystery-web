@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { errorMessage } from '../i18n'
 import { useCases } from '../api/hooks'
+import { useLeadAuth } from '../auth/useLeadAuth'
 import { IconBadge, IconFolder, IconPeople, IconPhone, IconPin } from '../components/Icons'
 import { Board } from '../components/Board'
 import { AbandonButton } from '../components/AbandonButton'
@@ -45,12 +46,32 @@ export default function Desk() {
     queryFn: () => api.findInvestigation(investigationId),
   })
 
+  // A 401 is ambiguous: the cookie is missing, or the investigation is over. The lead can tell which by taking
+  // the seat again (Bearer): it succeeds and sets the cookie if the investigation is still ongoing, and fails if not.
+  const { getTokens } = useLeadAuth()
+  const unauthorized = state.error instanceof ApiError && state.error.status === 401
+  const isLead = seat?.role === 'LEAD'
+  const recover = useMutation({
+    mutationFn: async () => {
+      const { accessToken } = await getTokens()
+      await api.registerLead(accessToken, investigationId)
+      await state.refetch()
+    },
+  })
+  const { mutate: startRecovery, isIdle: recoveryIdle } = recover
+  useEffect(() => {
+    if (unauthorized && isLead && recoveryIdle) startRecovery()
+  }, [unauthorized, isLead, recoveryIdle, startRecovery])
+  const recovering = isLead && (recover.isIdle || recover.isPending)
+
   const cases = useCases()
   const caseTitle = cases.data?.find((c) => c.id === state.data?.caseId)?.title
 
   const streamState = useInvestigationStream(investigationId, Boolean(seat))
 
-  const gone = !seat || (state.error instanceof ApiError && state.error.status === 401)
+  if (unauthorized && recovering) return <StatusPanel tone="loading" title={t('desk.reconnecting')} />
+
+  const gone = !seat || unauthorized
   if (gone) {
     return (
       <StatusPanel
@@ -147,6 +168,13 @@ export default function Desk() {
             {id === 'actions' && (
               <>
               {stage && <StageActions investigationId={investigationId} stage={stage} />}
+              {stage && state.data && stage.number >= stage.totalStages && (
+                <AccusePanel
+                  investigationId={investigationId}
+                  caseId={state.data.caseId}
+                  attemptsLeft={state.data.accusationAttemptsLeft ?? 3}
+                />
+              )}
               <div className="code-card">
                 <p className="code-card__label">{t('desk.displayCode')}</p>
                 {displayCode ? (
@@ -161,13 +189,6 @@ export default function Desk() {
                 {displayCode && <p className="code-card__hint">{t('desk.displayCodeHint')}</p>}
                 <p className="code-card__hint">{t('desk.otherDevice')}</p>
               </div>
-              {stage && state.data && stage.number >= stage.totalStages && (
-                <AccusePanel
-                  investigationId={investigationId}
-                  caseId={state.data.caseId}
-                  attemptsLeft={state.data.accusationAttemptsLeft ?? 3}
-                />
-              )}
               <InvitePanel investigationId={investigationId} />
               <AbandonButton investigationId={investigationId} />
               </>

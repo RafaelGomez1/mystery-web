@@ -37,7 +37,7 @@ export async function expectReadableText(page: Page, opts: TextAuditOptions = {}
         if (!ownText) continue
         const fs = parseFloat(cs.fontSize)
         if (fs < minFont) out.push(`font ${fs}px < ${minFont}px: ${name(el)}`)
-        if (paragraphs && el.tagName === 'P' && root >= 16 && fs < 14.9 && !/lamp|dhead|page__num|dhint__n/.test(el.className)) {
+        if (paragraphs && el.tagName === 'P' && root >= 16 && fs < 14.9 && !/lamp|dhead|nb__num|dhint__n/.test(el.className)) {
           out.push(`paragraph ${fs}px < 15px: ${name(el)}`)
         }
         if (rect.right > window.innerWidth + 1 || rect.left < -1) out.push(`off-screen: ${name(el)}`)

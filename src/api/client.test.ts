@@ -104,6 +104,14 @@ describe('real api endpoints', () => {
     )
   }
 
+  it('registerLead uses bearer auth but includes credentials so the seat cookie is stored', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 201 }))
+    await api.registerLead('T', 'i1')
+    expect(spy.mock.calls[0][1]).toMatchObject({ credentials: 'include', method: 'POST' })
+    expect((spy.mock.calls[0][1]?.headers as Record<string, string>).Authorization).toBe('Bearer T')
+    spy.mockRestore()
+  })
+
   it('builds the right method, path, auth and body for every call', async () => {
     catchAll()
     await api.registerUser('T', 'ID')
