@@ -13,6 +13,9 @@ import App from './App.tsx'
 
 document.documentElement.lang = 'es'
 
+// Preview only: lets a browser session drive the simulated stream (see src/preview/console.ts).
+if (import.meta.env.VITE_PREVIEW_MOCK === 'true' && import.meta.env.MODE !== 'production') void import('./preview/console')
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

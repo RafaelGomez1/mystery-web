@@ -79,3 +79,16 @@ export const IconGoogle = ({ size = 20 }: IconProps) => (
     <path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.5-5.8c-2 1.4-4.7 2.2-7.7 2.2-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.5 42.6 14.6 48 24 48z" />
   </svg>
 )
+
+export const IconSound = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 10v4h4l5 4V6L8 10H4z" />
+    <path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11" />
+  </Svg>
+)
+export const IconMute = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 10v4h4l5 4V6L8 10H4z" />
+    <path d="M17 9l4 6M21 9l-4 6" />
+  </Svg>
+)

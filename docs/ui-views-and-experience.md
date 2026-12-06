@@ -229,8 +229,10 @@ The shared wall. Anonymous, read-only, no controls. It is the main screen of the
 The default and primary view is a classic investigation board.
 
 - A cork board filling the screen.
-- **Characters** pinned as photographs: each portrait from `imageUrl`, a name label, slightly rotated.
-- **Per-character notes** are post-its or small slips of paper pinned next to the character's photo, linked by red string.
+- **Characters** pinned as photographs: each portrait from `imageUrl`, a name label, slightly rotated. Each character is
+  one column, in a fixed order so columns never reshuffle.
+- **Per-character notes** are post-its stacked **under** that character's photo (not a separate section), with a short
+  decorative red string from the pin to the photo.
 - **General notes** are on one separate, larger piece of paper pinned in a prominent spot.
 - Data: merge the characters read with the board read by `characterId`. The board lists only characters that already have
   a note, so characters without notes still appear as bare photos. Names on the board come from the board; portraits come
@@ -243,8 +245,10 @@ The default and primary view is a classic investigation board.
 
 ### 7.2 Evidences
 
-A full-screen view of the current stage's evidences (section 3.2), reachable from the board with a bold nav and
-auto-returning to the board after a timeout. A new evidence interrupts to show itself briefly, then returns.
+A switchable view of the current stage's evidences (section 3.2), not an interrupt. The controller switches between
+Board and Evidences (d-pad left/right, `1`/`2`, click or touch) and the Display returns to the Board after 60 s idle
+(paused while an evidence is open). A new stage or evidence shows the Evidences view for about 6 s; no switch happens
+on replayed events or within 10 s of controller input.
 
 ### 7.3 Members count
 
@@ -254,13 +258,14 @@ registered; the API has no presence, so the badge never claims someone is online
 
 ### 7.4 Investigation phone
 
-The in-game phone, as an object on the desk or a docked panel.
+The in-game phone, as a **permanent dock** on the right (about a quarter of the width on TV and laptop; collapsible on
+tablet; a bottom tab on phone-size screens).
 
 - Messages and calls come from `phone.messageReceived` and `phone.callReceived`: re-read `/phone?after=<last number held>`.
 - A message shows the sender (a known character name or the unknown label) and the content (text or voice note). A call
   shows the caller and plays the recording from `audioUrl`.
-- **Incoming events interrupt the board:** the phone slides in with the buzz or ring, plays or shows the content, then
-  steps aside. A missed or replayed entry only joins the list, silently.
+- **Incoming events buzz or ring in place** in the dock. Audio playback and a grow-on-incoming interrupt are a later
+  slice. A missed or replayed entry only joins the list, silently.
 - History is a scrollable list, newest first and highlighted, with a transcript when the case provides it.
 - Dedupe on the phone entry and not on the SSE event (product definition, section 5).
 - Image messages have no URL yet (post-beta); beta cases must not use them.
@@ -288,7 +293,7 @@ The in-game phone, as an object on the desk or a docked panel.
 | View | Phone | Tablet | Laptop | TV |
 |---|---|---|---|---|
 | Lead | Bottom tabs: Actions, Case, Board, Members, Phone | Left rail, two panels | Three panels: actions, board, members, stage bar on top | Read-friendly layout, focusable controls |
-| Display | Board with a switcher | Board, side drawer | Board, side evidences and phone | Full-screen board, auto-rotating panels, phone slide-in |
+| Display | Board and Evidences switcher, phone as a bottom tab | Board, collapsible phone dock | Board with a permanent phone dock | Full-screen board, permanent phone dock, paged characters when dense |
 | Detective | Bottom tabs: Case, Characters, Phone | Side nav, two columns | Side nav, two columns | Large single column |
 
 ## 9. Accessibility

@@ -1,0 +1,58 @@
+import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { IconSound } from '../components/Icons'
+import { sound } from './sound'
+
+const NAVIGATION_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Shift', 'Control', 'Alt', 'Meta'])
+
+/**
+ * Last step of joining: browsers block autoplay, so the wall asks for one tap or key before it can
+ * make any sound. Any key turns it on; the second button carries on in silence.
+ */
+export function SoundGate({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation()
+  const primary = useRef<HTMLButtonElement>(null)
+
+  const turnOn = () => {
+    sound.unlock()
+    onDone()
+  }
+
+  useEffect(() => {
+    primary.current?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (NAVIGATION_KEYS.has(event.key) || event.metaKey || event.ctrlKey || event.altKey) return
+      // Enter or Space on "continue without sound" means exactly that.
+      if (event.target instanceof HTMLElement && event.target.dataset.silent && (event.key === 'Enter' || event.key === ' ')) return
+      event.preventDefault()
+      sound.unlock()
+      onDone()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onDone])
+
+  return (
+    <div className="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-text">
+      <div className="gate__card">
+        <span className="gate__icon">
+          <IconSound size={48} />
+        </span>
+        <h1 className="gate__title" id="gate-title">
+          {t('display.sound.gateTitle')}
+        </h1>
+        <p className="gate__text" id="gate-text">
+          {t('display.sound.gateText')}
+        </p>
+        <div className="gate__actions">
+          <button ref={primary} type="button" className="btn btn--primary" onClick={turnOn}>
+            {t('display.sound.on')}
+          </button>
+          <button type="button" className="btn btn--secondary" data-silent="true" onClick={onDone}>
+            {t('display.sound.off')}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

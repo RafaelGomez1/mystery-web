@@ -1,0 +1,186 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { seatStore } from '../seat/seatStore'
+import DisplayLive from './DisplayLive'
+import { sound } from './sound'
+
+class FakeEventSource {
+  static instances: FakeEventSource[] = []
+  static CLOSED = 2
+  readyState = 1
+  listeners = new Map<string, (e: MessageEvent<string>) => void>()
+  onopen: (() => void) | null = null
+  onerror: (() => void) | null = null
+  constructor() {
+    FakeEventSource.instances.push(this)
+  }
+  addEventListener(type: string, fn: (e: MessageEvent<string>) => void) {
+    this.listeners.set(type, fn)
+  }
+  close() {
+    this.readyState = 2
+  }
+  emit(type: string, data: object = {}) {
+    this.listeners.get(type)?.({ data: JSON.stringify({ type, payload: {}, replayed: false, ...data }) } as MessageEvent<string>)
+  }
+}
+
+const state = {
+  id: 'inv-1',
+  caseId: 'case-1',
+  status: 'ONGOING',
+  startedAt: '2026-12-06T10:00:00Z',
+  accusationAttemptsLeft: 3,
+  currentStage: {
+    id: 's1',
+    number: 1,
+    title: 'La llamada',
+    totalStages: 3,
+    challenge: { type: 'question', text: '¿Desde dónde se llamó?' },
+    hints: [{ id: 'h1', number: 1, text: 'Mira la hora.', revealed: true }, { id: 'h2', number: 2, text: 'Segunda.', revealed: false }],
+    solutionRevealed: false,
+  },
+}
+
+function routes(overrides: Record<string, () => Response> = {}) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      for (const [part, make] of Object.entries(overrides)) if (url.includes(part)) return make()
+      if (url.endsWith('/investigations/inv-1')) return new Response(JSON.stringify(state))
+      if (url.includes('/characters')) return new Response(JSON.stringify([{ id: 'c1', name: 'Ana', imageUrl: 'a.png' }]))
+      if (url.includes('/board')) return new Response(JSON.stringify({ generalNotes: [], characterNotes: [] }))
+      if (url.includes('/members')) {
+        return new Response(JSON.stringify([
+          { id: 'l', investigationId: 'inv-1', role: 'LEAD', registeredAt: 'x' },
+          { id: 'd', investigationId: 'inv-1', role: 'DISPLAY', registeredAt: 'x' },
+          { id: 'x', investigationId: 'inv-1', role: 'DETECTIVE', name: 'Lince', registeredAt: 'x' },
+        ]))
+      }
+      if (url.includes('/phone')) return new Response(JSON.stringify({ entries: [] }))
+      return new Response('{}', { status: 404 })
+    }),
+  )
+}
+
+function mount() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/display/inv-1']}>
+        <Routes>
+          <Route path="/display/join" element={<p>join page</p>} />
+          <Route path="/display/:investigationId" element={<DisplayLive />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+const stream = () => FakeEventSource.instances[0]
+
+describe('DisplayLive', () => {
+  beforeEach(() => {
+    FakeEventSource.instances = []
+    vi.stubGlobal('EventSource', FakeEventSource)
+    sound.reset()
+    seatStore.save({ investigationId: 'inv-1', memberId: 'm1', role: 'DISPLAY' })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('sends a browser without a display seat to the join page (a Lead seat does not count)', async () => {
+    seatStore.clear()
+    seatStore.save({ investigationId: 'inv-1', memberId: 'm', role: 'LEAD' })
+    routes()
+    mount()
+    expect(await screen.findByText('join page')).toBeInTheDocument()
+  })
+
+  it('shows the stage question, the hint count and detectives counted with the Lead', async () => {
+    routes()
+    mount()
+    expect(await screen.findByText('¿Desde dónde se llamó?')).toBeInTheDocument()
+    expect(screen.getByText('La llamada')).toBeInTheDocument()
+    expect(screen.getByText('Etapa 1 de 3')).toBeInTheDocument()
+    expect(screen.getByText('Pistas: 1 de 3'.replace('3', '2'))).toBeInTheDocument()
+    expect(screen.getByText('2 detectives dentro')).toBeInTheDocument()
+  })
+
+  it('asks for the sound first, and any key turns it on', async () => {
+    routes()
+    mount()
+    expect(await screen.findByRole('dialog', { name: '¿Encendemos el sonido?' })).toBeInTheDocument()
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+    })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('switches views with the number keys and the nav', async () => {
+    routes()
+    mount()
+    await screen.findByText('¿Desde dónde se llamó?')
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: '2' })))
+    expect(screen.getByRole('tab', { name: /Pruebas/ })).toHaveAttribute('aria-selected', 'true')
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' })))
+    expect(screen.getByRole('tab', { name: /Tablero/ })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('shows the abandoned screen on the canceled event and does not call it a replaced display', async () => {
+    routes()
+    mount()
+    await screen.findByText('¿Desde dónde se llamó?')
+    act(() => stream().onopen?.())
+    act(() => stream().emit('investigation.canceled'))
+    expect(await screen.findByText('Esta investigación ya no está activa')).toBeInTheDocument()
+    expect(screen.queryByText('Esta pantalla se ha cerrado')).not.toBeInTheDocument()
+  })
+
+  it('shows the abandoned screen when the seat read answers 401 (a canceled case after a reload)', async () => {
+    routes({ '/investigations/inv-1': () => new Response('{"code":"UNAUTHORIZED"}', { status: 401 }) })
+    mount()
+    expect(await screen.findByText('Esta investigación ya no está activa')).toBeInTheDocument()
+  })
+
+  it('shows "this display was replaced" when the stream closes and the seat read answers 401', async () => {
+    routes()
+    mount()
+    await screen.findByText('¿Desde dónde se llamó?')
+    act(() => stream().onopen?.())
+    vi.mocked(fetch).mockImplementation(async () => new Response('{"code":"UNAUTHORIZED"}', { status: 401 }))
+    act(() => {
+      stream().readyState = 2
+      stream().onerror?.()
+    })
+    expect(await screen.findByText('Esta pantalla se ha cerrado')).toBeInTheDocument()
+  })
+
+  it('keeps the wall and reconnects when the stream drops but the seat is still valid (network blip)', async () => {
+    routes()
+    mount()
+    await screen.findByText('¿Desde dónde se llamó?')
+    act(() => stream().onopen?.())
+    act(() => {
+      stream().readyState = 2
+      stream().onerror?.()
+    })
+    expect(await screen.findByText('Reconectando…')).toBeInTheDocument()
+    expect(screen.queryByText('Esta pantalla se ha cerrado')).not.toBeInTheDocument()
+    expect(screen.getByText('¿Desde dónde se llamó?')).toBeInTheDocument()
+  })
+
+  it('shows the closing banner once the investigation has ended', async () => {
+    routes()
+    mount()
+    await screen.findByText('¿Desde dónde se llamó?')
+    act(() => stream().onopen?.())
+    act(() => stream().emit('investigation.ended'))
+    expect(await screen.findAllByText('Caso cerrado')).not.toHaveLength(0)
+    expect(screen.getByText('Habéis resuelto el caso.')).toBeInTheDocument()
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Tablero de la investigación' })).toBeInTheDocument()
+  })
+})

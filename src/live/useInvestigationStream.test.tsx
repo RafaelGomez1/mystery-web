@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../api/client'
 import { useInvestigationStream } from './useInvestigationStream'
 
 class FakeEventSource {
@@ -63,5 +64,56 @@ describe('useInvestigationStream', () => {
     es.emit('investigation.canceled', { sequence: 5 })
     await waitFor(() => expect(result.current).toBe('closed'))
     expect(es.closed).toBe(true)
+  })
+})
+
+describe('useInvestigationStream recovery', () => {
+  beforeEach(() => {
+    FakeEventSource.instances = []
+    vi.stubGlobal('EventSource', FakeEventSource)
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+  })
+  afterEach(() => vi.useRealTimers())
+
+  function mount() {
+    const client = new QueryClient()
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    return { client, ...renderHook(() => useInvestigationStream('inv-1', true), { wrapper }) }
+  }
+
+  it('reconnects with the last sequence when the browser gives up and the seat is still valid', async () => {
+    const { result } = mount()
+    const first = FakeEventSource.instances[0]
+    first.onopen?.()
+    first.emit('member.joined', { sequence: 7, replayed: false })
+    act(() => {
+      first.readyState = 2
+      first.onerror?.()
+    })
+    expect(result.current).toBe('connecting')
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2500)))
+    expect(FakeEventSource.instances).toHaveLength(2)
+    expect(FakeEventSource.instances[1].url).toContain('lastEventId=7')
+  })
+
+  it('stops for good when the seat read answers 401', async () => {
+    const { result, client } = mount()
+    client.setQueryDefaults(['investigation', 'inv-1'], { retry: false })
+    // An active query whose read fails with 401: the seat is gone.
+    const { QueryObserver } = await import('@tanstack/react-query')
+    new QueryObserver(client, {
+      queryKey: ['investigation', 'inv-1'],
+      retry: false,
+      queryFn: () => Promise.reject(new ApiError(401, 'UNAUTHORIZED')),
+    }).subscribe(() => undefined)
+    const first = FakeEventSource.instances[0]
+    first.onopen?.()
+    act(() => {
+      first.readyState = 2
+      first.onerror?.()
+    })
+    await waitFor(() => expect(result.current).toBe('closed'))
+    await act(async () => void (await vi.advanceTimersByTimeAsync(40_000)))
+    expect(FakeEventSource.instances).toHaveLength(1)
   })
 })

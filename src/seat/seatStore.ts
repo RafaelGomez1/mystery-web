@@ -2,7 +2,7 @@
  * The seat is who this browser is in an investigation. The cookie is HttpOnly, so the UI keeps
  * what the register response said. The display code is a secret: it lives in sessionStorage only.
  */
-export type Seat = { investigationId: string; memberId: string; role: 'LEAD' }
+export type Seat = { investigationId: string; memberId: string; role: 'LEAD' | 'DISPLAY' }
 
 const SEATS_KEY = 'mystery.seats'
 const CODE_KEY = 'mystery.displayCodes'

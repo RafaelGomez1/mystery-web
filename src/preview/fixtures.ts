@@ -53,6 +53,15 @@ export const previewMember = (investigationId: string): MemberResponse => ({
   registeredAt: new Date().toISOString(),
 })
 
+/** Preview only: any 8-digit code that is not the sample code is "not joinable", like the real API. */
+export const previewDisplayMember = (displayCode: string): MemberResponse => {
+  if (displayCode !== '04817352') throw new ApiError(404, 'INVESTIGATION_NOT_JOINABLE')
+  return { id: 'm-display', investigationId: INVESTIGATION_ID, role: 'DISPLAY', registeredAt: new Date().toISOString() }
+}
+
+/** Preview only: simulated server-sent events (see src/preview/console.ts). */
+export const previewBus = new EventTarget()
+
 export const previewInviteCode = (): InviteCode => ({
   code: 'preview-invite-code-not-a-real-secret',
   expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),

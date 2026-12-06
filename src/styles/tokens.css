@@ -124,3 +124,36 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --t-fast: 1ms; --t-base: 1ms; --t-slow: 1ms; }
 }
+
+/* Display (shared wall): cork board, paper slips, polaroids. Surfaces for reading are always
+   solid paper; cork is only a backdrop and never sits under body text. */
+:root {
+  --c-cork: #7a5a36;
+  --c-cork-deep: #5b4125;
+  --c-cork-line: #8f6d43;
+  --c-postit: #f3e2a0;
+  --c-postit-ink: #2a2017;
+  --c-polaroid: #f6efdc;
+  --c-pin: #d9b15a;
+  --c-pin-shadow: #6b4f12;
+  --c-string-board: #d6453a;
+
+  --board-scale: 1;
+  --fs-note: calc(var(--fs-lg) * var(--board-scale));
+  --fs-name: calc(var(--fs-md) * 1.05 * var(--board-scale));
+
+  /* Display safe margin: 5% of the screen on TV, a small margin on laptops. */
+  --display-safe-x: 1.25rem;
+  --display-safe-y: 1rem;
+
+  --t-takeover: 6000ms;
+}
+@media (min-width: 1800px) {
+  :root { --display-safe-x: 5vw; --display-safe-y: 5vh; }
+}
+
+/* Wall (Display): between laptop and TV the root grows smoothly, so notes are readable from the sofa on a
+   projected laptop too (20px at 1280 wide, 28px at 1800, where the TV rule takes over). */
+@media (min-width: 900px) and (max-width: 1799px) {
+  :root.is-wall { font-size: clamp(16px, 1.5625vw, 28px); }
+}

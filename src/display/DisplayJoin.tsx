@@ -1,0 +1,125 @@
+import { useMutation } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
+import { api, ApiError } from '../api/client'
+import { IconKey } from '../components/Icons'
+import { APP_NAME } from '../config'
+import { seatStore } from '../seat/seatStore'
+import '../styles/display.css'
+import { useWallRoot } from './useWallRoot'
+
+const CODE_LENGTH = 8
+const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
+
+/**
+ * Join step of the Display: the 8-digit display code, typed on a keyboard, with a remote (digit keys
+ * or the on-screen pad), or opened from the Lead's link (`#code=`). The code is a secret: it is never
+ * logged, never stored, and removed from the address bar as soon as it is read.
+ */
+export default function DisplayJoin() {
+  const { t } = useTranslation()
+  useWallRoot()
+  const navigate = useNavigate()
+  const input = useRef<HTMLInputElement>(null)
+  const [code, setCode] = useState('')
+  const autoSubmitted = useRef(false)
+
+  const join = useMutation({
+    mutationFn: (value: string) => api.registerDisplay(value),
+    onSuccess: (member) => {
+      seatStore.save({ investigationId: member.investigationId, memberId: member.id, role: 'DISPLAY' })
+      navigate(`/display/${member.investigationId}`, { replace: true })
+    },
+  })
+
+  const submit = (value: string) => {
+    if (value.length === CODE_LENGTH && !join.isPending) join.mutate(value)
+  }
+
+  // Link from the Lead: the code travels in the fragment so it stays out of server logs.
+  useEffect(() => {
+    const fromLink = new URLSearchParams(window.location.hash.slice(1)).get('code')?.replace(/\D/g, '')
+    if (!fromLink) return
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time read of the address fragment */
+    setCode(fromLink.slice(0, CODE_LENGTH))
+    /* eslint-enable react-hooks/set-state-in-effect */
+    if (fromLink.length === CODE_LENGTH && !autoSubmitted.current) {
+      autoSubmitted.current = true
+      join.mutate(fromLink)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on arrival
+  }, [])
+
+  const change = (next: string) => {
+    const digits = next.replace(/\D/g, '').slice(0, CODE_LENGTH)
+    setCode(digits)
+    if (join.isError) join.reset()
+    if (digits.length === CODE_LENGTH) submit(digits)
+  }
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    submit(code)
+  }
+
+  const failure =
+    join.error instanceof ApiError && join.error.code === 'NETWORK'
+      ? t('display.join.networkFailed')
+      : join.isError
+        ? t('display.join.failed')
+        : ''
+
+  return (
+    <main className="djoin" id="main">
+      <form className="djoin__card" onSubmit={onSubmit}>
+        <p className="djoin__tab">
+          <IconKey size={24} /> {APP_NAME}
+        </p>
+        <h1 className="djoin__title">{t('display.join.title')}</h1>
+        <p className="djoin__lead">{t('display.join.lead')}</p>
+
+        <label className="djoin__label" htmlFor="display-code">
+          {t('display.join.codeLabel')}
+        </label>
+        <input
+          ref={input}
+          id="display-code"
+          name="displayCode"
+          className="djoin__input"
+          inputMode="numeric"
+          autoComplete="off"
+          autoFocus
+          spellCheck={false}
+          maxLength={CODE_LENGTH}
+          placeholder={t('display.join.placeholder')}
+          value={code}
+          aria-invalid={failure ? true : undefined}
+          aria-describedby={failure ? 'display-code-error' : undefined}
+          onChange={(e) => change(e.target.value)}
+        />
+        <p className="djoin__error" id="display-code-error" role="alert">
+          {failure}
+        </p>
+
+        <div className="pad" role="group" aria-label={t('display.join.pad')}>
+          {DIGITS.map((d) => (
+            <button key={d} type="button" className="pad__key" onClick={() => change(code + d)}>
+              {d}
+            </button>
+          ))}
+          <button type="button" className="pad__key pad__key--aux" onClick={() => change(code.slice(0, -1))}>
+            {t('display.join.delete')}
+          </button>
+          <button type="button" className="pad__key" onClick={() => change(code + '0')}>
+            0
+          </button>
+          <button type="submit" className="pad__key pad__key--go" disabled={code.length !== CODE_LENGTH || join.isPending}>
+            {join.isPending ? t('display.join.entering') : t('display.join.enter')}
+          </button>
+        </div>
+      </form>
+    </main>
+  )
+}

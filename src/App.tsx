@@ -14,6 +14,9 @@ import NotFound from './pages/NotFound'
 // The Lead tree is lazy so a future detective never downloads it.
 const CaseList = lazy(() => import('./pages/CaseList'))
 const Desk = lazy(() => import('./pages/Desk'))
+// Display tree: anonymous seat, lazy so the Lead and a future detective never download it.
+const DisplayJoin = lazy(() => import('./display/DisplayJoin'))
+const DisplayLive = lazy(() => import('./display/DisplayLive'))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false } },
@@ -30,6 +33,8 @@ export default function App() {
               <Route path="/signin" element={<SignIn />} />
               <Route path="/callback" element={<Callback />} />
               <Route path="/join" element={<Join />} />
+              <Route path="/display/join" element={<DisplayJoin />} />
+              <Route path="/display/:investigationId" element={<DisplayLive />} />
               <Route path="/lead" element={<Session />}>
                 <Route element={<LeadLayout />}>
                   <Route index element={<CaseList />} />

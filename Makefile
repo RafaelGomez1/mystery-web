@@ -1,0 +1,48 @@
+.DEFAULT_GOAL := help
+.PHONY: help install env dev dev-lan mock mock-static build preview lint test check api-types clean
+
+PORT ?= 5173
+MOCK_PORT ?= 5175
+
+help: ## Show this help
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[1m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+install: ## Install dependencies (npm ci when the lockfile exists)
+	@if [ -f package-lock.json ]; then npm ci --legacy-peer-deps; else npm install --legacy-peer-deps; fi
+
+env: ## Create .env.local from .env.example if it does not exist
+	@if [ -f .env.local ]; then echo ".env.local already exists, left untouched"; \
+	else cp .env.example .env.local && echo "Created .env.local: fill in the VITE_AUTH0_* values"; fi
+
+dev: ## Run the dev server against the real backend and Auth0 (http://localhost:$(PORT))
+	npm run dev -- --port $(PORT)
+
+dev-lan: ## Dev server reachable from other devices on your network (phones, TV)
+	npm run dev -- --host --port $(PORT)
+
+mock: ## Dev server in preview mode: sample data and a fake session, no backend or Auth0
+	VITE_PREVIEW_MOCK=true npm run dev -- --port $(PORT)
+
+mock-static: ## Build and serve the preview-mode bundle on http://localhost:$(MOCK_PORT)
+	VITE_PREVIEW_MOCK=true npx vite build --mode preview --outDir dist-preview --emptyOutDir
+	npx vite preview --outDir dist-preview --port $(MOCK_PORT)
+
+build: ## Type-check and build for production (dist/)
+	npm run build
+
+preview: build ## Build, then serve the production bundle locally
+	npm run preview
+
+lint: ## Run ESLint
+	npm run lint
+
+test: ## Run the Vitest suite
+	npm test
+
+check: lint test build ## Everything that must pass before calling work done
+
+api-types: ## Regenerate src/api/schema.d.ts from api/openapi.yaml
+	npm run api:types
+
+clean: ## Remove build output
+	rm -rf dist dist-preview

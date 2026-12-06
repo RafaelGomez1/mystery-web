@@ -9,6 +9,7 @@ import {
   previewMemberStore,
   previewInvestigation,
   previewMember,
+  previewDisplayMember,
   previewUser,
 } from '../preview/fixtures'
 import type { components } from './schema'
@@ -84,6 +85,8 @@ const realApi = {
     bearerFetch<MemberResponse>(`/v1/api/investigations/${investigationId}/members/lead`, token, {
       method: 'POST',
     }),
+  registerDisplay: (displayCode: string) =>
+    seatFetch<MemberResponse>('/v1/api/investigations/members/display', { method: 'POST', body: { displayCode } }),
   findInvestigation: (investigationId: string) =>
     seatFetch<InvestigationState>(`/v1/api/investigations/${investigationId}`),
   issueInviteCode: (token: string, investigationId: string) =>
@@ -130,6 +133,7 @@ const previewApi: typeof realApi = {
   searchCases: async () => previewCases,
   createInvestigation: async (_token, caseId) => previewInvestigation(caseId),
   registerLead: async (_token, investigationId) => previewMember(investigationId),
+  registerDisplay: async (displayCode) => previewDisplayMember(displayCode),
   findInvestigation: async (investigationId) => previewGame.state(investigationId),
   issueInviteCode: async () => previewInviteCode(),
   searchMembers: async (investigationId) => previewMemberStore.list(investigationId),

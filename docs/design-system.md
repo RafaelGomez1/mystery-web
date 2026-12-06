@@ -41,3 +41,16 @@ Animate transform and opacity only. `prefers-reduced-motion`: durations collapse
 
 ## Voice (Spanish, Spain)
 Informal "tú" to the Lead, "vosotros" for the group. Short, calm, clerk tone: "Abre el expediente", "Algo ha fallado. Inténtalo de nuevo."
+
+## Display extension (v0.2)
+The Display (shared wall) reuses the system above and adds only what a ten-foot, read-only screen needs. Tokens are in `src/styles/tokens.css`.
+- **Cork** (`--c-cork`, `--c-cork-deep`): board backdrop only. Text never sits on cork; it sits on a paper slip (`--c-postit`, ink `--c-postit-ink`, 12:1) or a polaroid card (`--c-polaroid`).
+- **Polaroid**: portrait, 3-6px paper border, typewriter name in the white strip, rotated by -2 to +2 degrees (stable per character index), brass **pin** at the top edge. **Slip** (post-it): handwriting face, never required reading alone: the same words are also in the accessible text. Notes sit under the photo, joined by a thin red string (`--c-string-board`) that draws when a note arrives.
+- **General notes**: one larger paper sheet, typewriter heading, sans body.
+- **Stage band**: top band, stage stamp (typewriter, brass), title, challenge in the largest reading size; lamp, mute and members badge at the right edge.
+- **Nav**: two-item segmented bar (Tablero, Pruebas), 3px focus ring, 44px minimum (72px on TV), d-pad left/right when focused, `1` and `2` from anywhere.
+- **Phone dock**: permanent right column (28%, min 18rem), paper handset header, newest entry highlighted, buzz or ring shake in place (transform only).
+- **Takeover**: full main-area sheet for hint, solution, wrong accusation and case closed, 6 s (`--t-takeover`), then the previous view returns.
+- **Scale**: `--board-scale` (1 down to 0.8) shrinks names and notes to fit; below 0.8 the board pages by characters. Note text at 0.8 is still 28px at 1080p.
+- **Safe margin**: 5vw and 5vh from 1800px wide (TV overscan), 1.25rem and 1rem below.
+- **Motion** (transform and opacity only): slip drop 360ms, string draw 640ms, buzz 600ms, takeover in 260ms. All collapse under `prefers-reduced-motion`.

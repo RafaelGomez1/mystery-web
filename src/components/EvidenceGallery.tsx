@@ -47,7 +47,16 @@ function EvidenceViewer({ evidence, onClose }: { evidence?: Evidence; onClose: (
   )
 }
 
-export function EvidenceGallery({ investigationId, currentStage }: { investigationId: string; currentStage: number }) {
+export function EvidenceGallery({
+  investigationId,
+  currentStage,
+  onOpenChange,
+}: {
+  investigationId: string
+  currentStage: number
+  /** Lets the Display pause its idle return while an evidence is being read. */
+  onOpenChange?: (open: boolean) => void
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const evidences = useQuery({
@@ -58,6 +67,11 @@ export function EvidenceGallery({ investigationId, currentStage }: { investigati
   const [open, setOpen] = useState<Evidence>()
   const [broken, setBroken] = useState<Set<string>>(new Set())
   const refetched = useRef(false)
+
+  useEffect(() => {
+    onOpenChange?.(open !== undefined)
+    return () => onOpenChange?.(false)
+  }, [open, onOpenChange])
 
   // A signed URL that fails to load: refetch once (new signatures), then show the placeholder.
   const onImageError = (id: string) => {

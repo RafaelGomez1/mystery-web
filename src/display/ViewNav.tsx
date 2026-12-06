@@ -1,0 +1,63 @@
+import { useRef, type KeyboardEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { IconFolder, IconPin } from '../components/Icons'
+import { VIEWS, type ViewId } from './displayModel'
+
+const ICONS = { board: IconPin, evidences: IconFolder } as const
+
+/**
+ * Two views, switched by the controller: left and right on the d-pad (or the arrow keys) while the
+ * bar has focus, `1` and `2` from anywhere, click or touch. Down moves into the view.
+ */
+export function ViewNav({ view, onSelect, legend }: { view: ViewId; onSelect: (view: ViewId) => void; legend: boolean }) {
+  const { t } = useTranslation()
+  const refs = useRef<Partial<Record<ViewId, HTMLButtonElement | null>>>({})
+
+  const onKeyDown = (event: KeyboardEvent, index: number) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      document.querySelector<HTMLElement>('.display__panel [data-view-entry], .display__panel button:not([disabled])')?.focus()
+      return
+    }
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+    if (!step) return
+    event.preventDefault()
+    const next = VIEWS[(index + step + VIEWS.length) % VIEWS.length]
+    onSelect(next)
+    refs.current[next]?.focus()
+  }
+
+  return (
+    <div className="vnav-wrap">
+    <div className="vnav" role="tablist" aria-label={t('display.nav.label')}>
+      {VIEWS.map((id, index) => {
+        const Icon = ICONS[id]
+        return (
+          <button
+            key={id}
+            ref={(el) => {
+              refs.current[id] = el
+            }}
+            type="button"
+            role="tab"
+            id={`view-tab-${id}`}
+            className="vnav__tab"
+            aria-selected={view === id}
+            aria-controls={`view-panel-${id}`}
+            tabIndex={view === id ? 0 : -1}
+            onClick={() => onSelect(id)}
+            onKeyDown={(e) => onKeyDown(e, index)}
+          >
+            <Icon size={24} />
+            <span>{t(`display.nav.${id}`)}</span>
+            <kbd className="vnav__key" aria-hidden="true">
+              {index + 1}
+            </kbd>
+          </button>
+        )
+      })}
+    </div>
+    {legend && <p className="vnav__legend">{t('display.nav.legend')}</p>}
+    </div>
+  )
+}
