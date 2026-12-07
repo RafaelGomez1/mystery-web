@@ -30,13 +30,10 @@ async function fakePhone(page: Page, entries: Entry[]) {
   await page.route(PHONE_URL, (route) => route.fulfill({ json: { entries } }))
 }
 
-/** The dock starts open from 1100 px and closed below: make it open whatever the viewport. */
-async function openDock(page: Page) {
-  const dock = page.getByRole('region', { name: 'Teléfono del caso' })
-  const head = dock.getByRole('button').first()
-  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click()
-  await expect(head).toHaveAttribute('aria-expanded', 'true')
-  return dock
+/** On narrow screens the phone is a floating button; on a wide one it already lies on the desk. */
+async function openPhone(page: Page) {
+  const open = page.getByRole('button', { name: 'Abrir el teléfono' })
+  if (await open.isVisible()) await open.click()
 }
 
 const tab = (page: Page, name: string) => page.getByRole('tab', { name })
@@ -233,15 +230,15 @@ test.describe('display character board', () => {
     for (const name of ['Elvira Montes', 'Ramón el revisor', 'Don Aurelio']) {
       await expect(app.getByRole('button', { name: `Ver las notas de ${name}` })).toBeVisible()
     }
-    await expect(app.getByRole('heading', { name: 'Notas generales' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Cuaderno' })).toBeVisible()
     await expect(app.getByText('Todavía no hay notas generales.')).toBeVisible()
   })
 
   test('shows the notes of the board under their character and in the general sheet', async ({ app, backend }) => {
     backend.notes.push({ id: 'n1', text: 'La llamada fue a las 3:12', characterId: 'c1' }, { id: 'n2', text: 'Nadie vio el andén' })
     await joinDisplay(app)
-    await expect(app.getByRole('list', { name: 'Notas de Elvira Montes' }).getByText('La llamada fue a las 3:12')).toBeVisible()
-    await expect(app.getByText('Nadie vio el andén')).toBeVisible()
+    await expect(app.getByRole('list', { name: 'Notas de Elvira Montes' }).getByText('La llamada fue a las 3:12').first()).toBeVisible()
+    await expect(app.getByText('Nadie vio el andén').first()).toBeVisible()
     await expect(app.getByText('Todavía no hay notas generales.')).toHaveCount(0)
   })
 
@@ -250,12 +247,15 @@ test.describe('display character board', () => {
     await expect(app.getByText('Todavía no hay notas generales.')).toBeVisible()
     backend.notes.push({ id: 'n3', text: 'El revisor mintió', characterId: 'c2' }, { id: 'n4', text: 'Revisar la cartera' })
     await backend.emit('board.noteAdded', { noteId: 'n3' })
-    await expect(app.getByRole('list', { name: 'Notas de Ramón el revisor' }).getByText('El revisor mintió')).toBeVisible()
-    await expect(app.getByText('Revisar la cartera')).toBeVisible()
+    // New notes are written in by hand (a few seconds), so the words are checked as plain text, not as one match.
+    await expect(app.getByRole('list', { name: 'Notas de Ramón el revisor' }).getByText('El revisor mintió').first()).toBeVisible()
+    await expect(app.getByText('Revisar la cartera').first()).toBeVisible()
 
     backend.notes = []
     await backend.emit('board.noteRemoved', { noteId: 'n3' })
-    await expect(app.getByText('El revisor mintió')).toHaveCount(0)
+    // The screen-reader announcement keeps the words on purpose, so only the board and the notebook are checked.
+    await expect(app.locator('.dk-islands, .dk-book').getByText('El revisor mintió')).toHaveCount(0)
+    await expect(app.locator('.dk-islands, .dk-book').getByText('Revisar la cartera')).toHaveCount(0)
     await expect(app.getByText('Todavía no hay notas generales.')).toBeVisible()
   })
 
@@ -320,7 +320,7 @@ test.describe('display takeovers', () => {
     await joinDisplay(app)
     backend.attemptsLeft = 2
     await backend.emit('accusation.failed', { characterId: 'c1' })
-    await expect(app.getByText('Erróneo', { exact: true })).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
+    await expect(app.getByText('Falso', { exact: true })).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
     await expect(app.getByText('Quedan 2 intentos')).toBeVisible()
   })
 
@@ -352,62 +352,55 @@ test.describe('display takeovers', () => {
 
     await expect(app.getByText('Pistas: 1 de 2')).toBeVisible()
     await expect(app.getByText('Pista 1', { exact: true })).toHaveCount(0)
-    await expect(app.getByText('Erróneo', { exact: true })).toHaveCount(0)
+    await expect(app.getByText('Falso', { exact: true })).toHaveCount(0)
     await expect(tab(app, 'Tablero')).toHaveAttribute('aria-selected', 'true')
   })
 })
 
-test.describe('display phone dock', () => {
-  test('starts empty and toggles open and closed', async ({ app }) => {
+test.describe('display phone', () => {
+  test('lies on the desk on its lock screen until something happens', async ({ app }) => {
     await joinDisplay(app)
-    const dock = await openDock(app)
-    await expect(dock.getByText('El teléfono aún no ha sonado.')).toBeVisible()
-
-    await dock.getByRole('button').first().click()
-    await expect(dock.getByRole('button').first()).toHaveAttribute('aria-expanded', 'false')
-    await expect(dock.getByText('El teléfono aún no ha sonado.')).toHaveCount(0)
+    await openPhone(app)
+    await expect(app.getByLabel('Pantalla de bloqueo').first()).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Responder' })).toHaveCount(0)
   })
 
-  test('lists the entries already on the phone, newest first', async ({ app }) => {
-    await fakePhone(app, [message(1, 'Elvira Montes', 'Nos vemos en el andén'), call(2, 'Ramón el revisor')])
-    await joinDisplay(app)
-    const dock = await openDock(app)
-    const items = dock.getByRole('listitem')
-    await expect(items).toHaveCount(2)
-    await expect(items.first()).toContainText('Llamada de Ramón el revisor')
-    await expect(items.last()).toContainText('Mensaje de Elvira Montes')
-    await expect(items.last()).toContainText('Nos vemos en el andén')
-  })
-
-  test('messages and calls that arrive over the stream join the list, live or replayed', async ({ app, backend }) => {
+  test('a live message wakes the phone and opens its conversation; the history is already there', async ({ app, backend }) => {
     // The route answers from this array, so pushing to it is "the phone received something".
     const entries: Entry[] = [message(1, 'Elvira Montes', 'Nos vemos en el andén')]
     await fakePhone(app, entries)
     await joinDisplay(app)
-    const dock = await openDock(app)
-    const items = dock.getByRole('listitem')
-    await expect(items).toHaveCount(1)
+    await openPhone(app)
 
     entries.push(message(2, 'Don Aurelio', 'No digáis nada'))
     await backend.emit('phone.messageReceived', { number: 2 })
-    await expect(items).toHaveCount(2)
-    await expect(items.first()).toContainText('Mensaje de Don Aurelio')
-    await expect(items.first()).toContainText('No digáis nada')
-    await expect(items.first()).toContainText('Nuevo')
+    await expect(app.getByText('No digáis nada').first()).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
+    await expect(app.getByRole('button', { name: 'Atrás' })).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
+  })
 
-    entries.push(call(3, 'Ramón el revisor'))
-    await backend.emit('phone.callReceived', { number: 3 }, true)
-    await expect(items).toHaveCount(3)
-    await expect(items.first()).toContainText('Llamada de Ramón el revisor')
-    // A replayed call just joins the list: it never rings.
-    await expect(dock.getByText('Sonando…')).toHaveCount(0)
+  test('a live call rings and can be declined; a replayed call never rings', async ({ app, backend }) => {
+    const entries: Entry[] = []
+    await fakePhone(app, entries)
+    await joinDisplay(app)
+    await openPhone(app)
+
+    entries.push(call(1, 'Ramón el revisor'))
+    await backend.emit('phone.callReceived', { number: 1 }, true)
+    await expect(app.getByRole('button', { name: 'Responder' })).toHaveCount(0)
+
+    entries.push(call(2, 'Don Aurelio'))
+    await backend.emit('phone.callReceived', { number: 2 })
+    await expect(app.getByText('Llamada entrante')).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Responder' })).toBeVisible()
+    await app.getByRole('button', { name: 'Rechazar' }).click()
+    await expect(app.getByText('Llamada entrante')).toHaveCount(0)
   })
 
   test('a failed phone read says so', async ({ app }) => {
     await app.route(PHONE_URL, (route) => route.fulfill({ status: 500, json: { code: 'BOOM' } }))
     await joinDisplay(app)
-    const dock = await openDock(app)
-    await expect(dock.getByRole('alert')).toHaveText('No se ha podido leer el teléfono.', { timeout: QUERY_RETRY_TIMEOUT })
+    await openPhone(app)
+    await expect(app.getByRole('alert').filter({ hasText: 'No se ha podido leer el teléfono.' })).toBeVisible({ timeout: QUERY_RETRY_TIMEOUT })
   })
 })
 

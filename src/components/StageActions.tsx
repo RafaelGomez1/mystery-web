@@ -6,10 +6,14 @@ import { useLeadAuth } from '../auth/useLeadAuth'
 import { useScopes } from '../auth/useScopes'
 import { errorMessage } from '../i18n'
 import { ConfirmDialog } from './ConfirmDialog'
-import { IconBadge } from './Icons'
 
 type Job = { key: string; run: (token: string) => Promise<void>; unlocks?: boolean }
 
+/**
+ * The live loop of a stage, in order: reveal the hints, reveal the solution, unlock the next stage.
+ * One yellow panel always carries the next step; the ladder below shows what the room has already seen.
+ * Each action has exactly one button on screen at any time.
+ */
 export function StageActions({ investigationId, stage }: { investigationId: string; stage: CurrentStage }) {
   const { t } = useTranslation()
   const { getTokens } = useLeadAuth()
@@ -32,113 +36,163 @@ export function StageActions({ investigationId, stage }: { investigationId: stri
   const nextHint = hints.find((h) => !h.revealed)
   const solutionRevealed = stage.solutionRevealed ?? false
   const isLast = stage.number >= stage.totalStages
-  const noScope = t('actions.noScope')
+  const canHint = can('investigations:reveal-hint')
+  const canSolution = can('investigations:reveal-solution')
+  const canUnlock = can('investigations:unlock-next-stage')
+
+  const revealSolution = () => setConfirmSolution(true)
+  const revealNextHint = () => {
+    if (nextHint) act.mutate({ key: nextHint.id, run: (tk) => api.revealHint(tk, investigationId, stage.id, nextHint.id) })
+  }
+  const unlock = () => act.mutate({ key: 'unlock', unlocks: true, run: (tk) => api.unlockNextStage(tk, investigationId, stage.id) })
+
+  // The one step the Lead is expected to take next.
+  type Next = { title: string; text?: string; label: string; busyLabel: string; busyKey: string; run: () => void; allowed: boolean } | { title: string; text: string; anchor: string; label: string }
+  const next: Next = !solutionRevealed && nextHint
+    ? {
+        title: t('actions.nextHintTitle', { n: nextHint.number }),
+        label: t('actions.revealHint', { n: nextHint.number }),
+        busyLabel: t('actions.revealing'),
+        busyKey: nextHint.id,
+        run: revealNextHint,
+        allowed: canHint,
+      }
+    : !solutionRevealed
+      ? {
+          title: t('actions.nextSolutionTitle'),
+          text: t('actions.nextSolutionText'),
+          label: t('actions.revealSolution'),
+          busyLabel: t('actions.revealing'),
+          busyKey: 'solution',
+          run: revealSolution,
+          allowed: canSolution,
+        }
+      : isLast
+        ? { title: t('actions.nextLastTitle'), text: t('actions.lastStage'), anchor: '#accuse-title', label: t('actions.goToAccuse') }
+        : {
+            title: t('actions.nextUnlockTitle'),
+            label: t('actions.unlock'),
+            busyLabel: t('actions.unlocking'),
+            busyKey: 'unlock',
+            run: unlock,
+            allowed: canUnlock,
+          }
+
+  // Skipping ahead stays possible, as a quiet secondary step under the ladder: the solution before the last hint,
+  // or a leftover hint after the solution. Each action still has exactly one button on screen.
+  const solutionIsSecondary = Boolean(nextHint) && !solutionRevealed
+  const hintIsSecondary = Boolean(nextHint) && solutionRevealed
 
   return (
-    <section className="actions" aria-labelledby="actions-title">
-      <h3 className="section-title" id="actions-title">
-        {t('actions.title')}
-      </h3>
+    <>
+      <section className="section next-wrap" aria-labelledby="next-title">
+        <div className="next">
+          <h2 className="display" id="next-title">
+            {next.title}
+          </h2>
+          {next.text && <p>{next.text}</p>}
+          {'anchor' in next ? (
+            <a className="btn btn--ink" href={next.anchor}>
+              {next.label}
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="btn btn--ink"
+              disabled={busy || !next.allowed}
+              aria-describedby={!next.allowed ? 'actions-reason' : undefined}
+              onClick={next.run}
+            >
+              {pendingKey === next.busyKey ? next.busyLabel : next.label}
+            </button>
+          )}
+          {'anchor' in next ? null : !next.allowed && (
+            <p className="reason" id="actions-reason">
+              {t('actions.noScope')}
+            </p>
+          )}
+        </div>
+      </section>
 
-      {hints.length > 0 && (
-        <ol className="hint-rows">
-          {hints.map((h) => {
-            const isNext = nextHint?.id === h.id
-            const needsScope = !can('investigations:reveal-hint')
-            const reason = h.revealed
-              ? undefined
-              : needsScope
-                ? noScope
-                : isNext
-                  ? undefined
-                  : t('actions.hintOrder', { n: h.number - 1 })
-            return (
-              <li className={`hint-row${h.revealed ? ' is-revealed' : ''}`} key={h.id}>
-                <div className="hint-row__head">
-                  <span className="hint-row__n">{t('hints.n', { n: h.number })}</span>
-                  {h.revealed && (
-                    <span className="chip">
-                      <IconBadge size={16} />
-                      {t('actions.revealed')}
-                    </span>
+      <section className="section ladder-wrap" aria-labelledby="actions-title">
+        <h2 className="title" id="actions-title">
+          {t('actions.title')}
+        </h2>
+        {hints.length === 0 ? (
+          <p className="panel__muted">{t('hints.none')}</p>
+        ) : (
+          <ol className="ladder">
+            {hints.map((h) => (
+              <li className={`hint${h.revealed ? '' : ' hint--sealed'}`} key={h.id}>
+                <span className="label">{t('hints.n', { n: h.number })}</span>
+                <span className="hint__text">
+                  {h.revealed ? (
+                    h.text
+                  ) : (
+                    <>
+                      <span className="seal">{t('actions.sealed')}</span>
+                      {h.text}
+                    </>
                   )}
-                </div>
-                <p className="hint-row__text">{h.text}</p>
-                {!h.revealed && (
-                  <>
-                    <button
-                      type="button"
-                      className="btn btn--secondary"
-                      disabled={busy || !isNext || needsScope}
-                      aria-describedby={reason ? `reason-${h.id}` : undefined}
-                      onClick={() => act.mutate({ key: h.id, run: (tk) => api.revealHint(tk, investigationId, stage.id, h.id) })}
-                    >
-                      {pendingKey === h.id ? t('actions.revealing') : t('actions.revealHint', { n: h.number })}
-                    </button>
-                    {reason && (
-                      <p className="reason" id={`reason-${h.id}`}>
-                        {reason}
-                      </p>
-                    )}
-                  </>
-                )}
+                </span>
               </li>
-            )
-          })}
-        </ol>
-      )}
-      {hints.length === 0 && <p className="panel__muted">{t('hints.none')}</p>}
-
-      <div className="solution">
-        {solutionRevealed && stage.solution && (
-          <div className="solution__note">
-            <span className="hint-note__n">{t('actions.solution')}</span>
-            {stage.solution}
-          </div>
+            ))}
+            <li className={`hint hint--solution${solutionRevealed ? '' : ' hint--sealed'}`}>
+              <span className="label">{t('actions.solution')}</span>
+              <span className="hint__text">
+                {solutionRevealed && stage.solution ? stage.solution : <span className="seal">{t('actions.sealed')}</span>}
+              </span>
+            </li>
+          </ol>
         )}
-        <button
-          type="button"
-          className="btn btn--secondary"
-          disabled={busy || solutionRevealed || !can('investigations:reveal-solution')}
-          aria-describedby={!can('investigations:reveal-solution') ? 'reason-solution' : undefined}
-          onClick={() => setConfirmSolution(true)}
-        >
-          {pendingKey === 'solution' ? t('actions.revealing') : solutionRevealed ? t('actions.solutionRevealed') : t('actions.revealSolution')}
-        </button>
-        {!can('investigations:reveal-solution') && (
-          <p className="reason" id="reason-solution">
-            {noScope}
+        {hints.length === 0 && solutionRevealed && stage.solution && (
+          <p className="hint__text" style={{ marginTop: 'var(--s-3)' }}>
+            <span className="label">{t('actions.solution')}</span> {stage.solution}
           </p>
         )}
-      </div>
-
-      <div className="unlock">
-        <button
-          type="button"
-          className="btn btn--primary"
-          disabled={busy || !solutionRevealed || isLast || !can('investigations:unlock-next-stage')}
-          aria-describedby="reason-unlock"
-          onClick={() => act.mutate({ key: 'unlock', unlocks: true, run: (tk) => api.unlockNextStage(tk, investigationId, stage.id) })}
-        >
-          {pendingKey === 'unlock' ? t('actions.unlocking') : t('actions.unlock')}
-        </button>
-        <p className="reason" id="reason-unlock">
-          {isLast
-            ? t('actions.lastStage')
-            : !can('investigations:unlock-next-stage')
-              ? noScope
-              : !solutionRevealed
-                ? t('actions.unlockNeedsSolution')
-                : t('actions.unlockHint')}
-        </p>
-      </div>
-
-      {act.isError && (
-        <div className="notice" role="alert">
-          <strong>{t('actions.failed')}</strong>
-          <span>{errorMessage(act.error)}</span>
-        </div>
-      )}
+        {solutionIsSecondary && (
+          <div className="ladder-actions">
+            <button
+              type="button"
+              className="btn btn--secondary"
+              disabled={busy || !canSolution}
+              aria-describedby={!canSolution ? 'reason-solution' : undefined}
+              onClick={revealSolution}
+            >
+              {pendingKey === 'solution' ? t('actions.revealing') : t('actions.revealSolution')}
+            </button>
+            {!canSolution && (
+              <p className="reason" id="reason-solution">
+                {t('actions.noScope')}
+              </p>
+            )}
+          </div>
+        )}
+        {hintIsSecondary && nextHint && (
+          <div className="ladder-actions">
+            <button
+              type="button"
+              className="btn btn--secondary"
+              disabled={busy || !canHint}
+              aria-describedby={!canHint ? 'reason-hint' : undefined}
+              onClick={revealNextHint}
+            >
+              {pendingKey === nextHint.id ? t('actions.revealing') : t('actions.revealHint', { n: nextHint.number })}
+            </button>
+            {!canHint && (
+              <p className="reason" id="reason-hint">
+                {t('actions.noScope')}
+              </p>
+            )}
+          </div>
+        )}
+        {act.isError && (
+          <div className="notice" role="alert" style={{ marginTop: 'var(--s-4)' }}>
+            <strong>{t('actions.failed')}</strong>
+            <span>{errorMessage(act.error)}</span>
+          </div>
+        )}
+      </section>
 
       <ConfirmDialog
         open={confirmSolution}
@@ -152,6 +206,6 @@ export function StageActions({ investigationId, stage }: { investigationId: stri
       >
         <p>{t('actions.confirmSolutionText')}</p>
       </ConfirmDialog>
-    </section>
+    </>
   )
 }

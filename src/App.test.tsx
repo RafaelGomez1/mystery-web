@@ -48,11 +48,10 @@ describe('App routing', () => {
     expect(await screen.findByText('página casos')).toBeInTheDocument()
   })
 
-  it('redirects / to the lead case list inside the lead layout', async () => {
+  it('redirects / to the sign-in page, which forwards signed-in leads on', async () => {
     go('/')
-    expect(await screen.findByText('página casos')).toBeInTheDocument()
-    expect(screen.getByTestId('layout')).toBeInTheDocument()
-    expect(window.location.pathname).toBe('/lead')
+    expect(await screen.findByText('página signin')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/signin')
   })
 
   it('sends a signed-out visitor of /lead to /signin', async () => {

@@ -1,0 +1,490 @@
+import { useQuery } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { api, type PhoneEntry } from '../api/client'
+import '../styles/phone.css'
+import { PhoneCallScreen, PhoneCalls } from './PhoneCalls'
+import { PhoneMessages } from './PhoneMessages'
+import { PhIconChat, PhIconClose, PhoneHome, PhoneLock, PhoneStatusBar, type PhoneCharacter } from './PhoneParts'
+import {
+  AUTO_OPEN_MS,
+  BANNER_MS,
+  IDLE_RETURN_MS,
+  LIVE_CREDIT_MS,
+  SHAKE_MS,
+  backFrom,
+  bannerOf,
+  buildThreads,
+  callsNewestFirst,
+  freshEntries,
+  idleRing,
+  idleScreen,
+  loadStore,
+  markThreadRead,
+  missedUnseen,
+  saveStore,
+  stepRing,
+  type Banner,
+  type Outcome,
+  type PhoneStore,
+  type Ring,
+  type RingAction,
+  type Screen,
+} from './phoneModel'
+import { sound } from './sound'
+
+const PAGE = 100
+const RING_TICK_MS = 500
+const RING_VIBRATE_EVERY_MS = 2_400
+
+type Props = {
+  investigationId: string
+  characters: PhoneCharacter[]
+  /** `count` goes up on every live (not replayed) phone event; `type` is that event's type. */
+  signal: { count: number; type: string | null; numbers?: number[] }
+  /** A takeover covers the desk: the ring is silenced, but a call still pending stays pending. */
+  suspended: boolean
+  /** Narrow or portrait layout: the phone is a floating button that opens over the board. */
+  compact?: boolean
+}
+
+function vibrate(pattern: number | number[]) {
+  try {
+    navigator.vibrate?.(pattern)
+  } catch {
+    /* vibration is a bonus where the device has it */
+  }
+}
+
+/**
+ * The case phone, seen from above on the desk. A generic modern smartphone with two working apps (Calls and
+ * Messages). It sleeps on the lock screen; a live message wakes it with a banner and a buzz and, after two
+ * seconds, opens the thread; a live call jumps to the incoming-call screen and rings until it is answered or
+ * missed. Entries held on load, or replayed by a reconnect, never wake it.
+ */
+export function PhoneDevice({ investigationId, characters, signal, suspended, compact = false }: Props) {
+  const { t, i18n } = useTranslation()
+  const unknownName = t('display.phone.unknown')
+
+  const phone = useQuery({
+    queryKey: ['phone', investigationId],
+    queryFn: async () => {
+      // The API serves at most 100 entries per page: keep reading after the last number we hold.
+      const all: PhoneEntry[] = []
+      for (;;) {
+        const { entries } = await api.searchPhone(investigationId, all.at(-1)?.number ?? 0)
+        all.push(...entries)
+        if (entries.length < PAGE) return all
+      }
+    },
+  })
+  const data = phone.data
+  const entries = useMemo(() => data ?? [], [data])
+
+  /* ---------- state ---------- */
+  const [screen, setScreenState] = useState<Screen>({ name: 'lock' })
+  const screenRef = useRef(screen)
+  const [store, setStoreState] = useState<PhoneStore>(() => loadStore(investigationId))
+  const storeRef = useRef(store)
+  const [ring, setRingState] = useState<Ring>(idleRing)
+  const ringRef = useRef(ring)
+  const [banner, setBanner] = useState<Banner | null>(null)
+  const [announce, setAnnounce] = useState('')
+  const [shaking, setShaking] = useState(false)
+  const [open, setOpen] = useState(!compact)
+  const [activity, setActivity] = useState(0)
+  const [clock, setClock] = useState(() => Date.now())
+  const [focusTick, setFocusTick] = useState(0)
+
+  const rootRef = useRef<HTMLDivElement>(null)
+  const autoOpen = useRef<number | undefined>(undefined)
+  const refocus = useRef(false)
+
+  const setScreen = useCallback((next: Screen | ((s: Screen) => Screen)) => {
+    const resolved = typeof next === 'function' ? next(screenRef.current) : next
+    screenRef.current = resolved
+    setScreenState(resolved)
+  }, [])
+  /** A move the phone makes by itself keeps focus inside the phone if it was there (d-pad users). */
+  const autoGo = useCallback(
+    (next: Screen | ((s: Screen) => Screen)) => {
+      refocus.current = Boolean(rootRef.current?.contains(document.activeElement))
+      setScreen(next)
+    },
+    [setScreen],
+  )
+  /** A move the person makes: focus lands on the first control of the new screen. */
+  const go = useCallback(
+    (next: Screen) => {
+      refocus.current = true
+      setScreen(next)
+    },
+    [setScreen],
+  )
+
+  const updateStore = useCallback(
+    (fn: (s: PhoneStore) => PhoneStore) => {
+      const next = fn(storeRef.current)
+      if (next === storeRef.current) return
+      storeRef.current = next
+      setStoreState(next)
+      saveStore(investigationId, next)
+    },
+    [investigationId],
+  )
+
+  const applyOutcomes = useCallback(
+    (outcomes: Outcome[]) => {
+      if (outcomes.length === 0) return
+      updateStore((s) => ({ ...s, calls: { ...s.calls, ...Object.fromEntries(outcomes.map((o) => [o.number, o.status])) } }))
+    },
+    [updateStore],
+  )
+  const dispatchRing = useCallback(
+    (action: RingAction) => {
+      const result = stepRing(ringRef.current, action)
+      ringRef.current = result.ring
+      setRingState(result.ring)
+      applyOutcomes(result.outcomes)
+    },
+    [applyOutcomes],
+  )
+
+  const shake = useCallback(() => {
+    setShaking(true)
+    window.setTimeout(() => setShaking(false), SHAKE_MS)
+  }, [])
+
+  /* ---------- derived ---------- */
+  const threads = useMemo(() => buildThreads(entries, store, unknownName), [entries, store, unknownName])
+  const calls = useMemo(() => callsNewestFirst(entries), [entries])
+  const unread = threads.reduce((n, th) => n + th.unread, 0)
+  const missed = missedUnseen(entries, store)
+  const ringingNow = ring.current !== null
+  const time = useMemo(() => new Intl.DateTimeFormat(i18n.language, { timeStyle: 'short' }), [i18n.language])
+  const dateFmt = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' }), [i18n.language])
+  const at = useCallback((iso: string) => time.format(new Date(iso)), [time])
+
+  /* ---------- live events ---------- */
+  // The stream announces an entry before the refetch delivers it, so a live event is a credit that the next
+  // new entry spends. A credit nobody spends within a moment lapses: a later replay is not live.
+  const seen = useRef<{ max: number | null; signal: number; credit: number; since: number }>({ max: null, signal: 0, credit: 0, since: 0 })
+  useEffect(() => {
+    if (!data) return
+    const state = seen.current
+    const max = data.at(-1)?.number ?? 0
+    // Everything held the first time we read is "read": only live arrivals are unread.
+    if (storeRef.current.baseline === null) updateStore((s) => ({ ...s, baseline: max }))
+    const now = Date.now()
+    if (signal.count > state.signal) {
+      state.credit += signal.count - state.signal
+      state.since = now
+    }
+    state.signal = signal.count
+    if (state.max === null || now - state.since > LIVE_CREDIT_MS) state.credit = 0
+    const fresh = freshEntries(state.max, data, state.credit > 0, new Set(signal.numbers))
+    state.max = max
+    state.credit = Math.max(0, state.credit - fresh.length)
+    if (fresh.length === 0) return
+
+    setOpen(true)
+    for (const entry of fresh) {
+      const b = bannerOf(entry, unknownName)
+      setAnnounce(
+        b.kind === 'call'
+          ? t('display.phone.announceCall', { name: b.who.name })
+          : b.kind === 'text'
+            ? t('display.phone.announceMessage', { name: b.who.name, text: b.text })
+            : b.kind === 'voiceNote'
+              ? t('display.phone.announceVoice', { name: b.who.name })
+              : t('display.phone.announceImage', { name: b.who.name }),
+      )
+      if (entry.type === 'call') {
+        dispatchRing({ type: 'incoming', number: entry.number, now: Date.now() })
+        continue
+      }
+      setBanner(b)
+      shake()
+      vibrate(200)
+      window.clearTimeout(autoOpen.current)
+      autoOpen.current = window.setTimeout(() => {
+        const current = screenRef.current
+        if (current.name === 'call' && current.mode !== 'replay') return // a call comes first
+        autoGo({ name: 'messages', thread: b.who.key })
+        setBanner(null)
+      }, AUTO_OPEN_MS)
+    }
+  }, [data, signal.count, signal.numbers, unknownName, t, updateStore, dispatchRing, shake, autoGo])
+  useEffect(() => () => window.clearTimeout(autoOpen.current), [])
+
+  useEffect(() => {
+    if (!banner) return
+    const id = window.setTimeout(() => setBanner(null), BANNER_MS)
+    return () => window.clearTimeout(id)
+  }, [banner])
+
+  /* ---------- ringing ---------- */
+  // The screen follows the queue: a ringing call is on screen, an unanswered one clears it.
+  useEffect(() => {
+    const current = ring.current
+    if (current !== null) {
+      autoGo((s) => (s.name === 'call' && s.mode === 'incoming' && s.number === current ? s : { name: 'call', number: current, mode: 'incoming' }))
+    } else {
+      autoGo((s) => (s.name === 'call' && s.mode === 'incoming' ? { name: 'home' } : s))
+    }
+  }, [ring, autoGo])
+
+  // Time runs out on its own, takeover or not.
+  useEffect(() => {
+    if (!ringingNow) return
+    const id = window.setInterval(() => dispatchRing({ type: 'tick', now: Date.now() }), RING_TICK_MS)
+    return () => window.clearInterval(id)
+  }, [ringingNow, dispatchRing])
+
+  // The ring and the buzz: silent while a takeover covers the desk.
+  useEffect(() => {
+    if (!ringingNow || suspended) return
+    const stop = sound.startRing()
+    vibrate([300, 150, 300])
+    const id = window.setInterval(() => vibrate([300, 150, 300]), RING_VIBRATE_EVERY_MS)
+    return () => {
+      stop()
+      window.clearInterval(id)
+      vibrate(0)
+    }
+  }, [ringingNow, suspended])
+
+  /* ---------- reading state ---------- */
+  const openThread = screen.name === 'messages' ? screen.thread : null
+  useEffect(() => {
+    if (openThread === null) return
+    const thread = threads.find((th) => th.key === openThread)
+    if (thread) updateStore((s) => markThreadRead(s, thread))
+  }, [openThread, threads, updateStore])
+  const inCalls = screen.name === 'calls'
+  useEffect(() => {
+    if (!inCalls || calls.length === 0) return
+    const newest = calls[0].number
+    updateStore((s) => (s.callsSeen >= newest ? s : { ...s, callsSeen: newest }))
+  }, [inCalls, calls, updateStore])
+
+  /* ---------- idle, clock, focus ---------- */
+  useEffect(() => {
+    const id = window.setTimeout(() => autoGo(idleScreen), IDLE_RETURN_MS)
+    return () => window.clearTimeout(id)
+  }, [screen, activity, autoGo])
+  useEffect(() => {
+    const id = window.setInterval(() => setClock(Date.now()), 15_000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  const focusFirst = useCallback(() => {
+    const root = rootRef.current
+    const target = root?.querySelector<HTMLElement>('[data-ph-first]') ?? root?.querySelector<HTMLElement>('button')
+    target?.focus()
+  }, [])
+  useEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    focusFirst()
+  }, [screen, focusFirst])
+  useEffect(() => {
+    if (focusTick > 0) focusFirst()
+  }, [focusTick, open, focusFirst])
+
+  // `P` brings the phone into reach of the d-pad.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== 'p') return
+      if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
+      setOpen(true)
+      setFocusTick((n) => n + 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const back = () => {
+    const to = backFrom(screenRef.current)
+    if (to) go(to)
+    else if (compact && screenRef.current.name === 'lock') setOpen(false)
+  }
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    setActivity((n) => n + 1)
+    const handled = () => {
+      e.preventDefault()
+      e.nativeEvent.stopPropagation()
+    }
+    if (e.key === 'Escape' || e.key === 'Backspace') {
+      handled()
+      back()
+      return
+    }
+    const next = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
+    if (!next) return
+    const items = [...(rootRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? [])]
+    if (items.length === 0) return
+    handled()
+    const index = items.indexOf(document.activeElement as HTMLElement)
+    items[(index + next + items.length) % items.length].focus()
+  }
+
+  /* ---------- screens ---------- */
+  const callFor = (number: number) => calls.find((c) => c.number === number)
+  const endCall = useCallback(() => {
+    dispatchRing({ type: 'end', now: Date.now() })
+    go({ name: 'calls' })
+  }, [dispatchRing, go])
+
+  let view: React.ReactNode
+  switch (screen.name) {
+    case 'lock':
+      view = (
+        <PhoneLock
+          time={time.format(clock)}
+          date={dateFmt.format(clock)}
+          threads={threads}
+          missed={missed}
+          characters={characters}
+          onUnlock={() => go({ name: 'home' })}
+          onOpenThread={(key) => go({ name: 'messages', thread: key })}
+          onOpenCalls={() => go({ name: 'calls' })}
+        />
+      )
+      break
+    case 'home':
+      view = (
+        <PhoneHome
+          unread={unread}
+          missed={missed}
+          onOpenMessages={() => go({ name: 'messages', thread: null })}
+          onOpenCalls={() => go({ name: 'calls' })}
+        />
+      )
+      break
+    case 'messages':
+      view = (
+        <PhoneMessages
+          threads={threads}
+          open={screen.thread}
+          characters={characters}
+          time={at}
+          onOpen={(key) => go({ name: 'messages', thread: key })}
+          onBack={back}
+        />
+      )
+      break
+    case 'calls':
+      view = (
+        <PhoneCalls calls={calls} store={store} characters={characters} time={at} onBack={back} onOpenCall={(number) => go({ name: 'call', number, mode: 'replay' })} />
+      )
+      break
+    case 'call': {
+      const call = callFor(screen.number)
+      view = call ? (
+        <PhoneCallScreen
+          key={`${call.number}-${screen.mode}`}
+          call={call}
+          mode={screen.mode}
+          characters={characters}
+          onAnswer={() => {
+            dispatchRing({ type: 'answer' })
+            go({ name: 'call', number: call.number, mode: 'playing' })
+          }}
+          onDecline={() => dispatchRing({ type: 'decline', now: Date.now() })}
+          onEnd={screen.mode === 'replay' ? back : endCall}
+        />
+      ) : null
+      break
+    }
+  }
+
+  const showBanner = banner && !(screen.name === 'messages' && screen.thread === banner.who.key) && screen.name !== 'call'
+  const awake = ringingNow || banner !== null
+  const classes = ['ph-device', awake ? 'is-awake' : '', shaking ? 'is-shake' : '', ringingNow ? 'is-ringing' : ''].filter(Boolean).join(' ')
+
+  const device = (
+    <div
+      className={classes}
+      ref={rootRef}
+      role="group"
+      aria-label={t('display.phone.device')}
+      onKeyDown={onKeyDown}
+      onPointerDown={() => setActivity((n) => n + 1)}
+    >
+      <span className="ph-side ph-side--power" aria-hidden="true" />
+      <span className="ph-side ph-side--vol" aria-hidden="true" />
+      <div className="ph-frame">
+        <div className="ph-screen">
+          <PhoneStatusBar time={time.format(clock)} />
+          <div className="ph-view">
+            {view}
+            {phone.isError && (
+              <p className="ph-error" role="alert">
+                {t('display.phone.error')}
+              </p>
+            )}
+          </div>
+          {showBanner && (
+            <button
+              type="button"
+              className="ph-banner"
+              onClick={() => {
+                setBanner(null)
+                go({ name: 'messages', thread: banner.who.key })
+              }}
+            >
+              <span className="ph-banner__app">{t('display.phone.appMessages')}</span>
+              <strong>{banner.who.name}</strong>
+              <span className="ph-banner__text">
+                {banner.kind === 'text' ? banner.text : banner.kind === 'voiceNote' ? t('display.phone.threadPreviewVoice') : t('display.phone.threadPreviewImage')}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="ph-homebar"
+            aria-label={t('display.phone.goHome')}
+            onClick={() => {
+              const s = screenRef.current
+              if (s.name === 'lock' || (s.name === 'call' && s.mode === 'incoming')) return
+              if (s.name === 'call' && s.mode === 'playing') dispatchRing({ type: 'end', now: Date.now() })
+              go({ name: 'home' })
+            }}
+          >
+            <span className="ph-homebar__pill" />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <section className={`phone${compact ? ' phone--compact' : ''}`} aria-label={t('display.phone.region')}>
+      <p className="sr-only" role="status" aria-live="polite">
+        {announce}
+      </p>
+      {compact && !open && (
+        <button type="button" className={`phone-fab${ringingNow ? ' is-ringing' : ''}`} onClick={() => setOpen(true)} aria-label={t('display.phone.open')}>
+          <PhIconChat size="1.6em" />
+          {unread + missed > 0 && (
+            <span className="phone-fab__badge" aria-hidden="true">
+              {unread + missed}
+            </span>
+          )}
+        </button>
+      )}
+      {(!compact || open) && (
+        <div className="phone-stage">
+          {compact && (
+            <button type="button" className="phone-close" onClick={() => setOpen(false)} aria-label={t('display.phone.close')}>
+              <PhIconClose size="1.4em" />
+            </button>
+          )}
+          {device}
+        </div>
+      )}
+    </section>
+  )
+}

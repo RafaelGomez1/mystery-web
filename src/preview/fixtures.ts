@@ -14,22 +14,23 @@ import type {
   UserResponse,
 } from '../api/client'
 
-function cover(hue: number, label: string): string {
+function cover(accent: string, title: string, subtitle: string): string {
+  // Data URIs must be percent-encoded: a raw "%" or "#" in the SVG breaks decoding and shows a broken image.
   const svg =
-    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400'>` +
-    `<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'>` +
-    `<stop offset='0' stop-color='hsl(${hue} 35% 22%)'/><stop offset='1' stop-color='hsl(${hue} 40% 8%)'/></linearGradient></defs>` +
-    `<rect width='300' height='400' fill='url(%23g)'/>` +
-    `<circle cx='150' cy='150' r='70' fill='none' stroke='%23d9b15a' stroke-width='4'/>` +
-    `<path d='M200 200l50 60' stroke='%23d9b15a' stroke-width='10' stroke-linecap='round'/>` +
-    `<text x='150' y='340' text-anchor='middle' font-family='serif' font-size='26' fill='%23efe4cf'>${label}</text></svg>`
-  return `data:image/svg+xml;utf8,${svg}`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">` +
+    `<rect width="300" height="400" fill="#171717"/>` +
+    `<rect y="250" width="300" height="150" fill="${accent}"/>` +
+    `<circle cx="215" cy="130" r="46" fill="none" stroke="${accent}" stroke-width="8"/>` +
+    `<path d="M247 163l38 46" stroke="${accent}" stroke-width="10" stroke-linecap="round"/>` +
+    `<text x="24" y="318" font-family="League Gothic, Arial Narrow, sans-serif" font-size="50" fill="#0f0f0f" letter-spacing="2">${title}</text>` +
+    `<text x="24" y="372" font-family="League Gothic, Arial Narrow, sans-serif" font-size="44" fill="#0f0f0f" letter-spacing="2">${subtitle}</text></svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
 export const previewCases: CaseSummary[] = [
-  { id: '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed', caseReference: 'c1', title: 'El último tren a Chamartín', purchasedAt: '2026-11-21T18:30:00Z', coverUrl: cover(18, 'Último tren') },
-  { id: '2c1e7cde-ccfe-4c3e-8c6e-bc9e0cce5cfe', caseReference: 'c2', title: 'Veneno en el Teatro Real', purchasedAt: '2026-10-03T10:00:00Z', coverUrl: cover(350, 'Teatro Real') },
-  { id: '3d2f8def-ddff-4d4f-9d7f-cdaf0ddf6dff', caseReference: 'c3', title: 'La herencia de los Villaverde', purchasedAt: '2026-08-14T09:15:00Z', coverUrl: cover(40, 'Villaverde') },
+  { id: '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed', caseReference: 'c1', title: 'El último tren a Chamartín', purchasedAt: '2026-11-21T18:30:00Z', coverUrl: cover('#e8c547', 'ÚLTIMO', 'TREN') },
+  { id: '2c1e7cde-ccfe-4c3e-8c6e-bc9e0cce5cfe', caseReference: 'c2', title: 'Veneno en el Teatro Real', purchasedAt: '2026-10-03T10:00:00Z', coverUrl: cover('#d4d4d4', 'VENENO', 'TEATRO REAL') },
+  { id: '3d2f8def-ddff-4d4f-9d7f-cdaf0ddf6dff', caseReference: 'c3', title: 'La herencia de los Villaverde', purchasedAt: '2026-08-14T09:15:00Z', coverUrl: cover('#a3a3a3', 'LA HERENCIA', 'VILLAVERDE') },
 ]
 
 export const previewUser: UserResponse = { id: 'u1', email: 'lead@example.com', givenName: 'Lucía' }

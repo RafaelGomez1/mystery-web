@@ -2,12 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { BoardNotes, Character } from '../api/client'
 import {
   buildColumns,
-  changedColumns,
   INPUT_GRACE_MS,
-  pageOfColumn,
-  pagesOf,
   reactionFor,
-  shrink,
+  promptSize,
   takeoverMs,
 } from './displayModel'
 
@@ -68,31 +65,12 @@ describe('buildColumns', () => {
   })
 })
 
-describe('paging and fitting', () => {
-  it('pages in fixed groups and finds the page of a character', () => {
-    const cols = buildColumns(chars, undefined)
-    expect(pagesOf(cols, 2).map((p) => p.length)).toEqual([2, 1])
-    expect(pagesOf([], 3)).toEqual([[]])
-    expect(pageOfColumn(cols, 2, 'c')).toBe(1)
-    expect(pageOfColumn(cols, 2, 'a')).toBe(0)
-    expect(pageOfColumn(cols, 2, 'missing')).toBe(0)
-  })
-  it('shrinks the type first, never below 0.7, then drops a character per page', () => {
-    let fit: { scale: number; perPage: number } | null = { scale: 1, perPage: 3 }
-    const seen: number[] = []
-    while (fit) {
-      seen.push(fit.scale)
-      if (fit.scale === 0.7) break
-      fit = shrink(fit)
-    }
-    expect(seen).toEqual([1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7])
-    expect(shrink({ scale: 0.7, perPage: 3 })).toEqual({ scale: 1, perPage: 2 })
-    expect(shrink({ scale: 0.7, perPage: 1 })).toBeNull()
-  })
-  it('reports which columns changed so the board can jump to them', () => {
-    const before = buildColumns(chars, board(['a']))
-    const after = buildColumns(chars, { generalNotes: [], characterNotes: [{ characterId: 'b', name: 'B', notes: [{ id: 'x', text: 'x' }] }, { characterId: 'a', name: 'A', notes: [{ id: 'n-a', text: 'nota a' }] }] })
-    expect(changedColumns(before, after)).toEqual(['b'])
+describe('promptSize', () => {
+  it('steps the question down with its length so the whole of it stays readable', () => {
+    expect(promptSize('Corto')).toBe('xl')
+    expect(promptSize('x'.repeat(100))).toBe('lg')
+    expect(promptSize('x'.repeat(200))).toBe('md')
+    expect(promptSize('x'.repeat(400))).toBe('sm')
   })
 })
 

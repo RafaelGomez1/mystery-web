@@ -4,6 +4,7 @@ import type { CurrentStage } from '../api/client'
 import { ConnectionLamp } from '../components/ConnectionLamp'
 import { IconPeople } from '../components/Icons'
 import type { StreamState } from '../live/useInvestigationStream'
+import { promptSize } from './displayModel'
 import { SoundControl } from './SoundControl'
 
 type Props = {
@@ -18,7 +19,7 @@ type Props = {
   nav?: ReactNode
 }
 
-/** The stage question, always on screen, large enough to read from the sofa. */
+/** The stage question: one slim strip across the top of the desk, always on screen. */
 export function StageBand({ stage, stageFailed, stream, detectives, closing, nav }: Props) {
   const { t } = useTranslation()
   const challenge = stage?.challenge
@@ -39,7 +40,7 @@ export function StageBand({ stage, stageFailed, stream, detectives, closing, nav
         ) : (
           <>
             <div className="band__head">
-              <p className="band__stamp">
+              <p className="band__chip band__chip--stage">
                 {stage
                   ? t('display.band.stage', { number: stage.number, total: stage.totalStages })
                   : stageFailed
@@ -47,9 +48,14 @@ export function StageBand({ stage, stageFailed, stream, detectives, closing, nav
                     : t('display.band.loading')}
               </p>
               {stage && <h1 className="band__title">{stage.title}</h1>}
+              {stage && hints.length > 0 && (
+                <p className="band__chip" aria-live="polite">
+                  {t('display.band.hints', { revealed, total: hints.length })}
+                </p>
+              )}
             </div>
             {prompt && (
-              <p className="band__prompt" aria-live="polite">
+              <p className="band__prompt" data-size={promptSize(prompt)} aria-live="polite">
                 {prompt}
               </p>
             )}
@@ -62,11 +68,6 @@ export function StageBand({ stage, stageFailed, stream, detectives, closing, nav
           <p className="band__badge" aria-label={t('display.band.detectivesLabel')}>
             <IconPeople size={22} />
             <span>{t('display.band.detectives', { count: detectives })}</span>
-          </p>
-        )}
-        {stage && hints.length > 0 && !closing && (
-          <p className="band__badge" aria-live="polite">
-            {t('display.band.hints', { revealed, total: hints.length })}
           </p>
         )}
         <SoundControl />

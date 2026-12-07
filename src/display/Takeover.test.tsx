@@ -49,7 +49,7 @@ describe('Takeover', () => {
 
   it('shows a wrong stamp with the attempts left, singular and plural', () => {
     const { rerender } = render(<Takeover kind="wrong" state={state({ accusationAttemptsLeft: 2 })} onDismiss={() => undefined} />)
-    expect(screen.getByText('Erróneo')).toBeInTheDocument()
+    expect(screen.getByText('Falso')).toBeInTheDocument()
     expect(screen.getByText('Quedan 2 intentos')).toBeInTheDocument()
     rerender(<Takeover kind="wrong" state={state({ accusationAttemptsLeft: 1 })} onDismiss={() => undefined} />)
     expect(screen.getByText('Queda 1 intento')).toBeInTheDocument()

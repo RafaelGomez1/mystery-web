@@ -69,11 +69,11 @@ describe('StageActions', () => {
   it('lets the Lead reveal only the next hint, in order', async () => {
     setup(stage())
     expect(screen.getByRole('button', { name: 'Revelar pista 2' })).toBeEnabled()
-    const third = screen.getByRole('button', { name: 'Revelar pista 3' })
-    expect(third).toBeDisabled()
-    expect(third).toHaveAccessibleDescription(/antes, revela la pista 2/i)
-    // unrevealed hint text is visible to the Lead
+    // Only the next hint has a button; later hints cannot be revealed out of order.
+    expect(screen.queryByRole('button', { name: 'Revelar pista 3' })).not.toBeInTheDocument()
+    // Unrevealed hint text stays readable to the Lead, marked as not yet shown to the room.
     expect(screen.getByText('Tercera')).toBeInTheDocument()
+    expect(screen.getAllByText('Sin revelar').length).toBeGreaterThan(1)
     await userEvent.click(screen.getByRole('button', { name: 'Revelar pista 2' }))
     expect(revealHint).toHaveBeenCalledWith('access', 'inv', 's2', 'h2')
   })
@@ -87,20 +87,23 @@ describe('StageActions', () => {
     expect(revealSolution).toHaveBeenCalledWith('access', 'inv', 's2')
   })
 
-  it('keeps unlock disabled until the solution is revealed, and on the last stage', () => {
-    const { unmount } = setup(stage())
-    expect(screen.getByRole('button', { name: /desbloquear la siguiente etapa/i })).toBeDisabled()
-    expect(screen.getByText(/revela antes la solución/i)).toBeInTheDocument()
+  it('offers the solution once the hints are done, and unlock only after the solution is revealed', () => {
+    const revealedHints = [{ id: 'h1', number: 1, text: 'Primera', revealed: true }]
+    const { unmount } = setup(stage({ hints: revealedHints }))
+    expect(screen.getByRole('heading', { name: /hora de la solución/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Revelar la solución' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: /desbloquear la siguiente etapa/i })).not.toBeInTheDocument()
     unmount()
-    setup(stage({ solutionRevealed: true, solution: 'Fue el jefe' }))
+    setup(stage({ hints: revealedHints, solutionRevealed: true, solution: 'Fue el jefe' }))
     expect(screen.getByText('Fue el jefe')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /desbloquear la siguiente etapa/i })).toBeEnabled()
   })
 
-  it('disables the last stage unlock with a reason', () => {
+  it('on the last stage points to the accusation instead of unlocking', () => {
     setup(stage({ number: 7, solutionRevealed: true, hints: [] }))
-    expect(screen.getByRole('button', { name: /desbloquear la siguiente etapa/i })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /desbloquear la siguiente etapa/i })).not.toBeInTheDocument()
     expect(screen.getByText(/última etapa/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /ir a la acusación/i })).toHaveAttribute('href', '#accuse-title')
   })
 
   it('disables actions the token has no scope for and says why', () => {
@@ -124,7 +127,7 @@ describe('StageActions', () => {
     const spy = vi.spyOn(client, 'invalidateQueries')
     render(
       <QueryClientProvider client={client}>
-        <StageActions investigationId="inv" stage={stage({ solutionRevealed: true })} />
+        <StageActions investigationId="inv" stage={stage({ solutionRevealed: true, hints: [] })} />
       </QueryClientProvider>,
     )
     await userEvent.click(screen.getByRole('button', { name: /desbloquear la siguiente etapa/i }))

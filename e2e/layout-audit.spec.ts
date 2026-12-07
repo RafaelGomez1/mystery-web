@@ -32,7 +32,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoHorizontalOverflow(leadApp)
       await expectReadableText(leadApp)
       await expectTapTargets(leadApp)
-      await expectContentWidthCap(leadApp, '.desk__panels', { tvShare: 0.9 })
+      await expectContentWidthCap(leadApp, '.desk__main', { tvShare: 0.9 })
     })
 
     test('detective join', async ({ app }) => {

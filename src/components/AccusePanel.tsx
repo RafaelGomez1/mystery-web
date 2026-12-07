@@ -56,7 +56,7 @@ export function AccusePanel({
         {t('accuse.title')}
       </h3>
       <p className="panel__muted">{t('accuse.intro')}</p>
-      <p className="board__count" aria-live="polite">
+      <p className="count" aria-live="polite">
         {t('accuse.attempts', { count: attemptsLeft })}
       </p>
       {wrong && (

@@ -8,9 +8,9 @@ import { StatusPanel } from '../components/StatusPanel'
 import { TERMINAL_EVENTS, useInvestigationStream, type StreamEvent } from '../live/useInvestigationStream'
 import { seatStore } from '../seat/seatStore'
 import '../styles/display.css'
-import { CharacterBoard } from './CharacterBoard'
+import { Desk } from './Desk'
 import { buildColumns, VIEWS, type ViewId } from './displayModel'
-import { PhoneDock } from './PhoneDock'
+import { PhoneDevice } from './PhoneDevice'
 import { SoundGate } from './SoundGate'
 import { cueFor, sound } from './sound'
 import { StageBand } from './StageBand'
@@ -32,12 +32,10 @@ export default function DisplayLive() {
   const [gate, setGate] = useState(true)
   const [terminal, setTerminal] = useState<'ended' | 'canceled' | null>(null)
   const [wasOpen, setWasOpen] = useState(false)
-  const [phoneSignal, setPhoneSignal] = useState(0)
+  const [phoneSignal, setPhoneSignal] = useState<{ count: number; type: string | null; numbers: number[] }>({ count: 0, type: null, numbers: [] })
+  const [boardSignal, setBoardSignal] = useState(0)
   const [touched, setTouched] = useState(false)
   const compact = useMediaQuery('(max-width: 899px)')
-  const wideDock = useMediaQuery('(min-width: 1100px)')
-  const [dockPref, setDockPref] = useState<boolean | null>(null)
-  const dockOpen = dockPref ?? wideDock
 
   const { view, takeover, select, touch, react, setEvidenceOpen, dismissTakeover } = useDisplayView()
 
@@ -73,7 +71,8 @@ export default function DisplayLive() {
       react(event)
       const cue = cueFor(event.type)
       if (cue) sound.play(cue)
-      if (event.type.startsWith('phone.')) setPhoneSignal((n) => n + 1)
+      if (event.type.startsWith('phone.')) setPhoneSignal((s) => ({ count: s.count + 1, type: event.type, numbers: typeof event.payload.number === 'number' ? [...s.numbers.slice(-19), event.payload.number] : s.numbers }))
+      if (event.type.startsWith('board.')) setBoardSignal((n) => n + 1)
     },
     [react],
   )
@@ -186,16 +185,17 @@ export default function DisplayLive() {
             aria-label={closing ? endTitle : undefined}
           >
             {(closing || view === 'board') && (
-              <CharacterBoard
+              <Desk
                 columns={columns}
                 general={board.data?.generalNotes ?? []}
                 compact={compact}
                 status={boardStatus}
+                liveSignal={boardSignal}
                 onRetry={retryBoard}
               />
             )}
             {!closing && view === 'evidences' && stage && (
-              <div className="display__evidences">
+              <div className="display__evidences" tabIndex={0} onScroll={touch}>
                 <EvidenceGallery investigationId={investigationId} currentStage={stage.number} onOpenChange={setEvidenceOpen} />
               </div>
             )}
@@ -208,11 +208,12 @@ export default function DisplayLive() {
           </section>
         </main>
         <aside className="display__dock">
-          <PhoneDock
+          <PhoneDevice
             investigationId={investigationId}
-            liveSignal={phoneSignal}
-            open={dockOpen}
-            onToggle={() => setDockPref(!dockOpen)}
+            characters={characters.data ?? []}
+            signal={phoneSignal}
+            suspended={takeover !== null && !closing}
+            compact={compact}
           />
         </aside>
       </div>

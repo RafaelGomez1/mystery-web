@@ -49,7 +49,8 @@ export function ViewNav({ view, onSelect, legend }: { view: ViewId; onSelect: (v
             onKeyDown={(e) => onKeyDown(e, index)}
           >
             <Icon size={24} />
-            <span>{t(`display.nav.${id}`)}</span>
+            {/* The word shows only on the active view; the others keep it for assistive tech. */}
+            <span className={view === id ? undefined : 'sr-only'}>{t(`display.nav.${id}`)}</span>
             <kbd className="vnav__key" aria-hidden="true">
               {index + 1}
             </kbd>

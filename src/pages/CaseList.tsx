@@ -1,11 +1,12 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { api, type CaseSummary } from '../api/client'
 import { useCases } from '../api/hooks'
 import { useLeadAuth } from '../auth/useLeadAuth'
 import { errorMessage } from '../i18n'
+import { AppHeader } from '../components/AppHeader'
 import { StatusPanel } from '../components/StatusPanel'
 import { seatStore } from '../seat/seatStore'
 
@@ -24,10 +25,10 @@ function CaseCard({
   const [coverFailed, setCoverFailed] = useState(false)
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long' }).format(new Date(item.purchasedAt))
   return (
-    <li className="case-card">
-      <div className="case-card__cover">
+    <li className="case">
+      <div className="case__cover">
         {coverFailed ? (
-          <span className="case-card__nocover">{t('cases.coverMissing')}</span>
+          <span className="case__nocover">{t('cases.coverMissing')}</span>
         ) : (
           <img
             src={item.coverUrl}
@@ -39,12 +40,12 @@ function CaseCard({
           />
         )}
       </div>
-      <div className="case-card__body">
-        <h2 className="case-card__title">{item.title}</h2>
-        <p className="case-card__meta">{t('cases.purchased', { date })}</p>
+      <div className="case__body">
+        <h2 className="case__title">{item.title}</h2>
+        <p className="case__meta">{t('cases.purchased', { date })}</p>
         <button
           type="button"
-          className="btn btn--primary"
+          className="btn btn--secondary"
           onClick={onOpen}
           disabled={disabled}
           aria-label={`${t('cases.open')}: ${item.title}`}
@@ -78,44 +79,56 @@ export default function CaseList() {
     onSuccess: (investigation) => navigate(`/lead/${investigation.id}`),
   })
 
-  if (cases.isPending) return <StatusPanel tone="loading" title={t('cases.loadingTitle')} />
+  const withHeader = (panel: ReactElement) => (
+    <>
+      <AppHeader />
+      {panel}
+    </>
+  )
+
+  if (cases.isPending) return withHeader(<StatusPanel lead tone="loading" title={t('cases.loadingTitle')} />)
   if (cases.isError) {
-    return (
+    return withHeader(
       <StatusPanel
+        lead
         tone="error"
         title={t('cases.errorTitle')}
         text={errorMessage(cases.error)}
         actions={[{ label: t('common.retry'), onClick: () => void cases.refetch() }]}
-      />
+      />,
     )
   }
   if (cases.data.length === 0) {
-    return <StatusPanel tone="empty" title={t('cases.emptyTitle')} text={t('cases.emptyText')} />
+    return withHeader(<StatusPanel lead tone="empty" title={t('cases.emptyTitle')} text={t('cases.emptyText')} />)
   }
 
   return (
-    <main className="lead-page" id="main">
-      <header className="lead-page__head">
-        <h1 className="lead-page__title">{t('cases.title')}</h1>
-        <p className="lead-page__lead">{t('cases.lead')}</p>
-      </header>
-      {open.isError && (
-        <div className="notice" role="alert">
-          <strong>{t('cases.openFailedTitle')}</strong>
-          <span>{errorMessage(open.error)}</span>
-        </div>
-      )}
-      <ul className="case-grid">
-        {cases.data.map((item) => (
-          <CaseCard
-            key={item.id}
-            item={item}
-            busy={open.isPending && open.variables === item.id}
-            disabled={open.isPending}
-            onOpen={() => open.mutate(item.id)}
-          />
-        ))}
-      </ul>
-    </main>
+    <>
+      <AppHeader />
+      <main className="lead-page" id="main">
+        <header className="masthead">
+          <span className="rule-red" aria-hidden="true" />
+          <h1 className="display">{t('cases.title')}</h1>
+          <p className="challenge">{t('cases.lead')}</p>
+        </header>
+        {open.isError && (
+          <div className="notice" role="alert">
+            <strong>{t('cases.openFailedTitle')}</strong>
+            <span>{errorMessage(open.error)}</span>
+          </div>
+        )}
+        <ul className="cases">
+          {cases.data.map((item) => (
+            <CaseCard
+              key={item.id}
+              item={item}
+              busy={open.isPending && open.variables === item.id}
+              disabled={open.isPending}
+              onOpen={() => open.mutate(item.id)}
+            />
+          ))}
+        </ul>
+      </main>
+    </>
   )
 }

@@ -6,15 +6,16 @@ import { api, ApiError } from '../api/client'
 import { errorMessage } from '../i18n'
 import { useCases } from '../api/hooks'
 import { useLeadAuth } from '../auth/useLeadAuth'
-import { IconBadge, IconFolder, IconPeople, IconPhone, IconPin } from '../components/Icons'
+import { APP_NAME } from '../config'
+import { IconFolder, IconLogOut, IconMagnifier, IconPeople, IconPin } from '../components/Icons'
 import { Board } from '../components/Board'
 import { AbandonButton } from '../components/AbandonButton'
 import { AccusePanel } from '../components/AccusePanel'
-import { PhoneFeed } from '../components/PhoneFeed'
 import { EvidenceGallery } from '../components/EvidenceGallery'
-import { HintsIndicator } from '../components/HintsIndicator'
 import { StageActions } from '../components/StageActions'
-import { StageBar } from '../components/StageBar'
+import { ConnectionLamp } from '../components/ConnectionLamp'
+import { HelpTip } from '../components/HelpTip'
+import { IconButton } from '../components/IconButton'
 import { InvitePanel } from '../components/InvitePanel'
 import { MembersList } from '../components/MembersList'
 import { StatusPanel } from '../components/StatusPanel'
@@ -22,11 +23,10 @@ import { useInvestigationStream } from '../live/useInvestigationStream'
 import { seatStore } from '../seat/seatStore'
 
 const SECTIONS = [
-  { id: 'actions', Icon: IconBadge },
-  { id: 'case', Icon: IconFolder },
+  { id: 'investigation', Icon: IconMagnifier },
+  { id: 'evidence', Icon: IconFolder },
   { id: 'board', Icon: IconPin },
-  { id: 'members', Icon: IconPeople },
-  { id: 'phone', Icon: IconPhone },
+  { id: 'room', Icon: IconPeople },
 ] as const
 
 type SectionId = (typeof SECTIONS)[number]['id']
@@ -34,7 +34,7 @@ type SectionId = (typeof SECTIONS)[number]['id']
 export default function Desk() {
   const { t } = useTranslation()
   const { investigationId = '' } = useParams()
-  const [active, setActive] = useState<SectionId>('actions')
+  const [active, setActive] = useState<SectionId>('investigation')
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   const seat = seatStore.get(investigationId)
   const displayCode = seatStore.displayCode(investigationId)
@@ -48,7 +48,7 @@ export default function Desk() {
 
   // A 401 is ambiguous: the cookie is missing, or the investigation is over. The lead can tell which by taking
   // the seat again (Bearer): it succeeds and sets the cookie if the investigation is still ongoing, and fails if not.
-  const { getTokens } = useLeadAuth()
+  const { getTokens, userName, signOut } = useLeadAuth()
   const unauthorized = state.error instanceof ApiError && state.error.status === 401
   const isLead = seat?.role === 'LEAD'
   const recover = useMutation({
@@ -65,16 +65,24 @@ export default function Desk() {
   const recovering = isLead && (recover.isIdle || recover.isPending)
 
   const cases = useCases()
+  // Same cache entry as the members list. "In the room" means registered: the API has no presence.
+  const members = useQuery({
+    queryKey: ['members', investigationId],
+    enabled: Boolean(seat),
+    queryFn: () => api.searchMembers(investigationId),
+  })
+  const memberCount = members.data?.filter((m) => m.role !== 'DISPLAY').length ?? 0
   const caseTitle = cases.data?.find((c) => c.id === state.data?.caseId)?.title
 
   const streamState = useInvestigationStream(investigationId, Boolean(seat))
 
-  if (unauthorized && recovering) return <StatusPanel tone="loading" title={t('desk.reconnecting')} />
+  if (unauthorized && recovering) return <StatusPanel lead tone="loading" title={t('desk.reconnecting')} />
 
   const gone = !seat || unauthorized
   if (gone) {
     return (
       <StatusPanel
+        lead
         tone="empty"
         title={t('desk.abandoned')}
         text={t('desk.abandonedText')}
@@ -90,6 +98,7 @@ export default function Desk() {
   if (state.isError && !state.data) {
     return (
       <StatusPanel
+        lead
         tone="error"
         title={t('desk.loadFailed')}
         text={errorMessage(state.error)}
@@ -106,7 +115,7 @@ export default function Desk() {
   if (status === 'FINISHED' || status === 'CANCELED') {
     const key = status === 'CANCELED' ? 'canceled' : state.data?.accusationAttemptsLeft === 0 ? 'exhausted' : 'solved'
     return (
-      <StatusPanel tone="empty" title={t(`end.${key}Title`)} text={t(`end.${key}Text`)} actions={[]}>
+      <StatusPanel lead tone="empty" title={t(`end.${key}Title`)} text={t(`end.${key}Text`)} actions={[]}>
         <Link className="btn btn--primary" to="/lead">
           {t('desk.toCases')}
         </Link>
@@ -117,43 +126,65 @@ export default function Desk() {
   const stage = state.data?.currentStage
   const stageText = state.isError ? t('desk.stageError') : t('desk.stageLoading')
 
+  const select = (id: SectionId) => setActive(id)
   const onTabKey = (event: KeyboardEvent, index: number) => {
     const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
     if (!step) return
     event.preventDefault()
     const next = SECTIONS[(index + step + SECTIONS.length) % SECTIONS.length].id
-    setActive(next)
+    select(next)
     tabRefs.current[next]?.focus()
   }
 
+  const challenge = stage?.challenge
+  const text = challenge && 'text' in challenge ? (challenge.text as string) : undefined
+  const prompt = stage ? (text ?? t('stage.finalPrompt')) : undefined
+
   return (
     <div className="desk">
-      <StageBar caseTitle={caseTitle} stage={stage} loadingText={stageText} stream={streamState} />
-
-      <div className="desk__tabs" role="tablist" aria-label={t('desk.tabsLabel')}>
-        {SECTIONS.map(({ id, Icon }, index) => (
-          <button
-            key={id}
-            ref={(el) => {
-              tabRefs.current[id] = el
-            }}
-            type="button"
-            role="tab"
-            id={`tab-${id}`}
-            className="tab"
-            aria-selected={active === id}
-            aria-controls={`panel-${id}`}
-            tabIndex={active === id ? 0 : -1}
-            onClick={() => setActive(id)}
-            onKeyDown={(e) => onTabKey(e, index)}
-          >
-            <Icon size={24} />
-            <span>{t(`desk.tabs.${id}`)}</span>
+      <header className="desk__top">
+        <Link to="/lead" className="brand" translate="no">
+          {APP_NAME}
+        </Link>
+        <div className="desk__room">
+          <ConnectionLamp state={streamState} />
+          <button type="button" className="chip" onClick={() => select('room')}>
+            <IconPeople size={18} />
+            <span>{t('desk.roomCount', { count: memberCount })}</span>
           </button>
-        ))}
-      </div>
+        </div>
+      </header>
 
-      <main className="desk__panels" id="main">
+      <aside className="desk__rail">
+        <div className="desk__tabs" role="tablist" aria-label={t('desk.tabsLabel')}>
+          {SECTIONS.map(({ id, Icon }, index) => (
+            <button
+              key={id}
+              ref={(el) => {
+                tabRefs.current[id] = el
+              }}
+              type="button"
+              role="tab"
+              id={`tab-${id}`}
+              className="tab"
+              aria-selected={active === id}
+              aria-controls={`panel-${id}`}
+              tabIndex={active === id ? 0 : -1}
+              onClick={() => select(id)}
+              onKeyDown={(e) => onTabKey(e, index)}
+            >
+              <Icon size={24} />
+              <span>{t(`desk.tabs.${id}`)}</span>
+            </button>
+          ))}
+        </div>
+        <p className="desk__user">
+          <span>{userName ?? t('header.defaultName')}</span>
+          <IconButton icon={IconLogOut} label={t('common.signOut')} tipAlign="start" onClick={() => void signOut()} />
+        </p>
+      </aside>
+
+      <main className="desk__main" id="main">
         {SECTIONS.map(({ id }) => (
           <section
             key={id}
@@ -162,46 +193,103 @@ export default function Desk() {
             className={`panel panel--${id}${active === id ? ' is-active' : ''}`}
             aria-labelledby={`tab-${id}`}
           >
-            <h2 className="panel__title">
-              {t(`desk.tabs.${id}`)}
-            </h2>
-            {id === 'actions' && (
-              <>
-              {stage && <StageActions investigationId={investigationId} stage={stage} />}
-              {stage && state.data && stage.number >= stage.totalStages && (
-                <AccusePanel
-                  investigationId={investigationId}
-                  caseId={state.data.caseId}
-                  attemptsLeft={state.data.accusationAttemptsLeft ?? 3}
-                />
-              )}
-              <div className="code-card">
-                <p className="code-card__label">{t('desk.displayCode')}</p>
-                {displayCode ? (
-                  <p className="code-card__code">
-                    <span className="sr-only">{displayCode.split('').join(' ')}</span>
-                    <span aria-hidden="true">{displayCode.slice(0, 4)}</span>
-                    <span aria-hidden="true">{displayCode.slice(4)}</span>
+            {id === 'investigation' && <h2 className="panel__title">{t(`desk.tabs.${id}`)}</h2>}
+
+            {id === 'investigation' && (
+              <div className="stage">
+                <section className="section mast masthead" aria-label={t('desk.title')}>
+                  <span className="rule-red" aria-hidden="true" />
+                  <h1 className="display">{stage?.title ?? caseTitle ?? t('desk.title')}</h1>
+                  <p className="label dateline">
+                    {[caseTitle, stage ? t('desk.stage', { number: stage.number, total: stage.totalStages }) : stageText]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
-                ) : (
-                  <p className="panel__soon">{t('desk.displayCodeHidden')}</p>
+                  {prompt && <p className="challenge">{prompt}</p>}
+                  {stage && (
+                    <ol className="steps" aria-hidden="true">
+                      {Array.from({ length: stage.totalStages }, (_, i) => (
+                        <li key={i} className={i < stage.number ? 'is-done' : undefined} />
+                      ))}
+                    </ol>
+                  )}
+                </section>
+                {stage && <StageActions investigationId={investigationId} stage={stage} />}
+                {stage && state.data && stage.number >= stage.totalStages && (
+                  <section className="section cierre">
+                    <AccusePanel
+                      investigationId={investigationId}
+                      caseId={state.data.caseId}
+                      attemptsLeft={state.data.accusationAttemptsLeft ?? 3}
+                    />
+                  </section>
                 )}
-                {displayCode && <p className="code-card__hint">{t('desk.displayCodeHint')}</p>}
-                <p className="code-card__hint">{t('desk.otherDevice')}</p>
               </div>
-              <InvitePanel investigationId={investigationId} />
-              <AbandonButton investigationId={investigationId} />
-              </>
             )}
-            {id === 'members' && <MembersList investigationId={investigationId} />}
-            {id === 'case' && stage && (
+
+            {id === 'evidence' && stage && (
               <>
-                <HintsIndicator stage={stage} />
+                <section className="masthead section">
+                  <span className="rule-red" aria-hidden="true" />
+                  <h2 className="display">{t('desk.tabs.evidence')}</h2>
+                </section>
                 <EvidenceGallery investigationId={investigationId} currentStage={stage.number} />
               </>
             )}
-            {id === 'board' && state.data && <Board investigationId={investigationId} caseId={state.data.caseId} />}
-            {id === 'phone' && <PhoneFeed investigationId={investigationId} />}
+
+            {id === 'board' && state.data && (
+              <>
+                <section className="masthead section">
+                  <span className="rule-red" aria-hidden="true" />
+                  <h2 className="display">{t('desk.tabs.board')}</h2>
+                </section>
+                <Board investigationId={investigationId} caseId={state.data.caseId} />
+              </>
+            )}
+
+            {id === 'room' && (
+              <>
+                <section className="masthead section">
+                  <span className="rule-red" aria-hidden="true" />
+                  <div className="masthead__row">
+                    <h2 className="display">{t('desk.tabs.room')}</h2>
+                    <AbandonButton investigationId={investigationId} />
+                  </div>
+                </section>
+                <div className="room">
+                  <section className="section" aria-labelledby="display-title">
+                    <h3 className="title" id="display-title">
+                      {t('desk.displayTitle')}
+                    </h3>
+                    <div className="label-row">
+                      <p className="label">{t('desk.displayCode')}</p>
+                      <HelpTip label={t('desk.displayHelpLabel')}>
+                        <p>{t('desk.displayCodeHint')}</p>
+                        <p>{t('desk.otherDevice')}</p>
+                      </HelpTip>
+                    </div>
+                    {displayCode ? (
+                      <>
+                        <p className="code">
+                          <span className="sr-only">{displayCode.split('').join(' ')}</span>
+                          <span aria-hidden="true">{displayCode.slice(0, 4)}</span>
+                          <span aria-hidden="true">{displayCode.slice(4)}</span>
+                        </p>
+                      </>
+                    ) : (
+                      <p className="panel__muted">{t('desk.displayCodeHidden')}</p>
+                    )}
+                  </section>
+                  <InvitePanel investigationId={investigationId} />
+                  <section className="section wide" aria-labelledby="members-title">
+                    <h3 className="title" id="members-title">
+                      {t('desk.membersTitle')}
+                    </h3>
+                    <MembersList investigationId={investigationId} />
+                  </section>
+                </div>
+              </>
+            )}
           </section>
         ))}
       </main>

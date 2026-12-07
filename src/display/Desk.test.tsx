@@ -1,0 +1,222 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Column } from './displayModel'
+import { Desk } from './Desk'
+import { sound } from './sound'
+
+const columns = (extra: Partial<Column>[] = []): Column[] => [
+  { id: 'c1', name: 'Elvira', imageUrl: 'e.png', notes: [{ id: 'n1', text: 'Su billete se validó a las 2:58.' }] },
+  { id: 'c2', name: 'Ramón', notes: [] },
+  ...extra.map((e, i) => ({ id: `x${i}`, name: `Extra ${i}`, notes: [], ...e })),
+]
+const general = [{ id: 'g1', text: 'La llamada fue a las 3:12.' }]
+
+type P = Parameters<typeof Desk>[0]
+const props = (over: Partial<P> = {}): P => ({ columns: columns(), general, compact: false, status: 'ready', liveSignal: 0, onRetry: () => {}, ...over })
+
+let restore: () => void
+function motion(reduced: boolean) {
+  const original = window.matchMedia
+  window.matchMedia = ((q: string) => ({ ...original(q), matches: /reduced-motion/.test(q) ? reduced : original(q).matches })) as typeof window.matchMedia
+  restore = () => void (window.matchMedia = original)
+}
+beforeEach(() => {
+  motion(false)
+  sound.reset()
+})
+afterEach(() => {
+  restore()
+  vi.useRealTimers()
+})
+
+describe('Desk', () => {
+  it('pins every character, with a post-it for each note and the general notes in the notebook', () => {
+    render(<Desk {...props()} />)
+    expect(screen.getByRole('button', { name: 'Ver las notas de Elvira' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ver las notas de Ramón' })).toBeInTheDocument()
+    const notes = screen.getByRole('list', { name: 'Notas de Elvira' })
+    expect(within(notes).getByText('Su billete se validó a las 2:58.')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Notas de Ramón' })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Cuaderno' })).toHaveTextContent('La llamada fue a las 3:12.')
+    expect(screen.getByRole('img', { name: 'Papelera' })).toBeInTheDocument()
+  })
+
+  it('says a photo is missing instead of showing a broken image', () => {
+    render(<Desk {...props()} />)
+    const photo = document.querySelector('img.dk-photo') as HTMLImageElement
+    fireEvent.error(photo)
+    expect(document.querySelectorAll('.dk-photo--missing').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('reports loading, an error with a retry, and an empty board', async () => {
+    const onRetry = vi.fn()
+    const { rerender } = render(<Desk {...props({ status: 'loading' })} />)
+    expect(screen.getAllByText('Colgando el corcho…').length).toBeGreaterThan(0)
+    rerender(<Desk {...props({ status: 'error', onRetry })} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a colgar el corcho' }))
+    expect(onRetry).toHaveBeenCalled()
+    rerender(<Desk {...props({ columns: [], general: [] })} />)
+    expect(screen.getByText('El corcho está vacío')).toBeInTheDocument()
+    expect(screen.getByText('Todavía no hay notas generales.')).toBeInTheDocument()
+  })
+
+  it('marks the compact layout', () => {
+    const { container } = render(<Desk {...props({ compact: true })} />)
+    expect(container.firstElementChild).toHaveClass('dk-desk--compact')
+  })
+
+  it('opens a character at full size and comes back with Escape or the button', async () => {
+    render(<Desk {...props()} />)
+    const photo = screen.getByRole('button', { name: 'Ver las notas de Elvira' })
+    await userEvent.click(photo)
+    const dialog = screen.getByRole('dialog', { name: 'Notas de Elvira' })
+    expect(within(dialog).getByText('Su billete se validó a las 2:58.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Volver al tablero' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(photo).toHaveFocus()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver las notas de Ramón' }))
+    expect(screen.getByText('Sin notas')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Volver al tablero' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('moves between characters with the arrows and up to the view switch', async () => {
+    render(
+      <>
+        <button role="tab" aria-selected="true">
+          Tablero
+        </button>
+        <Desk {...props()} />
+      </>,
+    )
+    const first = screen.getByRole('button', { name: 'Ver las notas de Elvira' })
+    const second = screen.getByRole('button', { name: 'Ver las notas de Ramón' })
+    first.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(second).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(second).toHaveFocus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(first).toHaveFocus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(first).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(second).toHaveFocus()
+    await userEvent.keyboard('{ArrowUp}')
+    expect(screen.getByRole('tab')).toHaveFocus()
+  })
+
+  describe('live changes', () => {
+    const grown = (text: string) => columns().map((c) => (c.id === 'c2' ? { ...c, notes: [{ id: 'n2', text }] } : c))
+
+    it('writes a new note onto its post-it, announces it once and settles', () => {
+      vi.useFakeTimers()
+      const { rerender } = render(<Desk {...props()} />)
+      rerender(<Desk {...props({ liveSignal: 1 })} />)
+      rerender(<Desk {...props({ liveSignal: 1, columns: grown('Tenía una llave.') })} />)
+      const postit = screen.getByText('Tenía una llave.', { selector: '.sr-only' })
+      expect(postit.closest('.dk-note')).toHaveClass('is-add')
+      expect(screen.getByRole('status')).toHaveTextContent('Nota nueva de Ramón: Tenía una llave.')
+      act(() => void vi.advanceTimersByTime(900))
+      // Mid-writing: some words are inked, the rest are still invisible but hold their place.
+      const unwritten = document.querySelector('.dk-note.is-add .dk-unwritten')?.textContent ?? ''
+      expect(unwritten.length).toBeGreaterThan(0)
+      expect(unwritten.length).toBeLessThan('Tenía una llave.'.length)
+      act(() => void vi.advanceTimersByTime(2500))
+      expect(document.querySelector('.dk-note.is-add')).toBeNull()
+      expect(screen.getByText('Tenía una llave.')).toBeInTheDocument()
+    })
+
+    it('writes a general note into the notebook', () => {
+      vi.useFakeTimers()
+      const { rerender } = render(<Desk {...props()} />)
+      rerender(<Desk {...props({ liveSignal: 1 })} />)
+      rerender(<Desk {...props({ liveSignal: 1, general: [...general, { id: 'g2', text: 'Otra cosa.' }] })} />)
+      expect(document.querySelector('.dk-para.is-add')).not.toBeNull()
+      expect(screen.getByRole('status')).toHaveTextContent('Nota nueva de Cuaderno: Otra cosa.')
+      act(() => void vi.advanceTimersByTime(3000))
+      expect(document.querySelector('.dk-para.is-add')).toBeNull()
+      expect(screen.getByText('Otra cosa.')).toBeInTheDocument()
+    })
+
+    it('crosses out an edited note before writing the new words', () => {
+      vi.useFakeTimers()
+      const { rerender } = render(<Desk {...props()} />)
+      rerender(<Desk {...props({ liveSignal: 1 })} />)
+      const edited = columns().map((c) => (c.id === 'c1' ? { ...c, notes: [{ id: 'n1', text: 'Se validó a las 3:58.' }] } : c))
+      rerender(<Desk {...props({ liveSignal: 1, columns: edited })} />)
+      const note = document.querySelector('.dk-note.is-edit') as HTMLElement
+      expect(note.querySelector('.dk-scratched')).toHaveTextContent('Su billete se validó a las 2:58.')
+      expect(screen.getByRole('status')).toHaveTextContent('Nota cambiada de Elvira')
+      act(() => void vi.advanceTimersByTime(3000))
+      expect(document.querySelector('.dk-note.is-edit')).toBeNull()
+      expect(screen.getByText('Se validó a las 3:58.')).toBeInTheDocument()
+    })
+
+    it('keeps a removed note on the board until it has been thrown away', () => {
+      vi.useFakeTimers()
+      const { rerender } = render(<Desk {...props()} />)
+      rerender(<Desk {...props({ liveSignal: 1 })} />)
+      const removed = columns().map((c) => (c.id === 'c1' ? { ...c, notes: [] } : c))
+      rerender(<Desk {...props({ liveSignal: 1, columns: removed })} />)
+      expect(document.querySelector('.dk-note.is-remove')).not.toBeNull()
+      expect(screen.getByRole('status')).toHaveTextContent('Nota quitada de Elvira')
+      act(() => void vi.advanceTimersByTime(1600))
+      expect(screen.queryByText('Su billete se validó a las 2:58.')).not.toBeInTheDocument()
+      expect(screen.queryByRole('list', { name: 'Notas de Elvira' })).not.toBeInTheDocument()
+    })
+
+    it('scribbles out a general note, which then leaves the notebook', () => {
+      vi.useFakeTimers()
+      const { rerender } = render(<Desk {...props()} />)
+      rerender(<Desk {...props({ liveSignal: 1 })} />)
+      rerender(<Desk {...props({ liveSignal: 1, general: [] })} />)
+      expect(document.querySelector('.dk-para.is-remove')).not.toBeNull()
+      act(() => void vi.advanceTimersByTime(1600))
+      expect(screen.queryByText('La llamada fue a las 3:12.')).not.toBeInTheDocument()
+    })
+
+    it('voices each animation: pen and pin for a new note, crumple and toss for a thrown one', () => {
+      vi.useFakeTimers()
+      const played: string[] = []
+      const spy = vi.spyOn(sound, 'play').mockImplementation((cue) => void played.push(cue))
+      const { rerender } = render(<Desk {...props()} />)
+      rerender(<Desk {...props({ liveSignal: 1 })} />)
+      rerender(<Desk {...props({ liveSignal: 1, columns: grown('Hola.') })} />)
+      act(() => void vi.advanceTimersByTime(2100))
+      expect(played).toEqual(['pen', 'pin'])
+      played.length = 0
+      const edited = grown('Hola.').map((c) => (c.id === 'c2' ? { ...c, notes: [{ id: 'n2', text: 'Adiós.' }] } : c))
+      rerender(<Desk {...props({ liveSignal: 2, columns: edited })} />)
+      act(() => void vi.advanceTimersByTime(2500))
+      expect(played).toEqual(['paper', 'pen', 'pin'])
+      played.length = 0
+      rerender(<Desk {...props({ liveSignal: 3, columns: columns() })} />)
+      act(() => void vi.advanceTimersByTime(1600))
+      expect(played).toEqual(['crumple', 'toss'])
+      spy.mockRestore()
+    })
+
+    it('does not animate a read that no live event announced', () => {
+      const { rerender } = render(<Desk {...props()} />)
+      rerender(<Desk {...props({ columns: grown('Sin aviso.') })} />)
+      expect(document.querySelector('.dk-note.is-add')).toBeNull()
+      expect(screen.getByText('Sin aviso.')).toBeInTheDocument()
+    })
+
+    it('under reduced motion the words just appear', () => {
+      restore()
+      motion(true)
+      vi.useFakeTimers()
+      const { rerender } = render(<Desk {...props()} />)
+      rerender(<Desk {...props({ liveSignal: 1 })} />)
+      rerender(<Desk {...props({ liveSignal: 1, columns: grown('Sin tinta.') })} />)
+      expect(screen.getByText('Sin tinta.')).toBeInTheDocument()
+      act(() => void vi.advanceTimersByTime(400))
+      expect(document.querySelector('.dk-note.is-add')).toBeNull()
+    })
+  })
+})

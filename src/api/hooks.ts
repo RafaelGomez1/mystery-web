@@ -6,7 +6,6 @@ import { api } from './client'
 export function useCases() {
   const { getTokens } = useLeadAuth()
   return useQuery({
-    queryKey: ['cases'],
-    queryFn: async () => api.searchCases((await getTokens()).accessToken),
+    queryKey: ['cases'],    queryFn: async () => api.searchCases((await getTokens()).accessToken),
   })
 }

@@ -8,7 +8,7 @@ web
 
 ## Users
 Groups of friends playing a cooperative detective game, usually together in one room and sometimes across locations (remote play confirmed as in scope).
-- **Lead**: the signed-in owner of a purchased case; the game master who runs the investigation. Typically on a phone or tablet.
+- **Lead**: the signed-in owner of a purchased case; the game master who runs the investigation. Phone first, then laptop, then tablet.
 - **Display**: an anonymous shared screen (TV, large monitor or laptop) that shows the public game state to the room.
 - **Detectives**: friends on their own phones, no account, who join with a short-lived invite code and follow along.
 
@@ -27,9 +27,12 @@ Three-screen play: Lead, shared Display and Detective phones work as one coordin
 ## Capabilities and Constraints
 - Spanish only (es-ES, informal "tú"); all user-facing copy lives in `src/i18n/es.ts`.
 - The wall Display scales up for TV viewing; Lead and Detective experiences do not scale with screen size.
+- The in-game phone (case phone feed) is a Display-only experience; the Lead never sees it. Whether a call was answered or missed is kept only in the Display's browser (no backend state).
+- The Lead and Display surfaces are dark only (noir editorial). Detective still uses the legacy look until it is redesigned.
 - Guests (Display, Detective) never sign in; only the Lead authenticates.
 - Lead actions are gated by token scopes (cases:search, investigations:create, issue-invite-code, reveal-hint, reveal-solution, unlock-next-stage, solve, abandon); the UI hides or disables actions when a scope is missing.
 - Routes: `/lead` (cases, desk), `/join` and `/detective/:id`, `/display/join` and `/display/:id`, `/signin`, `/callback`.
+- Lead desk sections: Investigación (live hint/solution/unlock loop, then the accusation), Evidencias, Tablero, Sala (display code, invites, members, abandon).
 - Not confirmed as binding: `DESIGN.md` and `docs/ui-*.md` are proposals and working records, not fixed requirements.
 
 ## Evidence on Hand

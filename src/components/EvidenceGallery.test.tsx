@@ -26,13 +26,32 @@ function setup() {
 describe('EvidenceGallery', () => {
   beforeEach(() => searchEvidences.mockReset().mockResolvedValue(data))
 
-  it('shows the current stage first and earlier stages on demand, grouped', async () => {
+  it('shows every stage at once, current first, each under its heading', async () => {
     setup()
     expect(await screen.findByRole('button', { name: 'Billete' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Registro' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /pruebas de etapas anteriores/i }))
-    expect(screen.getByRole('heading', { name: 'Etapa 1' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Registro' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /etapas anteriores/i })).not.toBeInTheDocument()
+    const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
+    expect(headings).toEqual(['Etapa 2 (actual)', 'Etapa 1'])
+  })
+
+  it('keeps a heading for a current stage with no evidence', async () => {
+    searchEvidences.mockResolvedValue([data[0]])
+    setup()
+    expect(await screen.findByRole('heading', { name: 'Etapa 2 (actual)' })).toBeInTheDocument()
+    expect(screen.getByText(/sin pruebas nuevas/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Registro' })).toBeInTheDocument()
+  })
+
+  it('closes the viewer when the backdrop is clicked, not when the content is', async () => {
+    setup()
+    await userEvent.click(await screen.findByRole('button', { name: 'Billete' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Billete' })
+    dialog.getBoundingClientRect = () => ({ left: 10, right: 110, top: 10, bottom: 110 }) as DOMRect
+    fireEvent.click(screen.getByAltText('Billete'))
+    expect(screen.getByRole('dialog', { name: 'Billete' })).toBeInTheDocument()
+    fireEvent.click(dialog, { clientX: 5, clientY: 5 })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Billete' })).not.toBeInTheDocument())
   })
 
   it('opens a viewer with the full document', async () => {

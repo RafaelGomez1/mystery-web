@@ -23,7 +23,7 @@ test.describe('case list', () => {
     const register = backend.calls.find((c) => c.method === 'POST' && c.path === `/v1/api/investigations/${INVESTIGATION_ID}/members/lead`)
     expect(register?.auth).toMatch(/^Bearer /)
 
-    await expect(app.getByRole('heading', { level: 1, name: CASE_TITLE })).toBeVisible()
+    await expect(app.getByText(CASE_TITLE).first()).toBeVisible()
     // The desk shows the display code the API returned (spoken form, one digit per word).
     await expect(app.getByText('0 4 8 1 7 3 5 2')).toBeAttached()
   })
@@ -76,7 +76,7 @@ test.describe('case list', () => {
   test('the brand link in the header goes back to the case list from the desk', async ({ app }) => {
     await signInAsLead(app)
     await openCase(app)
-    await app.getByRole('link', { name: 'Tus casos' }).click()
+    await app.getByRole('link', { name: 'Mystery' }).click()
     await expect(app.getByRole('heading', { level: 1, name: 'Tus casos' })).toBeVisible()
   })
 })

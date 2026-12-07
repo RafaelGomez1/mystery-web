@@ -11,7 +11,6 @@ import { es } from '../i18n/es'
 import { ConfirmDialog } from './ConfirmDialog'
 import { EvidenceGallery } from './EvidenceGallery'
 import { MembersList } from './MembersList'
-import { PhoneFeed } from './PhoneFeed'
 
 const m = vi.hoisted(() => ({
   searchBoard: vi.fn(),
@@ -97,11 +96,10 @@ describe('Board', () => {
     wrap(<Board investigationId="inv" caseId="case" />)
     expect(await screen.findByRole('alert')).toHaveTextContent(generic)
     await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
-    expect(await screen.findByText('El corcho está vacío.')).toBeInTheDocument()
-    expect(screen.getByText('Aún no hay notas. Escribe la primera pista que no quieras olvidar.')).toBeInTheDocument()
+    expect(await screen.findByText('Aún no hay notas. Escribe la primera pista que no quieras olvidar.')).toBeInTheDocument()
   })
 
-  it('groups general and character notes and shows the photo in the preview', async () => {
+  it('groups general and character notes and shows the character photo in its group', async () => {
     m.searchBoard.mockResolvedValue({
       generalNotes: [{ id: 'g1', text: 'General uno' }],
       characterNotes: [{ characterId: 'c1', name: 'Elvira', notes: [{ id: 'n1', text: 'Mentía' }] }],
@@ -110,7 +108,7 @@ describe('Board', () => {
     expect(await screen.findByRole('region', { name: 'Generales' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Elvira' })).toBeInTheDocument()
     expect(screen.getByText('2 de 50 notas')).toBeInTheDocument()
-    await waitFor(() => expect(container.querySelector('.cork__photo')).toHaveAttribute('src', 'http://img/e.png'))
+    await waitFor(() => expect(container.querySelector('.group__head img')).toHaveAttribute('src', 'http://img/e.png'))
   })
 
   it('adds a note for a character, reusing the draft id across a failed retry', async () => {
@@ -270,48 +268,6 @@ describe('MembersList', () => {
   })
 })
 
-describe('PhoneFeed', () => {
-  it('shows error and retries', async () => {
-    m.searchPhone.mockRejectedValueOnce(apiErr()).mockResolvedValue({ entries: [] })
-    wrap(<PhoneFeed investigationId="inv" />)
-    expect(await screen.findByRole('alert')).toHaveTextContent(generic)
-    await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
-    expect(await screen.findByText('El teléfono aún no ha sonado.')).toBeInTheDocument()
-  })
-
-  it('renders each content type and unknown senders', async () => {
-    const at = '2026-01-01T10:00:00Z'
-    m.searchPhone.mockResolvedValue({
-      entries: [
-        { type: 'message', number: 1, receivedAt: at, sender: { type: 'unknown', label: '' }, content: { type: 'voiceNote', audioUrl: 'http://a/v.mp3' } },
-        { type: 'message', number: 2, receivedAt: at, sender: { type: 'unknown', label: 'Anónimo' }, content: { type: 'image' } },
-        { type: 'call', number: 3, receivedAt: at, caller: { type: 'unknown', label: 'Oculto' }, audioUrl: 'http://a/c.mp3' },
-      ],
-    })
-    wrap(<PhoneFeed investigationId="inv" />)
-    expect(await screen.findByLabelText('Nota de voz de Número desconocido')).toHaveAttribute('src', 'http://a/v.mp3')
-    expect(screen.getByText('Mensaje de Anónimo')).toBeInTheDocument()
-    expect(screen.getByText('Imagen recibida (todavía no se puede mostrar)')).toBeInTheDocument()
-    expect(screen.getByLabelText('Grabación de la llamada de Oculto')).toHaveAttribute('src', 'http://a/c.mp3')
-  })
-
-  it('keeps reading pages of 100 entries', async () => {
-    const page = (from: number) =>
-      Array.from({ length: 100 }, (_, i) => ({
-        type: 'message', number: from + i, receivedAt: '2026-01-01T10:00:00Z',
-        sender: { type: 'unknown', label: 'X' }, content: { type: 'text', text: `m${from + i}` },
-      }))
-    m.searchPhone
-      .mockResolvedValueOnce({ entries: page(1) })
-      .mockResolvedValueOnce({ entries: [{ ...page(101)[0] }] })
-    wrap(<PhoneFeed investigationId="inv" />)
-    expect(await screen.findByText('m101')).toBeInTheDocument()
-    expect(m.searchPhone).toHaveBeenNthCalledWith(1, 'inv', 0)
-    expect(m.searchPhone).toHaveBeenNthCalledWith(2, 'inv', 100)
-    expect(screen.getAllByRole('listitem')).toHaveLength(101)
-  })
-})
-
 describe('EvidenceGallery', () => {
   const ev = (id: string, stage: number) => ({ id, name: `Ev${id}`, stageId: `s${stage}`, stageNumber: stage, documentUrl: `http://x/${id}.png` })
 
@@ -323,15 +279,13 @@ describe('EvidenceGallery', () => {
     expect(await screen.findByText('Esta etapa no tiene pruebas nuevas.')).toBeInTheDocument()
   })
 
-  it('groups earlier stages newest first and toggles them', async () => {
+  it('groups every stage newest first with no toggle', async () => {
     m.searchEvidences.mockResolvedValue([ev('a', 1), ev('b', 2), ev('c', 3)])
     wrap(<EvidenceGallery investigationId="inv" currentStage={3} />)
-    const toggle = await screen.findByRole('button', { name: 'Ver pruebas de etapas anteriores' })
-    await userEvent.click(toggle)
+    await screen.findByRole('button', { name: 'Eva' })
     const heads = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
-    expect(heads).toEqual(['Etapa 2', 'Etapa 1'])
-    await userEvent.click(screen.getByRole('button', { name: 'Ocultar etapas anteriores' }))
-    expect(screen.queryByRole('heading', { level: 4 })).not.toBeInTheDocument()
+    expect(heads).toEqual(['Etapa 3 (actual)', 'Etapa 2', 'Etapa 1'])
+    expect(screen.queryByRole('button', { name: /etapas anteriores/i })).not.toBeInTheDocument()
   })
 
   it('zooms within bounds, closes the viewer and notifies open state', async () => {
@@ -362,7 +316,7 @@ describe('AccusePanel', () => {
   it('shows singular attempts and a characters error with retry', async () => {
     m.searchCharacters.mockRejectedValueOnce(apiErr()).mockResolvedValue([])
     panel(1)
-    expect(screen.getByText('Te queda 1 intento')).toBeInTheDocument()
+    expect(screen.getByText('Queda 1 intento')).toBeInTheDocument()
     expect(await screen.findByRole('alert')).toHaveTextContent(generic)
     await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
@@ -416,11 +370,11 @@ describe('AbandonButton', () => {
     expect(await screen.findByText('No se ha podido abandonar la investigación')).toBeInTheDocument()
   })
 
-  it('is disabled with an explanatory title without the scope', () => {
+  it('is disabled with an explanatory description without the scope', () => {
     scopes = []
     wrap(<AbandonButton investigationId="inv" />)
     const b = screen.getByRole('button', { name: 'Abandonar la investigación' })
     expect(b).toBeDisabled()
-    expect(b).toHaveAttribute('title')
+    expect(b).toHaveAccessibleDescription('Tu cuenta no tiene permiso para hacer esto.')
   })
 })

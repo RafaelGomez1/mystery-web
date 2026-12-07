@@ -16,7 +16,7 @@ test.describe('routing', () => {
     // Signed out, "home" is /lead, which sends the visitor on to the sign-in page.
     await app.getByRole('link', { name: 'Volver al inicio' }).click()
     await expect(app).toHaveURL(/\/signin$/)
-    await expect(app.getByRole('heading', { name: 'Dirige la investigación' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Abre el expediente' })).toBeVisible()
   })
 
   test('signed in, the way back from the 404 page is the case list', async ({ leadApp }) => {
@@ -49,7 +49,7 @@ test.describe('language', () => {
   test('the interface is in Spanish', async ({ app }) => {
     await app.goto('/signin')
     await expect(app.locator('html')).toHaveAttribute('lang', 'es')
-    await expect(app.getByRole('heading', { name: 'Dirige la investigación' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Abre el expediente' })).toBeVisible()
     await expect(app.getByRole('button', { name: 'Continuar con Google' })).toBeVisible()
 
     await app.goto('/join')

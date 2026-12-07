@@ -171,3 +171,55 @@
   --tabbar-h: 3.5rem;
   --t-outcome: 6000ms;
 }
+
+/* Display "the desk": noir editorial, same palette as the Lead (`.lead` in lead.css), plus the physical
+   objects that lie on the desk. Scoped to the wall root (`:root.is-wall`, set by useWallRoot) so Detective and
+   the other screens can adopt the same block later by toggling a class. Colour is scarce: grays, yellow
+   post-its and brass pins; red is the alarm only. */
+:root.is-wall {
+  color-scheme: dark;
+
+  --c-desk: #0f0f0f;
+  --c-surface: #171717;
+  --c-raised: #202020;
+  --c-line: #6b6b6b;
+  --c-rule: #333333;
+  --c-paper: #d4d4d4;
+  --c-ink: #0f0f0f;
+  --c-text: #d4d4d4;
+  --c-text-muted: #a3a3a3;
+  --c-brass: #e8c547;
+  --c-on-brass: #0f0f0f;
+  --c-string: #ff6a6a;
+  --c-string-solid: #ff2d2d;
+  --c-ok: #e8c547;
+  --c-focus: #e8c547;
+
+  --font-typewriter: 'League Gothic', 'Arial Narrow', sans-serif;
+  --font-display: 'League Gothic', 'Arial Narrow', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --r-sm: 2px;
+  --r-md: 4px;
+  --r-lg: 4px;
+  --shadow-paper: none;
+  --shadow-lift: 0 16px 40px rgb(0 0 0 / 0.6);
+
+  /* Objects on the desk */
+  --c-board: #1d1e1c;            /* charcoal felt */
+  --c-board-edge: #2b2c2a;
+  --c-board-grain: rgb(255 255 255 / 0.035);
+  --c-postit: #f1d964;
+  --c-postit-ink: #0f0f0f;
+  --c-polaroid: #d8d8d5;
+  --c-pin: #e8c547;
+  --c-pin-shadow: #7a6112;
+  --c-sheet: #d4d4d4;
+  --c-sheet-rule: rgb(15 15 15 / 0.16);
+  --c-ink-red: #8f1414;
+  --c-ink-muted: #3d3d3d;
+  --c-ink-line: #8a8a8a;
+  --c-metal: #2a2b2d;
+  --c-metal-edge: #4a4b4e;
+  --c-lamp: rgb(255 244 214 / 0.07);
+}

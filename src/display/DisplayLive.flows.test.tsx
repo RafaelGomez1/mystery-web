@@ -120,17 +120,29 @@ describe('DisplayLive flows', () => {
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'view-tab-evidences')
   })
 
-  it('plays the cue for a live event once sound is on, and a phone event does not break the dock', async () => {
-    const plays: string[] = []
-    vi.stubGlobal('Audio', class { volume = 1; constructor(src: string) { plays.push(src) } addEventListener() {} play() { return Promise.resolve() } })
+  it('plays the message tone for a live phone event once sound is on; notes are voiced by the desk, not by the event', async () => {
+    let started = 0
+    const node = (extra: object = {}): Record<string, unknown> => ({ connect: (to: unknown) => to ?? node(), ...extra })
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        currentTime = 0
+        sampleRate = 8000
+        destination = node()
+        resume() { return Promise.resolve() }
+        createGain() { return node({ gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} } }) }
+        createOscillator() { return node({ frequency: { setValueAtTime() {} }, start: () => started++, stop() {} }) }
+      },
+    )
     serve()
     mount()
     await screen.findByText('¿Desde dónde se llamó?')
     fireEvent.click(screen.getByRole('button', { name: 'Activar el sonido' }))
     emit('board.noteAdded')
-    emit('phone.messageReceived')
     emit('member.joined')
-    expect(plays).toEqual(['/sounds/pin.mp3', '/sounds/buzz.mp3'])
+    expect(started).toBe(0)
+    emit('phone.messageReceived')
+    expect(started).toBeGreaterThan(0)
   })
 
   it('closes the wall with the result: solved by default, or no attempts left', async () => {
@@ -172,23 +184,18 @@ describe('DisplayLive flows', () => {
     expect(seatStore.get('inv-1')).toBeUndefined()
   })
 
-  it('on a phone-size screen the board is compact and the phone dock starts closed; on a wide one it is open', async () => {
+  it('on a phone-size screen the desk is compact and the phone is a floating button; on a wide one the phone sits on the desk', async () => {
     restore = media((q) => /max-width:\s*899px/.test(q))
     serve()
     await ready()
-    expect(document.querySelector('.wall')).toHaveClass('wall--compact')
-    const head = screen.getByRole('button', { name: /Teléfono/ })
-    expect(head).toHaveAttribute('aria-expanded', 'false')
-    await userEvent.click(head)
-    expect(head).toHaveAttribute('aria-expanded', 'true')
-    await userEvent.click(head)
-    expect(head).toHaveAttribute('aria-expanded', 'false')
+    expect(document.querySelector('.dk-desk')).toHaveClass('dk-desk--compact')
+    expect(screen.getByRole('button', { name: 'Abrir el teléfono' })).toBeInTheDocument()
   })
 
-  it('opens the phone dock by default on a wide screen', async () => {
-    restore = media((q) => /min-width:\s*1100px/.test(q))
+  it('shows the phone on the desk on a wide screen', async () => {
     serve()
     await ready()
-    expect(screen.getByRole('button', { name: /Teléfono/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(document.querySelector('.dk-desk')).not.toHaveClass('dk-desk--compact')
+    expect(screen.getByRole('region', { name: 'Teléfono del caso' })).toBeInTheDocument()
   })
 })

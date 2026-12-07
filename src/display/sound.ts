@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from 'react'
 
-export type Cue = 'pin' | 'paper' | 'wax' | 'stamp' | 'buzz' | 'ring'
+/**
+ * One-shot cues, all synthesized with Web Audio (no asset files, nothing to license or ship).
+ * `pen` scratches while a note is written, `crumple` and `toss` belong to a removed note,
+ * `message` is the phone's text tone. The call ringtone is a loop: see `sound.startRing`.
+ */
+export type Cue = 'pin' | 'paper' | 'wax' | 'stamp' | 'message' | 'pen' | 'crumple' | 'toss'
 export type SoundSettings = { muted: boolean; ambience: number; cues: number; voice: number }
 export type SoundSnapshot = SoundSettings & { unlocked: boolean }
 
@@ -30,17 +35,112 @@ let settings = load()
 let unlocked = false
 let snapshot: SoundSnapshot = { ...settings, unlocked }
 const listeners = new Set<() => void>()
-const missing = new Set<Cue>()
+let ctx: AudioContext | null = null
 
 function emit() {
   snapshot = { ...settings, unlocked }
   listeners.forEach((l) => l())
 }
 
-/** Cue assets are optional: a file that is missing or cannot play is skipped, silently. */
+function audible(): boolean {
+  return unlocked && !settings.muted && settings.cues > 0
+}
+
+function context(): AudioContext | null {
+  if (ctx) return ctx
+  try {
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Ctor) return null
+    ctx = new Ctor()
+    return ctx
+  } catch {
+    return null
+  }
+}
+
+/** A short pitched blip: the building block of the phone tones and the pin. */
+function tone(c: AudioContext, out: AudioNode, freq: number, at: number, length: number, level: number, type: OscillatorType = 'sine') {
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = type
+  osc.frequency.setValueAtTime(freq, at)
+  gain.gain.setValueAtTime(0.0001, at)
+  gain.gain.exponentialRampToValueAtTime(level, at + 0.01)
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length)
+  osc.connect(gain).connect(out)
+  osc.start(at)
+  osc.stop(at + length + 0.02)
+}
+
+function noiseBuffer(c: AudioContext, seconds: number): AudioBuffer {
+  const buffer = c.createBuffer(1, Math.max(1, Math.floor(c.sampleRate * seconds)), c.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  return buffer
+}
+
+/** Filtered noise with a gain envelope: paper, scratches and crumples. */
+function burst(c: AudioContext, out: AudioNode, at: number, length: number, level: number, freq: number, q = 0.8, type: BiquadFilterType = 'bandpass') {
+  const src = c.createBufferSource()
+  src.buffer = noiseBuffer(c, length + 0.05)
+  const filter = c.createBiquadFilter()
+  filter.type = type
+  filter.frequency.value = freq
+  filter.Q.value = q
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(0.0001, at)
+  gain.gain.exponentialRampToValueAtTime(level, at + Math.min(0.02, length / 3))
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length)
+  src.connect(filter).connect(gain).connect(out)
+  src.start(at)
+  src.stop(at + length + 0.05)
+}
+
+type Recipe = (c: AudioContext, out: AudioNode, at: number, length: number) => void
+
+const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
+  // A pin pressed into felt: a dull tick and a tiny bright click.
+  pin: { length: 0.2, make: (c, o, t) => { tone(c, o, 180, t, 0.09, 0.7, 'triangle'); tone(c, o, 2400, t, 0.03, 0.25, 'square') } },
+  paper: { length: 0.35, make: (c, o, t) => { burst(c, o, t, 0.3, 0.5, 3200, 0.6) } },
+  wax: { length: 0.3, make: (c, o, t) => { tone(c, o, 140, t, 0.25, 0.7, 'sine'); burst(c, o, t, 0.08, 0.25, 900) } },
+  stamp: { length: 0.35, make: (c, o, t) => { tone(c, o, 90, t, 0.3, 0.9, 'sine'); burst(c, o, t, 0.12, 0.5, 400) } },
+  // Two soft rising notes, clearly a text tone and not an alarm.
+  message: { length: 0.6, make: (c, o, t) => { tone(c, o, 880, t, 0.18, 0.5); tone(c, o, 1320, t + 0.14, 0.3, 0.5) } },
+  // The pen: short bandpass scratches, uneven on purpose, for the whole `length`.
+  pen: {
+    length: 1.4,
+    make: (c, o, t, length) => {
+      let at = t
+      while (at < t + length - 0.05) {
+        const stroke = 0.06 + Math.random() * 0.08
+        burst(c, o, at, stroke, 0.18 + Math.random() * 0.12, 4200 + Math.random() * 1800, 2.2)
+        at += stroke + 0.03 + Math.random() * 0.06
+      }
+    },
+  },
+  crumple: {
+    length: 0.7,
+    make: (c, o, t) => {
+      for (let i = 0; i < 7; i++) burst(c, o, t + i * 0.08 + Math.random() * 0.03, 0.07, 0.35, 2000 + Math.random() * 3000, 1.2)
+    },
+  },
+  toss: { length: 0.4, make: (c, o, t) => { burst(c, o, t, 0.25, 0.3, 700, 0.5, 'lowpass'); tone(c, o, 120, t + 0.28, 0.1, 0.5, 'triangle') } },
+}
+
+/** The call: a two-burst electronic ring, once per cycle. */
+function ringCycle(c: AudioContext, out: AudioNode, at: number) {
+  for (const offset of [0, 0.22, 0.44, 0.66]) {
+    tone(c, out, 1046, at + offset, 0.14, 0.45, 'square')
+    tone(c, out, 784, at + offset, 0.14, 0.3, 'square')
+  }
+}
+const RING_EVERY_MS = 2400
+
 export const sound = {
   unlock() {
     unlocked = true
+    // The unlocking tap is the user gesture that lets the context run.
+    void context()?.resume?.()
     emit()
   },
   set(patch: Partial<SoundSettings>) {
@@ -52,22 +152,49 @@ export const sound = {
     }
     emit()
   },
-  play(cue: Cue) {
-    if (!unlocked || settings.muted || settings.cues === 0 || missing.has(cue)) return
+  /** Plays a cue; `seconds` stretches the pen scratch to the length of the writing. */
+  play(cue: Cue, seconds?: number) {
+    if (!audible()) return
+    const c = context()
+    if (!c) return
     try {
-      const audio = new Audio(`/sounds/${cue}.mp3`)
-      audio.volume = settings.cues
-      audio.addEventListener('error', () => missing.add(cue), { once: true })
-      void audio.play().catch(() => missing.add(cue))
+      const recipe = RECIPES[cue]
+      const master = c.createGain()
+      master.gain.value = settings.cues
+      master.connect(c.destination)
+      recipe.make(c, master, c.currentTime + 0.01, seconds ?? recipe.length)
     } catch {
-      missing.add(cue)
+      /* a failing synth never breaks the wall */
     }
+  },
+  /** Rings until the returned function is called. Silent while muted; mute applies at once to the next cycle. */
+  startRing(): () => void {
+    const cycle = () => {
+      if (!audible()) return
+      const c = context()
+      if (!c) return
+      try {
+        const master = c.createGain()
+        master.gain.value = settings.cues
+        master.connect(c.destination)
+        ringCycle(c, master, c.currentTime + 0.01)
+      } catch {
+        /* see play */
+      }
+    }
+    cycle()
+    const timer = window.setInterval(cycle, RING_EVERY_MS)
+    return () => window.clearInterval(timer)
+  },
+  /** Volume for recorded voices (calls, voice notes): follows the mute switch and the voice slider. */
+  voiceVolume(): number {
+    return !unlocked || settings.muted ? 0 : settings.voice
   },
   /** For tests. */
   reset() {
     settings = { ...DEFAULTS }
     unlocked = false
-    missing.clear()
+    ctx = null
     emit()
   },
 }
@@ -82,21 +209,16 @@ export function useSound(): SoundSnapshot {
   )
 }
 
-/** The in-world sound for an event, if it has one. Each cue has a visual twin on screen. */
+/** The in-world sound for an event, if it has one. Each cue has a visual twin on screen. The phone plays its own ring and the desk voices its own notes (pen, pin, crumple) when their animation plays. */
 export function cueFor(type: string): Cue | undefined {
   switch (type) {
-    case 'board.noteAdded':
-      return 'pin'
-    case 'board.noteEdited':
     case 'stage.unlocked':
     case 'stage.solutionRevealed':
       return 'paper'
     case 'stage.hintRevealed':
       return 'wax'
     case 'phone.messageReceived':
-      return 'buzz'
-    case 'phone.callReceived':
-      return 'ring'
+      return 'message'
     case 'accusation.failed':
     case 'accusation.attemptsExhausted':
     case 'accusation.succeeded':

@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { api, type InviteCode } from '../api/client'
 import { useLeadAuth } from '../auth/useLeadAuth'
 import { errorMessage } from '../i18n'
+import { HelpTip } from './HelpTip'
+import { IconButton } from './IconButton'
+import { IconCheck, IconCopy, IconRotate } from './Icons'
 import { formatCountdown, joinLink } from './inviteUtils'
 
 export function InvitePanel({ investigationId }: { investigationId: string }) {
@@ -45,25 +48,73 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
     }
   }, [link])
 
+  const [copied, setCopied] = useState<string>()
+  const [manual, setManual] = useState<string>()
+  useEffect(() => {
+    if (!copied) return
+    const id = setTimeout(() => setCopied(undefined), 2000)
+    return () => clearTimeout(id)
+  }, [copied])
+
+  const copyLink = async () => {
+    if (!link) return
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(link)
+    } catch {
+      // No clipboard (insecure context, denied): reveal the link, selected, for a manual copy.
+      setManual(link)
+    }
+  }
+
+  const active = Boolean(invite) && !expired
+  const isCopied = copied === link
   return (
     <section className="invite" aria-labelledby="invite-title">
-      <h3 className="invite__title" id="invite-title">
-        {t('invite.title')}
-      </h3>
-      <p className="invite__hint">{t('invite.hint')}</p>
+      <div className="invite__head">
+        <h3 className="invite__title" id="invite-title">
+          {t('invite.title')}
+        </h3>
+        <HelpTip label={t('invite.helpLabel')}>
+          <p>{t('invite.hint')}</p>
+        </HelpTip>
+      </div>
 
-      {invite && !expired && (
+      {active && (
         <div className="invite__card">
           {qr && qr.link === link && <img className="invite__qr" src={qr.url} width={280} height={280} alt={t('invite.qrAlt')} />}
-          <p className="invite__timer" role="timer" aria-live="off">
-            {t('invite.expiresIn', { time: formatCountdown(secondsLeft) })}
-          </p>
-          <p className="invite__link">
-            <span className="invite__link-label">{t('invite.link')}</span>
-            <span className="invite__link-url" translate="no">
-              {link}
-            </span>
-          </p>
+          <div className="invite__bar">
+            <p className="invite__timer" role="timer" aria-live="off">
+              {t('invite.expiresIn', { time: formatCountdown(secondsLeft) })}
+            </p>
+            <IconButton
+              icon={isCopied ? IconCheck : IconCopy}
+              variant="ghost"
+              label={t('invite.copy')}
+              onClick={() => void copyLink()}
+            />
+            <IconButton
+              icon={IconRotate}
+              variant="ghost"
+              label={issue.isPending ? t('invite.issuing') : t('invite.renew')}
+              disabled={issue.isPending}
+              onClick={() => issue.mutate()}
+            />
+          </div>
+          <span className="sr-only" role="status">
+            {isCopied ? t('invite.copied') : ''}
+          </span>
+          {manual === link && (
+            <input
+              className="invite__manual"
+              readOnly
+              autoFocus
+              value={link}
+              aria-label={t('invite.linkLabel')}
+              translate="no"
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          )}
         </div>
       )}
       {expired && (
@@ -76,15 +127,11 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
           {errorMessage(issue.error)}
         </p>
       )}
-      <button
-        type="button"
-        className={`btn ${invite && !expired ? 'btn--secondary' : 'btn--primary'}`}
-        onClick={() => issue.mutate()}
-        disabled={issue.isPending}
-      >
-        {issue.isPending ? t('invite.issuing') : invite ? t('invite.renew') : t('invite.issue')}
-      </button>
-      {invite && !expired && <p className="invite__hint">{t('invite.renewHint')}</p>}
+      {!active && (
+        <button type="button" className="btn btn--primary" onClick={() => issue.mutate()} disabled={issue.isPending}>
+          {issue.isPending ? t('invite.issuing') : expired ? t('invite.renew') : t('invite.issue')}
+        </button>
+      )}
     </section>
   )
 }
