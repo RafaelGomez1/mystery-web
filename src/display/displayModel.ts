@@ -70,33 +70,8 @@ export function buildColumns(characters: Character[], board: BoardNotes | undefi
   return columns
 }
 
-export function pagesOf<T>(items: T[], perPage: number): T[][] {
-  const size = Math.max(1, Math.floor(perPage))
-  const pages: T[][] = []
-  for (let i = 0; i < items.length; i += size) pages.push(items.slice(i, i + size))
-  return pages.length ? pages : [[]]
-}
-
-export function pageOfColumn(columns: Column[], perPage: number, id: string): number {
-  const index = columns.findIndex((c) => c.id === id)
-  return index < 0 ? 0 : Math.floor(index / Math.max(1, Math.floor(perPage)))
-}
-
-export const MIN_BOARD_SCALE = 0.7
-export const BOARD_SCALE_STEP = 0.05
-
-/** Next shrink step when the page overflows: smaller type first, then fewer characters per page. */
-export function shrink(fit: { scale: number; perPage: number }): { scale: number; perPage: number } | null {
-  if (fit.scale - BOARD_SCALE_STEP >= MIN_BOARD_SCALE - 1e-9) {
-    return { scale: Math.round((fit.scale - BOARD_SCALE_STEP) * 100) / 100, perPage: fit.perPage }
-  }
-  if (fit.perPage > 1) return { scale: 1, perPage: fit.perPage - 1 }
-  return null
-}
-
-/** Ids of the columns whose notes differ between two board reads (added, edited or removed). */
-export function changedColumns(before: Column[], after: Column[]): string[] {
-  const sig = (c: Column) => c.notes.map((n) => `${n.id}:${n.text}`).join('|')
-  const old = new Map(before.map((c) => [c.id, sig(c)]))
-  return after.filter((c) => old.has(c.id) && old.get(c.id) !== sig(c)).map((c) => c.id)
+/** Long questions step down in size instead of being cut: the whole question is always readable. */
+export function promptSize(text: string): 'xl' | 'lg' | 'md' | 'sm' {
+  const n = text.length
+  return n <= 70 ? 'xl' : n <= 160 ? 'lg' : n <= 240 ? 'md' : 'sm'
 }

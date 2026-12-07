@@ -116,9 +116,11 @@ components:
     padding: "0.75rem"
 ---
 
-> **Lead surface supersedes the rest of this file.** The Lead (SignIn, Callback, CaseList, Desk) was redesigned as a dark-only *noir editorial* system in `src/styles/lead.css` (scoped under `.lead`), mockups in `docs/mockups/lead/`, plan in `docs/plan-lead-redesign.md`. Detective and Display still use the legacy tokens described below until they are redone; delete the legacy tokens only then.
+> **Lead surface supersedes the rest of this file.** The Lead (SignIn, Callback, CaseList, Desk) was redesigned as a dark-only *noir editorial* system in `src/styles/lead.css` (scoped under `.lead`), mockups in `docs/mockups/lead/`, plan in `docs/plan-lead-redesign.md`. Display was redone next (see **Surface Details, Display** below and `docs/design-brief.md`) and uses the same noir tokens through `:root.is-wall` in `tokens.css`. Detective still uses the legacy tokens described below until it is redone; delete the legacy tokens only then.
 >
 > Lead tokens: bg `#0f0f0f`, text `#d4d4d4`, muted `#a3a3a3`, meaningful borders `#6b6b6b`, decorative rule `#333`, single accent yellow `#e8c547` (ink `#0f0f0f`), alarm red `#ff2d2d` (text `#ff6a6a`), wine `#5c0a0a` / `#1d0b0b`. Type: League Gothic (uppercase display), Atkinson Hyperlegible (text), JetBrains Mono (labels, codes). Radius 2/4px, no shadows except dialogs. Signature move: unrevealed hints and the solution render as black "Sin revelar" redaction bars. One accent per screen; one primary action per panel. Desk: one tablist (Investigación, Evidencias, Tablero, Sala) as a fixed bottom bar on phone and a left rail from 1024px.
+>
+> **Display tokens (`:root.is-wall`):** the Lead palette plus objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-it `#f1d964` (ink `#0f0f0f`), polaroid frame `#d8d8d5`, brass pin `#e8c547`, notebook sheet `#d4d4d4` with rule `rgb(15 15 15 / .16)`, phone metal `#2a2b2d`. League Gothic is the display voice, JetBrains Mono the label voice, Caveat only for handwritten notes. Colour is scarce: grays, yellow post-its, brass pins; red is the alarm only. Reuse the block for Detective by toggling the same class.
 >
 > `.impeccable/design.json` is stale: the Impeccable `document` engine could not run in the sandbox.
 
@@ -258,12 +260,18 @@ Spanish (Spain). Informal "tú" to the Lead, "vosotros" for the group. Short, ca
 
 ## Surface Details
 
-### Display (shared wall)
-- **Polaroid and slip text:** notes sit under the photo on `--c-postit` slips (ink 12:1) and are never required reading alone, since the same words exist as accessible text. General notes use one larger paper sheet with a typewriter heading and sans body.
-- **Stage band:** top band with the stage stamp (typewriter, brass), title and challenge in the largest reading size; lamp, mute and members badge at the right edge.
-- **Phone dock:** permanent right column (28%, min 18rem), paper handset header, newest entry highlighted, buzz or ring shake in place (transform only).
-- **Takeover:** full main-area sheet for hint, solution, wrong accusation and case closed, 6s, then the previous view returns.
-- **Scale:** `--board-scale` (1 down to 0.8) shrinks names and notes to fit; below 0.8 the board pages by characters. Note text at 0.8 is still 28px at 1080p. Nav is d-pad aware (left/right when focused, `1` and `2` from anywhere).
+### Display (shared wall): "the desk"
+A noir desk seen from above, lit by one lamp at the top left. Spec: `docs/plan.md`, `docs/design-brief.md`.
+- **Question strip:** one slim bar across the top. Stage chip (brass outline), stage title in League Gothic, hints chip, then the question in the sans, wrapping to two or three lines and stepping down in size with length (`promptSize`), never truncated. Lamp, detectives badge, sound control and the Tablero/Pruebas switch sit in a small cluster on the right.
+- **Board:** charcoal felt with faint grain, no cork, no strings. Every case character is a polaroid (gray frame, League Gothic caption) hung by a brass pin, scattered by a deterministic seeded layout (`deskLayout.ts`: staggered cells, jitter, tilt of up to 3 degrees); never a grid and never reshuffled when a note changes. One yellow post-it per note, fanned beside its photo in a stable slot, newest on top when crowded; no paging, content shrinks to a floor and then overlaps. OK on a photo opens that character full size over a dimmed desk.
+- **Notebook:** general notes on ruled sheet paper, one paragraph per note, Caveat ink. It flips to the page of the latest change and keeps older pages one press away.
+- **Wastebasket:** a top-down bin in the corner of the board, the target of removed notes. The only prop.
+- **Note choreography (live events only):** a new post-it drops, is written letter by letter with a pen sound, and is pinned; an edited one lifts, the old words are crossed out and the new ones written; a removed one is unpinned, crumpled and thrown into the bin in an arc, and the others stay put. In the notebook, paragraphs write in, are scribbled out, and the rest slide up. Bursts are queued and speed up past four waiting. Reloads, reconnects and replays place everything at once. Under reduced motion changes are simple fades. Handwriting is also present as plain text for assistive technology, and each change is announced once.
+- **Handwriting exception:** Caveat is allowed for post-it and notebook text only, set large (at least 0.8rem at the wall root, 1.15rem for short notes); it is never used for controls or labels.
+- **Phone:** a generic modern smartphone lying on the desk (dark metal frame, rounded screen, punch-hole, real clock, tilt of a few degrees), lock screen then home screen with Messages and Calls. A message shows a banner and an unread badge, then opens its thread by itself; a call jumps to the incoming-call screen (rings about 20 s; Responder plays the recording, otherwise it becomes missed and stays playable from Calls). It buzzes (a transform shake plus `navigator.vibrate` where available), returns home after 30 s idle, and is usable by mouse, touch and d-pad (`P` focuses it). On narrow screens it becomes a floating button that expands. No brand marks and no copied OS chrome.
+- **Sound:** every cue is synthesized with Web Audio (pen, pin, paper, wax, stamp, crumple, toss, message tone, ringtone); there are no audio files. Mute, volume and the unlock gate are unchanged.
+- **Takeover:** full main-area sheet for hint, solution, wrong accusation and case closed, 6s or longer for long text; it silences a ringing phone while it is up.
+- **Scale:** layout is in rem on the wall root (16px up to 28px at 1800px and 56px at 3000px), so the desk keeps its proportions from laptop to TV.
 
 ### Detective (phone, read-only)
 - **Notebook page:** `--c-paper` surface, ink text (13:1), faint ruled lines only as a background under a solid paper fill. 6px radius, paper shadow.

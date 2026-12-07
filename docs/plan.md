@@ -1,49 +1,47 @@
-# Plan: Detective UI (agreed in /grill-me)
+# Plan: Display redesign, "the desk" (agreed in /grill-me)
 
-The previous contents of this file (the Display plan) are unchanged in `docs/plan-display.md`. Tone, theme, stack and language carry over: night-desk detective, es-ES with "tú"/"vosotros", plain CSS variables, TanStack Query, react-i18next, no hard-coded user strings. Inputs: `docs/ui-product-definition.md`, `docs/ui-views-and-experience.md`, `DESIGN.md`, `docs/ui-gaps-and-frontend-plan.md`.
+The previous Detective plan is kept in `docs/plan-detective.md`; the earlier Display plan is `docs/plan-display.md`. Stack, language and data layer carry over: React 19 + TS + Vite, plain global CSS with variables, TanStack Query, react-i18next (es-ES, "tú"), no hard-coded user strings, SSE via `useInvestigationStream`.
 
-## Scope
-The Detective is an anonymous, read-only, phone-first field notebook. One build covers Join, Case, Characters, the accusation outcome, the end and abandoned states, and `?preview` fixtures.
+## Goal
+Rebuild the whole Display view as one top-down desk. The board and the phone must be excellent. Replace the grid-of-columns board (reads like a matrix) with a chaotic investigation board.
 
-Not in scope: **no in-game phone** (that is a Display feature), no audio or sound engine, no private notes, no board, no culprit or walkthrough (the culprit read is Display-only), no write operations.
+## Composition and look (noir, same system as the Lead)
+- Landscape-first desk. Cork-style board fills ~70–75% of the width. Notebook lies on the desk beside/below it, phone on the right, nothing overlaps board content. Small wastebasket in a desk corner. No other props.
+- Noir tokens from the Lead: desk `#0f0f0f` with soft top-left lamp glow, charcoal desaturated felt/cork board with faint grain, grayscale polaroid frames (portraits untinted), notebook paper `#d4d4d4`, near-black phone. Only colour: yellow post-its, brass pins (`#e8c547`), red alarms. League Gothic (labels, question strip), JetBrains Mono (metadata). Caveat only for handwritten post-it and notebook text (relax the DESIGN.md rule for notes only). Flat surfaces, shadows only on lifted objects.
+- Display moves onto the Lead token set; tokens are reusable by Detective later. Detective and other screens are out of scope (follow-up); legacy tokens stay until then.
+- Slim question strip across the top, always visible: challenge text wraps and shrinks to max two lines, never truncates; `culpritSelection` shows the fixed prompt. Stage number and hints as small chips; sound control, connection lamp, detectives badge, view switch in a small cluster on the right.
+- Keep: Pruebas (evidence) view and Tablero/Pruebas switch, takeovers, `1`/`2` keys, d-pad support, sound gate, replaced/terminal panels. Restyle only.
+- Portrait/narrow fallback: phone becomes a compact floating button that expands over the board; board and notebook stack. Must work and be screenshotted, not polished as hard as landscape.
 
-## Join (`/join`)
-- `/join#code=…` auto-registers; a manual code field is the fallback. The code is a secret: removed from the address bar once read, never logged or stored.
-- `registerDetective({inviteCode})`. Every failure shows one generic "can't join with that code" message. `503 DETECTIVE_NAME_GENERATION_EXHAUSTED` retries automatically. `409 INVESTIGATION_FULL` (not implemented in the backend yet) gets its own message.
-- On success: store the seat `{investigationId, memberId, role: 'DETECTIVE', name}` and go to `/detective/:investigationId`, with a short "you are Detective X" welcome moment first.
-- Revisiting `/join` with a stored detective seat goes straight back in. A refresh never calls `registerDetective` again (it would create a new detective with a new name).
+## Board
+- Every case character gets a polaroid + pin, including those without notes. No strings.
+- Placement deterministic from the character id (stable slot, seeded tilt/offset). Each note = one post-it beside its character. Notebook has a reserved zone.
+- No paging. Shrink to a readable floor (~24px text at 1080p), then post-its overlap with newest on top.
+- Optional focus-zoom on one character (arrows + OK, Esc to leave) enlarging photo and post-its over a dimmed desk. The old changed-column pulse becomes the glow after create/edit.
+- General notes: open notebook on lined pages, one paragraph per note, Caveat. Automatic page flip to the page holding the latest change, page indicator, older pages reachable by click/d-pad.
 
-## Layout (`/detective/:investigationId`, lazy route tree)
-- Phone: two bottom tabs, **Caso** and **Personajes**, with a ribbon-bookmark mark on the active one.
-- Tablet and laptop (768px+): both sections side by side, no nav. TV: root scale and one column, no separate design.
-- Header: detective name, connection lamp.
+## Note animations (live, non-replayed SSE only)
+- `board.noteAdded`: blank post-it drops next to the character, text writes itself in with pen-scratch sound, pin pushes in.
+- `board.noteEdited`: post-it lifts, old text scratched out, new text writes in, re-pinned, brief glow.
+- `board.noteRemoved`: unpinned, crumpled into a ball, arcs into the wastebasket; others stay put.
+- Notebook: new/edited paragraphs write in; removed paragraph scribbled out, those below slide up.
+- Bursts are queued (each ~1.5–2.5 s), queue speeds up when more than 4 wait.
+- Initial load, reconnect and replay place everything instantly; desk fades in once (260 ms). `prefers-reduced-motion`: fades only, no throw/crumple. Sound follows mute setting.
+- Animation logic lives in pure, unit-tested functions (diff of board state + event → animation jobs), in `displayModel.ts` or a sibling.
 
-## Case
-Stage bar (stage n of total, title), the challenge (the final stage shows the fixed prompt), revealed hints only ("no hints revealed yet", never a total), and the current stage's evidences with an "Earlier stages" toggle. No solution, no board.
-
-## Characters
-Portrait gallery with names. A tap opens a larger card (photo and name only): a bottom sheet on phone, a modal on larger screens, closable with swipe, Esc or a button. No notes, no accusation controls.
-
-## Live feedback
-- `stage.unlocked`, `stage.hintRevealed`: re-read state; a "new" dot on the Case tab when it is not open; polite screen-reader announcement.
-- `accusation.failed`, `accusation.attemptsExhausted`: full-screen "WRONG" stamp with a text label and the accused character's portrait for a few seconds, then it dismisses. `attemptsLeft` is not sent to detectives, so it is not shown.
-- `accusation.succeeded`: "CASE CLOSED".
-- `investigation.ended`: end screen, stream closed, no culprit or walkthrough.
-- `investigation.canceled` or any seat `401`: "this investigation has been abandoned".
-- Stream drop: the connection lamp shows reconnecting. Replayed events update state silently.
+## Phone
+- Generic modern smartphone seen from above: dark metal frame, rounded screen, punch-hole, status bar (real clock, static signal/battery), home indicator, screen glow. No brand marks or copied OS UI. Portrait body, tilted a few degrees, fixed aspect ratio. Always visible; idle on lock screen.
+- Lock screen, home screen with two apps (Calls, Messages) plus inert slots. On event: wake, notification banner + app badge, auto-open the relevant app after ~2 s; calls jump to the incoming call screen. Back to home after 30 s idle. Usable by mouse, touch and d-pad (`P` focuses phone, arrows move, OK selects).
+- Messages: threads grouped by sender, unread dots, known senders use the character photo, unknown use label + generic avatar. Bubbles: text, playable voice note (`audioUrl`), image placeholder (backend gives only a key).
+- Calls: recents list (answered/missed, time). Incoming call rings ~20 s, answered with OK/click, recording plays in an in-call screen with progress bar. Unanswered becomes missed; recording stays playable from Calls.
+- Call state in `sessionStorage` per investigation; replayed calls show as "recording available", not missed. A second call while one rings/plays queues; the earlier one is marked missed after timeout. Takeover during a ring mutes the ring and covers the desk; call stays pending within its 20 s window. Messages during a call: banner only.
+- Vibration: visual shake plus `navigator.vibrate` where supported.
 
 ## Sound
-None for the Detective in beta. No sound engine, mute control or unlock gate in this tree.
+All cues synthesized with Web Audio (ringtone, message tone, pen scratch, pin, paper, crumple, toss); no asset files. `sound.ts` may prefer a file if present later. Existing settings store, mute/volume and SoundGate kept.
 
-## Design
-Night-desk system plus a paper-notebook feel (ruled lines, ribbon bookmark). Lead skill `impeccable`, final audit `web-design-guidelines`.
+## Delivery and verification
+Five slices on this branch, each passing `npm run lint`, `npm run build` and the coverage gate (90% lines/statements, 85% branches): (1) question strip + desk shell + tokens + sound engine; (2) board + notebook + layout; (3) note animations; (4) phone shell, apps, call flow, ringtone, vibration; (5) responsive fallback, e2e specs, screenshots, DESIGN.md/PRODUCT.md updates. Then impeccable critique/audit/harden/polish, web-design-guidelines, multi-device screenshots. Verified in `?preview` with the fake SSE bus.
 
-## Data
-Real API via `seatFetch` and `useInvestigationStream`; `?preview` fixtures (invite code, detective member, a console hook to emit events) so every state can be screenshotted.
-
-## Docs to update
-Remove the Detective phone from `ui-views-and-experience.md` (sections 6, 8, 10), `ui-product-definition.md` (6.3 and the views table) and `ui-gaps-and-frontend-plan.md`; record that the Detective has two sections and no sound.
-
-## Done means
-- `npm run lint` and `npm run build` pass; Vitest covers seat restore without re-registering, the new-dot logic and replayed-event silence.
-- Browser checks at phone, tablet, desktop and TV sizes using `?preview`.
+## Follow-ups, not workarounds
+Backend: message image URLs; no call-state API. Product: Detective and remaining screens onto the noir system. `docs/ui-views-and-experience.md:297` lists a Lead phone tab that contradicts PRODUCT.md.

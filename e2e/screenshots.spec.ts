@@ -6,7 +6,7 @@ import { openCase, signInAsLead } from './support/lead'
 
 // Multi-device screenshot pass (`npm run screenshots`). Writes docs/screenshots/<device>-<WxH>/<screen>-<scheme>.png
 // for every screen x viewport x colour scheme it supports, then asserts the folder holds exactly that set (no gaps, no
-// stale files). The Lead surface is dark only; Detective and Display still ship both schemes until they are redesigned.
+// stale files). The Lead and Display surfaces are dark only (the wall forces the night desk); Detective still ships both schemes until it is redesigned.
 // TV shots are viewport-sized (a 4K full-page PNG is huge); everything else is full page.
 
 const OUT = join(process.cwd(), 'docs', 'screenshots')
@@ -36,7 +36,7 @@ const SCREENS = [
   'display-wall',
 ] as const
 type Screen = (typeof SCREENS)[number]
-const LEAD_SCREENS: readonly Screen[] = ['sign-in', 'case-list', 'desk', 'desk-evidence', 'desk-board', 'desk-room']
+const LEAD_SCREENS: readonly Screen[] = ['sign-in', 'case-list', 'desk', 'desk-evidence', 'desk-board', 'desk-room', 'display-join', 'display-wall']
 const schemesOf = (screen: Screen): readonly (typeof SCHEMES)[number][] => (LEAD_SCREENS.includes(screen) ? ['dark'] : SCHEMES)
 
 const dirOf = (v: (typeof VIEWPORTS)[number]) => `${v.device}-${v.width}x${v.height}`
@@ -99,11 +99,20 @@ for (const scheme of SCHEMES) {
           await shoot(app, 'display-join')
         })
 
-        if (schemesOf('display-wall').includes(scheme)) test('display-wall', async ({ app }) => {
+        if (schemesOf('display-wall').includes(scheme)) test('display-wall', async ({ app, backend }) => {
+          // A lived-in desk: notes on three characters and in the notebook.
+          backend.notes.push(
+            { id: 'n1', text: 'Su billete se validó a las 2:58.', characterId: 'c1' },
+            { id: 'n2', text: 'Nadie la vio subir al tren.', characterId: 'c1' },
+            { id: 'n3', text: 'No estaba de servicio esa noche.', characterId: 'c2' },
+            { id: 'n4', text: 'La llamada se hizo a las 3:12, justo antes de que llegara el tren.' },
+          )
           await app.goto('/display/join')
           await app.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
           await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
           await expect(app.getByRole('tab', { name: 'Tablero' })).toBeVisible()
+          await expect(app.getByText('Nadie la vio subir al tren.').first()).toBeVisible()
+          await app.waitForTimeout(500) // the desk fades in once
           await shoot(app, 'display-wall')
         })
       })

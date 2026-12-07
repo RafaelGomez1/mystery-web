@@ -27,8 +27,8 @@ Three-screen play: Lead, shared Display and Detective phones work as one coordin
 ## Capabilities and Constraints
 - Spanish only (es-ES, informal "tú"); all user-facing copy lives in `src/i18n/es.ts`.
 - The wall Display scales up for TV viewing; Lead and Detective experiences do not scale with screen size.
-- The in-game phone (case phone feed) is a Display-only experience; the Lead never sees it.
-- The Lead surface is dark only (noir editorial). Detective and Display still use the legacy look until they are redesigned.
+- The in-game phone (case phone feed) is a Display-only experience; the Lead never sees it. Whether a call was answered or missed is kept only in the Display's browser (no backend state).
+- The Lead and Display surfaces are dark only (noir editorial). Detective still uses the legacy look until it is redesigned.
 - Guests (Display, Detective) never sign in; only the Lead authenticates.
 - Lead actions are gated by token scopes (cases:search, investigations:create, issue-invite-code, reveal-hint, reveal-solution, unlock-next-stage, solve, abandon); the UI hides or disables actions when a scope is missing.
 - Routes: `/lead` (cases, desk), `/join` and `/detective/:id`, `/display/join` and `/display/:id`, `/signin`, `/callback`.
