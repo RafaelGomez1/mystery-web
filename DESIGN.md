@@ -304,3 +304,10 @@ A noir desk seen from above, lit by one lamp at the top left. Spec: `docs/plan.m
 - **Don't** set any text below 13px, or scale the Lead and Detective type with screen size.
 - **Don't** use emoji as icons; use inline SVG with a 1.75px stroke.
 - **Don't** introduce a new colour, radius or shadow outside this vocabulary without updating this file.
+
+## Icon buttons and help (Lead, Display)
+- **Icon family:** Lucide, 1.75px stroke, via `src/components/Icons.tsx`. Decorative; the button carries the name.
+- **IconButton:** 44px minimum target, name via `aria-label`, tooltip on hover, keyboard focus and touch long-press. Variants: ghost (default), secondary, primary (brass), danger (string red, Abandon only). Words stay on the one brass primary per screen and on "Revelar la solución".
+- **HelpTip:** a "?" button that opens one-time instructions in a note popover; Esc or an outside tap closes it. Consequence text lives in confirmation dialogs, never inline.
+- **Display:** glyphs size in rem on the wall root; the active view shows its label, the rest are icon + key.
+

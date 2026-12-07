@@ -6,6 +6,8 @@ import { useLeadAuth } from '../auth/useLeadAuth'
 import { useScopes } from '../auth/useScopes'
 import { errorMessage } from '../i18n'
 import { ConfirmDialog } from './ConfirmDialog'
+import { IconButton } from './IconButton'
+import { IconPencil, IconTrash } from './Icons'
 
 const MAX_NOTES = 50
 const MAX_TEXT = 500
@@ -95,7 +97,6 @@ export function Board({ investigationId, caseId }: { investigationId: string; ca
   return (
     <div className="board">
       <form className="board__form" onSubmit={submit}>
-        <p className="panel__muted">{t('board.intro')}</p>
         <label className="field">
           <span className="field__label">{t('board.textLabel')}</span>
           <textarea
@@ -184,24 +185,20 @@ export function Board({ investigationId, caseId }: { investigationId: string; ca
                     <>
                       <p className="note__text">{n.text}</p>
                       <div className="note__actions">
-                        <button
-                          type="button"
-                          className="btn btn--ghost"
+                        <IconButton
+                          icon={IconPencil}
+                          label={t('board.editLabel', { text: n.text })}
+                          tip={t('board.edit')}
                           disabled={busy || !canEdit}
-                          aria-label={t('board.editLabel', { text: n.text })}
                           onClick={() => setEditing({ id: n.id, text: n.text })}
-                        >
-                          {t('board.edit')}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--ghost"
+                        />
+                        <IconButton
+                          icon={IconTrash}
+                          label={t('board.removeLabel', { text: n.text })}
+                          tip={t('board.remove')}
                           disabled={busy || !canRemove}
-                          aria-label={t('board.removeLabel', { text: n.text })}
                           onClick={() => setRemoving(n)}
-                        >
-                          {t('board.remove')}
-                        </button>
+                        />
                       </div>
                     </>
                   )}

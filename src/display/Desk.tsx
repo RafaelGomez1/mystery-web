@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import type { BoardNote } from '../api/client'
 import type { Column } from './displayModel'
 import { assignSlots, layoutDesk, type Island } from './deskLayout'
+import { IconButton } from '../components/IconButton'
+import { IconBack } from '../components/Icons'
 import { NoteText, DROP_MS } from './NoteText'
 import { Notebook } from './Notebook'
 import { GENERAL, toMap, type Job, type Phase } from './noteStage'
@@ -298,9 +300,18 @@ function Focused({ column, onBack }: { column: Column; onBack: () => void }) {
             </ul>
           )}
         </div>
-        <button ref={back} type="button" className="btn btn--primary dk-focus__back" onClick={onBack}>
-          {t('display.board.back')}
-        </button>
+        <IconButton
+          buttonRef={(el) => {
+            back.current = el
+          }}
+          icon={IconBack}
+          variant="primary"
+          size={28}
+          wrapClassName="dk-focus__back"
+          label={t('display.board.back')}
+          tipAlign="start"
+          onClick={onBack}
+        />
       </div>
     </div>
   )

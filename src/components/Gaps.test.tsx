@@ -370,11 +370,11 @@ describe('AbandonButton', () => {
     expect(await screen.findByText('No se ha podido abandonar la investigación')).toBeInTheDocument()
   })
 
-  it('is disabled with an explanatory title without the scope', () => {
+  it('is disabled with an explanatory description without the scope', () => {
     scopes = []
     wrap(<AbandonButton investigationId="inv" />)
     const b = screen.getByRole('button', { name: 'Abandonar la investigación' })
     expect(b).toBeDisabled()
-    expect(b).toHaveAttribute('title')
+    expect(b).toHaveAccessibleDescription('Tu cuenta no tiene permiso para hacer esto.')
   })
 })

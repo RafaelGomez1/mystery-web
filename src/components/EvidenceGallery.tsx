@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Evidence } from '../api/client'
 import { errorMessage } from '../i18n'
-import { IconFolder } from './Icons'
+import { IconButton } from './IconButton'
+import { IconClose, IconFolder, IconZoomIn, IconZoomOut } from './Icons'
 
 function EvidenceViewer({ evidence, onClose }: { evidence?: Evidence; onClose: () => void }) {
   const { t } = useTranslation()
@@ -34,16 +35,22 @@ function EvidenceViewer({ evidence, onClose }: { evidence?: Evidence; onClose: (
       <div className="viewer__bar">
         <p className="viewer__name">{evidence?.name}</p>
         <div className="viewer__zoom" role="group" aria-label={t('evidences.zoom')}>
-          <button type="button" className="btn btn--secondary" onClick={() => setZoom((z) => Math.max(1, z - 0.5))} disabled={zoom <= 1} aria-label={t('evidences.zoomOut')}>
-            −
-          </button>
-          <button type="button" className="btn btn--secondary" onClick={() => setZoom((z) => Math.min(4, z + 0.5))} disabled={zoom >= 4} aria-label={t('evidences.zoomIn')}>
-            +
-          </button>
+          <IconButton
+            icon={IconZoomOut}
+            variant="secondary"
+            label={t('evidences.zoomOut')}
+            disabled={zoom <= 1}
+            onClick={() => setZoom((z) => Math.max(1, z - 0.5))}
+          />
+          <IconButton
+            icon={IconZoomIn}
+            variant="secondary"
+            label={t('evidences.zoomIn')}
+            disabled={zoom >= 4}
+            onClick={() => setZoom((z) => Math.min(4, z + 0.5))}
+          />
         </div>
-        <button type="button" className="btn btn--primary" onClick={onClose}>
-          {t('common.close')}
-        </button>
+        <IconButton icon={IconClose} variant="primary" label={t('common.close')} onClick={onClose} />
       </div>
       <div className="viewer__stage">
         {evidence && (

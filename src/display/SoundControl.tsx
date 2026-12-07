@@ -37,7 +37,7 @@ export function SoundControl() {
         onClick={() => setOpen((v) => !v)}
       >
         <Icon size={24} />
-        <span>{silent ? t('display.sound.silent') : t('display.sound.control')}</span>
+        <span className="sr-only">{silent ? t('display.sound.silent') : t('display.sound.control')}</span>
         {state && <span className="sr-only">{state}</span>}
       </button>
       {open && (

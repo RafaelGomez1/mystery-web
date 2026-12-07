@@ -6,6 +6,8 @@ import { useLeadAuth } from '../auth/useLeadAuth'
 import { useScopes } from '../auth/useScopes'
 import { errorMessage } from '../i18n'
 import { ConfirmDialog } from './ConfirmDialog'
+import { IconButton } from './IconButton'
+import { IconAbandon } from './Icons'
 
 export function AbandonButton({ investigationId }: { investigationId: string }) {
   const { t } = useTranslation()
@@ -22,15 +24,14 @@ export function AbandonButton({ investigationId }: { investigationId: string }) 
 
   return (
     <div className="abandon">
-      <button
-        type="button"
-        className="btn btn--danger"
+      <IconButton
+        icon={IconAbandon}
+        variant="danger"
+        label={abandon.isPending ? t('abandon.working') : t('abandon.button')}
+        reason={can('investigations:abandon') ? undefined : t('actions.noScope')}
         disabled={abandon.isPending || !can('investigations:abandon')}
-        title={can('investigations:abandon') ? undefined : t('actions.noScope')}
         onClick={() => setOpen(true)}
-      >
-        {abandon.isPending ? t('abandon.working') : t('abandon.button')}
-      </button>
+      />
       {abandon.isError && (
         <div className="notice" role="alert">
           <strong>{t('abandon.failed')}</strong>

@@ -1,6 +1,5 @@
 import { expectHealthyLayout } from './support/checks'
 import { INVESTIGATION_ID } from './support/backend'
-import { E2E_ORIGIN } from '../playwright.config'
 import { expect, test } from './support/fixtures'
 import { callsTo, dialog, openCase, openDesk, openSection, signInAsLead, type Section } from './support/lead'
 
@@ -84,7 +83,8 @@ test.describe('invite panel', () => {
 
     await expect(app.getByRole('img', { name: /Código QR para unirse/ })).toBeVisible()
     await expect(app.getByRole('timer')).toContainText('Caduca en')
-    await expect(app.getByText(`${E2E_ORIGIN}/join#code=e2e-invite-code-not-a-secret`, { exact: true })).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Copiar enlace' })).toBeVisible()
+    await expect(app.getByText(/join#code=/)).toHaveCount(0)
     const issued = callsTo(backend, 'POST', /\/invite-code$/)
     expect(issued).toHaveLength(1)
     expect(issued[0].auth).toMatch(/^Bearer /)
@@ -390,5 +390,5 @@ test('Evidencias renders its masthead and the evidence list', async ({ app }) =>
   await openDesk(app)
   await openSection(app, 'Evidencias')
   await expect(app.getByRole('heading', { level: 2, name: 'Evidencias', exact: true })).toBeVisible()
-  await expect(app.getByText('Lo que ha aparecido hasta ahora en el caso.')).toBeVisible()
+  await expect(app.getByRole('heading', { level: 3, name: 'Pruebas' })).toBeVisible()
 })

@@ -6,7 +6,8 @@ import { useLeadAuth } from '../auth/useLeadAuth'
 import { useScopes } from '../auth/useScopes'
 import { errorMessage } from '../i18n'
 import { ConfirmDialog } from './ConfirmDialog'
-import { IconBadge, IconMagnifier, IconPeople } from './Icons'
+import { IconButton } from './IconButton'
+import { IconBadge, IconMagnifier, IconPeople, IconTrash } from './Icons'
 
 export function MembersList({ investigationId }: { investigationId: string }) {
   const { t, i18n } = useTranslation()
@@ -61,16 +62,16 @@ export function MembersList({ investigationId }: { investigationId: string }) {
               <span className="member__name">{label}</span>
               <span className="member__time">{t('members.since', { time: time.format(new Date(m.registeredAt)) })}</span>
               {m.role !== 'LEAD' && (
-                <button
-                  type="button"
-                  className="btn btn--ghost member__remove"
-                  disabled={remove.isPending || !can('members:remove')}
-                  aria-label={t('members.removeLabel', { name: label })}
-                  title={can('members:remove') ? undefined : t('actions.noScope')}
-                  onClick={() => setTarget({ id: m.id, name: label, display: m.role === 'DISPLAY' })}
-                >
-                  {remove.isPending && remove.variables === m.id ? t('members.removing') : t('members.remove')}
-                </button>
+                <span className="member__remove">
+                  <IconButton
+                    icon={IconTrash}
+                    label={remove.isPending && remove.variables === m.id ? t('members.removing') : t('members.removeLabel', { name: label })}
+                    tip={t('members.remove')}
+                    reason={can('members:remove') ? undefined : t('actions.noScope')}
+                    disabled={remove.isPending || !can('members:remove')}
+                    onClick={() => setTarget({ id: m.id, name: label, display: m.role === 'DISPLAY' })}
+                  />
+                </span>
               )}
             </li>
           )

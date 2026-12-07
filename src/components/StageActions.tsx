@@ -47,11 +47,10 @@ export function StageActions({ investigationId, stage }: { investigationId: stri
   const unlock = () => act.mutate({ key: 'unlock', unlocks: true, run: (tk) => api.unlockNextStage(tk, investigationId, stage.id) })
 
   // The one step the Lead is expected to take next.
-  type Next = { title: string; text: string; label: string; busyLabel: string; busyKey: string; run: () => void; allowed: boolean } | { title: string; text: string; anchor: string; label: string }
+  type Next = { title: string; text?: string; label: string; busyLabel: string; busyKey: string; run: () => void; allowed: boolean } | { title: string; text: string; anchor: string; label: string }
   const next: Next = !solutionRevealed && nextHint
     ? {
         title: t('actions.nextHintTitle', { n: nextHint.number }),
-        text: t('actions.nextHintText'),
         label: t('actions.revealHint', { n: nextHint.number }),
         busyLabel: t('actions.revealing'),
         busyKey: nextHint.id,
@@ -72,7 +71,6 @@ export function StageActions({ investigationId, stage }: { investigationId: stri
         ? { title: t('actions.nextLastTitle'), text: t('actions.lastStage'), anchor: '#accuse-title', label: t('actions.goToAccuse') }
         : {
             title: t('actions.nextUnlockTitle'),
-            text: t('actions.unlockHint'),
             label: t('actions.unlock'),
             busyLabel: t('actions.unlocking'),
             busyKey: 'unlock',
@@ -92,7 +90,7 @@ export function StageActions({ investigationId, stage }: { investigationId: stri
           <h2 className="display" id="next-title">
             {next.title}
           </h2>
-          <p>{next.text}</p>
+          {next.text && <p>{next.text}</p>}
           {'anchor' in next ? (
             <a className="btn btn--ink" href={next.anchor}>
               {next.label}

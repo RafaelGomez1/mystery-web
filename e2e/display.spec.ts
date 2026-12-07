@@ -320,7 +320,7 @@ test.describe('display takeovers', () => {
     await joinDisplay(app)
     backend.attemptsLeft = 2
     await backend.emit('accusation.failed', { characterId: 'c1' })
-    await expect(app.getByText('Erróneo', { exact: true })).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
+    await expect(app.getByText('Falso', { exact: true })).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
     await expect(app.getByText('Quedan 2 intentos')).toBeVisible()
   })
 
@@ -352,7 +352,7 @@ test.describe('display takeovers', () => {
 
     await expect(app.getByText('Pistas: 1 de 2')).toBeVisible()
     await expect(app.getByText('Pista 1', { exact: true })).toHaveCount(0)
-    await expect(app.getByText('Erróneo', { exact: true })).toHaveCount(0)
+    await expect(app.getByText('Falso', { exact: true })).toHaveCount(0)
     await expect(tab(app, 'Tablero')).toHaveAttribute('aria-selected', 'true')
   })
 })

@@ -25,7 +25,7 @@ async function accuse(page: Page, name: string) {
 test.describe('accusation', () => {
   test('the accuse button needs a suspect and a confirmation', async ({ app, backend }) => {
     await openFinalStage(app, backend)
-    await expect(app.getByText('Te quedan 3 intentos', { exact: true })).toBeVisible()
+    await expect(app.getByText('Quedan 3 intentos', { exact: true })).toBeVisible()
     await expect(app.getByRole('button', { name: 'Elige a un sospechoso' })).toBeDisabled()
 
     await app.getByRole('radio', { name: 'Elvira Montes' }).check()
@@ -34,7 +34,7 @@ test.describe('accusation', () => {
     await confirm.getByRole('button', { name: 'Cancelar' }).click()
     await expect(confirm).toBeHidden()
     expect(callsTo(backend, 'POST', /\/solve$/)).toHaveLength(0)
-    await expect(app.getByText('Te quedan 3 intentos', { exact: true })).toBeVisible()
+    await expect(app.getByText('Quedan 3 intentos', { exact: true })).toBeVisible()
   })
 
   test('wrong accusations spend attempts until the case ends unsolved', async ({ app, backend }) => {
@@ -42,12 +42,12 @@ test.describe('accusation', () => {
     await expectHealthyLayout(app)
 
     await accuse(app, 'Elvira Montes')
-    await expect(app.getByText('Elvira Montes no es el culpable. Te quedan 2 intentos.')).toBeVisible()
-    await expect(app.getByText('Te quedan 2 intentos', { exact: true })).toBeVisible()
+    await expect(app.getByText('Elvira Montes no es el culpable. Quedan 2 intentos.')).toBeVisible()
+    await expect(app.getByText('Quedan 2 intentos', { exact: true })).toBeVisible()
 
     await accuse(app, 'Ramón el revisor')
-    await expect(app.getByText('Ramón el revisor no es el culpable. Te queda 1 intento.')).toBeVisible()
-    await expect(app.getByText('Te queda 1 intento', { exact: true })).toBeVisible()
+    await expect(app.getByText('Ramón el revisor no es el culpable. Queda 1 intento.')).toBeVisible()
+    await expect(app.getByText('Queda 1 intento', { exact: true })).toBeVisible()
 
     await accuse(app, 'Elvira Montes')
     await expect(app.getByRole('heading', { level: 1, name: 'Caso sin resolver' })).toBeVisible()

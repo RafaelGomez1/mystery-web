@@ -83,7 +83,7 @@ for (const scheme of SCHEMES) {
           await expect(leadApp.getByRole('heading', { name: 'Tablero', level: 2 })).toBeVisible()
           await shoot(leadApp, 'desk-board')
           await leadApp.getByRole('tab', { name: 'Sala', exact: true }).click()
-          await expect(leadApp.getByRole('heading', { name: 'Zona de peligro' })).toBeVisible()
+          await expect(leadApp.getByRole('button', { name: 'Abandonar la investigación' })).toBeVisible()
           await shoot(leadApp, 'desk-room')
         })
 

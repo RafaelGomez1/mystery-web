@@ -7,13 +7,15 @@ import { errorMessage } from '../i18n'
 import { useCases } from '../api/hooks'
 import { useLeadAuth } from '../auth/useLeadAuth'
 import { APP_NAME } from '../config'
-import { IconFolder, IconMagnifier, IconPeople, IconPin } from '../components/Icons'
+import { IconFolder, IconLogOut, IconMagnifier, IconPeople, IconPin } from '../components/Icons'
 import { Board } from '../components/Board'
 import { AbandonButton } from '../components/AbandonButton'
 import { AccusePanel } from '../components/AccusePanel'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StageActions } from '../components/StageActions'
 import { ConnectionLamp } from '../components/ConnectionLamp'
+import { HelpTip } from '../components/HelpTip'
+import { IconButton } from '../components/IconButton'
 import { InvitePanel } from '../components/InvitePanel'
 import { MembersList } from '../components/MembersList'
 import { StatusPanel } from '../components/StatusPanel'
@@ -178,9 +180,7 @@ export default function Desk() {
         </div>
         <p className="desk__user">
           <span>{userName ?? t('header.defaultName')}</span>
-          <button type="button" className="btn btn--ghost" onClick={() => void signOut()}>
-            {t('common.signOut')}
-          </button>
+          <IconButton icon={IconLogOut} label={t('common.signOut')} tipAlign="start" onClick={() => void signOut()} />
         </p>
       </aside>
 
@@ -232,7 +232,6 @@ export default function Desk() {
                 <section className="masthead section">
                   <span className="rule-red" aria-hidden="true" />
                   <h2 className="display">{t('desk.tabs.evidence')}</h2>
-                  <p className="challenge">{t('desk.evidenceLead')}</p>
                 </section>
                 <EvidenceGallery investigationId={investigationId} currentStage={stage.number} />
               </>
@@ -252,15 +251,23 @@ export default function Desk() {
               <>
                 <section className="masthead section">
                   <span className="rule-red" aria-hidden="true" />
-                  <h2 className="display">{t('desk.tabs.room')}</h2>
-                  <p className="challenge">{t('desk.roomLead')}</p>
+                  <div className="masthead__row">
+                    <h2 className="display">{t('desk.tabs.room')}</h2>
+                    <AbandonButton investigationId={investigationId} />
+                  </div>
                 </section>
                 <div className="room">
                   <section className="section" aria-labelledby="display-title">
                     <h3 className="title" id="display-title">
                       {t('desk.displayTitle')}
                     </h3>
-                    <p className="label">{t('desk.displayCode')}</p>
+                    <div className="label-row">
+                      <p className="label">{t('desk.displayCode')}</p>
+                      <HelpTip label={t('desk.displayHelpLabel')}>
+                        <p>{t('desk.displayCodeHint')}</p>
+                        <p>{t('desk.otherDevice')}</p>
+                      </HelpTip>
+                    </div>
                     {displayCode ? (
                       <>
                         <p className="code">
@@ -268,12 +275,10 @@ export default function Desk() {
                           <span aria-hidden="true">{displayCode.slice(0, 4)}</span>
                           <span aria-hidden="true">{displayCode.slice(4)}</span>
                         </p>
-                        <p className="code-card__hint">{t('desk.displayCodeHint')}</p>
                       </>
                     ) : (
                       <p className="panel__muted">{t('desk.displayCodeHidden')}</p>
                     )}
-                    <p className="code-card__hint">{t('desk.otherDevice')}</p>
                   </section>
                   <InvitePanel investigationId={investigationId} />
                   <section className="section wide" aria-labelledby="members-title">
@@ -281,15 +286,6 @@ export default function Desk() {
                       {t('desk.membersTitle')}
                     </h3>
                     <MembersList investigationId={investigationId} />
-                  </section>
-                  <section className="section wide" aria-labelledby="danger-title">
-                    <div className="danger">
-                      <h3 className="title" id="danger-title">
-                        {t('desk.dangerTitle')}
-                      </h3>
-                      <p>{t('desk.dangerText')}</p>
-                      <AbandonButton investigationId={investigationId} />
-                    </div>
                   </section>
                 </div>
               </>

@@ -232,14 +232,11 @@ dialog::backdrop { background: rgb(5 5 5 / 0.8); }
 /* sala */
 .lead .room { display: grid; }
 .lead .code { font: 700 clamp(2.25rem, 11vw, 3.25rem)/1 var(--font-mono); letter-spacing: 0.08em; color: var(--c-brass); display: flex; gap: 0.5em; flex-wrap: wrap; margin: 0; }
-.lead .code-card__hint { color: var(--c-text-muted); font-size: var(--fs-sm); max-width: 44ch; margin-top: var(--s-3); }
 .lead .invite { display: flex; flex-direction: column; gap: var(--s-3); align-items: stretch; }
 .lead .invite__hint { color: var(--c-text-muted); font-size: var(--fs-sm); max-width: 44ch; }
 .lead .invite__card { display: flex; flex-direction: column; gap: var(--s-3); align-items: center; padding: var(--s-4); background: #d4d4d4; color: #0f0f0f; border-radius: var(--r-md); width: min(100%, 20rem); }
 .lead .invite__qr { width: min(100%, 17.5rem); height: auto; aspect-ratio: 1; border-radius: var(--r-sm); }
 .lead .invite__timer { font: 700 var(--fs-lg)/1.2 var(--font-mono); }
-.lead .invite__link { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); text-align: center; max-width: 100%; }
-.lead .invite__link-url { overflow-wrap: anywhere; user-select: all; }
 .lead .invite__card :focus-visible { outline-color: #0f0f0f; }
 .lead .invite__expired { padding: var(--s-3) var(--s-4); border: 1px solid var(--c-string-solid); border-radius: var(--r-md); max-width: 44ch; }
 .lead .members__count { color: var(--c-text-muted); margin-bottom: var(--s-2); }
@@ -250,9 +247,6 @@ dialog::backdrop { background: rgb(5 5 5 / 0.8); }
 .lead .member__name { font-weight: 700; overflow-wrap: anywhere; }
 .lead .member__time { grid-column: 2; color: var(--c-text-muted); font-size: var(--fs-sm); }
 .lead .member__remove { grid-column: 3; grid-row: 1 / span 2; justify-self: end; }
-.lead .danger { background: var(--c-wine-bg); border: 1px solid var(--c-wine); border-radius: var(--r-md); padding: var(--s-5); }
-.lead .danger .title { color: #ff8a8a; }
-.lead .danger p { margin-top: var(--s-2); }
 .lead .abandon { margin-top: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); align-items: flex-start; }
 
 /* ---------- laptop ---------- */
@@ -282,3 +276,15 @@ dialog::backdrop { background: rgb(5 5 5 / 0.8); }
 }
 @media (max-width: 479.98px) { .lead .chip__more { display: none; } }
 @media (prefers-reduced-motion: reduce) { .lead * { transition-duration: 0.01ms !important; } }
+
+/* Sala: the abandon icon sits on the heading row; help and tooltip affordances inherit the lead palette. */
+.lead .masthead__row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+.lead .label-row, .lead .invite__head { display: flex; align-items: center; gap: var(--s-1); }
+.lead .helptip__pop { text-transform: none; letter-spacing: normal; font-family: var(--font-sans); font-weight: 400; }
+.lead .invite__bar { display: flex; align-items: center; gap: var(--s-1); }
+.lead .invite__bar .invite__timer { flex: 1; margin: 0; white-space: nowrap; font-size: var(--fs-md); }
+.lead .invite__manual { width: 100%; min-height: var(--tap); padding: 0 var(--s-3); border: 1px solid var(--c-on-brass); border-radius: var(--r-sm); background: transparent; color: inherit; font: 400 var(--fs-sm)/1.2 var(--font-mono); }
+.lead .invite__card .icon-btn { color: #0f0f0f; }
+.lead .invite__card .icon-btn:hover:not(:disabled) { border-color: #0f0f0f; }
+.lead .invite__card { width: min(100%, 20rem); }
+.lead .invite__card .invite__bar { width: 100%; }
