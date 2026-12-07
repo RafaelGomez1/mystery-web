@@ -77,7 +77,11 @@ export function forDetective(state: InvestigationState): InvestigationState {
   const { solution: _solution, solutionRevealed: _revealed, ...rest } = stage as typeof stage & { solution?: string; solutionRevealed?: boolean }
   void _solution
   void _revealed
-  return { ...state, currentStage: { ...rest, hints: (stage.hints ?? []).filter((h) => h.revealed) } } as InvestigationState
+  // Detectives get neither the accusation phase nor who was already ruled out (see docs/plan.md).
+  const { accusationStartedAt: _started, accusedCharacters: _accused, ...visible } = state
+  void _started
+  void _accused
+  return { ...visible, currentStage: { ...rest, hints: (stage.hints ?? []).filter((h) => h.revealed) } } as InvestigationState
 }
 
 /** Preview only: simulated server-sent events (see src/preview/console.ts). */
@@ -122,6 +126,8 @@ let revealedHints = 1
 let solutionRevealed = false
 let status: 'ONGOING' | 'FINISHED' | 'CANCELED' = 'ONGOING'
 let attemptsLeft = 3
+let accusationStartedAt: string | undefined
+let accused: string[] = []
 const CULPRIT = 'c3'
 
 export const previewGame = {
@@ -135,11 +141,14 @@ export const previewGame = {
       startedAt: new Date().toISOString(),
       hintsUsed: revealedHints,
       accusationAttemptsLeft: attemptsLeft,
+      ...(accusationStartedAt ? { accusationStartedAt } : {}),
+      accusedCharacters: accused,
       currentStage: {
         id: `s${stageIndex + 1}`,
         number: stageIndex + 1,
         title: st.title,
         totalStages: STAGES.length,
+        isLastStage: stageIndex === STAGES.length - 1,
         challenge: stageIndex === STAGES.length - 1 ? { type: 'culpritSelection' } : { type: 'question', text: st.text },
         hints,
         solutionRevealed,
@@ -152,9 +161,31 @@ export const previewGame = {
     if (stageIndex < STAGES.length - 1) throw new ApiError(409, 'STAGE_NOT_FINAL')
     if (characterId === CULPRIT) status = 'FINISHED'
     else {
+      accused = [...accused, characterId]
       attemptsLeft -= 1
       if (attemptsLeft === 0) status = 'FINISHED'
     }
+  },
+  startAccusation() {
+    if (status !== 'ONGOING') throw new ApiError(409, 'INVESTIGATION_ALREADY_FINISHED')
+    if (stageIndex < STAGES.length - 1) throw new ApiError(409, 'STAGE_NOT_FINAL')
+    accusationStartedAt ??= new Date().toISOString()
+  },
+  /** The real API only answers once the attempts are used up. */
+  culprit() {
+    if (!(status === 'FINISHED' && attemptsLeft === 0)) throw new ApiError(409, 'ACCUSATION_ATTEMPTS_NOT_EXHAUSTED')
+    const who = previewCharacters.find((c) => c.id === CULPRIT)
+    return { culprit: { id: CULPRIT, name: who?.name ?? '' }, walkthrough: STAGES[STAGES.length - 1].solution }
+  },
+  /** Preview and tests: jump to the last stage, optionally with the accusation phase already open. */
+  jumpToLastStage(opts: { started?: boolean; accused?: string[] } = {}) {
+    stageIndex = STAGES.length - 1
+    revealedHints = 0
+    solutionRevealed = true
+    status = 'ONGOING'
+    accused = opts.accused ?? []
+    attemptsLeft = 3 - accused.length
+    accusationStartedAt = opts.started ? new Date().toISOString() : undefined
   },
   abandon() {
     status = 'CANCELED'

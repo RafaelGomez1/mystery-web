@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { IDLE_RETURN_MS, TAKEOVER_MS } from './displayModel'
+import { IDLE_RETURN_MS, TAKEOVER_MS, type ViewId } from './displayModel'
 import { useDisplayView } from './useDisplayView'
 
 describe('useDisplayView', () => {
@@ -71,12 +71,12 @@ describe('useDisplayView', () => {
     const { result } = renderHook(() => useDisplayView())
     act(() => result.current.touch())
     act(() => void vi.advanceTimersByTime(4000))
-    act(() => result.current.react({ type: 'accusation.failed', replayed: false }))
+    act(() => result.current.react({ type: 'stage.hintRevealed', replayed: false }))
     expect(result.current.takeover).toBeNull()
     act(() => void vi.advanceTimersByTime(5999))
     expect(result.current.takeover).toBeNull()
     act(() => void vi.advanceTimersByTime(1))
-    expect(result.current.takeover).toBe('wrong')
+    expect(result.current.takeover).toBe('hint')
   })
 
   it('stays on the board when the idle clock fires there', () => {
@@ -86,14 +86,58 @@ describe('useDisplayView', () => {
     expect(result.current.view).toBe('board')
   })
 
-  it('shows the solution and wrong/solved takeovers for the matching events', () => {
+  it('shows the solution takeover and ignores unrelated events', () => {
     const { result } = renderHook(() => useDisplayView())
     act(() => result.current.react({ type: 'stage.solutionRevealed', replayed: false }))
     expect(result.current.takeover).toBe('solution')
-    act(() => result.current.react({ type: 'accusation.succeeded', replayed: false }))
-    expect(result.current.takeover).toBe('solved')
     act(() => result.current.react({ type: 'member.joined', replayed: false }))
-    expect(result.current.takeover).toBe('solved')
+    expect(result.current.takeover).toBe('solution')
   })
 
+  describe('accusation', () => {
+    it('moves to the accusation view at once, even right after input, and stays there', () => {
+      const { result } = renderHook(() => useDisplayView('accusation'))
+      act(() => result.current.select('evidences'))
+      act(() => result.current.react({ type: 'accusation.failed', replayed: false }))
+      expect(result.current.view).toBe('accusation')
+      act(() => void vi.advanceTimersByTime(TAKEOVER_MS * 3))
+      expect(result.current.view).toBe('accusation')
+      expect(result.current.takeover).toBeNull()
+    })
+
+    it('clears a hint takeover that is up when the accusation lands', () => {
+      const { result } = renderHook(() => useDisplayView('accusation'))
+      act(() => result.current.react({ type: 'stage.hintRevealed', replayed: false }))
+      expect(result.current.takeover).toBe('hint')
+      act(() => result.current.react({ type: 'accusation.succeeded', replayed: false }))
+      expect(result.current.takeover).toBeNull()
+    })
+
+    it('cancels a peek or takeover that was queued behind the controller grace', () => {
+      const { result } = renderHook(() => useDisplayView('accusation'))
+      act(() => result.current.touch())
+      act(() => result.current.react({ type: 'stage.unlocked', replayed: false }))
+      act(() => result.current.react({ type: 'stage.hintRevealed', replayed: false }))
+      act(() => result.current.react({ type: 'accusation.started', replayed: false }))
+      act(() => void vi.advanceTimersByTime(30_000))
+      expect(result.current.view).toBe('accusation')
+      expect(result.current.takeover).toBeNull()
+    })
+
+    it('returns to the accusation view, not the board, after idling elsewhere', () => {
+      const { result } = renderHook(() => useDisplayView('accusation'))
+      act(() => result.current.select('board'))
+      act(() => void vi.advanceTimersByTime(IDLE_RETURN_MS))
+      expect(result.current.view).toBe('accusation')
+    })
+
+    it('rests on the new home when the accusation opens from the board, but not from the evidences', () => {
+      const { result, rerender } = renderHook(({ home }) => useDisplayView(home), { initialProps: { home: 'board' as ViewId } })
+      rerender({ home: 'accusation' })
+      expect(result.current.view).toBe('accusation')
+      act(() => result.current.select('evidences'))
+      rerender({ home: 'board' })
+      expect(result.current.view).toBe('evidences')
+    })
+  })
 })

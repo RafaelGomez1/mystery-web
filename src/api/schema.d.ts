@@ -256,6 +256,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/api/investigations/{investigationId}/accusation/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the accusation.
+         * @description The lead announces that the accusation started. It is only accepted while the investigation is ongoing and its current stage is the last stage of the case; before that the answer is `409` `STAGE_NOT_FINAL`. The first call stores the moment (`accusationStartedAt` of `GET /v1/api/investigations/{investigationId}`) and records the `accusation.started` event, both in one transaction. The event is for the display only (`DISPLAY_ONLY`): the lead and the detectives never receive it. Starting again changes nothing, records no new event and answers `204`. The flag stays after a wrong accusation. Only the user who owns the investigation (the lead) can start it.
+         */
+        post: operations["startAccusation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/api/investigations/{investigationId}/culprit": {
         parameters: {
             query?: never;
@@ -826,6 +846,13 @@ export interface components {
              * @description Wrong accusations the lead can still make. Absent for a detective. With status `FINISHED` and 0 left, the attempts were used up and the culprit is read with the culprit operation.
              */
             accusationAttemptsLeft?: number;
+            /**
+             * Format: date-time
+             * @description When the lead started the accusation. Absent until then and for a detective.
+             */
+            accusationStartedAt?: string;
+            /** @description The characters the lead accused wrongly, in the order of the accusations, the last attempt included. Absent for a detective. It only covers the accusations made since the field was introduced. */
+            accusedCharacters?: string[];
             currentStage: components["schemas"]["CurrentStageResponse"];
         };
         /** @description The character who did it and the walkthrough of the final stage. */
@@ -849,6 +876,8 @@ export interface components {
              * @description Number of stages of the case.
              */
             totalStages: number;
+            /** @description `true` only when this is the last stage of the case, the only stage where the lead can accuse. Every role receives it. */
+            isLastStage: boolean;
             challenge: components["schemas"]["StageChallengeResponse"];
             /** @description The hints of this stage, ordered by number. The display and the lead get all of them; a detective gets only the ones the lead has revealed. */
             hints?: components["schemas"]["StageHintResponse"][];
@@ -1079,7 +1108,7 @@ export interface components {
             /** Format: int64 */
             sequence: number;
             /**
-             * @description One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
+             * @description One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`, `accusation.started`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `phone.messageReceived`, `phone.callReceived` and `accusation.started` are for the display only (`DISPLAY_ONLY`). `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
              * @example stage.unlocked
              */
             type: string;
@@ -1096,7 +1125,7 @@ export interface components {
             /** Format: int64 */
             sequence: number;
             /**
-             * @description One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
+             * @description One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`, `accusation.started`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `phone.messageReceived`, `phone.callReceived` and `accusation.started` are for the display only (`DISPLAY_ONLY`). `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
              * @example stage.unlocked
              */
             type: string;
@@ -2213,6 +2242,90 @@ export interface operations {
                 };
             };
             /** @description The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`), the case is not found (`CASE_NOT_FOUND`) or the character is not a character of the case (`CHARACTER_NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationErrorResponse"];
+                };
+            };
+            /** @description The investigation was canceled or finished (`INVESTIGATION_ALREADY_CANCELED`, `INVESTIGATION_ALREADY_FINISHED`) or the current stage is not the last stage of the case (`STAGE_NOT_FINAL`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationErrorResponse"];
+                };
+            };
+            /** @description The current time is before the date of the investigation's current status (`TRANSITION_DATE_BEFORE_CURRENT_STATUS`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    startAccusation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier (UUID) of the investigation. Validated by the domain. */
+                investigationId: components["parameters"]["InvestigationIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The accusation is started, or it already was. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The investigation id or the signed-in user id is not valid (`INVALID_INVESTIGATION_ID`, `INVALID_USER_ID`, `InvestigationErrorResponse`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationErrorResponse"];
+                };
+            };
+            /** @description The access token is missing, expired or not accepted (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`) or the case is not found (`CASE_NOT_FOUND`). */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -19,6 +19,7 @@ export const EVENT_TYPES = [
   'board.noteRemoved',
   'member.joined',
   'member.removed',
+  'accusation.started',
   'accusation.failed',
   'accusation.attemptsExhausted',
   'accusation.succeeded',

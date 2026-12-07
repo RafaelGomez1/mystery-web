@@ -31,7 +31,7 @@ describe('OutcomeSheet', () => {
 
   it('celebrates a solved case', () => {
     render(<OutcomeSheet outcome={{ kind: 'solved', characterId: 'c1' }} accused={ana} onDismiss={() => undefined} />)
-    expect(screen.getByText('Caso cerrado')).toHaveClass('dstamp--ok')
+    expect(screen.getByText('Caso resuelto')).toHaveClass('dstamp--ok')
     expect(screen.getByText('¡Habéis dado con el culpable!')).toBeInTheDocument()
   })
 

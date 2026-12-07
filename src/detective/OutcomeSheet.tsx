@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Character } from '../api/client'
+import { vibrate } from '../accusation/vibrate'
 import { IconPeople } from '../components/Icons'
 import type { Outcome } from './detectiveModel'
 
@@ -11,6 +12,10 @@ export function OutcomeSheet({ outcome, accused, onDismiss }: { outcome: Outcome
   const { t } = useTranslation()
   const close = useRef<HTMLButtonElement>(null)
   const wrong = outcome.kind === 'wrong'
+
+  useEffect(() => {
+    vibrate(wrong ? 'wrong' : 'solved')
+  }, [wrong])
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null

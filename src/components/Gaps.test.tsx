@@ -5,7 +5,6 @@ import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
 import { AbandonButton } from './AbandonButton'
-import { AccusePanel } from './AccusePanel'
 import { Board } from './Board'
 import { es } from '../i18n/es'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -307,54 +306,6 @@ describe('EvidenceGallery', () => {
     await userEvent.click(within(dlg).getByRole('button', { name: 'Cerrar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(onOpenChange).toHaveBeenLastCalledWith(false)
-  })
-})
-
-describe('AccusePanel', () => {
-  const panel = (attempts = 3) => wrap(<AccusePanel investigationId="inv" caseId="case" attemptsLeft={attempts} />)
-
-  it('shows singular attempts and a characters error with retry', async () => {
-    m.searchCharacters.mockRejectedValueOnce(apiErr()).mockResolvedValue([])
-    panel(1)
-    expect(screen.getByText('Queda 1 intento')).toBeInTheDocument()
-    expect(await screen.findByRole('alert')).toHaveTextContent(generic)
-    await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
-    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
-  })
-
-  it('reports a failed accusation and refreshes the investigation', async () => {
-    m.solve.mockRejectedValue(apiErr())
-    panel()
-    await userEvent.click(await screen.findByLabelText(/Elvira/))
-    await userEvent.click(screen.getByRole('button', { name: 'Acusar a Elvira' }))
-    expect(screen.getByRole('dialog', { name: '¿Acusar a Elvira?' })).toBeInTheDocument()
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sí, acusar' }))
-    expect(await screen.findByText('No se ha podido enviar la acusación')).toBeInTheDocument()
-  })
-
-  it('shows no wrong-attempt notice when the investigation is no longer ongoing', async () => {
-    m.solve.mockResolvedValue(undefined)
-    m.findInvestigation.mockResolvedValue({ status: 'SOLVED' })
-    panel()
-    await userEvent.click(await screen.findByLabelText(/Elvira/))
-    await userEvent.click(screen.getByRole('button', { name: 'Acusar a Elvira' }))
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sí, acusar' }))
-    await waitFor(() => expect(m.findInvestigation).toHaveBeenCalled())
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
-  })
-
-  it('explains a missing scope', async () => {
-    scopes = []
-    panel()
-    expect(await screen.findByText('Tu cuenta no puede acusar.')).toBeInTheDocument()
-  })
-
-  it('cancel in the dialog does not accuse', async () => {
-    panel()
-    await userEvent.click(await screen.findByLabelText(/Elvira/))
-    await userEvent.click(screen.getByRole('button', { name: 'Acusar a Elvira' }))
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }))
-    expect(m.solve).not.toHaveBeenCalled()
   })
 })
 

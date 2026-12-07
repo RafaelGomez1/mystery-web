@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { BoardNotes, Character } from '../api/client'
 import {
   buildColumns,
+  homeView,
   INPUT_GRACE_MS,
   reactionFor,
   promptSize,
   takeoverMs,
+  viewsFor,
 } from './displayModel'
 
 const chars: Character[] = [
@@ -20,12 +22,22 @@ const board = (order: string[]): BoardNotes => ({
 
 describe('reactionFor', () => {
   const idle = -Infinity
-  it('takes over for hint, solution, wrong and solved', () => {
+  it('takes over for hint and solution', () => {
     expect(reactionFor({ type: 'stage.hintRevealed', replayed: false }, 0, idle)).toEqual({ takeover: 'hint' })
     expect(reactionFor({ type: 'stage.solutionRevealed', replayed: false }, 0, idle)).toEqual({ takeover: 'solution' })
-    expect(reactionFor({ type: 'accusation.failed', replayed: false }, 0, idle)).toEqual({ takeover: 'wrong' })
-    expect(reactionFor({ type: 'accusation.attemptsExhausted', replayed: false }, 0, idle)).toEqual({ takeover: 'wrong' })
-    expect(reactionFor({ type: 'accusation.succeeded', replayed: false }, 0, idle)).toEqual({ takeover: 'solved' })
+  })
+  it('moves the wall onto the accusation view for every accusation event, even while someone uses the controller', () => {
+    const now = 100_000
+    for (const type of ['accusation.started', 'accusation.failed', 'accusation.attemptsExhausted', 'accusation.succeeded']) {
+      expect(reactionFor({ type, replayed: false }, now, now - 1)).toEqual({ view: 'accusation', stay: true })
+    }
+    expect(reactionFor({ type: 'accusation.failed', replayed: true }, now, idle)).toBeNull()
+  })
+  it('lists the accusation view only once it has started', () => {
+    expect(viewsFor(false)).toEqual(['board', 'evidences'])
+    expect(viewsFor(true)).toEqual(['board', 'evidences', 'accusation'])
+    expect(homeView(false)).toBe('board')
+    expect(homeView(true)).toBe('accusation')
   })
   it('shows the evidences when a stage unlocks', () => {
     expect(reactionFor({ type: 'stage.unlocked', replayed: false }, 0, idle)).toEqual({ view: 'evidences' })
@@ -76,7 +88,6 @@ describe('promptSize', () => {
 
 describe('takeoverMs', () => {
   it('keeps short messages at 6 s and gives long hints more time, capped at 20 s', () => {
-    expect(takeoverMs('wrong')).toBe(6000)
     expect(takeoverMs('hint', 'Mira la hora.')).toBe(6000)
     expect(takeoverMs('hint', 'x'.repeat(100))).toBe(10_000)
     expect(takeoverMs('solution', 'x'.repeat(5000))).toBe(20_000)

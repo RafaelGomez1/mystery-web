@@ -35,7 +35,7 @@ export function StageActions({ investigationId, stage }: { investigationId: stri
   const hints = stage.hints ?? []
   const nextHint = hints.find((h) => !h.revealed)
   const solutionRevealed = stage.solutionRevealed ?? false
-  const isLast = stage.number >= stage.totalStages
+  const isLast = stage.isLastStage
   const canHint = can('investigations:reveal-hint')
   const canSolution = can('investigations:reveal-solution')
   const canUnlock = can('investigations:unlock-next-stage')

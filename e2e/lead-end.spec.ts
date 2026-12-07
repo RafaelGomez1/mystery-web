@@ -4,12 +4,16 @@ import { expectHealthyLayout } from './support/checks'
 import { expect, test } from './support/fixtures'
 import { callsTo, dialog, openCase, openSection, serveCanceledState, signInAsLead } from './support/lead'
 
-/** Opens the desk at the final stage ("¿Quién fue?"). */
-async function openFinalStage(page: Page, backend: FakeBackend) {
+/** Opens the desk at the final stage ("¿Quién fue?") and opens the accusation, as the Lead does. */
+async function openFinalStage(page: Page, backend: FakeBackend, { start = true }: { start?: boolean } = {}) {
   await signInAsLead(page)
   backend.stage = 2
+  backend.solutionRevealed = true
   await openCase(page)
   await expect(page.getByText('Etapa 3 de 3')).toBeVisible()
+  await expect(page.getByText('En directo')).toBeVisible()
+  if (!start) return
+  await page.getByRole('button', { name: 'Iniciar acusación' }).click()
   await expect(page.getByRole('radio')).toHaveCount(3)
 }
 
@@ -23,6 +27,24 @@ async function accuse(page: Page, name: string) {
 }
 
 test.describe('accusation', () => {
+  test('nothing can be picked until the Lead opens the accusation, and opening it is one call', async ({ app, backend }) => {
+    await openFinalStage(app, backend, { start: false })
+    await expect(app.getByRole('radio')).toHaveCount(0)
+    await expect(app.getByRole('button', { name: /Acusar a|Elige a un sospechoso/ })).toHaveCount(0)
+    await app.getByRole('button', { name: 'Iniciar acusación' }).click()
+    await expect(app.getByRole('radio')).toHaveCount(3)
+    expect(callsTo(backend, 'POST', /\/accusation\/start$/)).toHaveLength(1)
+    expect(callsTo(backend, 'POST', /\/accusation\/start$/)[0].auth).toMatch(/^Bearer /)
+    await expect(app.getByRole('button', { name: 'Iniciar acusación' })).toHaveCount(0)
+  })
+
+  test('a refresh after the accusation started goes straight to the portraits', async ({ app, backend }) => {
+    await openFinalStage(app, backend)
+    await app.reload()
+    await expect(app.getByRole('radio')).toHaveCount(3)
+    await expect(app.getByRole('button', { name: 'Iniciar acusación' })).toHaveCount(0)
+  })
+
   test('the accuse button needs a suspect and a confirmation', async ({ app, backend }) => {
     await openFinalStage(app, backend)
     await expect(app.getByText('Quedan 3 intentos', { exact: true })).toBeVisible()
@@ -37,37 +59,59 @@ test.describe('accusation', () => {
     await expect(app.getByText('Quedan 3 intentos', { exact: true })).toBeVisible()
   })
 
-  test('wrong accusations spend attempts until the case ends unsolved', async ({ app, backend }) => {
+  test('wrong accusations rule portraits out until the case ends unsolved', async ({ app, backend }) => {
     await openFinalStage(app, backend)
     await expectHealthyLayout(app)
 
     await accuse(app, 'Elvira Montes')
-    await expect(app.getByText('Elvira Montes no es el culpable. Quedan 2 intentos.')).toBeVisible()
+    await expect(app.getByRole('radio', { name: 'Elvira Montes, inocente' })).toBeDisabled()
     await expect(app.getByText('Quedan 2 intentos', { exact: true })).toBeVisible()
+    await expect(app.getByText('Inocente', { exact: true })).toBeVisible()
 
     await accuse(app, 'Ramón el revisor')
-    await expect(app.getByText('Ramón el revisor no es el culpable. Queda 1 intento.')).toBeVisible()
+    await expect(app.getByRole('radio', { name: 'Ramón el revisor, inocente' })).toBeDisabled()
     await expect(app.getByText('Queda 1 intento', { exact: true })).toBeVisible()
-
-    await accuse(app, 'Elvira Montes')
-    await expect(app.getByRole('heading', { level: 1, name: 'Caso sin resolver' })).toBeVisible()
-    await expect(app.getByText('Se han gastado los 3 intentos.')).toBeVisible()
-    await expect(app.getByRole('link', { name: 'Ir a tus casos' })).toBeVisible()
     await expectHealthyLayout(app)
 
     const solves = callsTo(backend, 'POST', /\/solve$/)
-    expect(solves.map((c) => c.body)).toEqual([{ characterId: 'c1' }, { characterId: 'c2' }, { characterId: 'c1' }])
+    expect(solves.map((c) => c.body)).toEqual([{ characterId: 'c1' }, { characterId: 'c2' }])
     expect(solves[0].auth).toMatch(/^Bearer /)
   })
 
-  test('the right suspect on the final stage solves the case', async ({ app, backend }) => {
+  test('the last wrong accusation ends the case unsolved with a sheet that points to the room screen', async ({ app, backend }) => {
+    backend.attemptsLeft = 1
+    backend.accused = ['c1', 'c3']
+    await signInAsLead(app)
+    backend.stage = 2
+    backend.solutionRevealed = true
+    backend.accusationStartedAt = '2026-12-06T19:00:00Z'
+    await openCase(app)
+    await expect(app.getByRole('radio', { name: 'Elvira Montes, inocente' })).toBeDisabled()
+    await expect(app.getByText('En directo')).toBeVisible()
+    await accuse(app, 'Ramón el revisor')
+    await expect(app.getByRole('heading', { level: 1, name: 'Caso sin resolver' })).toBeVisible()
+    const sheet = dialog(app, 'Caso sin resolver')
+    await expect(sheet).toContainText('Mirad la pantalla de la sala')
+    await expect(sheet).not.toContainText('Don Aurelio')
+    await expectHealthyLayout(app)
+    await sheet.getByRole('button', { name: 'Seguir' }).click()
+    await expect(sheet).toBeHidden()
+    await expect(app.getByText('Se han gastado los 3 intentos.')).toBeVisible()
+    await expect(app.getByRole('link', { name: 'Ir a tus casos' })).toBeVisible()
+  })
+
+  test('the right suspect solves the case with a sheet that shows the culprit', async ({ app, backend }) => {
     await openFinalStage(app, backend)
     await accuse(app, 'Don Aurelio')
     await expect(app.getByRole('heading', { level: 1, name: '¡Caso resuelto!' })).toBeVisible()
-    await expect(app.getByText('Habéis señalado al culpable.')).toBeVisible()
+    const sheet = dialog(app, 'Caso resuelto')
+    await expect(sheet).toContainText('Don Aurelio')
+    await expect(sheet).toContainText('Habéis dado con el culpable.')
     await expectHealthyLayout(app)
     expect(callsTo(backend, 'POST', /\/solve$/).map((c) => c.body)).toEqual([{ characterId: 'c3' }])
 
+    await sheet.getByRole('button', { name: 'Seguir' }).click()
+    await expect(app.getByText('Habéis señalado al culpable.')).toBeVisible()
     await app.getByRole('link', { name: 'Ir a tus casos' }).click()
     await expect(app.getByRole('heading', { level: 1, name: 'Tus casos' })).toBeVisible()
   })
@@ -80,11 +124,19 @@ test.describe('accusation', () => {
     await expect(alert).toContainText('Esta investigación ya ha terminado.')
   })
 
+  test('a failed start shows the mapped message and keeps the button', async ({ app, backend }) => {
+    await openFinalStage(app, backend, { start: false })
+    backend.failures[`POST /v1/api/investigations/${INVESTIGATION_ID}/accusation/start`] = { status: 409, code: 'STAGE_NOT_FINAL' }
+    await app.getByRole('button', { name: 'Iniciar acusación' }).click()
+    const alert = app.getByRole('alert').filter({ hasText: 'No se ha podido iniciar la acusación' })
+    await expect(alert).toContainText('Aún no estáis en la última etapa.')
+    await expect(app.getByRole('button', { name: 'Iniciar acusación' })).toBeEnabled()
+  })
+
   test('the accusation.succeeded event shows the solved screen', async ({ app, backend }) => {
     await openFinalStage(app, backend)
-    await expect(app.getByText('En directo')).toBeVisible()
     backend.status = 'FINISHED'
-    await backend.emit('accusation.succeeded', {})
+    await backend.emit('accusation.succeeded', { characterId: 'c3' })
     await expect(app.getByRole('heading', { level: 1, name: '¡Caso resuelto!' })).toBeVisible()
   })
 })

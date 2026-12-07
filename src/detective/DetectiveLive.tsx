@@ -29,6 +29,8 @@ export default function DetectiveLive() {
   const [caseIsNew, setCaseIsNew] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [announcement, setAnnouncement] = useState('')
+  // Who the room has ruled out. Built from live events only: the API does not tell a detective (yet).
+  const [ruledOut, setRuledOut] = useState<string[]>([])
   const [terminal, setTerminal] = useState<'ended' | 'canceled' | null>(null)
   const [wasOpen, setWasOpen] = useState(false)
 
@@ -54,6 +56,10 @@ export default function DetectiveLive() {
       if (marksCaseAsNew(event, tab, sideBySide)) setCaseIsNew(true)
       const next = outcomeFor(event)
       if (next) setOutcome(next)
+      if (next?.kind === 'wrong' && next.characterId) {
+        const id = next.characterId
+        setRuledOut((ids) => (ids.includes(id) ? ids : [...ids, id]))
+      }
       const key = announcementKey(event)
       if (key) setAnnouncement(t(key))
     },
@@ -134,7 +140,7 @@ export default function DetectiveLive() {
             )}
             {(sideBySide || tab === 'characters') && (
               <div className="dcol" id="panel-characters">
-                <CharactersView characters={characters.data ?? []} status={charStatus} onRetry={() => void characters.refetch()} />
+                <CharactersView characters={characters.data ?? []} ruledOut={[...new Set([...(state.data?.accusedCharacters ?? []), ...ruledOut])]} status={charStatus} onRetry={() => void characters.refetch()} />
               </div>
             )}
           </>

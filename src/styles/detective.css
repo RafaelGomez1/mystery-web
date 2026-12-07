@@ -124,3 +124,8 @@
 
 /* The fixed tab bar must not cover the element that has focus */
 html:has(.detective) { scroll-padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--s-5)); }
+
+/* A character the room has ruled out: greyscale and a tag, never motion alone */
+.polaroid-d__photo { position: relative; }
+.polaroid-d.is-ruled-out .polaroid-d__photo img { filter: grayscale(1) brightness(0.75); }
+.polaroid-d__tag { position: absolute; left: 50%; top: 50%; translate: -50% -50%; rotate: -10deg; padding: 0.05em 0.4em; font: 400 var(--fs-md)/1.2 var(--font-typewriter); letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-ink-red, #8f1414); background: rgb(246 239 220 / 0.92); border: 0.14em solid currentColor; border-radius: 4px; white-space: nowrap; }

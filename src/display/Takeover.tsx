@@ -11,34 +11,24 @@ function content(
   t: TFunction,
   hint: { number: number; text: string } | undefined,
   solution: string | undefined,
-  left: number | undefined,
 ): Content {
   switch (kind) {
     case 'hint':
       return { label: hint ? t('display.takeover.hint', { n: hint.number }) : t('hints.title'), body: hint?.text ?? '', stamp: '' }
     case 'solution':
       return { label: t('display.takeover.solution'), body: solution ?? '', stamp: '' }
-    case 'wrong':
-      return {
-        label: '',
-        stamp: t('display.takeover.wrong'),
-        body: left === undefined ? '' : left > 0 ? t('display.takeover.wrongLeft', { count: left }) : t('display.takeover.wrongNone'),
-      }
-    case 'solved':
-      return { label: '', stamp: t('display.takeover.solved'), body: t('display.takeover.solvedText') }
   }
 }
 
-/** For a few seconds the room's attention goes to one thing: a hint, the solution or an accusation. */
+/** For a few seconds the room's attention goes to one thing: a hint or the solution. */
 export function Takeover({ kind, state, onDismiss }: { kind: TakeoverKind; state?: InvestigationState; onDismiss: () => void }) {
   const { t } = useTranslation()
   const close = useRef<HTMLButtonElement>(null)
   const stage = state?.currentStage
   const hints = (stage?.hints ?? []).filter((h) => h.revealed)
   const hint = hints.at(-1)
-  const left = state?.accusationAttemptsLeft
 
-  const { label, body, stamp } = content(kind, t, hint, stage?.solution, left)
+  const { label, body, stamp } = content(kind, t, hint, stage?.solution)
   const ms = takeoverMs(kind, body)
 
   // The takeover owns focus while it is up (OK on a remote dismisses it) and hands it back after.

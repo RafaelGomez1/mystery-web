@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
@@ -17,6 +17,7 @@ const ALL = [
   'investigations:reveal-solution',
   'investigations:unlock-next-stage',
   'investigations:solve',
+  'investigations:start-accusation',
   'investigations:abandon',
 ]
 const jwt = (permissions: string[]) => `h.${btoa(JSON.stringify({ permissions }))}.s`
@@ -328,11 +329,24 @@ describe('Desk', () => {
   })
 
   describe('final stage accusation', () => {
-    const finalState = (left: number, status = 'ONGOING') =>
+    type Final = { left?: number; status?: string; started?: boolean; accused?: string[] }
+    const finalState = ({ left = 3, status = 'ONGOING', started = true, accused = [] }: Final = {}) =>
       state(
-        { accusationAttemptsLeft: left, status },
-        { number: 3, totalStages: 3, hints: [], challenge: { type: 'culpritSelection' } },
+        {
+          accusationAttemptsLeft: left,
+          status,
+          accusedCharacters: accused,
+          ...(started ? { accusationStartedAt: '2026-12-06T11:00:00Z' } : {}),
+        },
+        { number: 3, totalStages: 3, isLastStage: true, hints: [], challenge: { type: 'culpritSelection' } },
       )
+    const confirm = async (name: string) => {
+      await userEvent.click(await screen.findByRole('radio', { name: new RegExp(name) }))
+      await userEvent.click(screen.getByRole('button', { name: `Acusar a ${name}` }))
+      await userEvent.click(within(screen.getByRole('dialog', { name: `¿Acusar a ${name}?` })).getByRole('button', { name: 'Sí, acusar' }))
+    }
+    const emitEvent = (type: string, payload: object = {}) =>
+      act(() => FakeEventSource.last.emit(type, { type, payload, replayed: false, sequence: 1 }))
 
     it('is not offered before the last stage', async () => {
       seat()
@@ -340,50 +354,101 @@ describe('Desk', () => {
       renderDesk()
       await screen.findByRole('tablist')
       expect(screen.queryByRole('heading', { name: 'Acusar' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: /Acusar a/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Acusar a|Iniciar acusación/ })).not.toBeInTheDocument()
     })
 
-    it('accuses the wrong suspect, reports the attempts left, then the right one ends the case', async () => {
+    it('shows only the start button until the Lead opens the accusation, then the portraits', async () => {
+      seat()
+      let started = false
+      serve(() => finalState({ started }))
+      server.use(
+        http.post(api(`/v1/api/investigations/${ID}/accusation/start`), () => {
+          started = true
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+      renderDesk()
+      const start = await screen.findByRole('button', { name: 'Iniciar acusación' })
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+      await userEvent.click(start)
+      expect(await screen.findByRole('radio', { name: /Elvira Montes/ })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Iniciar acusación' })).not.toBeInTheDocument()
+    })
+
+    it('rules out a wrong suspect from the state and the event, then the right one ends the case with a sheet', async () => {
       seat()
       let left = 3
       let status = 'ONGOING'
+      let accused: string[] = []
       const bodies: unknown[] = []
-      serve(() => finalState(left, status))
+      serve(() => finalState({ left, status, accused }))
       server.use(
         http.post(api(`/v1/api/investigations/${ID}/solve`), async ({ request }) => {
           const body = (await request.json()) as { characterId: string }
           bodies.push(body)
           if (body.characterId === 'c3') status = 'FINISHED'
-          else left -= 1
+          else {
+            left -= 1
+            accused = [...accused, body.characterId]
+          }
           return new HttpResponse(null, { status: 204 })
         }),
       )
       renderDesk()
-      await userEvent.click(await screen.findByRole('radio', { name: /Elvira Montes/ }))
-      await userEvent.click(screen.getByRole('button', { name: 'Acusar a Elvira Montes' }))
-      const dialog = screen.getByRole('dialog', { name: '¿Acusar a Elvira Montes?' })
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Sí, acusar' }))
-      expect(await screen.findByText('Elvira Montes no es el culpable. Quedan 2 intentos.')).toBeInTheDocument()
+      await confirm('Elvira Montes')
+      FakeEventSource.last.open()
+      emitEvent('accusation.failed', { characterId: 'c1', attemptsLeft: 2 })
+      expect(await screen.findByRole('radio', { name: 'Elvira Montes, inocente' })).toBeDisabled()
+      expect(screen.getAllByText('Quedan 2 intentos').length).toBeGreaterThan(0)
 
-      await userEvent.click(screen.getByRole('radio', { name: /Don Aurelio/ }))
-      await userEvent.click(screen.getByRole('button', { name: 'Acusar a Don Aurelio' }))
-      await userEvent.click(
-        within(screen.getByRole('dialog', { name: '¿Acusar a Don Aurelio?' })).getByRole('button', { name: 'Sí, acusar' }),
-      )
+      await confirm('Don Aurelio')
+      emitEvent('accusation.succeeded', { characterId: 'c3' })
       expect(await screen.findByRole('heading', { name: '¡Caso resuelto!' })).toBeInTheDocument()
+      const sheet = await screen.findByRole('dialog', { name: 'Caso resuelto' })
+      expect(await within(sheet).findByText('Don Aurelio')).toBeInTheDocument()
       expect(bodies).toEqual([{ characterId: 'c1' }, { characterId: 'c3' }])
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Seguir' }))
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Caso resuelto' })).not.toBeInTheDocument())
+    })
+
+    it('keeps who was ruled out after a refresh: the state alone is enough', async () => {
+      seat()
+      serve(() => finalState({ left: 1, accused: ['c1', 'c2'] }))
+      renderDesk()
+      expect(await screen.findByRole('radio', { name: 'Elvira Montes, inocente' })).toBeDisabled()
+      expect(screen.getByRole('radio', { name: 'Ramón el revisor, inocente' })).toBeDisabled()
+      expect(screen.getByRole('radio', { name: 'Don Aurelio' })).toBeEnabled()
+      expect(screen.getAllByText('Queda 1 intento').length).toBeGreaterThan(0)
+    })
+
+    it('does not name the culprit when the attempts run out: the room screen does', async () => {
+      seat()
+      serve(() => finalState({ left: 0, status: 'FINISHED', accused: ['c1', 'c2', 'c4'] }))
+      renderDesk()
+      await screen.findByRole('heading', { name: 'Caso sin resolver' })
+      FakeEventSource.last.open()
+      emitEvent('accusation.attemptsExhausted', { characterId: 'c4' })
+      const sheet = await screen.findByRole('dialog', { name: 'Caso sin resolver' })
+      expect(sheet).toHaveTextContent('Mirad la pantalla de la sala')
+      expect(within(sheet).queryByRole('img')).not.toBeInTheDocument()
+    })
+
+    it('ignores a replayed verdict: no sheet after a reconnect', async () => {
+      seat()
+      serve(() => finalState({ left: 3, status: 'FINISHED' }))
+      renderDesk()
+      await screen.findByRole('heading', { name: '¡Caso resuelto!' })
+      FakeEventSource.last.open()
+      act(() => FakeEventSource.last.emit('accusation.succeeded', { type: 'accusation.succeeded', payload: { characterId: 'c3' }, replayed: true, sequence: 2 }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
     it('shows the mapped error when the accusation is rejected', async () => {
       seat()
-      serve(() => finalState(3))
+      serve(() => finalState())
       server.use(http.post(api(`/v1/api/investigations/${ID}/solve`), () => apiError(409, 'STAGE_NOT_FINAL')))
       renderDesk()
-      await userEvent.click(await screen.findByRole('radio', { name: /Elvira Montes/ }))
-      await userEvent.click(screen.getByRole('button', { name: 'Acusar a Elvira Montes' }))
-      await userEvent.click(
-        within(screen.getByRole('dialog', { name: '¿Acusar a Elvira Montes?' })).getByRole('button', { name: 'Sí, acusar' }),
-      )
+      await confirm('Elvira Montes')
       expect(await screen.findByText('Aún no estáis en la última etapa. Todavía no se puede acusar.')).toBeInTheDocument()
     })
   })

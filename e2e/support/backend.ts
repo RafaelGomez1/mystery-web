@@ -28,6 +28,8 @@ export class FakeBackend {
   solutionRevealed = false
   status: 'ONGOING' | 'FINISHED' | 'CANCELED' = 'ONGOING'
   attemptsLeft = 3
+  accusationStartedAt: string | undefined
+  accused: string[] = []
   notes: Note[] = []
   members: Member[] = [{ id: 'm-lead', investigationId: INVESTIGATION_ID, role: 'LEAD', registeredAt: '2026-12-06T18:00:00Z' }]
   /** Per-path overrides: `failures['POST /v1/api/investigations'] = { status: 500, code: 'BOOM' }`. */
@@ -50,11 +52,14 @@ export class FakeBackend {
       startedAt: '2026-12-06T18:00:00Z',
       hintsUsed: this.revealedHints,
       accusationAttemptsLeft: this.attemptsLeft,
+      ...(this.accusationStartedAt ? { accusationStartedAt: this.accusationStartedAt } : {}),
+      accusedCharacters: this.accused,
       currentStage: {
         id: `s${this.stage + 1}`,
         number: this.stage + 1,
         title: st.title,
         totalStages: STAGES.length,
+        isLastStage: this.stage === STAGES.length - 1,
         challenge: this.stage === STAGES.length - 1 ? { type: 'culpritSelection' } : { type: 'question', text: st.text },
         hints: st.hints.map((text, i) => ({ id: `h${this.stage}-${i + 1}`, number: i + 1, text, revealed: i < this.revealedHints })),
         solutionRevealed: this.solutionRevealed,
@@ -69,9 +74,11 @@ export class FakeBackend {
     const { solution: _s, solutionRevealed: _r, ...stage } = s.currentStage as typeof s.currentStage & { solution?: string }
     void _s
     void _r
-    const { hintsUsed: _h, accusationAttemptsLeft: _a, ...rest } = s
+    const { hintsUsed: _h, accusationAttemptsLeft: _a, accusationStartedAt: _t, accusedCharacters: _c, ...rest } = s as typeof s & { accusationStartedAt?: string }
     void _h
     void _a
+    void _t
+    void _c
     return { ...rest, currentStage: { ...stage, hints: stage.hints.filter((h) => h.revealed) } }
   }
 
@@ -174,11 +181,41 @@ export class FakeBackend {
       }
       return route.fulfill({ status: 204 })
     }
+    if (method === 'POST' && path.endsWith('/accusation/start')) {
+      if (this.status !== 'ONGOING') return err(409, 'INVESTIGATION_ALREADY_FINISHED')
+      if (this.stage < STAGES.length - 1) return err(409, 'STAGE_NOT_FINAL')
+      if (!this.accusationStartedAt) {
+        this.accusationStartedAt = '2026-12-06T19:00:00Z'
+        await route.fulfill({ status: 204 })
+        // The real API tells the display only; the fake pushes it to every stream and the apps ignore it where it does not apply.
+        await this.emit('accusation.started')
+        return
+      }
+      return route.fulfill({ status: 204 })
+    }
+    if (method === 'GET' && path.endsWith('/culprit')) {
+      if (!(this.status === 'FINISHED' && this.attemptsLeft === 0)) return err(409, 'ACCUSATION_ATTEMPTS_NOT_EXHAUSTED')
+      return this.json(route, { culprit: { id: CULPRIT, name: 'Don Aurelio' }, walkthrough: STAGES[STAGES.length - 1].solution })
+    }
     if (method === 'POST' && path.endsWith('/solve')) {
       if (this.stage < STAGES.length - 1) return err(409, 'STAGE_NOT_FINAL')
-      if ((body as { characterId: string }).characterId === CULPRIT) this.status = 'FINISHED'
-      else if (--this.attemptsLeft === 0) this.status = 'FINISHED'
-      return route.fulfill({ status: 204 })
+      const characterId = (body as { characterId: string }).characterId
+      await route.fulfill({ status: 204 })
+      // Like the real API, the outcome travels only on the event stream.
+      if (characterId === CULPRIT) {
+        this.status = 'FINISHED'
+        await this.emit('accusation.succeeded', { characterId })
+        await this.emit('investigation.ended')
+      } else if (--this.attemptsLeft === 0) {
+        this.accused.push(characterId)
+        this.status = 'FINISHED'
+        await this.emit('accusation.attemptsExhausted', { characterId })
+        await this.emit('investigation.ended')
+      } else {
+        this.accused.push(characterId)
+        await this.emit('accusation.failed', { characterId, attemptsLeft: this.attemptsLeft })
+      }
+      return
     }
     if (method === 'POST' && path.endsWith('/abandon')) {
       this.status = 'CANCELED'
