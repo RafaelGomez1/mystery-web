@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
+import { accusedIds, attemptsLeftOf, characterById, verdictFor, type Verdict } from '../accusation/accusationModel'
 import { api, ApiError } from '../api/client'
 import { errorMessage } from '../i18n'
 import { useCases } from '../api/hooks'
@@ -19,7 +20,8 @@ import { IconButton } from '../components/IconButton'
 import { InvitePanel } from '../components/InvitePanel'
 import { MembersList } from '../components/MembersList'
 import { StatusPanel } from '../components/StatusPanel'
-import { useInvestigationStream } from '../live/useInvestigationStream'
+import { VerdictSheet } from '../components/VerdictSheet'
+import { useInvestigationStream, type StreamEvent } from '../live/useInvestigationStream'
 import { seatStore } from '../seat/seatStore'
 
 const SECTIONS = [
@@ -74,7 +76,24 @@ export default function Desk() {
   const memberCount = members.data?.filter((m) => m.role !== 'DISPLAY').length ?? 0
   const caseTitle = cases.data?.find((c) => c.id === state.data?.caseId)?.title
 
-  const streamState = useInvestigationStream(investigationId, Boolean(seat))
+  // The verdict of the last accusation, from the live event only (a refresh reads the state instead).
+  const [verdict, setVerdict] = useState<Verdict | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [liveWrong, setLiveWrong] = useState<string[]>([])
+  const onEvent = useCallback((event: StreamEvent) => {
+    const next = verdictFor(event)
+    if (!next || event.replayed) return
+    setVerdict(next)
+    if (next.kind !== 'solved') setLiveWrong((ids) => (ids.includes(next.characterId) ? ids : [...ids, next.characterId]))
+    if (next.kind !== 'wrong') setSheetOpen(true)
+  }, [])
+  const streamState = useInvestigationStream(investigationId, Boolean(seat), onEvent)
+  const caseId = state.data?.caseId
+  const characters = useQuery({
+    queryKey: ['characters', caseId, investigationId],
+    enabled: Boolean(seat && caseId && sheetOpen),
+    queryFn: () => api.searchCharacters(caseId as string, investigationId),
+  })
 
   if (unauthorized && recovering) return <StatusPanel lead tone="loading" title={t('desk.reconnecting')} />
 
@@ -115,11 +134,20 @@ export default function Desk() {
   if (status === 'FINISHED' || status === 'CANCELED') {
     const key = status === 'CANCELED' ? 'canceled' : state.data?.accusationAttemptsLeft === 0 ? 'exhausted' : 'solved'
     return (
-      <StatusPanel lead tone="empty" title={t(`end.${key}Title`)} text={t(`end.${key}Text`)} actions={[]}>
-        <Link className="btn btn--primary" to="/lead">
-          {t('desk.toCases')}
-        </Link>
-      </StatusPanel>
+      <>
+        <StatusPanel lead tone="empty" title={t(`end.${key}Title`)} text={t(`end.${key}Text`)} actions={[]}>
+          <Link className="btn btn--primary" to="/lead">
+            {t('desk.toCases')}
+          </Link>
+        </StatusPanel>
+        {sheetOpen && verdict && verdict.kind !== 'wrong' && (
+          <VerdictSheet
+            kind={verdict.kind}
+            culprit={verdict.kind === 'solved' ? characterById(characters.data ?? [], verdict.characterId) : undefined}
+            onDismiss={() => setSheetOpen(false)}
+          />
+        )}
+      </>
     )
   }
 
@@ -215,12 +243,15 @@ export default function Desk() {
                   )}
                 </section>
                 {stage && <StageActions investigationId={investigationId} stage={stage} />}
-                {stage && state.data && stage.number >= stage.totalStages && (
+                {stage && state.data && stage.isLastStage && (
                   <section className="section cierre">
                     <AccusePanel
                       investigationId={investigationId}
                       caseId={state.data.caseId}
-                      attemptsLeft={state.data.accusationAttemptsLeft ?? 3}
+                      started={Boolean(state.data.accusationStartedAt)}
+                      accused={accusedIds([...(state.data.accusedCharacters ?? []), ...liveWrong], verdict)}
+                      attemptsLeft={attemptsLeftOf(state.data.accusationAttemptsLeft, accusedIds([...(state.data.accusedCharacters ?? []), ...liveWrong], verdict))}
+                      freshId={verdict?.kind === 'wrong' ? verdict.characterId : undefined}
                     />
                   </section>
                 )}

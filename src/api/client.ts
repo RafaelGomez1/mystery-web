@@ -30,6 +30,7 @@ export type PhoneEntry = components['schemas']['PhoneEntryResponse']
 export type CurrentStage = components['schemas']['CurrentStageResponse']
 export type StageHint = components['schemas']['StageHintResponse']
 export type Evidence = components['schemas']['InvestigationEvidenceResponse']
+export type Culprit = components['schemas']['CulpritResponse']
 
 /** Error with the stable `code` of the API error body. Branch on `code`, never on the message. */
 export class ApiError extends Error {
@@ -129,6 +130,9 @@ const realApi = {
     seatFetch<{ entries: PhoneEntry[] }>(`/v1/api/investigations/${investigationId}/phone?after=${after}&limit=100`),
   solve: (token: string, investigationId: string, characterId: string) =>
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/solve`, token, { method: 'POST', body: { characterId } }),
+  startAccusation: (token: string, investigationId: string) =>
+    bearerFetch<void>(`/v1/api/investigations/${investigationId}/accusation/start`, token, { method: 'POST' }),
+  findCulprit: (investigationId: string) => seatFetch<Culprit>(`/v1/api/investigations/${investigationId}/culprit`),
   abandon: (token: string, investigationId: string) =>
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/abandon`, token, { method: 'POST' }),
   revealHint: (token: string, investigationId: string, stageId: string, hintId: string) =>
@@ -166,6 +170,8 @@ const previewApi: typeof realApi = {
   removeMember: async (_t, _i, memberId) => previewMemberStore.remove(memberId),
   searchPhone: async (_i, after) => ({ entries: previewPhone.filter((e) => e.number > after) }),
   solve: async (_t, _i, characterId) => previewGame.solve(characterId),
+  startAccusation: async () => previewGame.startAccusation(),
+  findCulprit: async () => previewGame.culprit(),
   abandon: async () => previewGame.abandon(),
   revealHint: async (_t, _i, _s, hintId) => previewGame.revealHint(hintId),
   revealSolution: async () => previewGame.revealSolution(),

@@ -2,14 +2,16 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
+import { accusedIds, attemptsLeftOf, verdictFor, type Verdict } from '../accusation/accusationModel'
 import { api, ApiError } from '../api/client'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StatusPanel } from '../components/StatusPanel'
 import { TERMINAL_EVENTS, useInvestigationStream, type StreamEvent } from '../live/useInvestigationStream'
 import { seatStore } from '../seat/seatStore'
 import '../styles/display.css'
+import { AccusationView } from './AccusationView'
 import { Desk } from './Desk'
-import { buildColumns, VIEWS, type ViewId } from './displayModel'
+import { buildColumns, homeView, viewsFor, type ViewId } from './displayModel'
 import { PhoneDevice } from './PhoneDevice'
 import { SoundGate } from './SoundGate'
 import { cueFor, sound } from './sound'
@@ -35,9 +37,10 @@ export default function DisplayLive() {
   const [phoneSignal, setPhoneSignal] = useState<{ count: number; type: string | null; numbers: number[] }>({ count: 0, type: null, numbers: [] })
   const [boardSignal, setBoardSignal] = useState(0)
   const [touched, setTouched] = useState(false)
+  const [verdict, setVerdict] = useState<Verdict | null>(null)
+  const [startedSignal, setStartedSignal] = useState(false)
+  const [liveWrong, setLiveWrong] = useState<string[]>([])
   const compact = useMediaQuery('(max-width: 899px)')
-
-  const { view, takeover, select, touch, react, setEvidenceOpen, dismissTakeover } = useDisplayView()
 
   const state = useQuery({
     queryKey: ['investigation', investigationId],
@@ -46,6 +49,9 @@ export default function DisplayLive() {
     queryFn: () => api.findInvestigation(investigationId),
   })
   const caseId = state.data?.caseId
+  const started = Boolean(state.data?.accusationStartedAt) || startedSignal
+  const views = viewsFor(started)
+  const { view, takeover, select, touch, react, setEvidenceOpen, dismissTakeover } = useDisplayView(homeView(started))
   const characters = useQuery({
     queryKey: ['characters', caseId, investigationId],
     enabled: Boolean(caseId),
@@ -66,6 +72,13 @@ export default function DisplayLive() {
   const onEvent = useCallback(
     (event: StreamEvent) => {
       if (TERMINAL_EVENTS.has(event.type)) setTerminal(event.type === 'investigation.canceled' ? 'canceled' : 'ended')
+      // Any accusation event proves the phase is on, even if the start event was missed.
+      if (event.type.startsWith('accusation.') && !event.replayed) setStartedSignal(true)
+      const next = verdictFor(event)
+      if (next) {
+        setVerdict(next)
+        if (next.kind !== 'solved') setLiveWrong((ids) => (ids.includes(next.characterId) ? ids : [...ids, next.characterId]))
+      }
       // A replayed event refreshed state already: no view change, no sound, no animation.
       if (event.replayed) return
       react(event)
@@ -87,8 +100,8 @@ export default function DisplayLive() {
       setTouched(true)
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
-      const index = ['1', '2'].indexOf(e.key)
-      if (index >= 0 && index < VIEWS.length) select(VIEWS[index])
+      const index = ['1', '2', '3'].indexOf(e.key)
+      if (index >= 0 && index < views.length) select(views[index])
     }
     const onPointer = () => {
       touch()
@@ -100,13 +113,20 @@ export default function DisplayLive() {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('pointerdown', onPointer)
     }
-  }, [touch, select])
+  }, [touch, select, views])
 
   // With the sound question answered, focus rests on the view switcher so the d-pad works straight away.
   useEffect(() => {
     if (!gate) document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
   }, [gate])
 
+  const culprit = useQuery({
+    queryKey: ['culprit', investigationId],
+    // Only the display seat may read it, and only once the attempts are gone.
+    enabled: hasSeat && state.data?.status === 'FINISHED' && state.data.accusationAttemptsLeft === 0,
+    retry: 1,
+    queryFn: () => api.findCulprit(investigationId),
+  })
   const columns = useMemo(() => buildColumns(characters.data ?? [], board.data), [characters.data, board.data])
   const detectives = members.data?.filter((m) => m.role === 'LEAD' || m.role === 'DETECTIVE').length
 
@@ -149,7 +169,16 @@ export default function DisplayLive() {
   const data = state.data
   const stage = data?.currentStage
   const finished = data?.status === 'FINISHED' || terminal === 'ended'
-  const exhausted = data?.accusationAttemptsLeft === 0
+  const exhausted = verdict?.kind === 'exhausted' || data?.accusationAttemptsLeft === 0
+  const outcome = finished ? (exhausted && verdict?.kind !== 'solved' ? 'exhausted' : 'solved') : null
+  const accused = accusedIds([...(data?.accusedCharacters ?? []), ...liveWrong], verdict)
+  const attemptsLeft = attemptsLeftOf(exhausted ? 0 : data?.accusationAttemptsLeft, accused)
+  const culpritId = outcome === 'solved' ? (verdict?.kind === 'solved' ? verdict.characterId : undefined) : outcome === 'exhausted' ? culprit.data?.culprit.id : undefined
+  const walkthrough = outcome === 'exhausted' ? culprit.data?.walkthrough : outcome === 'solved' ? stage?.solution : undefined
+  // The ending is told on the accusation board when it is known who did it; otherwise (a refresh after a solved case) the old closing stamp stays.
+  const accusationEnd = Boolean(finished && (started || verdict) && (outcome === 'exhausted' || culpritId))
+  const activeView: ViewId = views.includes(view) ? view : 'board'
+  const accusationShown = accusationEnd || (!finished && activeView === 'accusation')
   const endTitle = t(exhausted ? 'display.end.exhaustedTitle' : 'display.end.solvedTitle')
   const closing = finished ? { text: t(exhausted ? 'display.end.exhaustedText' : 'display.end.solvedText') } : undefined
   const boardStatus = board.isError || characters.isError ? 'error' : board.isSuccess && characters.isSuccess ? 'ready' : 'loading'
@@ -172,7 +201,7 @@ export default function DisplayLive() {
         stream={stream}
         detectives={detectives}
         closing={closing}
-        nav={closing ? undefined : <ViewNav view={view} onSelect={select} legend={!touched} />}
+        nav={closing ? undefined : <ViewNav views={views} view={activeView} onSelect={select} legend={!touched} />}
       />
 
       <div className="display__body">
@@ -180,11 +209,11 @@ export default function DisplayLive() {
           <section
             className="display__panel"
             role={closing ? 'region' : 'tabpanel'}
-            id={closing ? undefined : panel(view)}
-            aria-labelledby={closing ? undefined : `view-tab-${view}`}
+            id={closing ? undefined : panel(activeView)}
+            aria-labelledby={closing ? undefined : `view-tab-${activeView}`}
             aria-label={closing ? endTitle : undefined}
           >
-            {(closing || view === 'board') && (
+            {((closing && !accusationEnd) || (!closing && activeView === 'board')) && (
               <Desk
                 columns={columns}
                 general={board.data?.generalNotes ?? []}
@@ -194,12 +223,26 @@ export default function DisplayLive() {
                 onRetry={retryBoard}
               />
             )}
-            {!closing && view === 'evidences' && stage && (
+            {!closing && activeView === 'evidences' && stage && (
               <div className="display__evidences" tabIndex={0} onScroll={touch}>
                 <EvidenceGallery investigationId={investigationId} currentStage={stage.number} onOpenChange={setEvidenceOpen} />
               </div>
             )}
-            {closing && (
+            {accusationShown && (
+              <AccusationView
+                characters={characters.data ?? []}
+                status={characters.isError ? 'error' : characters.isSuccess ? 'ready' : 'loading'}
+                accused={accused}
+                freshId={verdict?.fresh && verdict.kind !== 'solved' ? verdict.characterId : undefined}
+                attemptsLeft={attemptsLeft}
+                outcome={outcome}
+                culpritId={culpritId}
+                walkthrough={walkthrough}
+                culpritFailed={outcome === 'exhausted' && culprit.isError}
+                onRetry={() => void (culprit.isError ? culprit.refetch() : characters.refetch())}
+              />
+            )}
+            {closing && !accusationEnd && (
               <div className="display__end" role="status">
                 <p className="stamp">{endTitle}</p>
               </div>

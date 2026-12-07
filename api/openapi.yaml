@@ -36,6 +36,9 @@ tags:
   - name: SolveInvestigation
     x-displayName: Accuse the culprit
     description: Name the culprit on the last stage; the outcome arrives as an accusation event.
+  - name: StartAccusation
+    x-displayName: Start the accusation
+    description: Tell the display that the lead started the accusation; the display receives an event.
   - name: FindCulprit
     x-displayName: Read the culprit
     description: Read the culprit and the walkthrough once the accusation attempts are exhausted; display only.
@@ -107,6 +110,7 @@ x-tagGroups:
       - FindInvestigation
       - AbandonInvestigation
       - SolveInvestigation
+      - StartAccusation
       - FindCulprit
       - RevealHint
       - RevealSolution
@@ -1160,6 +1164,69 @@ paths:
           description: >
             The current time is before the date of the investigation's current status
             (`TRANSITION_DATE_BEFORE_CURRENT_STATUS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/investigations/{investigationId}/accusation/start:
+    post:
+      tags:
+        - StartAccusation
+      operationId: startAccusation
+      summary: Start the accusation.
+      description: |
+        The lead announces that the accusation started. It is only accepted while the investigation is ongoing and its current stage is the last stage of the case; before that the answer is `409` `STAGE_NOT_FINAL`. The first call stores the moment (`accusationStartedAt` of `GET /v1/api/investigations/{investigationId}`) and records the `accusation.started` event, both in one transaction. The event is for the display only (`DISPLAY_ONLY`): the lead and the detectives never receive it. Starting again changes nothing, records no new event and answers `204`. The flag stays after a wrong accusation. Only the user who owns the investigation (the lead) can start it.
+      x-required-scopes:
+        - investigations:start-accusation
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/InvestigationIdPath'
+      responses:
+        '204':
+          description: The accusation is started, or it already was.
+        '400':
+          description: |
+            The investigation id or the signed-in user id is not valid (`INVALID_INVESTIGATION_ID`, `INVALID_USER_ID`, `InvestigationErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: |
+            The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`) or the case is not found (`CASE_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '409':
+          description: |
+            The investigation was canceled or finished (`INVESTIGATION_ALREADY_CANCELED`, `INVESTIGATION_ALREADY_FINISHED`) or the current stage is not the last stage of the case (`STAGE_NOT_FINAL`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestigationErrorResponse'
+        '422':
+          description: |
+            The current time is before the date of the investigation's current status (`TRANSITION_DATE_BEFORE_CURRENT_STATUS`).
           content:
             application/json:
               schema:
@@ -2763,6 +2830,18 @@ components:
           description: >
             Wrong accusations the lead can still make. Absent for a detective. With status `FINISHED` and 0 left, the
             attempts were used up and the culprit is read with the culprit operation.
+        accusationStartedAt:
+          type: string
+          format: date-time
+          description: >
+            When the lead started the accusation. Absent until then and for a detective.
+        accusedCharacters:
+          type: array
+          description: >
+            The characters the lead accused wrongly, in the order of the accusations, the last attempt included. Absent for
+            a detective. It only covers the accusations made since the field was introduced.
+          items:
+            type: string
         currentStage:
           $ref: '#/components/schemas/CurrentStageResponse'
     CulpritResponse:
@@ -2799,6 +2878,7 @@ components:
         - number
         - title
         - totalStages
+        - isLastStage
         - challenge
       properties:
         id:
@@ -2814,6 +2894,11 @@ components:
           format: int32
           minimum: 1
           description: Number of stages of the case.
+        isLastStage:
+          type: boolean
+          description: >
+            `true` only when this is the last stage of the case, the only stage where the lead can accuse. Every role
+            receives it.
         challenge:
           $ref: '#/components/schemas/StageChallengeResponse'
         hints:
@@ -3241,13 +3326,7 @@ components:
           type: string
           example: stage.unlocked
           description: >
-            One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`,
-            `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`,
-            `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events.
-            `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included.
-            `member.joined` and `member.removed` are for the display and the lead
-            (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the
-            feed's seat check (about 5 seconds) closes its stream.
+            One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`, `accusation.started`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `phone.messageReceived`, `phone.callReceived` and `accusation.started` are for the display only (`DISPLAY_ONLY`). `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
         audience:
           $ref: '#/components/schemas/InvestigationEventAudience'
         createdAt:
@@ -3278,13 +3357,7 @@ components:
           type: string
           example: stage.unlocked
           description: >
-            One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`,
-            `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`,
-            `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events.
-            `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included.
-            `member.joined` and `member.removed` are for the display and the lead
-            (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the
-            feed's seat check (about 5 seconds) closes its stream.
+            One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`, `accusation.started`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `phone.messageReceived`, `phone.callReceived` and `accusation.started` are for the display only (`DISPLAY_ONLY`). `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
         audience:
           $ref: '#/components/schemas/InvestigationEventAudience'
         createdAt:

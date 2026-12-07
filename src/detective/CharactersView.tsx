@@ -63,7 +63,7 @@ function CharacterCard({ character, onClose }: { character?: Character; onClose:
 }
 
 /** The Characters section: who is involved. No notes (that is the board, Display and Lead only) and no accusation. */
-export function CharactersView({ characters, status, onRetry }: { characters: Character[]; status: 'loading' | 'error' | 'ready'; onRetry: () => void }) {
+export function CharactersView({ characters, ruledOut = [], status, onRetry }: { characters: Character[]; ruledOut?: string[]; status: 'loading' | 'error' | 'ready'; onRetry: () => void }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState<Character>()
 
@@ -85,10 +85,11 @@ export function CharactersView({ characters, status, onRetry }: { characters: Ch
       <ul className="gallery">
         {characters.map((c, i) => (
           <li key={c.id}>
-            <button type="button" className="polaroid-d" style={{ ['--tilt' as string]: `${[-1.5, 1, -0.5, 1.5][i % 4]}deg` }} onClick={() => setOpen(c)} aria-label={t('detective.characters.open', { name: c.name })}>
+            <button type="button" className={`polaroid-d${ruledOut.includes(c.id) ? ' is-ruled-out' : ''}`} style={{ ['--tilt' as string]: `${[-1.5, 1, -0.5, 1.5][i % 4]}deg` }} onClick={() => setOpen(c)} aria-label={ruledOut.includes(c.id) ? undefined : t('detective.characters.open', { name: c.name })}>
               <span className="polaroid-d__photo">
                 <Portrait character={c} />
-              </span>
+                {ruledOut.includes(c.id) && <span className="polaroid-d__tag">{t('detective.outcome.ruledOut')}</span>}
+              </span>{' '}
               <span className="polaroid-d__name">{c.name}</span>
             </button>
           </li>

@@ -3,7 +3,6 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AbandonButton } from './AbandonButton'
-import { AccusePanel } from './AccusePanel'
 
 const solve = vi.fn()
 const abandon = vi.fn()
@@ -48,27 +47,6 @@ beforeEach(() => {
   abandon.mockReset().mockResolvedValue(undefined)
   scopes = ['investigations:solve', 'investigations:abandon']
   left = 3
-})
-
-describe('AccusePanel', () => {
-  it('needs a suspect and a confirmation, then reports a wrong attempt', async () => {
-    left = 2
-    wrap(<AccusePanel investigationId="inv" caseId="case" attemptsLeft={3} />)
-    expect(screen.getByRole('button', { name: 'Elige a un sospechoso' })).toBeDisabled()
-    await userEvent.click(await screen.findByLabelText(/Ramón/))
-    await userEvent.click(screen.getByRole('button', { name: 'Acusar a Ramón' }))
-    expect(solve).not.toHaveBeenCalled()
-    await userEvent.click(dialogButton('Sí, acusar'))
-    await waitFor(() => expect(solve).toHaveBeenCalledWith('access', 'inv', 'c2'))
-    expect(await screen.findByText(/Ramón no es el culpable/)).toBeInTheDocument()
-  })
-
-  it('is disabled without the scope', async () => {
-    scopes = []
-    wrap(<AccusePanel investigationId="inv" caseId="case" attemptsLeft={3} />)
-    await userEvent.click(await screen.findByLabelText(/Elvira/))
-    expect(screen.getByRole('button', { name: 'Acusar a Elvira' })).toBeDisabled()
-  })
 })
 
 describe('AbandonButton', () => {

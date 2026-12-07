@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
  * `pen` scratches while a note is written, `crumple` and `toss` belong to a removed note,
  * `message` is the phone's text tone. The call ringtone is a loop: see `sound.startRing`.
  */
-export type Cue = 'pin' | 'paper' | 'wax' | 'stamp' | 'message' | 'pen' | 'crumple' | 'toss'
+export type Cue = 'pin' | 'paper' | 'wax' | 'stamp' | 'wrong' | 'solved' | 'message' | 'pen' | 'crumple' | 'toss'
 export type SoundSettings = { muted: boolean; ambience: number; cues: number; voice: number }
 export type SoundSnapshot = SoundSettings & { unlocked: boolean }
 
@@ -104,6 +104,29 @@ const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
   paper: { length: 0.35, make: (c, o, t) => { burst(c, o, t, 0.3, 0.5, 3200, 0.6) } },
   wax: { length: 0.3, make: (c, o, t) => { tone(c, o, 140, t, 0.25, 0.7, 'sine'); burst(c, o, t, 0.08, 0.25, 900) } },
   stamp: { length: 0.35, make: (c, o, t) => { tone(c, o, 90, t, 0.3, 0.9, 'sine'); burst(c, o, t, 0.12, 0.5, 400) } },
+  // A wrong accusation: the rubber stamp lands, then two dull notes fall. Heavy, not a buzzer.
+  wrong: {
+    length: 0.9,
+    make: (c, o, t) => {
+      tone(c, o, 90, t, 0.3, 0.9, 'sine')
+      burst(c, o, t, 0.12, 0.5, 400)
+      tone(c, o, 196, t + 0.18, 0.35, 0.45, 'triangle')
+      tone(c, o, 147, t + 0.42, 0.5, 0.45, 'triangle')
+    },
+  },
+  // The case is solved: a short rising brass-like figure that ends on a held chord. Under two seconds.
+  solved: {
+    length: 1.9,
+    make: (c, o, t) => {
+      for (const [i, f] of [523, 659, 784].entries()) {
+        tone(c, o, f, t + i * 0.14, 0.3, 0.4, 'sawtooth')
+        tone(c, o, f / 2, t + i * 0.14, 0.3, 0.3, 'triangle')
+      }
+      for (const f of [1047, 784, 659]) tone(c, o, f, t + 0.46, 1.3, 0.35, 'sawtooth')
+      tone(c, o, 262, t + 0.46, 1.3, 0.5, 'triangle')
+      tone(c, o, 90, t, 0.25, 0.7, 'sine')
+    },
+  },
   // Two soft rising notes, clearly a text tone and not an alarm.
   message: { length: 0.6, make: (c, o, t) => { tone(c, o, 880, t, 0.18, 0.5); tone(c, o, 1320, t + 0.14, 0.3, 0.5) } },
   // The pen: short bandpass scratches, uneven on purpose, for the whole `length`.
@@ -221,8 +244,9 @@ export function cueFor(type: string): Cue | undefined {
       return 'message'
     case 'accusation.failed':
     case 'accusation.attemptsExhausted':
+      return 'wrong'
     case 'accusation.succeeded':
-      return 'stamp'
+      return 'solved'
     default:
       return undefined
   }

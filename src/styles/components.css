@@ -42,7 +42,7 @@
    card is one row or item inside a group (padding s-3, radius sm). Components add layout only, never their own
    background, border, radius or padding. */
 .card, .invite, .hint-row, .code-card, .case-card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); padding: var(--s-4); }
-.card--compact, .member, .note, .suspect { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-sm); padding: var(--s-3); }
+.card--compact, .member, .note { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-sm); padding: var(--s-3); }
 
 /* Status panels: loading, error, empty. In the voice of a case clerk. */
 .status-screen { flex: 1; display: grid; place-items: center; padding: var(--s-5); }

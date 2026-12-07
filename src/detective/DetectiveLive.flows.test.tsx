@@ -219,4 +219,47 @@ describe('DetectiveLive flows', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
     expect(await screen.findByText('Mira la hora.')).toBeInTheDocument()
   })
+
+  describe('accusation', () => {
+    it('marks a wrongly accused character as ruled out, from the live event, and keeps it after the sheet closes', async () => {
+      serve()
+      mount()
+      await screen.findByRole('button', { name: 'Ver a Ana Ruiz' })
+      act(() => FakeEventSource.last.open())
+      emit('accusation.failed', { payload: { characterId: 'c1' } })
+      expect(await screen.findByRole('button', { name: /Descartado\s+Ana Ruiz/ })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Ver a Bruno Gil' })).toBeInTheDocument()
+      emit('accusation.failed', { payload: { characterId: 'c1' } })
+      expect(screen.getAllByText('Descartado')).toHaveLength(1)
+    })
+
+    it('does not mark anyone for a replayed verdict', async () => {
+      serve()
+      mount()
+      await screen.findByRole('button', { name: 'Ver a Ana Ruiz' })
+      act(() => FakeEventSource.last.open())
+      emit('accusation.failed', { replayed: true, payload: { characterId: 'c1' } })
+      expect(screen.queryByText('Descartado')).not.toBeInTheDocument()
+    })
+
+    it('shows the solved sheet with the culprit and buzzes the phone', async () => {
+      const buzz = vi.fn()
+      Object.defineProperty(navigator, 'vibrate', { value: buzz, configurable: true })
+      serve()
+      mount()
+      await screen.findByRole('button', { name: 'Ver a Ana Ruiz' })
+      act(() => FakeEventSource.last.open())
+      emit('accusation.succeeded', { payload: { characterId: 'c2' } })
+      expect(await screen.findByText('Caso resuelto')).toBeInTheDocument()
+      expect(screen.getByText('Bruno Gil', { selector: '.outcome__name' })).toBeInTheDocument()
+      expect(buzz).toHaveBeenCalledWith([120, 60, 120, 60, 320])
+      Object.defineProperty(navigator, 'vibrate', { value: undefined, configurable: true })
+    })
+
+    it('takes the ruled-out list from the state when the API provides it', async () => {
+      serve({ state: { ...investigation, accusedCharacters: ['c2'] } })
+      mount()
+      expect(await screen.findByRole('button', { name: /Descartado\s+Bruno Gil/ })).toBeInTheDocument()
+    })
+  })
 })

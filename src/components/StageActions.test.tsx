@@ -100,7 +100,7 @@ describe('StageActions', () => {
   })
 
   it('on the last stage points to the accusation instead of unlocking', () => {
-    setup(stage({ number: 7, solutionRevealed: true, hints: [] }))
+    setup(stage({ number: 7, isLastStage: true, solutionRevealed: true, hints: [] }))
     expect(screen.queryByRole('button', { name: /desbloquear la siguiente etapa/i })).not.toBeInTheDocument()
     expect(screen.getByText(/última etapa/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /ir a la acusación/i })).toHaveAttribute('href', '#accuse-title')

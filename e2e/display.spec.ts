@@ -316,19 +316,47 @@ test.describe('display takeovers', () => {
     await expect(app.getByText('Desde la cabina del andén 4.')).toBeHidden()
   })
 
-  test('a wrong accusation is stamped with the attempts left', async ({ app, backend }) => {
+  test('nothing but the board and the evidences until the Lead opens the accusation', async ({ app, backend }) => {
     await joinDisplay(app)
-    backend.attemptsLeft = 2
-    await backend.emit('accusation.failed', { characterId: 'c1' })
-    await expect(app.getByText('Falso', { exact: true })).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
-    await expect(app.getByText('Quedan 2 intentos')).toBeVisible()
+    await expect(app.getByRole('tab')).toHaveCount(2)
+    await expect(tab(app, 'Tablero')).toHaveAttribute('aria-selected', 'true')
+    backend.stage = 2
+    backend.accusationStartedAt = '2026-12-06T19:00:00Z'
+    await backend.emit('accusation.started')
+    await expect(tab(app, 'Acusación')).toHaveAttribute('aria-selected', 'true')
+    await expect(app.getByRole('list', { name: 'Sospechosos' }).getByRole('listitem')).toHaveCount(3)
+    await expect(app.getByText('Quedan 3 intentos', { exact: true })).toBeVisible()
   })
 
-  test('a successful accusation is stamped', async ({ app, backend }) => {
+  test('a wrong accusation greys out and stamps the accused, no matter which view is up', async ({ app, backend }) => {
+    backend.stage = 2
+    backend.accusationStartedAt = '2026-12-06T19:00:00Z'
     await joinDisplay(app)
-    await backend.emit('accusation.succeeded', { characterId: 'c3' })
-    await expect(app.getByText('Habéis señalado al culpable.')).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
-    await expect(app.getByText('Caso cerrado', { exact: true })).toBeVisible()
+    await tab(app, 'Pruebas').click()
+    await expect(tab(app, 'Pruebas')).toHaveAttribute('aria-selected', 'true')
+    backend.attemptsLeft = 2
+    backend.accused = ['c1']
+    await backend.emit('accusation.failed', { characterId: 'c1', attemptsLeft: 2 })
+    await expect(tab(app, 'Acusación')).toHaveAttribute('aria-selected', 'true')
+    const out = app.getByRole('listitem', { name: 'Elvira Montes, inocente' })
+    await expect(out).toBeVisible()
+    await expect(out.getByText('Inocente', { exact: true })).toBeVisible()
+    await expect(app.getByText('Quedan 2 intentos', { exact: true })).toBeVisible()
+    await expect(app.getByText('Falso', { exact: true })).toHaveCount(0)
+    await expect(app.getByRole('listitem', { name: 'Ramón el revisor' })).toBeVisible()
+  })
+
+  test('the room can look at the board after a wrong guess and come back to the suspects', async ({ app, backend }) => {
+    backend.stage = 2
+    backend.accusationStartedAt = '2026-12-06T19:00:00Z'
+    backend.accused = ['c1']
+    backend.attemptsLeft = 2
+    await joinDisplay(app)
+    await expect(tab(app, 'Acusación')).toHaveAttribute('aria-selected', 'true')
+    await tab(app, 'Tablero').click()
+    await expect(app.getByRole('list', { name: 'Sospechosos' })).toHaveCount(0)
+    await app.keyboard.press('3')
+    await expect(app.getByRole('listitem', { name: 'Elvira Montes, inocente' })).toBeVisible()
   })
 
   test('an unlocked stage brings up the evidences, then returns to the board', async ({ app, backend }) => {
@@ -405,7 +433,10 @@ test.describe('display phone', () => {
 })
 
 test.describe('display ending', () => {
-  test('a solved case replaces the wall with the closing stamp', async ({ app, backend }) => {
+  test('a solved case lights the culprit on the suspects board and tells the walkthrough', async ({ app, backend }) => {
+    backend.stage = 2
+    backend.solutionRevealed = true
+    backend.accusationStartedAt = '2026-12-06T19:00:00Z'
     await joinDisplay(app)
     backend.status = 'FINISHED'
     await backend.emit('accusation.succeeded', { characterId: 'c3' })
@@ -413,21 +444,42 @@ test.describe('display ending', () => {
 
     const end = app.getByRole('region', { name: 'Caso cerrado' })
     await expect(end).toBeVisible()
-    await expect(end.getByText('Caso cerrado', { exact: true })).toBeVisible()
+    await expect(end.getByText('Caso resuelto', { exact: true })).toBeVisible()
+    await expect(end.getByRole('listitem', { name: 'Don Aurelio, culpable' })).toBeVisible()
+    await expect(end.getByRole('heading', { name: 'Así fue' })).toBeVisible()
+    await expect(end.getByText('Fue Elvira.')).toBeVisible()
     await expect(app.getByText('Habéis resuelto el caso.')).toBeVisible()
     await expect(app.getByRole('tablist', { name: 'Vistas de la pantalla' })).toHaveCount(0)
     await expect(app.getByText('Sin conexión')).toBeVisible()
   })
 
-  test('running out of attempts reveals an unsolved case', async ({ app, backend }) => {
+  test('running out of attempts reveals the culprit with no celebration', async ({ app, backend }) => {
+    backend.stage = 2
+    backend.accusationStartedAt = '2026-12-06T19:00:00Z'
+    backend.accused = ['c1', 'c2']
+    backend.attemptsLeft = 1
     await joinDisplay(app)
     backend.status = 'FINISHED'
     backend.attemptsLeft = 0
+    backend.accused = ['c1', 'c2', 'c1']
     await backend.emit('accusation.attemptsExhausted', { characterId: 'c1' })
     await backend.emit('investigation.ended', {})
 
-    await expect(app.getByRole('region', { name: 'Caso sin resolver' })).toBeVisible()
-    await expect(app.getByText('Se han gastado todos los intentos.')).toBeVisible()
+    const end = app.getByRole('region', { name: 'Caso sin resolver' })
+    await expect(end).toBeVisible()
+    await expect(end.getByText('Caso sin resolver', { exact: true })).toBeVisible()
+    await expect(end.getByRole('listitem', { name: 'Don Aurelio, culpable' })).toBeVisible()
+    await expect(end.getByText('Fue Elvira.')).toBeVisible()
+    await expect(app.getByText('Se han gastado todos los intentos.', { exact: true })).toBeVisible()
+  })
+
+  test('a case that ended before the wall opened keeps the closing stamp when nobody can say who did it', async ({ app, backend }) => {
+    backend.status = 'FINISHED'
+    await joinDisplay(app)
+    await backend.emit('investigation.ended', {})
+    const end = app.getByRole('region', { name: 'Caso cerrado' })
+    await expect(end.getByText('Caso cerrado', { exact: true })).toBeVisible()
+    await expect(app.getByRole('list', { name: 'Sospechosos' })).toHaveCount(0)
   })
 
   test('an abandoned investigation shows the "no longer active" panel and leads back to join', async ({ app, backend }) => {

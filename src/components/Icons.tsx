@@ -5,6 +5,7 @@ import {
   CircleHelp,
   Copy,
   Folder,
+  Gavel,
   KeyRound,
   Lamp,
   LogOut,
@@ -34,6 +35,9 @@ function Draw({ glyph: Glyph, size = 24 }: IconProps & { glyph: LucideIcon }) {
 
 export function IconKey(p: IconProps) {
   return <Draw glyph={KeyRound} {...p} />
+}
+export function IconAccuse(p: IconProps) {
+  return <Draw glyph={Gavel} {...p} />
 }
 export function IconFolder(p: IconProps) {
   return <Draw glyph={Folder} {...p} />

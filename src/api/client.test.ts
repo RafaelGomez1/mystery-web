@@ -132,6 +132,8 @@ describe('real api endpoints', () => {
     await api.removeMember('T', 'i1', 'm1')
     await api.searchPhone('i1', 5)
     await api.solve('T', 'i1', 'c3')
+    await api.startAccusation('T', 'i1')
+    await api.findCulprit('i1')
     await api.abandon('T', 'i1')
     await api.revealHint('T', 'i1', 's1', 'h1')
     await api.revealSolution('T', 'i1', 's1')
@@ -156,6 +158,8 @@ describe('real api endpoints', () => {
       { method: 'DELETE', path: '/v1/api/investigations/i1/members/m1', auth: B, body: undefined },
       { method: 'GET', path: '/v1/api/investigations/i1/phone?after=5&limit=100', auth: null, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/solve', auth: B, body: { characterId: 'c3' } },
+      { method: 'POST', path: '/v1/api/investigations/i1/accusation/start', auth: B, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1/culprit', auth: null, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/abandon', auth: B, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/stages/s1/hints/h1/reveal', auth: B, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/stages/s1/reveal', auth: B, body: undefined },
@@ -236,11 +240,45 @@ describe('preview api', () => {
     expect((await p.findInvestigation('i1')).hintsUsed).toBe(2)
     await p.unlockNextStage('t', 'i1', 's2')
     expect((await p.findInvestigation('i1')).currentStage.number).toBe(3)
+    expect((await p.findInvestigation('i1')).currentStage.isLastStage).toBe(true)
+    expect((await p.findInvestigation('i1')).accusationStartedAt).toBeUndefined()
+    await p.startAccusation('t', 'i1')
+    const startedAt = (await p.findInvestigation('i1')).accusationStartedAt
+    expect(startedAt).toBeTruthy()
+    await p.startAccusation('t', 'i1') // starting again changes nothing
+    expect((await p.findInvestigation('i1')).accusationStartedAt).toBe(startedAt)
+    store.save({ investigationId: 'i3', memberId: 'm', role: 'DETECTIVE' })
+    const blind = await p.findInvestigation('i3')
+    expect(blind.accusationStartedAt).toBeUndefined()
+    expect(blind.accusedCharacters).toBeUndefined()
+    await expect(p.findCulprit('i1')).rejects.toMatchObject({ code: 'ACCUSATION_ATTEMPTS_NOT_EXHAUSTED' })
     await expect(p.solve('t', 'i1', 'c1')).resolves.toBeUndefined()
+    expect((await p.findInvestigation('i1')).accusedCharacters).toEqual(['c1'])
     await expect(p.solve('t', 'i1', 'c3')).resolves.toBeUndefined()
     expect((await p.findInvestigation('i1')).status).toBe('FINISHED')
+    await expect(p.findCulprit('i1')).rejects.toMatchObject({ code: 'ACCUSATION_ATTEMPTS_NOT_EXHAUSTED' }) // solved, not exhausted
+    await expect(p.startAccusation('t', 'i1')).rejects.toMatchObject({ code: 'INVESTIGATION_ALREADY_FINISHED' })
     await expect(p.solve('t', 'i1', 'c1')).rejects.toMatchObject({ code: 'INVESTIGATION_ALREADY_FINISHED' })
     await p.abandon('t', 'i1')
     expect((await p.findInvestigation('i1')).status).toBe('CANCELED')
+  })
+})
+
+describe('preview game accusation', () => {
+  it('refuses to start before the last stage and reads the culprit only once the attempts are gone', async () => {
+    vi.resetModules()
+    vi.doMock('../config', async (orig) => ({ ...(await orig<typeof import('../config')>()), config: { ...(await orig<typeof import('../config')>()).config, previewMock: true } }))
+    const { api: p } = await import('./client')
+    const { previewGame } = await import('../preview/fixtures')
+    await expect(p.startAccusation('t', 'i1')).rejects.toMatchObject({ code: 'STAGE_NOT_FINAL' })
+    previewGame.jumpToLastStage({ started: true })
+    for (const id of ['c1', 'c2', 'c4']) await p.solve('t', 'i1', id)
+    const state = await p.findInvestigation('i1')
+    expect(state.status).toBe('FINISHED')
+    expect(state.accusedCharacters).toEqual(['c1', 'c2', 'c4'])
+    await expect(p.findCulprit('i1')).resolves.toMatchObject({ culprit: { id: 'c3' }, walkthrough: expect.any(String) })
+    previewGame.jumpToLastStage({ accused: ['c1'] })
+    expect((await p.findInvestigation('i1')).accusationAttemptsLeft).toBe(2)
+    vi.doUnmock('../config')
   })
 })

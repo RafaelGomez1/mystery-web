@@ -183,6 +183,9 @@ test.describe('stage controls', () => {
     await expect(app.getByText('Es la última etapa: aquí se señalará al culpable.')).toBeVisible()
     await expect(app.getByRole('link', { name: 'Ir a la acusación' })).toBeVisible()
     await expect(app.getByRole('heading', { name: '¿Quién fue?' })).toBeVisible()
+    // Nobody can be picked until the Lead opens the accusation.
+    await expect(app.getByRole('radio')).toHaveCount(0)
+    await app.getByRole('button', { name: 'Iniciar acusación' }).click()
     await expect(app.getByRole('radio')).toHaveCount(3)
   })
 

@@ -1,0 +1,99 @@
+import type { CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { Character } from '../api/client'
+import '../styles/accusation.css'
+import { columnsFor } from './accusationModel'
+
+export type GridOutcome = 'solved' | 'exhausted' | null
+
+type Props = {
+  characters: readonly Character[]
+  /** Wrongly accused: greyed out under an INOCENTE stamp, not selectable. */
+  accused: readonly string[]
+  /** The one accused a moment ago: its stamp animates. Anything else is already there when the view opens. */
+  freshId?: string
+  /** The culprit, once the case has ended. */
+  culpritId?: string
+  outcome?: GridOutcome
+  /** Input mode (Lead). Without `onPick` the grid is a mirror and nothing in it can be pressed. */
+  picked?: string
+  onPick?: (id: string) => void
+  disabled?: boolean
+  status?: 'loading' | 'ready' | 'error'
+  /** Wall scale (Display) or a tablet/phone panel (Lead). */
+  scale: 'wall' | 'lead'
+}
+
+/**
+ * The suspects as pinned polaroids. One component for both screens: the Display mirrors it, the Lead
+ * picks from it. Every state is carried by greyscale, a stamp and the accessible name, never by motion alone.
+ */
+export function AccusationGrid({ characters, accused, freshId, culpritId, outcome = null, picked, onPick, disabled, status = 'ready', scale }: Props) {
+  const { t } = useTranslation()
+  const input = Boolean(onPick)
+
+  if (status === 'loading' && characters.length === 0) {
+    return (
+      <p className="acc-note" role="status">
+        {t('accusation.loading')}
+      </p>
+    )
+  }
+
+  const cols = columnsFor(characters.length)
+  const style = { '--acc-cols': cols } as CSSProperties
+
+  const items = characters.map((c) => {
+    const out = accused.includes(c.id)
+    const culprit = Boolean(outcome) && c.id === culpritId
+    const classes = [
+      'acc-card',
+      out ? 'is-accused' : '',
+      out && c.id === freshId ? 'is-fresh' : '',
+      culprit ? 'is-culprit' : '',
+      outcome && !culprit ? 'is-dim' : '',
+      picked === c.id ? 'is-picked' : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+    const name = culprit ? t('accusation.cardCulprit', { name: c.name }) : out ? t('accusation.cardInnocent', { name: c.name }) : c.name
+    const face = (
+      <>
+        <span className="acc-card__photo">
+          <img src={c.imageUrl} alt="" width={200} height={260} />
+          {out && <span className="acc-card__stamp">{t('accusation.innocent')}</span>}
+          {culprit && <span className="acc-card__stamp acc-card__stamp--culprit">{t('accusation.culprit')}</span>}
+        </span>
+        <span className="acc-card__name" aria-hidden={input ? undefined : 'true'}>
+          {c.name}
+        </span>
+      </>
+    )
+    return input ? (
+      <li key={c.id}>
+        <label className={classes}>
+          <input
+            type="radio"
+            name="suspect"
+            value={c.id}
+            checked={picked === c.id}
+            disabled={disabled || out}
+            aria-label={name}
+            onChange={() => onPick?.(c.id)}
+          />
+          {face}
+        </label>
+      </li>
+    ) : (
+      <li key={c.id} className={classes} aria-label={name}>
+        {face}
+      </li>
+    )
+  })
+
+  return (
+    <ul className={`acc-grid acc-grid--${scale}${outcome ? ` is-${outcome}` : ''}`} style={style} aria-label={t('accusation.suspects')}>
+      {items}
+    </ul>
+  )
+}

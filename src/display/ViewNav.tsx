@@ -1,15 +1,15 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconFolder, IconPin } from '../components/Icons'
-import { VIEWS, type ViewId } from './displayModel'
+import { IconAccuse, IconFolder, IconPin } from '../components/Icons'
+import { viewsFor, type ViewId } from './displayModel'
 
-const ICONS = { board: IconPin, evidences: IconFolder } as const
+const ICONS = { board: IconPin, evidences: IconFolder, accusation: IconAccuse } as const
 
 /**
- * Two views, switched by the controller: left and right on the d-pad (or the arrow keys) while the
- * bar has focus, `1` and `2` from anywhere, click or touch. Down moves into the view.
+ * Two views (three once the accusation has started), switched by the controller: left and right on the d-pad
+ * (or the arrow keys) while the bar has focus, `1` to `3` from anywhere, click or touch. Down moves into the view.
  */
-export function ViewNav({ view, onSelect, legend }: { view: ViewId; onSelect: (view: ViewId) => void; legend: boolean }) {
+export function ViewNav({ views = viewsFor(false), view, onSelect, legend }: { views?: readonly ViewId[]; view: ViewId; onSelect: (view: ViewId) => void; legend: boolean }) {
   const { t } = useTranslation()
   const refs = useRef<Partial<Record<ViewId, HTMLButtonElement | null>>>({})
 
@@ -22,7 +22,7 @@ export function ViewNav({ view, onSelect, legend }: { view: ViewId; onSelect: (v
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
     if (!step) return
     event.preventDefault()
-    const next = VIEWS[(index + step + VIEWS.length) % VIEWS.length]
+    const next = views[(index + step + views.length) % views.length]
     onSelect(next)
     refs.current[next]?.focus()
   }
@@ -30,7 +30,7 @@ export function ViewNav({ view, onSelect, legend }: { view: ViewId; onSelect: (v
   return (
     <div className="vnav-wrap">
     <div className="vnav" role="tablist" aria-label={t('display.nav.label')}>
-      {VIEWS.map((id, index) => {
+      {views.map((id, index) => {
         const Icon = ICONS[id]
         return (
           <button

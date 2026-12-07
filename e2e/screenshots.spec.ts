@@ -31,12 +31,15 @@ const SCREENS = [
   'desk-evidence',
   'desk-board',
   'desk-room',
+  'desk-accuse',
   'detective-join',
   'display-join',
   'display-wall',
+  'display-accusation',
+  'display-solved',
 ] as const
 type Screen = (typeof SCREENS)[number]
-const LEAD_SCREENS: readonly Screen[] = ['sign-in', 'case-list', 'desk', 'desk-evidence', 'desk-board', 'desk-room', 'display-join', 'display-wall']
+const LEAD_SCREENS: readonly Screen[] = ['sign-in', 'case-list', 'desk', 'desk-evidence', 'desk-board', 'desk-room', 'desk-accuse', 'display-join', 'display-wall', 'display-accusation', 'display-solved']
 const schemesOf = (screen: Screen): readonly (typeof SCHEMES)[number][] => (LEAD_SCREENS.includes(screen) ? ['dark'] : SCHEMES)
 
 const dirOf = (v: (typeof VIEWPORTS)[number]) => `${v.device}-${v.width}x${v.height}`
@@ -85,6 +88,53 @@ for (const scheme of SCHEMES) {
           await leadApp.getByRole('tab', { name: 'Sala', exact: true }).click()
           await expect(leadApp.getByRole('button', { name: 'Abandonar la investigación' })).toBeVisible()
           await shoot(leadApp, 'desk-room')
+        })
+
+        // The accusation: the Lead's portraits with one ruled out, then the wall mirroring them and finally the solved case.
+        if (schemesOf('desk-accuse').includes(scheme)) test('desk-accuse', async ({ app: leadApp, backend }) => {
+          await signInAsLead(leadApp)
+          backend.stage = 2
+          backend.solutionRevealed = true
+          backend.accusationStartedAt = '2026-12-06T19:00:00Z'
+          backend.accused = ['c1']
+          backend.attemptsLeft = 2
+          await openCase(leadApp)
+          await expect(leadApp.getByRole('radio', { name: 'Elvira Montes, inocente' })).toBeVisible()
+          await leadApp.getByRole('radio', { name: 'Ramón el revisor' }).check()
+          await leadApp.waitForTimeout(500)
+          await shoot(leadApp, 'desk-accuse')
+        })
+
+        if (schemesOf('display-accusation').includes(scheme)) test('display-accusation', async ({ app, backend }) => {
+          backend.stage = 2
+          backend.accusationStartedAt = '2026-12-06T19:00:00Z'
+          backend.accused = ['c2']
+          backend.attemptsLeft = 2
+          await app.goto('/display/join')
+          await app.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
+          await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
+          await expect(app.getByRole('listitem', { name: 'Ramón el revisor, inocente' })).toBeVisible()
+          await app.waitForTimeout(800)
+          await shoot(app, 'display-accusation')
+        })
+
+        if (schemesOf('display-solved').includes(scheme)) test('display-solved', async ({ app, backend }) => {
+          backend.stage = 2
+          backend.solutionRevealed = true
+          backend.accusationStartedAt = '2026-12-06T19:00:00Z'
+          backend.accused = ['c2']
+          backend.attemptsLeft = 2
+          await app.goto('/display/join')
+          await app.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
+          await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
+          await expect(app.getByRole('listitem', { name: 'Ramón el revisor, inocente' })).toBeVisible()
+          await expect(app.getByText('En directo')).toBeVisible()
+          backend.status = 'FINISHED'
+          await backend.emit('accusation.succeeded', { characterId: 'c3' })
+          await backend.emit('investigation.ended', {})
+          await expect(app.getByRole('listitem', { name: 'Don Aurelio, culpable' })).toBeVisible()
+          await app.waitForTimeout(1200)
+          await shoot(app, 'display-solved')
         })
 
         if (schemesOf('detective-join').includes(scheme)) test('detective-join', async ({ app }) => {

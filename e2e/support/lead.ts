@@ -10,6 +10,7 @@ export const LEAD_SCOPES = [
   'investigations:reveal-solution',
   'investigations:unlock-next-stage',
   'investigations:solve',
+  'investigations:start-accusation',
   'investigations:abandon',
   'members:remove',
   'board:add-note',

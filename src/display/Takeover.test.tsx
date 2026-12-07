@@ -47,32 +47,11 @@ describe('Takeover', () => {
     expect(screen.getByText('Fue el mayordomo')).toBeInTheDocument()
   })
 
-  it('shows a wrong stamp with the attempts left, singular and plural', () => {
-    const { rerender } = render(<Takeover kind="wrong" state={state({ accusationAttemptsLeft: 2 })} onDismiss={() => undefined} />)
-    expect(screen.getByText('Falso')).toBeInTheDocument()
-    expect(screen.getByText('Quedan 2 intentos')).toBeInTheDocument()
-    rerender(<Takeover kind="wrong" state={state({ accusationAttemptsLeft: 1 })} onDismiss={() => undefined} />)
-    expect(screen.getByText('Queda 1 intento')).toBeInTheDocument()
-  })
-
-  it('says no attempts remain, or nothing when the count is unknown', () => {
-    const { rerender } = render(<Takeover kind="wrong" state={state({ accusationAttemptsLeft: 0 })} onDismiss={() => undefined} />)
-    expect(screen.getByText('No quedan intentos')).toBeInTheDocument()
-    rerender(<Takeover kind="wrong" state={state({ accusationAttemptsLeft: undefined })} onDismiss={() => undefined} />)
-    expect(screen.queryByText(/intento/)).not.toBeInTheDocument()
-  })
-
-  it('shows the solved stamp', () => {
-    render(<Takeover kind="solved" onDismiss={() => undefined} />)
-    expect(screen.getByText('Caso cerrado')).toBeInTheDocument()
-    expect(screen.getByText('Habéis señalado al culpable.')).toBeInTheDocument()
-  })
-
   it('moves focus to the close button and gives it back on unmount', () => {
     const outside = document.createElement('button')
     document.body.appendChild(outside)
     outside.focus()
-    const { unmount } = render(<Takeover kind="solved" onDismiss={() => undefined} />)
+    const { unmount } = render(<Takeover kind="solution" state={state()} onDismiss={() => undefined} />)
     expect(screen.getByRole('button', { name: 'Cerrar' })).toHaveFocus()
     unmount()
     expect(outside).toHaveFocus()
@@ -81,7 +60,7 @@ describe('Takeover', () => {
 
   it('dismisses itself after 6 seconds for short messages', () => {
     const onDismiss = vi.fn()
-    render(<Takeover kind="solved" onDismiss={onDismiss} />)
+    render(<Takeover kind="solution" state={state()} onDismiss={onDismiss} />)
     act(() => void vi.advanceTimersByTime(5900))
     expect(onDismiss).not.toHaveBeenCalled()
     act(() => void vi.advanceTimersByTime(200))
@@ -101,7 +80,7 @@ describe('Takeover', () => {
   it('dismisses on click, Escape and Backspace but not on other keys', async () => {
     vi.useRealTimers()
     const onDismiss = vi.fn()
-    render(<Takeover kind="solved" onDismiss={onDismiss} />)
+    render(<Takeover kind="solution" state={state()} onDismiss={onDismiss} />)
     await userEvent.keyboard('a')
     expect(onDismiss).not.toHaveBeenCalled()
     await userEvent.keyboard('{Escape}')

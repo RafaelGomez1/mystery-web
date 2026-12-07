@@ -1,54 +1,91 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type InvestigationState } from '../api/client'
+import { AccusationGrid } from '../accusation/AccusationGrid'
+import { AttemptPips } from '../accusation/AttemptPips'
+import { api } from '../api/client'
 import { useLeadAuth } from '../auth/useLeadAuth'
 import { useScopes } from '../auth/useScopes'
 import { errorMessage } from '../i18n'
 import { ConfirmDialog } from './ConfirmDialog'
 
-export function AccusePanel({
-  investigationId,
-  caseId,
-  attemptsLeft,
-}: {
+type Props = {
   investigationId: string
   caseId: string
+  /** The Lead has opened the accusation (`accusationStartedAt` is set). */
+  started: boolean
   attemptsLeft: number
-}) {
+  /** Characters already ruled out. */
+  accused: readonly string[]
+  /** The one ruled out a moment ago: its stamp animates. */
+  freshId?: string
+}
+
+/**
+ * The end of the case. First the Lead decides when the room is ready and opens the accusation (the Display
+ * then shows the suspects); after that the same portraits are the input: pick one, confirm, accuse.
+ */
+export function AccusePanel({ investigationId, caseId, started, attemptsLeft, accused, freshId }: Props) {
   const { t } = useTranslation()
   const { getTokens } = useLeadAuth()
   const { can } = useScopes()
   const queryClient = useQueryClient()
   const [picked, setPicked] = useState('')
   const [confirming, setConfirming] = useState(false)
-  const [wrong, setWrong] = useState<{ name: string; left: number } | null>(null)
 
   const characters = useQuery({
     queryKey: ['characters', caseId, investigationId],
+    enabled: started,
     queryFn: () => api.searchCharacters(caseId, investigationId),
   })
   const name = characters.data?.find((c) => c.id === picked)?.name ?? ''
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['investigation', investigationId] })
 
+  const start = useMutation({
+    mutationFn: async () => api.startAccusation((await getTokens()).accessToken, investigationId),
+    onSettled: refresh,
+  })
   const accuse = useMutation({
     mutationFn: async (characterId: string) => api.solve((await getTokens()).accessToken, investigationId, characterId),
-    onSuccess: async () => {
-      // The 204 does not say who was right: the outcome is read from the refreshed state.
-      const accusedName = name
-      const now: InvestigationState = await queryClient.fetchQuery({
-        queryKey: ['investigation', investigationId],
-        queryFn: () => api.findInvestigation(investigationId),
-        staleTime: 0,
-      })
-      if (now.status === 'ONGOING' && now.accusationAttemptsLeft !== undefined && now.accusationAttemptsLeft < attemptsLeft) {
-        setWrong({ name: accusedName, left: now.accusationAttemptsLeft })
-      }
-      setPicked('')
-    },
-    onError: () => void queryClient.invalidateQueries({ queryKey: ['investigation', investigationId] }),
+    // The 204 does not say who was right: the verdict arrives as an event and the state is read again.
+    onSuccess: () => setPicked(''),
+    onSettled: refresh,
   })
 
-  const allowed = can('investigations:solve')
+  const canStart = can('investigations:start-accusation')
+  const canAccuse = can('investigations:solve')
+  const last = characters.data?.find((c) => c.id === freshId)
+
+  if (!started) {
+    return (
+      <section className="accuse" aria-labelledby="accuse-title">
+        <h3 className="section-title" id="accuse-title">
+          {t('accuse.title')}
+        </h3>
+        <p className="panel__muted">{t('accuse.startText')}</p>
+        <button
+          type="button"
+          className="btn btn--primary"
+          disabled={start.isPending || !canStart}
+          aria-describedby={!canStart ? 'start-reason' : undefined}
+          onClick={() => start.mutate()}
+        >
+          {start.isPending ? t('accuse.starting') : t('accuse.start')}
+        </button>
+        {!canStart && (
+          <p className="reason" id="start-reason">
+            {t('accuse.startNoScope')}
+          </p>
+        )}
+        {start.isError && (
+          <div className="notice" role="alert">
+            <strong>{t('accuse.startFailed')}</strong>
+            <span>{errorMessage(start.error)}</span>
+          </div>
+        )}
+      </section>
+    )
+  }
 
   return (
     <section className="accuse" aria-labelledby="accuse-title">
@@ -56,14 +93,10 @@ export function AccusePanel({
         {t('accuse.title')}
       </h3>
       <p className="panel__muted">{t('accuse.intro')}</p>
-      <p className="count" aria-live="polite">
-        {t('accuse.attempts', { count: attemptsLeft })}
-      </p>
-      {wrong && (
-        <p className="notice" role="status">
-          {t('accuse.wrong', { name: wrong.name, count: wrong.left })}
-        </p>
-      )}
+      <AttemptPips left={attemptsLeft} />
+      <div className="sr-only" role="status" aria-live="polite">
+        {last ? t('accusation.announceWrong', { name: last.name }) : ''}
+      </div>
 
       {characters.isError ? (
         <div className="notice" role="alert">
@@ -73,34 +106,27 @@ export function AccusePanel({
           </button>
         </div>
       ) : (
-        <fieldset className="suspects">
-          <legend className="sr-only">{t('accuse.pick')}</legend>
-          {(characters.data ?? []).map((c) => (
-            <label className={`suspect${picked === c.id ? ' is-picked' : ''}`} key={c.id}>
-              <input
-                type="radio"
-                name="suspect"
-                value={c.id}
-                checked={picked === c.id}
-                disabled={accuse.isPending}
-                onChange={() => setPicked(c.id)}
-              />
-              <img src={c.imageUrl} alt="" width={64} height={84} />
-              <span>{c.name}</span>
-            </label>
-          ))}
-        </fieldset>
+        <AccusationGrid
+          scale="lead"
+          characters={characters.data ?? []}
+          status={characters.isSuccess ? 'ready' : 'loading'}
+          accused={accused}
+          freshId={freshId}
+          picked={picked}
+          onPick={setPicked}
+          disabled={accuse.isPending}
+        />
       )}
 
       <button
         type="button"
         className="btn btn--primary"
-        disabled={!picked || accuse.isPending || !allowed}
+        disabled={!picked || accuse.isPending || !canAccuse}
         onClick={() => setConfirming(true)}
       >
         {accuse.isPending ? t('accuse.sending') : picked ? t('accuse.send', { name }) : t('accuse.pick')}
       </button>
-      {!allowed && <p className="reason">{t('accuse.noScope')}</p>}
+      {!canAccuse && <p className="reason">{t('accuse.noScope')}</p>}
       {accuse.isError && (
         <div className="notice" role="alert">
           <strong>{t('accuse.failed')}</strong>
@@ -115,7 +141,6 @@ export function AccusePanel({
         onCancel={() => setConfirming(false)}
         onConfirm={() => {
           setConfirming(false)
-          setWrong(null)
           accuse.mutate(picked)
         }}
       >

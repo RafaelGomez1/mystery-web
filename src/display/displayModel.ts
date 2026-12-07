@@ -1,9 +1,20 @@
 import type { BoardNote, BoardNotes, Character } from '../api/client'
 
-export type ViewId = 'board' | 'evidences'
-export const VIEWS: readonly ViewId[] = ['board', 'evidences']
+export type ViewId = 'board' | 'evidences' | 'accusation'
+export const VIEWS: readonly ViewId[] = ['board', 'evidences', 'accusation']
 
-export type TakeoverKind = 'hint' | 'solution' | 'wrong' | 'solved'
+/** The accusation view exists only once the Lead has opened the accusation. */
+const BEFORE_ACCUSATION: readonly ViewId[] = VIEWS.slice(0, 2)
+export function viewsFor(started: boolean): readonly ViewId[] {
+  return started ? VIEWS : BEFORE_ACCUSATION
+}
+
+/** Where the wall rests: the suspects once the accusation has started, otherwise the board. */
+export function homeView(started: boolean): ViewId {
+  return started ? 'accusation' : 'board'
+}
+
+export type TakeoverKind = 'hint' | 'solution'
 
 export const IDLE_RETURN_MS = 60_000
 export const INPUT_GRACE_MS = 10_000
@@ -15,7 +26,10 @@ export function takeoverMs(kind: TakeoverKind, text = ''): number {
   return TAKEOVER_MS
 }
 
-export type Reaction = { view: ViewId; takeover?: undefined } | { takeover: TakeoverKind; view?: undefined }
+/** `stay`: the view change is permanent (the accusation), not a peek that returns by itself. */
+const ACCUSATION_EVENTS = new Set(['accusation.started', 'accusation.failed', 'accusation.succeeded', 'accusation.attemptsExhausted'])
+
+export type Reaction = { view: ViewId; stay?: boolean; takeover?: undefined } | { takeover: TakeoverKind; view?: undefined; stay?: undefined }
 
 /**
  * What the wall should do when an event arrives. A replayed event never moves the view. Recent
@@ -28,6 +42,8 @@ export function reactionFor(
   lastInput: number,
 ): Reaction | null {
   if (event.replayed) return null
+  // The accusation is the moment of the whole game: it never waits for someone to stop pressing buttons.
+  if (ACCUSATION_EVENTS.has(event.type)) return { view: 'accusation', stay: true }
   if (now - lastInput < INPUT_GRACE_MS) return null
   switch (event.type) {
     case 'stage.unlocked':
@@ -36,11 +52,6 @@ export function reactionFor(
       return { takeover: 'hint' }
     case 'stage.solutionRevealed':
       return { takeover: 'solution' }
-    case 'accusation.failed':
-    case 'accusation.attemptsExhausted':
-      return { takeover: 'wrong' }
-    case 'accusation.succeeded':
-      return { takeover: 'solved' }
     default:
       return null
   }
