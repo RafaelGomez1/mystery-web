@@ -363,7 +363,7 @@ describe('Desk', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Acusar a Elvira Montes' }))
       const dialog = screen.getByRole('dialog', { name: '¿Acusar a Elvira Montes?' })
       await userEvent.click(within(dialog).getByRole('button', { name: 'Sí, acusar' }))
-      expect(await screen.findByText('Elvira Montes no es el culpable. Te quedan 2 intentos.')).toBeInTheDocument()
+      expect(await screen.findByText('Elvira Montes no es el culpable. Quedan 2 intentos.')).toBeInTheDocument()
 
       await userEvent.click(screen.getByRole('radio', { name: /Don Aurelio/ }))
       await userEvent.click(screen.getByRole('button', { name: 'Acusar a Don Aurelio' }))

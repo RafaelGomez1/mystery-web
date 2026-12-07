@@ -316,7 +316,7 @@ describe('AccusePanel', () => {
   it('shows singular attempts and a characters error with retry', async () => {
     m.searchCharacters.mockRejectedValueOnce(apiErr()).mockResolvedValue([])
     panel(1)
-    expect(screen.getByText('Te queda 1 intento')).toBeInTheDocument()
+    expect(screen.getByText('Queda 1 intento')).toBeInTheDocument()
     expect(await screen.findByRole('alert')).toHaveTextContent(generic)
     await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
