@@ -1,7 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { fakeAuth0, LEAD_USER, type TestUser } from './auth'
 import { INVESTIGATION_ID, type FakeBackend } from './backend'
-import { viewportKind } from './checks'
 
 export const CASE_TITLE = 'El último tren a Chamartín'
 
@@ -34,21 +33,19 @@ export async function openCase(page: Page, title = CASE_TITLE) {
   await page.waitForURL(`**/lead/${INVESTIGATION_ID}`)
 }
 
-/** Signs in, opens the first case and waits for the stage bar. `stageLabel` is the expected "Etapa n de 3". */
+/** Signs in, opens the first case and waits for the stage dateline. `stageLabel` is the expected "Etapa n de 3". */
 export async function openDesk(page: Page, stageLabel = 'Etapa 1 de 3') {
   await signInAsLead(page)
   await openCase(page)
-  await expect(page.getByText(stageLabel, { exact: true })).toBeVisible()
+  await expect(page.getByText(stageLabel)).toBeVisible()
 }
 
-/** Desktop and TV (>= 1100px) show every panel at once and hide the tab bar; phone and tablet show one panel. */
-export const hasTabs = () => !['desktop', 'tv'].includes(viewportKind())
+export type Section = 'Investigación' | 'Evidencias' | 'Tablero' | 'Sala'
 
-export type Section = 'Acciones' | 'Caso' | 'Tablero' | 'Miembros' | 'Teléfono'
-
-/** Makes a desk section usable on any viewport. */
+/** Switches the desk to a section. One tablist drives every viewport (bottom bar on phone, rail on laptop). */
 export async function openSection(page: Page, name: Section) {
-  if (hasTabs()) await page.getByRole('tab', { name, exact: true }).click()
+  await page.getByRole('tab', { name, exact: true }).click()
+  await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true')
 }
 
 /** The open confirmation dialog with this title. Scope clicks here: its confirm label often equals a page button's. */

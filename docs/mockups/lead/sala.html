@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sala · Mystery</title>
+<link rel="stylesheet" href="noir.css">
+<style>
+  .sala { display: grid; gap: 0; }
+  @media (min-width: 1024px) {
+    .sala { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-8); align-items: start; }
+    .sala .wide { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.500 5h4.700l2 2.500h7.800A1.500 1.500 0 0 1 20.500 9v8.500A1.500 1.500 0 0 1 19 19H4.500A1.500 1.500 0 0 1 3 17.500z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.500H7V13l3-3zM12 14.500V21"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.500"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M16 6.500a3.200 3.200 0 0 1 0 6M18 14.300c1.800.9 3 2.700 3 5.700"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="rail">
+    <a class="brand" href="casos.html">Mystery</a>
+    <nav class="nav" aria-label="Investigación">
+      <a href="investigacion.html"><svg><use href="#i-search"/></svg>Investigación</a>
+      <a href="evidencias.html"><svg><use href="#i-folder"/></svg>Evidencias</a>
+      <a href="tablero.html"><svg><use href="#i-pin"/></svg>Tablero</a>
+      <a href="sala.html" aria-current="page"><svg><use href="#i-room"/></svg>Sala</a>
+    </nav>
+    <p class="rail__user muted">Lucía · <a href="acceso.html">Cerrar sesión</a></p>
+  </aside>
+
+  <header class="topbar">
+    <a class="brand" href="casos.html">Mystery</a>
+    <a class="chip" href="sala.html"><span class="dot" aria-hidden="true"></span>Pantalla conectada<span class="chip__more"> · 3 detectives</span></a>
+  </header>
+
+  <main id="main">
+    <section class="section masthead" aria-labelledby="sala-title">
+      <span class="rule-red" aria-hidden="true"></span>
+      <h1 class="display" id="sala-title">La sala</h1>
+      <p class="challenge">Quién mira, quién juega y cómo entra cada uno.</p>
+    </section>
+
+    <div class="sala">
+      <section class="section" aria-labelledby="pantalla-title">
+        <h2 class="title" id="pantalla-title">Pantalla de la sala</h2>
+        <p class="code" aria-label="Código 0 4 8 1 7 3 5 2">0481 7352</p>
+        <p class="notice" style="margin-top: var(--s-3)">Escríbelo en el televisor o el portátil de la sala. Ábrela en otro dispositivo: este navegador ya tiene tu sitio de líder.</p>
+        <p class="label" style="margin-top: var(--s-3)"><span class="dot" style="display:inline-block;vertical-align:middle;margin-right:var(--s-2)" aria-hidden="true"></span>Conectada</p>
+      </section>
+
+      <section class="section" aria-labelledby="invite-title">
+        <h2 class="title" id="invite-title">Invitar a detectives</h2>
+        <p class="notice">Cada código vale 10 minutos y sirve para un detective.</p>
+        <button class="btn btn--primary btn--block" type="button" style="margin-top: var(--s-4)">Generar código de invitación</button>
+      </section>
+
+      <section class="section wide" aria-labelledby="members-title">
+        <h2 class="title" id="members-title">En la sala · 4</h2>
+        <ul class="members">
+          <li><span>Lucía</span><span class="tag">Líder</span></li>
+          <li><span>Marcos</span><span class="tag">Detective</span></li>
+          <li><span>Irene</span><span class="tag">Detective</span></li>
+          <li><span>Pablo</span><span class="tag">Detective</span></li>
+        </ul>
+      </section>
+
+      <section class="section wide" aria-labelledby="danger-title">
+        <div class="danger">
+          <h2 class="title" id="danger-title">Zona de peligro</h2>
+          <p>Si abandonas, la investigación se cierra para todos y no se puede recuperar.</p>
+          <button class="btn btn--danger" type="button">Abandonar la investigación</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <nav class="nav nav--bottom" aria-label="Investigación">
+    <a href="investigacion.html"><svg><use href="#i-search"/></svg>Investigación</a>
+    <a href="evidencias.html"><svg><use href="#i-folder"/></svg>Evidencias</a>
+    <a href="tablero.html"><svg><use href="#i-pin"/></svg>Tablero</a>
+    <a href="sala.html" aria-current="page"><svg><use href="#i-room"/></svg>Sala</a>
+  </nav>
+</div>
+</body>
+</html>

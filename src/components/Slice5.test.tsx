@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AbandonButton } from './AbandonButton'
 import { AccusePanel } from './AccusePanel'
-import { PhoneFeed } from './PhoneFeed'
 
 const solve = vi.fn()
 const abandon = vi.fn()
@@ -82,12 +81,3 @@ describe('AbandonButton', () => {
   })
 })
 
-describe('PhoneFeed', () => {
-  it('lists messages and calls, newest first, with audio for calls', async () => {
-    wrap(<PhoneFeed investigationId="inv" />)
-    expect(await screen.findByText('Mira en la taquilla')).toBeInTheDocument()
-    const items = screen.getAllByRole('listitem')
-    expect(items[0]).toHaveTextContent('Llamada de Ramón')
-    expect(screen.getByLabelText('Grabación de la llamada de Ramón')).toBeInTheDocument()
-  })
-})

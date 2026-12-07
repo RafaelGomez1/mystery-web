@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Acceso · Mystery</title>
+<link rel="stylesheet" href="noir.css">
+<style>
+  .gate { min-height: 100dvh; display: grid; align-content: center; padding: var(--s-6) var(--s-4); max-width: 40rem; margin: 0 auto; }
+  .gate .display { font-size: clamp(3.5rem, 16vw, 6rem); margin-top: var(--s-4); }
+  .gate p.lede { margin-top: var(--s-4); font-size: 1.125rem; max-width: 34ch; }
+  .gate .btn { margin-top: var(--s-5); width: 100%; }
+  .wordmark { position: absolute; top: var(--s-4); left: var(--s-4); }
+  @media (min-width: 1024px) { .gate { max-width: 44rem; } .gate .btn { width: auto; } }
+</style>
+</head>
+<body class="blinds">
+<a class="brand wordmark" href="casos.html" style="z-index:2">Mystery</a>
+<main class="gate" id="main">
+  <span class="rule-red" aria-hidden="true"></span>
+  <h1 class="display">Abre el expediente</h1>
+  <p class="lede">Inicia sesión para abrir tus casos y dirigir la investigación.</p>
+  <a class="btn btn--primary" href="casos.html">Entrar con Google</a>
+</main>
+</body>
+</html>

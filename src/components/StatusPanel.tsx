@@ -9,13 +9,15 @@ type Props = {
   text?: string
   actions?: Action[]
   children?: ReactNode
+  /** Lead surface: restyles the panel with the Lead tokens. */
+  lead?: boolean
 }
 
 /** In-character loading, error and empty states. Replaces generic spinners and toasts. */
-export function StatusPanel({ tone, title, text, actions, children }: Props) {
+export function StatusPanel({ tone, title, text, actions, children, lead }: Props) {
   const Icon = tone === 'error' ? IconAlert : tone === 'empty' ? IconFolder : IconLamp
   return (
-    <main className="status-screen" id="main">
+    <main className={`status-screen${lead ? ' lead' : ''}`} id="main">
       <section
         className={`status-panel status-panel--${tone}`}
         role={tone === 'error' ? 'alert' : 'status'}

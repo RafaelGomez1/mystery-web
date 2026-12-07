@@ -65,6 +65,7 @@ export function Session() {
   if (waiting && stalled) {
     return (
       <StatusPanel
+        lead
         tone="error"
         title={t('bootstrap.stalledTitle')}
         text={t('bootstrap.stalledText')}
@@ -85,17 +86,18 @@ export function Session() {
     )
   }
 
-  if (isLoading) return <StatusPanel tone="loading" title={t('bootstrap.title')} />
+  if (isLoading) return <StatusPanel lead tone="loading" title={t('bootstrap.title')} />
   if (!isAuthenticated) {
     return <Navigate to="/signin" replace state={{ returnTo: location.pathname + location.search }} />
   }
   if (registration.isPending || unauthorized) {
-    return <StatusPanel tone="loading" title={t('bootstrap.title')} />
+    return <StatusPanel lead tone="loading" title={t('bootstrap.title')} />
   }
   if (registration.isError) {
     if (registration.error instanceof ApiError && registration.error.code === 'MISSING_EMAIL') {
       return (
         <StatusPanel
+        lead
           tone="error"
           title={t('bootstrap.missingEmailTitle')}
           text={t('bootstrap.missingEmailText')}
@@ -105,6 +107,7 @@ export function Session() {
     }
     return (
       <StatusPanel
+        lead
         tone="error"
         title={t('bootstrap.failedTitle')}
         text={t('bootstrap.failedText')}

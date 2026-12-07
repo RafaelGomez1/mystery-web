@@ -76,7 +76,7 @@ test.describe('case list', () => {
   test('the brand link in the header goes back to the case list from the desk', async ({ app }) => {
     await signInAsLead(app)
     await openCase(app)
-    await app.getByRole('link', { name: 'Tus casos' }).click()
+    await app.getByRole('link', { name: 'Mystery' }).click()
     await expect(app.getByRole('heading', { level: 1, name: 'Tus casos' })).toBeVisible()
   })
 })

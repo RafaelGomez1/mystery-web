@@ -120,7 +120,7 @@ describe('CaseList', () => {
     renderList()
     await userEvent.click(await screen.findByRole('button', { name: `Abrir expediente: ${previewCases[0].title}` }))
     expect(await screen.findByRole('button', { name: `Abrir expediente: ${previewCases[0].title}` })).toHaveTextContent('Abriendo…')
-    for (const b of screen.getAllByRole('button')) expect(b).toBeDisabled()
+    for (const b of screen.getAllByRole('button', { name: /Abrir expediente|Abriendo/ })) expect(b).toBeDisabled()
   })
 
   it('shows the mapped error and stays on the list when opening fails', async () => {

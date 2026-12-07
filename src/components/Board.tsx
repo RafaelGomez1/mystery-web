@@ -94,9 +94,8 @@ export function Board({ investigationId, caseId }: { investigationId: string; ca
 
   return (
     <div className="board">
-      <p className="panel__muted">{t('board.intro')}</p>
-
       <form className="board__form" onSubmit={submit}>
+        <p className="panel__muted">{t('board.intro')}</p>
         <label className="field">
           <span className="field__label">{t('board.textLabel')}</span>
           <textarea
@@ -138,21 +137,24 @@ export function Board({ investigationId, caseId }: { investigationId: string; ca
         </div>
         {full && <p className="reason">{t('board.full')}</p>}
         {!canAdd && <p className="reason">{t('board.noScope')}</p>}
+        {write.isError && (
+          <div className="notice" role="alert">
+            <strong>{t('board.failed')}</strong>
+            <span>{errorMessage(write.error)}</span>
+          </div>
+        )}
       </form>
 
-      {write.isError && (
-        <div className="notice" role="alert">
-          <strong>{t('board.failed')}</strong>
-          <span>{errorMessage(write.error)}</span>
-        </div>
-      )}
-
+      <div className="board__groups">
       {groups.length === 0 ? (
         <p className="panel__muted">{t('board.empty')}</p>
       ) : (
         groups.map((g) => (
           <section className="board__group" key={g.key} aria-label={g.title}>
-            <h3 className="section-title">{g.title}</h3>
+            <div className="group__head">
+              {g.character && <img src={g.character.imageUrl} alt="" width={40} height={52} />}
+              <h3 className="title">{g.title}</h3>
+            </div>
             <ul className="board__notes">
               {g.notes.map((n) => (
                 <li className="note" key={n.id}>
@@ -209,31 +211,7 @@ export function Board({ investigationId, caseId }: { investigationId: string; ca
           </section>
         ))
       )}
-
-      <section className="cork" aria-labelledby="cork-title">
-        <h3 className="section-title" id="cork-title">
-          {t('board.preview')}
-        </h3>
-        {groups.length === 0 ? (
-          <p className="panel__muted">{t('board.previewEmpty')}</p>
-        ) : (
-          <div className="cork__surface">
-            {groups.map((g) => (
-              <div className="cork__group" key={g.key}>
-                <p className="cork__title">
-                  {g.character && <img src={g.character.imageUrl} alt="" width={40} height={52} className="cork__photo" />}
-                  {g.title}
-                </p>
-                {g.notes.map((n) => (
-                  <p className="cork__note" key={n.id}>
-                    {n.text}
-                  </p>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      </div>
 
       <ConfirmDialog
         open={removing !== null}

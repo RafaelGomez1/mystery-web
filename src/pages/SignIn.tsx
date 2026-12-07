@@ -27,34 +27,34 @@ export default function SignIn() {
   }
 
   return (
-    <main className="signin" id="main">
-      <div className="signin__lamp" aria-hidden="true" />
-      <article className="folder">
-        <div className="folder__body">
-          <p className="folder__brand" translate="no">{APP_NAME}</p>
-          <h1 className="folder__title">{t('signIn.title')}</h1>
-          <p className="folder__lead">{t('signIn.lead')}</p>
-          <button
-            type="button"
-            className="btn btn--google"
-            onClick={() => void start()}
-            disabled={!configured || starting || isLoading}
-          >
-            <IconGoogle />
-            <span>{starting ? t('signIn.starting') : t('signIn.google')}</span>
-          </button>
-          {!configured && (
-            <p className="form-note" role="alert">
-              {t('signIn.notConfigured')}
-            </p>
-          )}
-          {failed && (
-            <p className="form-note" role="alert">
-              {t('signIn.failed')}
-            </p>
-          )}
-        </div>
-      </article>
+    <main className="lead signin blinds" id="main">
+      <p className="brand signin__brand" translate="no">
+        {APP_NAME}
+      </p>
+      <div className="signin__inner">
+        <span className="rule-red" aria-hidden="true" />
+        <h1 className="display">{t('signIn.title')}</h1>
+        <p className="signin__lede">{t('signIn.lead')}</p>
+        <button
+          type="button"
+          className="btn btn--google"
+          onClick={() => void start()}
+          disabled={!configured || starting || isLoading}
+        >
+          <IconGoogle />
+          <span>{starting ? t('signIn.starting') : t('signIn.google')}</span>
+        </button>
+        {!configured && (
+          <p className="form-note" role="alert">
+            {t('signIn.notConfigured')}
+          </p>
+        )}
+        {failed && (
+          <p className="form-note" role="alert">
+            {t('signIn.failed')}
+          </p>
+        )}
+      </div>
     </main>
   )
 }

@@ -116,6 +116,12 @@ components:
     padding: "0.75rem"
 ---
 
+> **Lead surface supersedes the rest of this file.** The Lead (SignIn, Callback, CaseList, Desk) was redesigned as a dark-only *noir editorial* system in `src/styles/lead.css` (scoped under `.lead`), mockups in `docs/mockups/lead/`, plan in `docs/plan-lead-redesign.md`. Detective and Display still use the legacy tokens described below until they are redone; delete the legacy tokens only then.
+>
+> Lead tokens: bg `#0f0f0f`, text `#d4d4d4`, muted `#a3a3a3`, meaningful borders `#6b6b6b`, decorative rule `#333`, single accent yellow `#e8c547` (ink `#0f0f0f`), alarm red `#ff2d2d` (text `#ff6a6a`), wine `#5c0a0a` / `#1d0b0b`. Type: League Gothic (uppercase display), Atkinson Hyperlegible (text), JetBrains Mono (labels, codes). Radius 2/4px, no shadows except dialogs. Signature move: unrevealed hints and the solution render as black "Sin revelar" redaction bars. One accent per screen; one primary action per panel. Desk: one tablist (Investigación, Evidencias, Tablero, Sala) as a fixed bottom bar on phone and a left rail from 1024px.
+>
+> `.impeccable/design.json` is stale: the Impeccable `document` engine could not run in the sandbox.
+
 # Design System: Mystery
 
 ## Overview

@@ -7,7 +7,7 @@ import { FULL_LEAD, signInAsLead } from './support/lead'
 test.describe('lead sign-in', () => {
   test('the sign-in screen offers Google and is accessible', async ({ app }) => {
     await app.goto('/signin')
-    await expect(app.getByRole('heading', { level: 1, name: 'Dirige la investigación' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: 'Abre el expediente' })).toBeVisible()
     await expect(app.getByRole('button', { name: 'Continuar con Google' })).toBeEnabled()
     await expectHealthyLayout(app)
   })

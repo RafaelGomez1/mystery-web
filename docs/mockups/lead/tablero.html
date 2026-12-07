@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tablero · Mystery</title>
+<link rel="stylesheet" href="noir.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.500 5h4.700l2 2.500h7.800A1.500 1.500 0 0 1 20.500 9v8.500A1.500 1.500 0 0 1 19 19H4.500A1.500 1.500 0 0 1 3 17.500z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.500H7V13l3-3zM12 14.500V21"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.500"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M16 6.500a3.200 3.200 0 0 1 0 6M18 14.300c1.800.9 3 2.700 3 5.700"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="rail">
+    <a class="brand" href="casos.html">Mystery</a>
+    <nav class="nav" aria-label="Investigación">
+      <a href="investigacion.html"><svg><use href="#i-search"/></svg>Investigación</a>
+      <a href="evidencias.html"><svg><use href="#i-folder"/></svg>Evidencias</a>
+      <a href="tablero.html" aria-current="page"><svg><use href="#i-pin"/></svg>Tablero</a>
+      <a href="sala.html"><svg><use href="#i-room"/></svg>Sala</a>
+    </nav>
+    <p class="rail__user muted">Lucía · <a href="acceso.html">Cerrar sesión</a></p>
+  </aside>
+
+  <header class="topbar">
+    <a class="brand" href="casos.html">Mystery</a>
+    <a class="chip" href="sala.html"><span class="dot" aria-hidden="true"></span>Pantalla conectada<span class="chip__more"> · 3 detectives</span></a>
+  </header>
+
+  <main id="main">
+    <section class="masthead" aria-labelledby="t" style="padding-bottom: var(--s-5)">
+      <span class="rule-red" aria-hidden="true"></span>
+      <h1 class="display" id="t">El tablero</h1>
+      <p class="challenge">Las notas del grupo. Lo que escribas aquí se ve en la pantalla de la sala.</p>
+    </section>
+
+    <div class="board-layout">
+      <form class="section board-form" aria-labelledby="add-title" onsubmit="return false">
+        <h2 class="title" id="add-title">Nueva nota</h2>
+        <label class="field">
+          <span class="field__label">Texto</span>
+          <textarea class="field__input" rows="3" maxlength="500" placeholder="Escribe lo que ha descubierto el grupo"></textarea>
+          <span class="field__hint">Quedan 500 caracteres.</span>
+        </label>
+        <label class="field">
+          <span class="field__label">Sobre quién</span>
+          <select class="field__input">
+            <option>Nota general</option><option>Elena Ríos</option><option>Raúl Vega</option>
+          </select>
+        </label>
+        <div class="board__submit">
+          <button type="submit" class="btn btn--primary">Añadir nota</button>
+          <p class="label" aria-live="polite">3 / 50 notas</p>
+        </div>
+      </form>
+
+      <div class="board-notes">
+        <section class="section" aria-label="General">
+          <div class="group__head"><h2 class="title">General</h2></div>
+          <ul class="notes">
+            <li>
+              <p class="notes__text">Nadie vio entrar a nadie por el andén 3.</p>
+              <div class="notes__actions">
+                <button type="button" class="btn btn--ghost">Editar</button>
+                <button type="button" class="btn btn--ghost">Quitar</button>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="section" aria-label="Elena Ríos">
+          <div class="group__head">
+            <svg viewBox="0 0 40 52" role="img" aria-label="Retrato de Elena Ríos"><rect width="40" height="52" fill="#202020"/><circle cx="20" cy="20" r="9" fill="#6b6b6b"/><path d="M4 52c0-12 7-18 16-18s16 6 16 18z" fill="#6b6b6b"/></svg>
+            <h2 class="title">Elena Ríos</h2>
+          </div>
+          <ul class="notes">
+            <li class="notes__edit">
+              <label class="field">
+                <span class="sr-only">Editar el texto de la nota</span>
+                <textarea class="field__input" rows="3" maxlength="500">Dice que estaba en casa, pero el registro la sitúa en la estación.</textarea>
+              </label>
+              <div class="notes__actions">
+                <button type="button" class="btn">Guardar</button>
+                <button type="button" class="btn btn--ghost">Cancelar</button>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="section" aria-label="Raúl Vega">
+          <div class="group__head">
+            <svg viewBox="0 0 40 52" role="img" aria-label="Retrato de Raúl Vega"><rect width="40" height="52" fill="#202020"/><circle cx="20" cy="20" r="9" fill="#a3a3a3"/><path d="M4 52c0-12 7-18 16-18s16 6 16 18z" fill="#a3a3a3"/></svg>
+            <h2 class="title">Raúl Vega</h2>
+          </div>
+          <ul class="notes">
+            <li>
+              <p class="notes__text">No contesta al teléfono desde las 22:00.</p>
+              <div class="notes__actions">
+                <button type="button" class="btn btn--ghost">Editar</button>
+                <button type="button" class="btn btn--ghost">Quitar</button>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <nav class="nav nav--bottom" aria-label="Investigación">
+    <a href="investigacion.html"><svg><use href="#i-search"/></svg>Investigación</a>
+    <a href="evidencias.html"><svg><use href="#i-folder"/></svg>Evidencias</a>
+    <a href="tablero.html" aria-current="page"><svg><use href="#i-pin"/></svg>Tablero</a>
+    <a href="sala.html"><svg><use href="#i-room"/></svg>Sala</a>
+  </nav>
+</div>
+</body>
+</html>

@@ -33,7 +33,7 @@ describe('SignIn', () => {
   it('offers Google sign in and starts it returning to /lead by default', async () => {
     signIn.mockResolvedValue(undefined)
     renderSignIn()
-    expect(screen.getByRole('heading', { name: 'Dirige la investigación' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Abre el expediente' })).toBeInTheDocument()
     await userEvent.click(googleButton())
     expect(signIn).toHaveBeenCalledWith('/lead')
   })

@@ -2,12 +2,9 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CurrentStage } from '../api/client'
 import { AppHeader } from './AppHeader'
 import { ConnectionLamp } from './ConnectionLamp'
-import { HintsIndicator } from './HintsIndicator'
 import { LeadLayout } from './LeadLayout'
-import { StageBar } from './StageBar'
 import { StatusPanel } from './StatusPanel'
 import * as Icons from './Icons'
 import { formatCountdown, joinLink } from './inviteUtils'
@@ -17,9 +14,6 @@ let userName: string | undefined = 'Marta'
 vi.mock('../auth/useLeadAuth', () => ({
   useLeadAuth: () => ({ userName, signOut }),
 }))
-
-const stage = (over: Record<string, unknown> = {}) =>
-  ({ number: 2, totalStages: 5, title: 'El sótano', challenge: { text: 'Corta' }, hints: [], ...over }) as unknown as CurrentStage
 
 function inRouter(ui: React.ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>)
@@ -47,7 +41,7 @@ describe('AppHeader', () => {
 })
 
 describe('LeadLayout', () => {
-  it('renders skip link, header and the nested route', () => {
+  it('renders the skip link and the nested route inside the Lead scope', () => {
     render(
       <MemoryRouter initialEntries={['/x']}>
         <Routes>
@@ -58,7 +52,7 @@ describe('LeadLayout', () => {
       </MemoryRouter>,
     )
     expect(screen.getByRole('link', { name: 'Ir al contenido' })).toHaveAttribute('href', '#main')
-    expect(screen.getByRole('banner')).toBeInTheDocument()
+    expect(screen.getByText('child content').closest('.lead')).not.toBeNull()
     expect(screen.getByText('child content')).toBeInTheDocument()
   })
 })
@@ -72,80 +66,6 @@ describe('ConnectionLamp', () => {
     render(<ConnectionLamp state={state} />)
     expect(screen.getByRole('status')).toHaveTextContent(text)
     expect(screen.getByRole('status')).toHaveClass(`lamp--${state}`)
-  })
-})
-
-describe('HintsIndicator', () => {
-  it('says there are no hints', () => {
-    render(<HintsIndicator stage={stage({ hints: undefined })} />)
-    expect(screen.getByText('Esta etapa no tiene pistas.')).toBeInTheDocument()
-  })
-
-  it('says none revealed yet', () => {
-    render(<HintsIndicator stage={stage({ hints: [{ id: 'h1', number: 1, revealed: false }] })} />)
-    expect(screen.getByText('0 de 1 reveladas')).toBeInTheDocument()
-    expect(screen.getByText('Todavía no se ha revelado ninguna pista.')).toBeInTheDocument()
-  })
-
-  it('lists only revealed hints', () => {
-    render(
-      <HintsIndicator
-        stage={stage({
-          hints: [
-            { id: 'h1', number: 1, revealed: true, text: 'Mira abajo' },
-            { id: 'h2', number: 2, revealed: false },
-          ],
-        })}
-      />,
-    )
-    expect(screen.getByRole('heading', { name: 'Pistas' })).toBeInTheDocument()
-    expect(screen.getByText('1 de 2 reveladas')).toBeInTheDocument()
-    const items = screen.getAllByRole('listitem')
-    expect(items).toHaveLength(1)
-    expect(items[0]).toHaveTextContent('Pista 1')
-    expect(items[0]).toHaveTextContent('Mira abajo')
-  })
-})
-
-describe('StageBar', () => {
-  it('shows loading text and default title without a stage', () => {
-    inRouter(<StageBar loadingText="Cargando…" stream="connecting" />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mesa de investigación')
-    expect(screen.getByText('Cargando…')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Ver más' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Tus casos' })).toHaveAttribute('href', '/lead')
-  })
-
-  it('shows case, stage count, title and short prompt', () => {
-    inRouter(<StageBar caseTitle="El caso" stage={stage()} loadingText="x" stream="open" />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('El caso')
-    expect(screen.getByText('Etapa 2 de 5')).toBeInTheDocument()
-    expect(screen.getByText('El sótano')).toBeInTheDocument()
-    expect(screen.getByText('Corta')).not.toHaveClass('is-clamped')
-    expect(screen.queryByRole('button', { name: 'Ver más' })).not.toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('En directo')
-  })
-
-  it('uses the final prompt when the challenge has no text', () => {
-    inRouter(<StageBar stage={stage({ challenge: {} })} loadingText="x" stream="open" />)
-    expect(screen.getByText('¿Quién fue?')).toBeInTheDocument()
-    inRouter(<StageBar stage={stage({ challenge: undefined })} loadingText="x" stream="open" />)
-    expect(screen.getAllByText('¿Quién fue?')).toHaveLength(2)
-  })
-
-  it('expands and collapses a long prompt', async () => {
-    const long = 'a'.repeat(120)
-    inRouter(<StageBar stage={stage({ challenge: { text: long } })} loadingText="x" stream="closed" />)
-    const prompt = screen.getByText(long)
-    expect(prompt).toHaveClass('is-clamped')
-    const more = screen.getByRole('button', { name: 'Ver más' })
-    expect(more).toHaveAttribute('aria-expanded', 'false')
-    await userEvent.click(more)
-    expect(prompt).not.toHaveClass('is-clamped')
-    const less = screen.getByRole('button', { name: 'Ver menos' })
-    expect(less).toHaveAttribute('aria-expanded', 'true')
-    await userEvent.click(less)
-    expect(prompt).toHaveClass('is-clamped')
   })
 })
 
@@ -184,6 +104,15 @@ describe('StatusPanel', () => {
     expect(panel).toHaveAttribute('aria-live', 'polite')
     expect(panel).toHaveClass(`status-panel--${tone}`)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+})
+
+describe('StatusPanel lead scope', () => {
+  it('takes the Lead tokens only when asked to', () => {
+    const { container, rerender } = render(<StatusPanel tone="loading" title="T" />)
+    expect(container.querySelector('main')).not.toHaveClass('lead')
+    rerender(<StatusPanel lead tone="loading" title="T" />)
+    expect(container.querySelector('main')).toHaveClass('lead')
   })
 })
 

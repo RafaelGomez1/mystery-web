@@ -11,6 +11,7 @@ export default function Callback() {
   if (error) {
     return (
       <StatusPanel
+        lead
         tone="error"
         title={t('signIn.failed')}
         actions={[{ label: t('common.retry'), onClick: () => void signIn() }]}
@@ -24,5 +25,5 @@ export default function Callback() {
   const finishingRedirect = params.has('code') && params.has('state')
   if (!isLoading && isAuthenticated && !finishingRedirect) return <Navigate to="/lead" replace />
   if (!isLoading && !isAuthenticated && !finishingRedirect) return <Navigate to="/signin" replace />
-  return <StatusPanel tone="loading" title={t('callback.title')} text={t('callback.text')} />
+  return <StatusPanel lead tone="loading" title={t('callback.title')} text={t('callback.text')} />
 }

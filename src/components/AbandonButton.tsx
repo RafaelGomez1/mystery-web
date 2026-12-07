@@ -24,7 +24,7 @@ export function AbandonButton({ investigationId }: { investigationId: string }) 
     <div className="abandon">
       <button
         type="button"
-        className="btn btn--ghost"
+        className="btn btn--danger"
         disabled={abandon.isPending || !can('investigations:abandon')}
         title={can('investigations:abandon') ? undefined : t('actions.noScope')}
         onClick={() => setOpen(true)}

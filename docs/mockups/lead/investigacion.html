@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Investigación · Mystery</title>
+<link rel="stylesheet" href="noir.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.500 5h4.700l2 2.500h7.800A1.500 1.500 0 0 1 20.500 9v8.500A1.500 1.500 0 0 1 19 19H4.500A1.500 1.500 0 0 1 3 17.500z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.500H7V13l3-3zM12 14.500V21"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.500"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M16 6.500a3.200 3.200 0 0 1 0 6M18 14.300c1.800.9 3 2.700 3 5.700"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="rail">
+    <a class="brand" href="casos.html">Mystery</a>
+    <nav class="nav" aria-label="Investigación">
+      <a href="investigacion.html" aria-current="page"><svg><use href="#i-search"/></svg>Investigación</a>
+      <a href="evidencias.html"><svg><use href="#i-folder"/></svg>Evidencias</a>
+      <a href="tablero.html"><svg><use href="#i-pin"/></svg>Tablero</a>
+      <a href="sala.html"><svg><use href="#i-room"/></svg>Sala</a>
+    </nav>
+    <p class="rail__user muted">Lucía · <a href="acceso.html">Cerrar sesión</a></p>
+  </aside>
+
+  <header class="topbar">
+    <a class="brand" href="casos.html">Mystery</a>
+    <a class="chip" href="sala.html"><span class="dot" aria-hidden="true"></span>Pantalla conectada<span class="chip__more"> · 3 detectives</span></a>
+  </header>
+
+  <main id="main">
+    <div class="desk">
+      <section class="section mast masthead" aria-labelledby="stage-title">
+        <span class="rule-red" aria-hidden="true"></span>
+        <h1 class="display" id="stage-title">La llamada de madrugada</h1>
+        <p class="label dateline">El último tren a Chamartín · Etapa 1 de 3</p>
+        <p class="challenge">¿Desde qué teléfono se hizo la llamada?</p>
+        <div class="steps" role="img" aria-label="Etapa 1 de 3"><i class="is-done"></i><i></i><i></i></div>
+      </section>
+
+      <section class="section next-wrap" aria-labelledby="next-title">
+        <div class="next">
+          <h2 class="display" id="next-title">Pista 2 lista</h2>
+          <p>Muestra la segunda pista a la sala. Los detectives la verán al momento.</p>
+          <button class="btn btn--ink btn--block" type="button">Revelar pista 2</button>
+        </div>
+        <button class="btn btn--block" type="button" style="margin-top: var(--s-3)">Desbloquear la siguiente etapa</button>
+      </section>
+
+      <section class="section ladder-wrap" aria-labelledby="hints-title">
+        <h2 class="title" id="hints-title">Pistas de esta etapa</h2>
+        <ol class="ladder">
+          <li class="hint"><span class="label">Pista 1</span><span class="hint__text">Mira la hora del registro.</span></li>
+          <li class="hint hint--sealed"><span class="label">Pista 2</span><span class="hint__text">Sin revelar</span></li>
+        </ol>
+      </section>
+
+      <section class="section cierre" aria-labelledby="cierre-title">
+        <h2 class="title" id="cierre-title">Cierre del caso</h2>
+        <p class="notice">Se abre en la última etapa. Aquí revelas la solución y recoges la acusación del grupo.</p>
+        <div class="actions">
+          <button class="btn btn--block" type="button" aria-disabled="true">Revelar la solución</button>
+          <button class="btn btn--block" type="button" aria-disabled="true">Acusar al culpable</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <nav class="nav nav--bottom" aria-label="Investigación">
+    <a href="investigacion.html" aria-current="page"><svg><use href="#i-search"/></svg>Investigación</a>
+    <a href="evidencias.html"><svg><use href="#i-folder"/></svg>Evidencias</a>
+    <a href="tablero.html"><svg><use href="#i-pin"/></svg>Tablero</a>
+    <a href="sala.html"><svg><use href="#i-room"/></svg>Sala</a>
+  </nav>
+</div>
+</body>
+</html>
