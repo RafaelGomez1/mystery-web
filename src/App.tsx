@@ -8,7 +8,6 @@ import { StatusPanel } from './components/StatusPanel'
 import i18n from './i18n'
 import SignIn from './pages/SignIn'
 import Callback from './pages/Callback'
-import Join from './pages/Join'
 import NotFound from './pages/NotFound'
 
 // The Lead tree is lazy so a future detective never downloads it.
@@ -17,6 +16,9 @@ const Desk = lazy(() => import('./pages/Desk'))
 // Display tree: anonymous seat, lazy so the Lead and a future detective never download it.
 const DisplayJoin = lazy(() => import('./display/DisplayJoin'))
 const DisplayLive = lazy(() => import('./display/DisplayLive'))
+// Detective tree: anonymous seat on a phone, lazy for the same reason.
+const DetectiveJoin = lazy(() => import('./detective/DetectiveJoin'))
+const DetectiveLive = lazy(() => import('./detective/DetectiveLive'))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false } },
@@ -32,7 +34,8 @@ export default function App() {
               <Route path="/" element={<Navigate to="/lead" replace />} />
               <Route path="/signin" element={<SignIn />} />
               <Route path="/callback" element={<Callback />} />
-              <Route path="/join" element={<Join />} />
+              <Route path="/join" element={<DetectiveJoin />} />
+              <Route path="/detective/:investigationId" element={<DetectiveLive />} />
               <Route path="/display/join" element={<DisplayJoin />} />
               <Route path="/display/:investigationId" element={<DisplayLive />} />
               <Route path="/lead" element={<Session />}>

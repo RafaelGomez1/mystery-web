@@ -1,9 +1,15 @@
 import '@testing-library/jest-dom/vitest'
-import { afterEach } from 'vitest'
+import { afterAll, afterEach, beforeAll } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import '../i18n'
+import { server } from './server'
+
+// Any request without a handler fails the test: nothing may reach a real network.
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+afterAll(() => server.close())
 
 afterEach(() => {
+  server.resetHandlers()
   cleanup()
   localStorage.clear()
   sessionStorage.clear()

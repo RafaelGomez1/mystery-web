@@ -1,0 +1,222 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { config } from '../config'
+import { seatStore } from '../seat/seatStore'
+import { FakeEventSource } from '../test/FakeEventSource'
+import { apiError } from '../test/handlers'
+import { renderRoute } from '../test/render'
+import { server } from '../test/server'
+import DetectiveLive from './DetectiveLive'
+
+const api = (path: string) => `${config.apiBaseUrl}${path}`
+const stage = {
+  id: 's1',
+  number: 1,
+  title: 'La llamada',
+  totalStages: 3,
+  challenge: { type: 'question', text: '¿Desde dónde se llamó?' },
+  hints: [{ id: 'h1', number: 1, text: 'Mira la hora.', revealed: true }],
+}
+const investigation = { id: 'inv-1', caseId: 'case-1', status: 'ONGOING', startedAt: 'x', currentStage: stage }
+const people = [
+  { id: 'c1', name: 'Ana Ruiz', imageUrl: 'a.png' },
+  { id: 'c2', name: 'Bruno Gil', imageUrl: 'b.png' },
+]
+
+function serve({ state = investigation as object | number, characters = people as object[] | number } = {}) {
+  server.use(
+    http.get(api('/v1/api/investigations/inv-1'), () => (typeof state === 'number' ? apiError(state, 'X') : HttpResponse.json(state))),
+    http.get(api('/v1/api/cases/:caseId/characters'), () => (typeof characters === 'number' ? apiError(characters, 'X') : HttpResponse.json(characters))),
+  )
+}
+
+const mount = () => renderRoute(<DetectiveLive />, { path: '/detective/inv-1', route: '/detective/:investigationId' })
+const emit = (type: string, extra: object = {}) => act(() => FakeEventSource.last.emit(type, { type, payload: {}, replayed: false, ...extra }))
+
+function viewport(width: number) {
+  const original = window.matchMedia
+  window.matchMedia = ((query: string) => {
+    const min = /min-width:\s*(\d+)px/.exec(query)
+    return { ...original(query), matches: min ? width >= Number(min[1]) : false }
+  }) as typeof window.matchMedia
+  return () => void (window.matchMedia = original)
+}
+
+describe('DetectiveLive flows', () => {
+  let restore = () => undefined as void
+  beforeEach(() => {
+    FakeEventSource.reset()
+    vi.stubGlobal('EventSource', FakeEventSource)
+    seatStore.save({ investigationId: 'inv-1', memberId: 'm1', role: 'DETECTIVE', name: 'Lince Astuto' })
+    restore = () => undefined
+  })
+  afterEach(() => {
+    restore()
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('on a wide screen shows the case and the characters side by side with no tab bar', async () => {
+    serve()
+    mount()
+    expect(await screen.findByText('Mira la hora.')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Ver a Ana Ruiz' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Secciones' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Cuaderno de campo' })).toBeInTheDocument()
+  })
+
+  it('on a phone switches between the sections with the tab bar and marks the current one', async () => {
+    restore = viewport(375)
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    const nav = screen.getByRole('navigation', { name: 'Secciones' })
+    const caseTab = within(nav).getByRole('button', { name: /Caso/ })
+    const peopleTab = within(nav).getByRole('button', { name: /Personajes/ })
+    expect(caseTab).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('button', { name: 'Ver a Ana Ruiz' })).not.toBeInTheDocument()
+    await userEvent.click(peopleTab)
+    expect(peopleTab).toHaveAttribute('aria-current', 'page')
+    expect(caseTab).not.toHaveAttribute('aria-current')
+    expect(await screen.findByRole('button', { name: 'Ver a Ana Ruiz' })).toBeInTheDocument()
+    expect(screen.queryByText('Mira la hora.')).not.toBeInTheDocument()
+  })
+
+  it('a new stage also puts the dot on the Case tab', async () => {
+    restore = viewport(375)
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    await userEvent.click(screen.getByRole('button', { name: /Personajes/ }))
+    emit('stage.unlocked')
+    expect(await screen.findByText('Novedades en el caso')).toBeInTheDocument()
+    expect(screen.getByText('Nueva etapa del caso.')).toBeInTheDocument()
+  })
+
+  it('a hint event on a wide screen announces it but shows no dot', async () => {
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    emit('stage.hintRevealed')
+    expect(await screen.findByText('Nueva pista revelada.')).toBeInTheDocument()
+    expect(screen.queryByText('Novedades en el caso')).not.toBeInTheDocument()
+  })
+
+  it('stamps a solved case, and the sheet can be closed', async () => {
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    await screen.findByText('Ana Ruiz')
+    emit('accusation.succeeded', { payload: { characterId: 'c2' } })
+    expect(await screen.findByText('¡Habéis dado con el culpable!')).toBeInTheDocument()
+    expect(screen.getByText('Bruno Gil', { selector: '.outcome__name' })).toBeInTheDocument()
+    expect(screen.getByText('Caso resuelto.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(screen.queryByText('¡Habéis dado con el culpable!')).not.toBeInTheDocument()
+  })
+
+  it('a wrong accusation of someone the characters list does not know uses the anonymous text', async () => {
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    emit('accusation.attemptsExhausted', { payload: { characterId: 'zzz' } })
+    expect(await screen.findByText('Esa no es la persona que buscáis.')).toBeInTheDocument()
+  })
+
+  it('the outcome sheet dismisses itself after a few seconds', async () => {
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    emit('accusation.failed')
+    expect(screen.getByText('Falso')).toBeInTheDocument()
+    act(() => void vi.advanceTimersByTime(6100))
+    expect(screen.queryByText('Falso')).not.toBeInTheDocument()
+  })
+
+  it('shows the closed-case page when the investigation is already finished, with no connection lamp', async () => {
+    serve({ state: { ...investigation, status: 'FINISHED' } })
+    mount()
+    expect(await screen.findByRole('heading', { name: 'La investigación ha terminado' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Secciones' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: 'Cuaderno de campo' })).not.toBeInTheDocument()
+  })
+
+  it('shows an anonymous header for a seat without a name', async () => {
+    seatStore.save({ investigationId: 'inv-1', memberId: 'm1', role: 'DETECTIVE' })
+    serve()
+    mount()
+    expect(await screen.findByText('Detective', { selector: '.dhead__who' })).toBeInTheDocument()
+  })
+
+  it('offers a retry when the investigation cannot be read, and recovers', async () => {
+    serve({ state: 500 })
+    mount()
+    expect(await screen.findByText('No hemos podido abrir la mesa de investigación')).toBeInTheDocument()
+    serve()
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
+    expect(await screen.findByText('Mira la hora.')).toBeInTheDocument()
+  })
+
+  it('shows a loading message while the stage is not known yet', async () => {
+    serve({ state: { ...investigation, currentStage: undefined } })
+    mount()
+    expect(await screen.findByText('Cargando la etapa…')).toBeInTheDocument()
+  })
+
+  it('shows characters errors with a retry that reads again', async () => {
+    serve({ characters: 500 })
+    mount()
+    expect(await screen.findByText('No se han podido cargar los personajes.')).toBeInTheDocument()
+    serve()
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
+    expect(await screen.findByRole('button', { name: 'Ver a Ana Ruiz' })).toBeInTheDocument()
+  })
+
+  it('tells a removed detective they left, once the stream closes for a seat that is gone', async () => {
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    act(() => FakeEventSource.last.open())
+    serve({ state: 403 })
+    act(() => FakeEventSource.last.fail(true))
+    expect(await screen.findByText('Has salido de la investigación')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Unirme con otro código' }))
+    expect(seatStore.get('inv-1')).toBeUndefined()
+  })
+
+  it('keeps the case on screen when the stream only drops (network blip)', async () => {
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    act(() => FakeEventSource.last.open())
+    act(() => FakeEventSource.last.fail(true))
+    await waitFor(() => expect(screen.getByText('Mira la hora.')).toBeInTheDocument())
+    expect(screen.queryByText('Has salido de la investigación')).not.toBeInTheDocument()
+  })
+
+  it('the abandoned page leads back to join and forgets the seat', async () => {
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    emit('investigation.canceled')
+    await userEvent.click(await screen.findByRole('link', { name: 'Unirme con otro código' }))
+    expect(seatStore.get('inv-1')).toBeUndefined()
+  })
+
+  it('retries the stage read from the Case section when the stage is missing and the refresh failed', async () => {
+    serve({ state: { ...investigation, currentStage: undefined } })
+    const { client } = mount()
+    await screen.findByText('Cargando la etapa…')
+    serve({ state: 500 })
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ['investigation', 'inv-1'] })
+    })
+    expect(await screen.findByText('No se ha podido leer la etapa.')).toBeInTheDocument()
+    serve()
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
+    expect(await screen.findByText('Mira la hora.')).toBeInTheDocument()
+  })
+})

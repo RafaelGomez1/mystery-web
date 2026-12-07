@@ -21,9 +21,9 @@ function Photo({ column }: { column: Column }) {
   const [failed, setFailed] = useState(false)
   if (!column.imageUrl || failed) {
     return (
-      <span className="polaroid__photo polaroid__photo--missing" aria-hidden="true">
-        {t('display.board.photoMissing')}
-      </span>
+      // The words are drawn from data-label (CSS) so they are not part of the button's visible text:
+      // its aria-label ("Ver las notas de …") must contain every word a sighted user reads on it.
+      <span className="polaroid__photo polaroid__photo--missing" aria-hidden="true" data-label={t('display.board.photoMissing')} />
     )
   }
   return <img className="polaroid__photo" src={column.imageUrl} alt="" onError={() => setFailed(true)} />

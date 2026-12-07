@@ -10,8 +10,11 @@ import {
   previewInvestigation,
   previewMember,
   previewDisplayMember,
+  previewDetectiveMember,
+  forDetective,
   previewUser,
 } from '../preview/fixtures'
+import { seatStore } from '../seat/seatStore'
 import type { components } from './schema'
 
 export type CaseSummary = components['schemas']['CaseSummaryResponse']
@@ -66,8 +69,13 @@ async function request<T>(path: string, init: Init, credentials: RequestCredenti
 }
 
 /** Bearer routes (Lead commands). The cookie is ignored there. */
-export function bearerFetch<T>(path: string, token: string, init: Init = {}) {
-  return request<T>(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } }, 'omit')
+export function bearerFetch<T>(
+  path: string,
+  token: string,
+  init: Init = {},
+  credentials: RequestCredentials = 'omit',
+) {
+  return request<T>(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } }, credentials)
 }
 
 /** Seat routes: the HttpOnly part-<id> cookie travels with every call. */
@@ -81,12 +89,19 @@ const realApi = {
   searchCases: (token: string) => bearerFetch<CaseSummary[]>('/v1/api/cases', token),
   createInvestigation: (token: string, caseId: string) =>
     bearerFetch<InvestigationResponse>('/v1/api/investigations', token, { method: 'POST', body: { caseId } }),
+  // Bearer to authenticate, but 'include' so the browser stores (and later resends) the part-<id> Set-Cookie.
+  // With 'omit' the cookie is silently dropped and every seat read afterwards is a 401.
   registerLead: (token: string, investigationId: string) =>
-    bearerFetch<MemberResponse>(`/v1/api/investigations/${investigationId}/members/lead`, token, {
-      method: 'POST',
-    }),
+    bearerFetch<MemberResponse>(
+      `/v1/api/investigations/${investigationId}/members/lead`,
+      token,
+      { method: 'POST' },
+      'include',
+    ),
   registerDisplay: (displayCode: string) =>
     seatFetch<MemberResponse>('/v1/api/investigations/members/display', { method: 'POST', body: { displayCode } }),
+  registerDetective: (inviteCode: string) =>
+    seatFetch<MemberResponse>('/v1/api/investigations/members/detective', { method: 'POST', body: { inviteCode } }),
   findInvestigation: (investigationId: string) =>
     seatFetch<InvestigationState>(`/v1/api/investigations/${investigationId}`),
   issueInviteCode: (token: string, investigationId: string) =>
@@ -134,7 +149,12 @@ const previewApi: typeof realApi = {
   createInvestigation: async (_token, caseId) => previewInvestigation(caseId),
   registerLead: async (_token, investigationId) => previewMember(investigationId),
   registerDisplay: async (displayCode) => previewDisplayMember(displayCode),
-  findInvestigation: async (investigationId) => previewGame.state(investigationId),
+  registerDetective: async (inviteCode) => previewDetectiveMember(inviteCode),
+  findInvestigation: async (investigationId) => {
+    const state = previewGame.state(investigationId)
+    // The real API narrows the state per seat: a detective gets revealed hints only and never the solution.
+    return seatStore.get(investigationId)?.role === 'DETECTIVE' ? forDetective(state) : state
+  },
   issueInviteCode: async () => previewInviteCode(),
   searchMembers: async (investigationId) => previewMemberStore.list(investigationId),
   searchEvidences: async () => previewGame.evidences(),

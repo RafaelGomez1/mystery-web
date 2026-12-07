@@ -78,4 +78,22 @@ describe('useDisplayView', () => {
     act(() => void vi.advanceTimersByTime(1))
     expect(result.current.takeover).toBe('wrong')
   })
+
+  it('stays on the board when the idle clock fires there', () => {
+    const { result } = renderHook(() => useDisplayView())
+    act(() => result.current.touch())
+    act(() => void vi.advanceTimersByTime(IDLE_RETURN_MS * 2))
+    expect(result.current.view).toBe('board')
+  })
+
+  it('shows the solution and wrong/solved takeovers for the matching events', () => {
+    const { result } = renderHook(() => useDisplayView())
+    act(() => result.current.react({ type: 'stage.solutionRevealed', replayed: false }))
+    expect(result.current.takeover).toBe('solution')
+    act(() => result.current.react({ type: 'accusation.succeeded', replayed: false }))
+    expect(result.current.takeover).toBe('solved')
+    act(() => result.current.react({ type: 'member.joined', replayed: false }))
+    expect(result.current.takeover).toBe('solved')
+  })
+
 })

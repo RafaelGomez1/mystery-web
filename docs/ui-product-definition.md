@@ -232,7 +232,7 @@ The Display has no controls. It is read-only. Only the Display and the Lead may 
 
 **Journey**
 1. Open the join link, enter the invite code, `registerDetective`. Show the assigned `name`.
-2. Open the stream, then load evidences, characters and phone.
+2. Open the stream, then load the investigation state, evidences and characters.
 3. Stay live until `investigation.ended`.
 
 **It shows**
@@ -240,8 +240,9 @@ The Display has no controls. It is read-only. Only the Display and the Lead may 
 - The current stage title, number and challenge, and the case status (section 4.4).
 - Evidences up to the current stage, with image or document viewer.
 - Characters with portraits.
-- The phone feed.
-- Accusation outcome and the end screen.
+- Accusation outcome (a stamp with the accused character, without attempts left) and the end screen, which shows no culprit or walkthrough (the culprit read is Display only).
+
+The Detective has **no in-game phone and no sound**: the phone is a Display feature. It has two sections, Case and Characters.
 
 **It does not show:** unrevealed hints, the solution (audience is display and lead), or the board (`403`). It does show revealed hints, read from the investigation state and announced by `stage.hintRevealed`.
 
@@ -268,7 +269,7 @@ The API gives a Detective no write operations, so the Detective is a read-only o
 |---|---|
 | Lead | Sign-in, Case list, Lobby (display code, invite code, members), Stage control, Accusation, Board editor, Ended or abandoned |
 | Display | Join (code), Live wall (evidence, characters, phone, board, hint or solution overlays), Accusation outcome, Ended |
-| Detective | Join (code), Evidences, Characters, Phone, Accusation outcome, Ended |
+| Detective | Join (code), Case (stage, revealed hints, evidences), Characters, Accusation outcome, Ended or abandoned |
 
 ## 9. Gaps in the current API
 

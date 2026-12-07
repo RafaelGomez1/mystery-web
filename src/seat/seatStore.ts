@@ -2,7 +2,13 @@
  * The seat is who this browser is in an investigation. The cookie is HttpOnly, so the UI keeps
  * what the register response said. The display code is a secret: it lives in sessionStorage only.
  */
-export type Seat = { investigationId: string; memberId: string; role: 'LEAD' | 'DISPLAY' }
+export type Seat = {
+  investigationId: string
+  memberId: string
+  role: 'LEAD' | 'DISPLAY' | 'DETECTIVE'
+  /** The name the server gave a detective. Only a detective has one. */
+  name?: string
+}
 
 const SEATS_KEY = 'mystery.seats'
 const CODE_KEY = 'mystery.displayCodes'
@@ -29,6 +35,9 @@ export const seatStore = {
       sessionStorage.setItem(CODE_KEY, JSON.stringify(codes))
     }
   },
+  /** The most recently saved seat of a role: lets /join take a returning detective back in without registering again. */
+  findByRole: (role: Seat['role']): Seat | undefined =>
+    Object.values(read<Seat>(localStorage, SEATS_KEY)).filter((s) => s.role === role).at(-1),
   displayCode: (investigationId: string): string | undefined =>
     read<string>(sessionStorage, CODE_KEY)[investigationId],
   remove(investigationId: string) {

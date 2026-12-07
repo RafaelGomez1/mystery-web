@@ -30,8 +30,6 @@ export default function SignIn() {
     <main className="signin" id="main">
       <div className="signin__lamp" aria-hidden="true" />
       <article className="folder">
-        <p className="folder__tab">{t('signIn.folderTab')}</p>
-        <span className="folder__pin" aria-hidden="true" />
         <div className="folder__body">
           <p className="folder__brand" translate="no">{APP_NAME}</p>
           <h1 className="folder__title">{t('signIn.title')}</h1>

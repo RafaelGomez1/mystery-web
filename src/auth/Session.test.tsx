@@ -1,13 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import { Session } from './Session'
+import { Session, STALL_MS } from './Session'
 
 const registerUser = vi.fn()
 const signOut = vi.fn()
+const signIn = vi.fn()
 let authState = { isLoading: false, isAuthenticated: true }
 
 vi.mock('../api/client', async (orig) => {
@@ -18,7 +19,7 @@ vi.mock('./useLeadAuth', () => ({
   useLeadAuth: () => ({
     ...authState,
     userKey: 'auth0|1',
-    signIn: vi.fn(),
+    signIn,
     signOut,
     getTokens: async () => ({ accessToken: 'access', idToken: 'id' }),
   }),
@@ -44,6 +45,8 @@ describe('Session gate', () => {
   beforeEach(() => {
     registerUser.mockReset()
     signOut.mockReset()
+    signIn.mockReset()
+    sessionStorage.clear()
     authState = { isLoading: false, isAuthenticated: true }
   })
 
@@ -75,5 +78,86 @@ describe('Session gate', () => {
     renderGate()
     await userEvent.click(await screen.findByRole('button', { name: /volver a intentarlo/i }))
     await waitFor(() => expect(screen.getByText('casos')).toBeInTheDocument())
+  })
+
+  it('shows the loading panel while auth is loading, without registering', () => {
+    authState = { isLoading: true, isAuthenticated: false }
+    renderGate()
+    expect(screen.getByText(/preparando tu mesa/i)).toBeInTheDocument()
+    expect(registerUser).not.toHaveBeenCalled()
+  })
+
+  it('shows the loading panel while the registration is pending', () => {
+    registerUser.mockReturnValue(new Promise(() => undefined))
+    renderGate()
+    expect(screen.getByText(/preparando tu mesa/i)).toBeInTheDocument()
+    expect(screen.queryByText('casos')).not.toBeInTheDocument()
+  })
+
+  it('retries sign-in once on a 401, remembering it for the tab', async () => {
+    registerUser.mockRejectedValue(new ApiError(401, 'UNAUTHORIZED'))
+    renderGate()
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith('/lead'))
+    expect(signIn).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem('mystery.relogin')).toBe('1')
+    expect(screen.getByText(/preparando tu mesa/i)).toBeInTheDocument()
+  })
+
+  it('shows the error instead of looping when a re-login already happened', async () => {
+    sessionStorage.setItem('mystery.relogin', '1')
+    registerUser.mockRejectedValue(new ApiError(401, 'UNAUTHORIZED'))
+    renderGate()
+    expect(await screen.findByRole('button', { name: /volver a intentarlo/i })).toBeInTheDocument()
+    expect(signIn).not.toHaveBeenCalled()
+  })
+
+  it('clears the re-login flag after a successful registration once registration succeeds', async () => {
+    sessionStorage.setItem('mystery.relogin', '1')
+    registerUser.mockResolvedValue({ id: 'u', email: 'a@b.c' })
+    renderGate()
+    expect(await screen.findByText('casos')).toBeInTheDocument()
+    expect(sessionStorage.getItem('mystery.relogin')).toBeNull()
+  })
+
+  it('lets the user sign out from the generic failure state', async () => {
+    registerUser.mockRejectedValue(new ApiError(500, 'INTERNAL_SERVER_ERROR'))
+    renderGate()
+    await userEvent.click(await screen.findByRole('button', { name: /cerrar sesión/i }))
+    expect(signOut).toHaveBeenCalled()
+  })
+
+  describe('when the wait never ends', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    it('offers a way out when Auth0 never finishes loading', () => {
+      authState = { isLoading: true, isAuthenticated: false }
+      renderGate()
+      expect(screen.getByText('Preparando tu mesa…')).toBeInTheDocument()
+      act(() => void vi.advanceTimersByTime(STALL_MS))
+      expect(screen.getByText('Esto está tardando demasiado')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument()
+    })
+
+    it('offers a way out when the registration never answers, and resets local state', () => {
+      registerUser.mockReturnValue(new Promise(() => {}))
+      localStorage.setItem('mystery.seats', '{}')
+      const assign = vi.fn()
+      vi.stubGlobal('location', { ...window.location, assign })
+      renderGate()
+      act(() => void vi.advanceTimersByTime(STALL_MS))
+      expect(screen.getByText('Esto está tardando demasiado')).toBeInTheDocument()
+      act(() => screen.getByRole('button', { name: 'Empezar de nuevo' }).click())
+      expect(localStorage.getItem('mystery.seats')).toBeNull()
+      expect(assign).toHaveBeenCalledWith('/signin')
+      vi.unstubAllGlobals()
+    })
+
+    it('does not show the stall screen before the timeout', () => {
+      authState = { isLoading: true, isAuthenticated: false }
+      renderGate()
+      act(() => void vi.advanceTimersByTime(STALL_MS - 1))
+      expect(screen.queryByText('Esto está tardando demasiado')).not.toBeInTheDocument()
+    })
   })
 })

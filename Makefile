@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install env dev dev-lan mock mock-static build preview lint test check api-types clean
+.PHONY: help install env dev dev-lan mock mock-static build preview lint test test-cov test-e2e check api-types clean
 
 PORT ?= 5173
 MOCK_PORT ?= 5175
@@ -39,7 +39,13 @@ lint: ## Run ESLint
 test: ## Run the Vitest suite
 	npm test
 
-check: lint test build ## Everything that must pass before calling work done
+test-cov: ## Run the Vitest suite with the coverage gate
+	npm run test:coverage
+
+test-e2e: ## Run the Playwright e2e suite (starts its own servers)
+	npm run test:e2e
+
+check: lint test-cov test-e2e build ## Everything that must pass before calling work done
 
 api-types: ## Regenerate src/api/schema.d.ts from api/openapi.yaml
 	npm run api:types
