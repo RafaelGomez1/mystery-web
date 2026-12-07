@@ -36,7 +36,7 @@
 .nb { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-7) var(--s-5) var(--s-4); }
 .nb__num { align-self: flex-end; margin-top: var(--s-3); font-family: var(--font-sans); color: var(--c-ink-red); font-size: var(--fs-sm); }
 .nb__title { text-wrap: balance; overflow-wrap: anywhere; font-family: var(--font-typewriter); font-weight: 400; font-size: var(--fs-xl); line-height: var(--lh-tight); }
-.nb__text { font-size: var(--fs-md); max-width: 62ch; overflow-wrap: anywhere; }
+.nb__text { font-size: var(--fs-md); max-width: 62ch; overflow-wrap: break-word; text-wrap: pretty; }
 .nb__muted { color: var(--c-ink-muted); }
 .nb__sub { margin-top: var(--s-3); font-family: var(--font-typewriter); font-weight: 400; font-size: var(--fs-lg); line-height: var(--lh-tight); }
 .nb--end { align-items: flex-start; gap: var(--s-4); }
@@ -44,7 +44,7 @@
 .dhints { display: flex; flex-direction: column; gap: var(--s-3); }
 .dhint { display: flex; flex-direction: column; gap: 2px; padding-bottom: var(--s-2); }
 .dhint__n { font-family: var(--font-sans); color: var(--c-ink-red); }
-.dhint__text { max-width: 62ch; overflow-wrap: anywhere; }
+.dhint__text { max-width: 62ch; overflow-wrap: break-word; text-wrap: pretty; }
 
 /* ---------- Stamps ---------- */
 .dstamp { display: inline-block; padding: 0.05em 0.4em; font-family: var(--font-typewriter); font-size: var(--fs-xl); line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; border: 0.16em solid currentColor; border-radius: 6px; transform: rotate(-4deg); animation: dstamp-in var(--t-base) var(--ease-out) both; }

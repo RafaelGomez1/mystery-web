@@ -242,7 +242,7 @@ export default function Desk() {
                     </ol>
                   )}
                 </section>
-                {stage && <StageActions investigationId={investigationId} stage={stage} />}
+                {stage && <StageActions investigationId={investigationId} stage={stage} accusing={Boolean(state.data?.accusationStartedAt)} />}
                 {stage && state.data && stage.isLastStage && (
                   <section className="section cierre">
                     <AccusePanel

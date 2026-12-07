@@ -208,7 +208,7 @@ dialog::backdrop { background: rgb(5 5 5 / 0.8); }
 .lead .board__notes { list-style: none; margin: 0; padding: 0; display: block; }
 .lead .note { background: none; border: 0; border-top: 1px solid var(--c-rule); border-radius: 0; padding: var(--s-3) 0; display: flex; flex-direction: column; gap: var(--s-1); }
 .lead .note:first-child { border-top: 0; }
-.lead .note__text { font-size: 1.0625rem; max-width: 52ch; overflow-wrap: anywhere; }
+.lead .note__text { font-size: 1.0625rem; max-width: 52ch; overflow-wrap: break-word; text-wrap: pretty; }
 .lead .note__quote { font-style: italic; overflow-wrap: anywhere; }
 .lead .note__actions { display: flex; gap: var(--s-1); flex-wrap: wrap; margin-left: calc(var(--s-3) * -1); }
 .lead .note__edit { display: flex; flex-direction: column; gap: var(--s-2); }

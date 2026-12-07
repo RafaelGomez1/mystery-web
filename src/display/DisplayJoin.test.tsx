@@ -37,6 +37,14 @@ describe('DisplayJoin', () => {
     expect(screen.getByRole('alert').textContent).not.toContain('12345678')
   })
 
+  it('shows the code in two groups of four that fill as it is typed', async () => {
+    mount()
+    const groups = () => [...document.querySelectorAll('.djoin__group')].map((g) => g.textContent)
+    expect(groups()).toEqual(['····', '····'])
+    await userEvent.type(screen.getByLabelText('Código de la pantalla'), '04817')
+    expect(groups()).toEqual(['0481', '7···'])
+  })
+
   it('registers the display with the typed code, keeps the seat and opens the wall', async () => {
     vi.mocked(fetch).mockResolvedValue(
       json(201, { id: 'm1', investigationId: 'inv-1', role: 'DISPLAY', registeredAt: '2026-12-06T10:00:00Z' }),

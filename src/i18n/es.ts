@@ -98,6 +98,8 @@ export const es = {
     nextLastTitle: 'Último paso',
     goToAccuse: 'Ir a la acusación',
     sealed: 'Sin revelar',
+    revealedTitle: 'Lo revelado',
+    revealedNone: 'Todavía no se ha revelado nada en esta etapa.',
     revealHint: 'Revelar pista {{n}}',
     revealing: 'Revelando…',
     revealed: 'Revelada',

@@ -10,6 +10,7 @@ import '../styles/display.css'
 import { useWallRoot } from './useWallRoot'
 
 const CODE_LENGTH = 8
+const GROUP = CODE_LENGTH / 2
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
 
 /**
@@ -83,22 +84,35 @@ export default function DisplayJoin() {
         <label className="djoin__label" htmlFor="display-code">
           {t('display.join.codeLabel')}
         </label>
-        <input
-          ref={input}
-          id="display-code"
-          name="displayCode"
-          className="djoin__input"
-          inputMode="numeric"
-          autoComplete="off"
-          autoFocus
-          spellCheck={false}
-          maxLength={CODE_LENGTH}
-          placeholder={t('display.join.placeholder')}
-          value={code}
-          aria-invalid={failure ? true : undefined}
-          aria-describedby={failure ? 'display-code-error' : undefined}
-          onChange={(e) => change(e.target.value)}
-        />
+        {/* One real input (paste, keyboard, fragment and keypad all use it) lies over two groups of four slots, like the Lead's code. */}
+        <div className="djoin__field">
+          <div className="djoin__slots" aria-hidden="true">
+            {[0, 4].map((from) => (
+              <span className="djoin__group" key={from}>
+                {Array.from({ length: GROUP }, (_, i) => (
+                  <span className={`djoin__slot${code[from + i] ? ' is-filled' : ''}`} key={i}>
+                    {code[from + i] ?? '·'}
+                  </span>
+                ))}
+              </span>
+            ))}
+          </div>
+          <input
+            ref={input}
+            id="display-code"
+            name="displayCode"
+            className="djoin__input"
+            inputMode="numeric"
+            autoComplete="off"
+            autoFocus
+            spellCheck={false}
+            maxLength={CODE_LENGTH}
+            value={code}
+            aria-invalid={failure ? true : undefined}
+            aria-describedby={failure ? 'display-code-error' : undefined}
+            onChange={(e) => change(e.target.value)}
+          />
+        </div>
         <p className="djoin__error" id="display-code-error" role="alert">
           {failure}
         </p>
