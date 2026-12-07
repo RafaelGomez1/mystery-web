@@ -279,15 +279,13 @@ describe('EvidenceGallery', () => {
     expect(await screen.findByText('Esta etapa no tiene pruebas nuevas.')).toBeInTheDocument()
   })
 
-  it('groups earlier stages newest first and toggles them', async () => {
+  it('groups every stage newest first with no toggle', async () => {
     m.searchEvidences.mockResolvedValue([ev('a', 1), ev('b', 2), ev('c', 3)])
     wrap(<EvidenceGallery investigationId="inv" currentStage={3} />)
-    const toggle = await screen.findByRole('button', { name: 'Ver pruebas de etapas anteriores' })
-    await userEvent.click(toggle)
+    await screen.findByRole('button', { name: 'Eva' })
     const heads = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
-    expect(heads).toEqual(['Etapa 2', 'Etapa 1'])
-    await userEvent.click(screen.getByRole('button', { name: 'Ocultar etapas anteriores' }))
-    expect(screen.queryByRole('heading', { level: 4 })).not.toBeInTheDocument()
+    expect(heads).toEqual(['Etapa 3 (actual)', 'Etapa 2', 'Etapa 1'])
+    expect(screen.queryByRole('button', { name: /etapas anteriores/i })).not.toBeInTheDocument()
   })
 
   it('zooms within bounds, closes the viewer and notifies open state', async () => {

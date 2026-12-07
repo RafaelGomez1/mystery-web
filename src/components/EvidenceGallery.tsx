@@ -18,7 +18,19 @@ function EvidenceViewer({ evidence, onClose }: { evidence?: Evidence; onClose: (
   }, [evidence])
 
   return (
-    <dialog ref={ref} className="viewer" aria-label={evidence?.name} onClose={onClose}>
+    <dialog
+      ref={ref}
+      className="viewer"
+      aria-label={evidence?.name}
+      onClose={onClose}
+      onClick={(e) => {
+        // A click on the backdrop lands on the dialog itself, outside its box.
+        if (e.target !== e.currentTarget) return
+        const box = e.currentTarget.getBoundingClientRect()
+        const outside = e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom
+        if (outside) onClose()
+      }}
+    >
       <div className="viewer__bar">
         <p className="viewer__name">{evidence?.name}</p>
         <div className="viewer__zoom" role="group" aria-label={t('evidences.zoom')}>
@@ -63,7 +75,6 @@ export function EvidenceGallery({
     queryKey: ['evidences', investigationId],
     queryFn: () => api.searchEvidences(investigationId),
   })
-  const [showEarlier, setShowEarlier] = useState(false)
   const [open, setOpen] = useState<Evidence>()
   const [broken, setBroken] = useState<Set<string>>(new Set())
   const refetched = useRef(false)
@@ -95,9 +106,8 @@ export function EvidenceGallery({
     )
   }
 
-  const current = evidences.data.filter((e) => e.stageNumber === currentStage)
-  const earlier = evidences.data.filter((e) => e.stageNumber < currentStage)
-  const earlierStages = [...new Set(earlier.map((e) => e.stageNumber))].sort((a, b) => b - a)
+  // Every unlocked stage, newest (current) first. The current stage always has a group, even when empty.
+  const stages = [...new Set([currentStage, ...evidences.data.map((e) => e.stageNumber)])].sort((a, b) => b - a)
 
   const card = (e: Evidence) => (
     <li key={e.id}>
@@ -122,24 +132,24 @@ export function EvidenceGallery({
       <h3 className="section-title" id="evidences-title">
         {t('evidences.title')}
       </h3>
-      {current.length === 0 ? (
+      {evidences.data.length === 0 ? (
         <p className="panel__muted">{t('evidences.empty')}</p>
       ) : (
-        <ul className="evidence-grid">{current.map(card)}</ul>
-      )}
-      {earlierStages.length > 0 && (
-        <>
-          <button type="button" className="btn btn--secondary" aria-expanded={showEarlier} onClick={() => setShowEarlier((v) => !v)}>
-            {showEarlier ? t('evidences.hideEarlier') : t('evidences.showEarlier')}
-          </button>
-          {showEarlier &&
-            earlierStages.map((n) => (
-              <div className="evidence-group" key={n}>
-                <h4 className="evidence-group__title">{t('evidences.stage', { n })}</h4>
-                <ul className="evidence-grid">{earlier.filter((e) => e.stageNumber === n).map(card)}</ul>
-              </div>
-            ))}
-        </>
+        stages.map((n) => {
+          const items = evidences.data.filter((e) => e.stageNumber === n)
+          return (
+            <div className="evidence-group" key={n}>
+              <h4 className="evidence-group__title">
+                {n === currentStage ? t('evidences.stageCurrent', { n }) : t('evidences.stage', { n })}
+              </h4>
+              {items.length === 0 ? (
+                <p className="panel__muted">{t('evidences.emptyStage')}</p>
+              ) : (
+                <ul className="evidence-grid">{items.map(card)}</ul>
+              )}
+            </div>
+          )
+        })
       )}
       <EvidenceViewer evidence={open} onClose={() => setOpen(undefined)} />
     </section>

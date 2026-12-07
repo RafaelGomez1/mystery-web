@@ -9,7 +9,7 @@ import { Session, STALL_MS } from './Session'
 const registerUser = vi.fn()
 const signOut = vi.fn()
 const signIn = vi.fn()
-let authState = { isLoading: false, isAuthenticated: true }
+let authState = { configured: false, isLoading: false, isAuthenticated: true }
 
 vi.mock('../api/client', async (orig) => {
   const mod = await orig<typeof import('../api/client')>()
@@ -47,14 +47,39 @@ describe('Session gate', () => {
     signOut.mockReset()
     signIn.mockReset()
     sessionStorage.clear()
-    authState = { isLoading: false, isAuthenticated: true }
+    authState = { configured: false, isLoading: false, isAuthenticated: true }
   })
 
   it('redirects to sign in when there is no session', () => {
-    authState = { isLoading: false, isAuthenticated: false }
+    authState = { configured: false, isLoading: false, isAuthenticated: false }
     renderGate()
     expect(screen.getByText('pantalla de entrada')).toBeInTheDocument()
     expect(registerUser).not.toHaveBeenCalled()
+  })
+
+  it('goes straight to SSO, once, when a configured session cannot be restored', async () => {
+    authState = { configured: true, isLoading: false, isAuthenticated: false }
+    renderGate()
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith('/lead'))
+    expect(signIn).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem('mystery.sso')).toBe('1')
+    expect(screen.getByText(/preparando tu mesa/i)).toBeInTheDocument()
+  })
+
+  it('falls back to the sign-in screen when the automatic SSO attempt already happened', () => {
+    sessionStorage.setItem('mystery.sso', '1')
+    authState = { configured: true, isLoading: false, isAuthenticated: false }
+    renderGate()
+    expect(screen.getByText('pantalla de entrada')).toBeInTheDocument()
+    expect(signIn).not.toHaveBeenCalled()
+  })
+
+  it('clears the automatic SSO flag once signed in', async () => {
+    sessionStorage.setItem('mystery.sso', '1')
+    registerUser.mockResolvedValue({ id: 'u', email: 'a@b.c' })
+    renderGate()
+    expect(await screen.findByText('casos')).toBeInTheDocument()
+    expect(sessionStorage.getItem('mystery.sso')).toBeNull()
   })
 
   it('registers the user with both tokens before showing the app', async () => {
@@ -81,7 +106,7 @@ describe('Session gate', () => {
   })
 
   it('shows the loading panel while auth is loading, without registering', () => {
-    authState = { isLoading: true, isAuthenticated: false }
+    authState = { configured: false, isLoading: true, isAuthenticated: false }
     renderGate()
     expect(screen.getByText(/preparando tu mesa/i)).toBeInTheDocument()
     expect(registerUser).not.toHaveBeenCalled()
@@ -131,7 +156,7 @@ describe('Session gate', () => {
     afterEach(() => vi.useRealTimers())
 
     it('offers a way out when Auth0 never finishes loading', () => {
-      authState = { isLoading: true, isAuthenticated: false }
+      authState = { configured: false, isLoading: true, isAuthenticated: false }
       renderGate()
       expect(screen.getByText('Preparando tu mesa…')).toBeInTheDocument()
       act(() => void vi.advanceTimersByTime(STALL_MS))
@@ -154,7 +179,7 @@ describe('Session gate', () => {
     })
 
     it('does not show the stall screen before the timeout', () => {
-      authState = { isLoading: true, isAuthenticated: false }
+      authState = { configured: false, isLoading: true, isAuthenticated: false }
       renderGate()
       act(() => void vi.advanceTimersByTime(STALL_MS - 1))
       expect(screen.queryByText('Esto está tardando demasiado')).not.toBeInTheDocument()

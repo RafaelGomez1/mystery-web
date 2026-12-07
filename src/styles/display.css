@@ -68,7 +68,7 @@
 .display__main { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .display__panel { position: relative; flex: 1; min-height: 0; }
 .display__dock { min-height: 0; display: flex; align-items: stretch; justify-content: center; }
-.display__evidences { height: 100%; overflow: hidden; padding: var(--s-4); border: 1px solid var(--c-board-edge); border-radius: var(--r-md); background: var(--c-board); box-shadow: inset 0 0 4rem rgb(0 0 0 / 0.5), 0 18px 40px rgb(0 0 0 / 0.6); }
+.display__evidences { height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--c-brass) transparent; padding: var(--s-4); border: 1px solid var(--c-board-edge); border-radius: var(--r-md); background: var(--c-board); box-shadow: inset 0 0 4rem rgb(0 0 0 / 0.5), 0 18px 40px rgb(0 0 0 / 0.6); }
 .display__evidences .evidences { gap: var(--s-4); }
 .display__evidences .section-title { color: var(--c-text); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; font-weight: 400; }
 .display__evidences .evidence { background: var(--c-polaroid); color: var(--c-ink); border: 0; border-radius: 1px; padding: 0.4rem 0.4rem 0; box-shadow: 0 6px 14px rgb(0 0 0 / 0.55); }
@@ -77,7 +77,6 @@
 .display__evidences .evidence:hover { rotate: 0deg; scale: 1.03; }
 .display__evidences .evidence__thumb { border-radius: 0; background: #9a9a97; }
 .display__evidences .evidence__name { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 400; padding: 0.3em 0.1em 0.5em; font-size: var(--fs-lg); }
-.display__evidences .btn--secondary { align-self: flex-start; background: var(--c-paper); color: var(--c-ink); border-color: transparent; }
 .display__evidences .evidence-group__title { color: var(--c-text); }
 .display__evidences .evidence-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
 .display__end { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: rgb(15 15 15 / 0.6); border-radius: var(--r-md); pointer-events: none; }

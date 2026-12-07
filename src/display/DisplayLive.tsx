@@ -195,7 +195,7 @@ export default function DisplayLive() {
               />
             )}
             {!closing && view === 'evidences' && stage && (
-              <div className="display__evidences">
+              <div className="display__evidences" tabIndex={0} onScroll={touch}>
                 <EvidenceGallery investigationId={investigationId} currentStage={stage.number} onOpenChange={setEvidenceOpen} />
               </div>
             )}

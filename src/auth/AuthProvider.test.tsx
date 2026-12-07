@@ -49,13 +49,14 @@ describe('AuthProvider', () => {
     captured.props = undefined
   })
 
-  it('wraps children in Auth0 with PKCE-friendly, in-memory settings', () => {
+  it('wraps children in Auth0 with PKCE-friendly, persisted-token settings', () => {
     renderProvider()
     expect(screen.getByTestId('auth0')).toBeInTheDocument()
     expect(captured.props).toMatchObject({
       domain: 'example.invalid',
       clientId: 'client-fake',
-      cacheLocation: 'memory',
+      cacheLocation: 'localstorage',
+      authorizeTimeoutInSeconds: 5,
       useRefreshTokens: true,
       useRefreshTokensFallback: true,
       authorizationParams: {

@@ -21,7 +21,8 @@ const DetectiveJoin = lazy(() => import('./detective/DetectiveJoin'))
 const DetectiveLive = lazy(() => import('./detective/DetectiveLive'))
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: false } },
+  // One retry, not the default three: a failing request must not add exponential backoff to the wait.
+  defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
 })
 
 export default function App() {
@@ -31,7 +32,7 @@ export default function App() {
         <QueryClientProvider client={queryClient}>
           <Suspense fallback={<StatusPanel tone="loading" title={i18n.t('common.loading')} />}>
             <Routes>
-              <Route path="/" element={<Navigate to="/lead" replace />} />
+              <Route path="/" element={<Navigate to="/signin" replace />} />
               <Route path="/signin" element={<SignIn />} />
               <Route path="/callback" element={<Callback />} />
               <Route path="/join" element={<DetectiveJoin />} />
