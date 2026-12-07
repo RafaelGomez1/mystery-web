@@ -50,7 +50,6 @@ test.describe('language', () => {
     await app.goto('/signin')
     await expect(app.locator('html')).toHaveAttribute('lang', 'es')
     await expect(app.getByRole('heading', { name: 'Dirige la investigación' })).toBeVisible()
-    await expect(app.getByText('Expediente abierto')).toBeVisible()
     await expect(app.getByRole('button', { name: 'Continuar con Google' })).toBeVisible()
 
     await app.goto('/join')

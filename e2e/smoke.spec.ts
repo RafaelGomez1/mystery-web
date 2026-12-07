@@ -19,8 +19,8 @@ test('lead: sign in, case list, open a case, desk', async ({ page }) => {
   await page.getByRole('button', { name: 'Abrir expediente: El último tren a Chamartín' }).click()
   await expect(page).toHaveURL(/\/lead\/[^/]+$/)
   await expect(page.getByRole('region', { name: 'Mesa de investigación' })).toBeVisible()
-  await expect(page.getByText('Etapa 1 de 3')).toBeVisible()
-  await expect(page.getByText('La llamada de madrugada')).toBeVisible()
+  await expect(page.getByText('Etapa 2 de 3')).toBeVisible()
+  await expect(page.getByText('El andén vacío')).toBeVisible()
   await expectHealthyLayout(page)
 })
 
@@ -36,7 +36,7 @@ test('detective: join with the invite code and read the case', async ({ page }) 
 
   await page.getByRole('button', { name: 'Abrir el expediente' }).click()
   await expect(page).toHaveURL(/\/detective\/[^/]+$/)
-  await expect(page.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'El andén vacío' })).toBeVisible()
   await expectHealthyLayout(page)
 })
 
@@ -48,7 +48,7 @@ test('display: join with the code and see the wall', async ({ page }) => {
   await page.getByLabel('Código de la pantalla').fill(DISPLAY_CODE) // eight digits submit by themselves
   await expect(page).toHaveURL(/\/display\/[^/]+$/)
   await page.getByRole('button', { name: 'Seguir sin sonido' }).click()
-  await expect(page.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'El andén vacío' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Tablero', selected: true })).toBeVisible()
   await expectHealthyLayout(page)
 })

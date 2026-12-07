@@ -1,0 +1,519 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T23:33:46.458373Z",
+  "title": "Design System: Mystery",
+  "extensions": {
+    "colorMeta": {
+      "desk": {
+        "role": "neutral",
+        "displayName": "Night Desk",
+        "canonical": "#0d0a07",
+        "tonalRamp": [
+          "#2f261e",
+          "#58432f",
+          "#7d6144",
+          "#a37e58",
+          "#b99b7d",
+          "#cdb8a3",
+          "#dfd5cb",
+          "#f4f2f0"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Case Surface",
+        "canonical": "#2a2118",
+        "tonalRamp": [
+          "#2e261e",
+          "#564331",
+          "#7b6146",
+          "#a07e5b",
+          "#b69b7f",
+          "#cbb8a5",
+          "#ded5cc",
+          "#f4f2f0"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised Leather",
+        "canonical": "#3a2e21",
+        "tonalRamp": [
+          "#2e271e",
+          "#564431",
+          "#7b6246",
+          "#a07f5b",
+          "#b69c7f",
+          "#cbb9a4",
+          "#ded5cc",
+          "#f4f2f0"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Brass Line",
+        "canonical": "#96805f",
+        "tonalRamp": [
+          "#2d2820",
+          "#534634",
+          "#76654b",
+          "#9a8361",
+          "#b19f84",
+          "#c8bba8",
+          "#ddd7ce",
+          "#f4f3f1"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Aged Paper",
+        "canonical": "#f2e6cc",
+        "tonalRamp": [
+          "#382d15",
+          "#6b521b",
+          "#9a7627",
+          "#c89933",
+          "#d6b15f",
+          "#e2c88e",
+          "#e9dcc1",
+          "#f6f4ee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#2a2017",
+        "tonalRamp": [
+          "#2f261e",
+          "#574230",
+          "#7d5f44",
+          "#a27c59",
+          "#b8997e",
+          "#cdb7a3",
+          "#dfd5cb",
+          "#f4f2f0"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Warm Cream",
+        "canonical": "#f3e9d6",
+        "tonalRamp": [
+          "#362b16",
+          "#684f1f",
+          "#95712c",
+          "#c29339",
+          "#d2ac64",
+          "#dfc491",
+          "#e7dbc3",
+          "#f6f3ef"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Faded Cream",
+        "canonical": "#c4b698",
+        "tonalRamp": [
+          "#2e291e",
+          "#564a31",
+          "#7b6a46",
+          "#a08a5c",
+          "#b6a580",
+          "#cbbfa5",
+          "#ded8cc",
+          "#f4f3f0"
+        ]
+      },
+      "brass": {
+        "role": "primary",
+        "displayName": "Lamp Brass",
+        "canonical": "#e0b95f",
+        "tonalRamp": [
+          "#3a2e13",
+          "#715516",
+          "#a27a1f",
+          "#d39f29",
+          "#deb657",
+          "#e8cb88",
+          "#ecdebf",
+          "#f7f4ee"
+        ]
+      },
+      "on-brass": {
+        "role": "primary",
+        "displayName": "Brass Ink",
+        "canonical": "#1a1208",
+        "tonalRamp": [
+          "#362817",
+          "#674720",
+          "#94662d",
+          "#c0853b",
+          "#d0a166",
+          "#debc92",
+          "#e7d7c3",
+          "#f6f3ef"
+        ]
+      },
+      "string": {
+        "role": "secondary",
+        "displayName": "Red String",
+        "canonical": "#ff6b5e",
+        "tonalRamp": [
+          "#430e09",
+          "#870b00",
+          "#c11000",
+          "#fb1400",
+          "#ff4737",
+          "#ff7c71",
+          "#f6b9b4",
+          "#f9edec"
+        ]
+      },
+      "string-solid": {
+        "role": "secondary",
+        "displayName": "Solid String",
+        "canonical": "#b8362c",
+        "tonalRamp": [
+          "#381714",
+          "#6d201a",
+          "#9c2e25",
+          "#cb3c31",
+          "#d8665d",
+          "#e4938c",
+          "#eac4c1",
+          "#f6efee"
+        ]
+      },
+      "ok": {
+        "role": "tertiary",
+        "displayName": "Clerk Green",
+        "canonical": "#7fb38a",
+        "tonalRamp": [
+          "#1f2e22",
+          "#325539",
+          "#487952",
+          "#5e9e6b",
+          "#81b48c",
+          "#a6caae",
+          "#cdded0",
+          "#f1f4f1"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus Amber",
+        "canonical": "#f2c96d",
+        "tonalRamp": [
+          "#3f300e",
+          "#7c590b",
+          "#b17f10",
+          "#e7a615",
+          "#efbb47",
+          "#f3cf7d",
+          "#f1e0b9",
+          "#f8f4ed"
+        ]
+      },
+      "cork": {
+        "role": "neutral",
+        "displayName": "Cork",
+        "canonical": "#7a5a36",
+        "tonalRamp": [
+          "#31271b",
+          "#5d4529",
+          "#86633b",
+          "#ae814d",
+          "#c29d74",
+          "#d3ba9d",
+          "#e2d6c8",
+          "#f5f2f0"
+        ]
+      },
+      "cork-deep": {
+        "role": "neutral",
+        "displayName": "Deep Cork",
+        "canonical": "#5b4125",
+        "tonalRamp": [
+          "#33271a",
+          "#604427",
+          "#896238",
+          "#b38049",
+          "#c59c71",
+          "#d6b99a",
+          "#e3d6c7",
+          "#f5f2ef"
+        ]
+      },
+      "postit": {
+        "role": "neutral",
+        "displayName": "Post-it",
+        "canonical": "#f3e2a0",
+        "tonalRamp": [
+          "#3d3410",
+          "#78620f",
+          "#ab8d16",
+          "#dfb71c",
+          "#e9c94d",
+          "#efd881",
+          "#efe4bb",
+          "#f7f5ed"
+        ]
+      },
+      "polaroid": {
+        "role": "neutral",
+        "displayName": "Polaroid",
+        "canonical": "#f6efdc",
+        "tonalRamp": [
+          "#372e15",
+          "#6b561c",
+          "#9a7b27",
+          "#c8a033",
+          "#d6b660",
+          "#e2cb8e",
+          "#e9dec1",
+          "#f6f4ee"
+        ]
+      },
+      "manila": {
+        "role": "neutral",
+        "displayName": "Manila",
+        "canonical": "#d9bd87",
+        "tonalRamp": [
+          "#352b17",
+          "#664e20",
+          "#93702e",
+          "#bf923c",
+          "#cfab67",
+          "#ddc493",
+          "#e6dbc4",
+          "#f6f3ef"
+        ]
+      },
+      "manila-body": {
+        "role": "neutral",
+        "displayName": "Manila Body",
+        "canonical": "#e6cf9f",
+        "tonalRamp": [
+          "#372c15",
+          "#6b511c",
+          "#997428",
+          "#c79834",
+          "#d6b060",
+          "#e2c78e",
+          "#e9dcc2",
+          "#f6f4ee"
+        ]
+      },
+      "string-board": {
+        "role": "secondary",
+        "displayName": "Board String",
+        "canonical": "#d6453a",
+        "tonalRamp": [
+          "#391613",
+          "#701d17",
+          "#a02a21",
+          "#d0372b",
+          "#dc6259",
+          "#e79089",
+          "#ebc2bf",
+          "#f7efee"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page and section titles, the brand."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Stamps, big code digits, polaroid names."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and card headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All reading and UI text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Tabs, counters, badges; smallest allowed size."
+      },
+      "slip": {
+        "displayName": "Slip",
+        "purpose": "Display wall slips only; never required reading."
+      }
+    },
+    "shadows": [
+      {
+        "name": "paper",
+        "value": "0 1px 0 rgb(255 255 255 / 0.05) inset, 0 10px 30px rgb(0 0 0 / 0.5)",
+        "purpose": "Sheets and large paper objects."
+      },
+      {
+        "name": "lift",
+        "value": "0 16px 40px rgb(0 0 0 / 0.55)",
+        "purpose": "Objects raised above the board."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Default easing."
+      },
+      {
+        "name": "fast",
+        "value": "140ms",
+        "purpose": "Press feedback."
+      },
+      {
+        "name": "base",
+        "value": "260ms",
+        "purpose": "State changes."
+      },
+      {
+        "name": "slow",
+        "value": "640ms",
+        "purpose": "Lamp on, folder open."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tablet",
+        "value": "768px"
+      },
+      {
+        "name": "desktop",
+        "value": "1100px"
+      },
+      {
+        "name": "tv",
+        "value": "1800px"
+      },
+      {
+        "name": "tv-4k",
+        "value": "3000px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one brass-filled action per screen.",
+      "html": "<button class=\"ds-btn-primary\">Abrir expediente</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.5rem;background:#e0b95f;color:#1a1208;border:2px solid #e0b95f;border-radius:12px;font:700 1rem/1.2 'Atkinson Hyperlegible',system-ui,sans-serif;cursor:pointer;transition:transform 140ms,filter 140ms}.ds-btn-primary:hover{filter:brightness(1.08)}.ds-btn-primary:focus-visible{outline:3px solid #f2c96d;outline-offset:3px}.ds-btn-primary:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outline action beside or below a primary.",
+      "html": "<button class=\"ds-btn-secondary\">Cancelar</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.5rem 1.5rem;background:transparent;color:#f3e9d6;border:2px solid #96805f;border-radius:12px;font:700 1rem/1.2 'Atkinson Hyperlegible',system-ui,sans-serif;cursor:pointer}.ds-btn-secondary:hover{border-color:#e0b95f}.ds-btn-secondary:focus-visible{outline:3px solid #f2c96d;outline-offset:3px}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Group container: tonal surface, visible border, no shadow.",
+      "html": "<div class=\"ds-card\"><strong>Tus casos</strong><p>Elige un caso para abrir su expediente.</p></div>",
+      "css": ".ds-card{background:#2a2118;color:#f3e9d6;border:1px solid #96805f;border-radius:12px;padding:1rem;font:400 1rem/1.55 'Atkinson Hyperlegible',system-ui,sans-serif}.ds-card p{margin:.25rem 0 0;color:#c4b698}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field-input",
+      "description": "Labeled input with hint.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Nombre</span><input class=\"ds-field-input\" value=\"Marta\"><span class=\"ds-field-hint\">Lo verán los demás.</span></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:.25rem;color:#f3e9d6;font:400 1rem/1.55 'Atkinson Hyperlegible',system-ui,sans-serif}.ds-field-label{font-weight:700}.ds-field-hint{color:#c4b698;font-size:.9375rem}.ds-field-input{font:inherit;color:#f3e9d6;background:#2a2118;border:1px solid #96805f;border-radius:6px;padding:.75rem;min-height:2.75rem}.ds-field-input:hover{border-color:#e0b95f}.ds-field-input:focus-visible{outline:3px solid #f2c96d;outline-offset:3px}"
+    },
+    {
+      "name": "Bottom Tab",
+      "kind": "nav",
+      "description": "Phone tab with brass top marker when selected.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab\" aria-selected=\"true\">Caso</button><button class=\"ds-tab\" aria-selected=\"false\">Personajes</button></div>",
+      "css": ".ds-tabs{display:grid;grid-template-columns:1fr 1fr;background:#2a2118;border-top:1px solid #96805f}.ds-tab{min-height:3.5rem;background:transparent;border:0;color:#c4b698;font:400 .8125rem 'Atkinson Hyperlegible',system-ui,sans-serif;cursor:pointer}.ds-tab[aria-selected=true]{color:#e0b95f;font-weight:700;box-shadow:inset 0 3px 0 #e0b95f}.ds-tab:hover{color:#f3e9d6}.ds-tab:focus-visible{outline:3px solid #f2c96d;outline-offset:-3px}"
+    },
+    {
+      "name": "Polaroid",
+      "kind": "card",
+      "refersTo": "polaroid",
+      "description": "Pinned portrait with typewriter name; Display and Detective only.",
+      "html": "<div class=\"ds-polaroid\"><div class=\"ds-photo\"></div><span>Lucía Vega</span></div>",
+      "css": ".ds-polaroid{display:inline-flex;flex-direction:column;gap:.5rem;width:9rem;padding:.4rem .4rem .75rem;background:#f6efdc;color:#2a2017;border-radius:3px;box-shadow:0 8px 18px rgb(0 0 0/.45);transform:rotate(-1.5deg);text-align:center;font:400 1.05rem 'Special Elite','Courier New',monospace}.ds-photo{aspect-ratio:3/4;background:#7a5a36}"
+    },
+    {
+      "name": "Stamp",
+      "kind": "custom",
+      "description": "Rotated boxed typewriter word for outcomes.",
+      "html": "<span class=\"ds-stamp\">Caso cerrado</span>",
+      "css": ".ds-stamp{display:inline-block;padding:.05em .4em;font:400 1.625rem/1.2 'Special Elite','Courier New',monospace;letter-spacing:.08em;text-transform:uppercase;color:#b8362c;border:.16em solid currentColor;border-radius:6px;transform:rotate(-4deg)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Evidence Board",
+    "overview": "Mystery is one investigation spread across three surfaces: the Lead's tablet, the shared wall Display and each detective's phone. The Evidence Board is the metaphor that ties them together: paper, photos and notes pinned up, joined by red string, lit by a single lamp. Text always sits on a solid paper or surface fill. Tactile and calm; depth from tonal layering, shadows only for lifted objects.",
+    "keyCharacteristics": [
+      "Dark night desk by default, light daylight desk on request",
+      "One attention accent (string red) and one action accent (brass)",
+      "Typewriter for titles, one hyperlegible sans for everything read",
+      "44px tap targets and a 3px focus ring everywhere",
+      "Only the wall Display scales for TV"
+    ],
+    "rules": [
+      {
+        "name": "The One Alarm Rule",
+        "body": "String red is the only attention color and is never decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Solid Surface Rule",
+        "body": "Text never sits on cork, grain or ruled lines.",
+        "section": "colors"
+      },
+      {
+        "name": "The Not-Color-Alone Rule",
+        "body": "State is carried by shape and text as well as color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Typewriter Is a Title Rule",
+        "body": "Special Elite is for titles, stamps, the brand, polaroid names and large code digits.",
+        "section": "typography"
+      },
+      {
+        "name": "The Words Twice Rule",
+        "body": "Anything in handwriting also exists as plain text.",
+        "section": "typography"
+      },
+      {
+        "name": "The Lifted-Only Rule",
+        "body": "A shadow means the object is physically off the surface.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep one brass-filled primary action per screen.",
+      "Do put all reading text on a solid surface.",
+      "Do keep 44px minimum tap targets and the 3px focus ring.",
+      "Do carry state with shape and text as well as color.",
+      "Do animate only transform and opacity.",
+      "Do keep Lead screens flat and square.",
+      "Do use the clerk voice: short, calm, informal tú."
+    ],
+    "donts": [
+      "Don't put text directly on cork or ruled lines.",
+      "Don't use red string for anything but attention.",
+      "Don't set Special Elite in long text or on UI labels.",
+      "Don't add shadows to ordinary cards, panels or inputs.",
+      "Don't set text below 13px or scale Lead and Detective type with screen size.",
+      "Don't use emoji as icons.",
+      "Don't introduce colors, radii or shadows outside this vocabulary."
+    ]
+  }
+}

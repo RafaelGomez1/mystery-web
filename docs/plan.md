@@ -1,6 +1,6 @@
 # Plan: Detective UI (agreed in /grill-me)
 
-The previous contents of this file (the Display plan) are unchanged in `docs/plan-display.md`. Tone, theme, stack and language carry over: night-desk detective, es-ES with "tú"/"vosotros", plain CSS variables, TanStack Query, react-i18next, no hard-coded user strings. Inputs: `docs/ui-product-definition.md`, `docs/ui-views-and-experience.md`, `docs/design-system.md`, `docs/ui-gaps-and-frontend-plan.md`.
+The previous contents of this file (the Display plan) are unchanged in `docs/plan-display.md`. Tone, theme, stack and language carry over: night-desk detective, es-ES with "tú"/"vosotros", plain CSS variables, TanStack Query, react-i18next, no hard-coded user strings. Inputs: `docs/ui-product-definition.md`, `docs/ui-views-and-experience.md`, `DESIGN.md`, `docs/ui-gaps-and-frontend-plan.md`.
 
 ## Scope
 The Detective is an anonymous, read-only, phone-first field notebook. One build covers Join, Case, Characters, the accusation outcome, the end and abandoned states, and `?preview` fixtures.

@@ -26,18 +26,18 @@ install_skill() {
   echo "installed $name  <- $1/$2"
 }
 
-fetch nextlevelbuilder/ui-ux-pro-max-skill 10c940056cce709c05df020b40e7113d62b3a30e
 fetch nateherkai/scroll-craft              75d81f74e83692add18cd7a8a8e078b8a887a579
 fetch mattpocock/skills                    c31e1691f9d22911b0819d8bf8e4624fdf190a9f
 fetch anthropics/skills                    c82f95bc9d46711013adb11f692bcd915f559ce0
 fetch pbakaus/impeccable                   2c8eadfe116fd49e53ac8bc7e0b90495758335e5
 fetch vercel-labs/agent-skills             5a37a6329fbad3666c3207392a6a7c0110e92efb
 
-install_skill nextlevelbuilder/ui-ux-pro-max-skill .claude/skills/ui-ux-pro-max
+# Retired (impeccable leads design now; they interfered with it). Remove stale copies on re-run.
+rm -rf "$DEST/ui-ux-pro-max" "$DEST/frontend-design"
+
 install_skill nateherkai/scroll-craft              plugins/nateherk-design/skills/scroll-craft
 install_skill mattpocock/skills                    skills/productivity/grill-me
 install_skill mattpocock/skills                    skills/productivity/grilling   # grill-me delegates to this
-install_skill anthropics/skills                    skills/frontend-design
 install_skill anthropics/skills                    skills/webapp-testing
 install_skill pbakaus/impeccable                   .claude/skills/impeccable
 install_skill vercel-labs/agent-skills             skills/web-design-guidelines

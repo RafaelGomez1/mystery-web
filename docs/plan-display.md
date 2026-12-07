@@ -1,6 +1,6 @@
 # Plan: Display UI (agreed in /grill-me)
 
-Tone, theme, stack and language are unchanged from `docs/plan.md` (night-desk detective, es-ES with "tú"/"vosotros", plain CSS variables, TanStack Query, react-i18next, no hard-coded user strings). Inputs: `docs/ui-product-definition.md`, `docs/ui-views-and-experience.md`, `docs/design-system.md`, `docs/ui-gaps-and-frontend-plan.md`.
+Tone, theme, stack and language are unchanged from `docs/plan.md` (night-desk detective, es-ES with "tú"/"vosotros", plain CSS variables, TanStack Query, react-i18next, no hard-coded user strings). Inputs: `docs/ui-product-definition.md`, `docs/ui-views-and-experience.md`, `DESIGN.md`, `docs/ui-gaps-and-frontend-plan.md`.
 
 ## Scope
 Display is the shared, anonymous, read-only wall. Built in slices; **this build = slices 1 and 2 plus the phone dock without audio**.

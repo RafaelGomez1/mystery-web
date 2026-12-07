@@ -31,15 +31,22 @@ export default defineConfig({
   projects: [
     ...Object.entries(viewports).map(([name, viewport]) => ({
       name,
-      testIgnore: /smoke\.spec\.ts/,
+      testIgnore: /(smoke|screenshots)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport, hasTouch: name === 'phone' || name === 'tablet', launchOptions },
       metadata: { kind: name },
     })),
     {
       name: 'phone-webkit',
-      testIgnore: /smoke\.spec\.ts/,
+      testIgnore: /(smoke|screenshots)\.spec\.ts/,
       use: { ...devices['iPhone 14'] },
       metadata: { kind: 'phone' },
+    },
+    {
+      // Multi-device screenshots (`npm run screenshots`); sets its own viewport per test.
+      name: 'screenshots',
+      testMatch: /screenshots\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], launchOptions },
+      metadata: { kind: 'desktop' },
     },
     {
       name: 'preview-smoke',

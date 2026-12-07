@@ -6,6 +6,8 @@ export const viewportKind = () => (test.info().project.metadata as { kind?: stri
 
 /** No WCAG A/AA violations (axe). Pass `exclude` selectors for third-party or decorative regions only. */
 export async function expectAccessible(page: Page, exclude: string[] = []) {
+  // Entrance animations fade in from opacity 0: axe would measure contrast mid-fade. Reduced motion shows the settled state.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   let builder = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
   for (const selector of exclude) builder = builder.exclude(selector)
   const { violations } = await builder.analyze()

@@ -1,4 +1,4 @@
-/* Detective: a field notebook on the night desk. Rules in docs/design-system.md (Detective extension).
+/* Detective: a field notebook on the night desk. Rules in DESIGN.md (Surface Details, Detective).
    Paper pages hold ink text on a solid fill; the ruled lines are a faint background under that fill only. */
 
 .detective { min-height: 100dvh; display: flex; flex-direction: column; background: radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--c-brass) 12%, var(--c-desk)) 0%, var(--c-desk) 60%); }

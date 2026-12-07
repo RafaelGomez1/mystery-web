@@ -1,4 +1,4 @@
-/* Mystery design tokens. Source of truth: docs/design-system.md.
+/* Mystery design tokens. Source of truth: DESIGN.md.
    Dark ("night desk") is the default; light ("daylight desk") follows the OS
    unless data-theme is set on <html>. */
 :root {

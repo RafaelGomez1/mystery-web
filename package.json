@@ -11,7 +11,8 @@
     "test": "vitest run",
     "api:types": "openapi-typescript api/openapi.yaml -o src/api/schema.d.ts",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=phone --project=tablet --project=desktop --project=tv --project=phone-webkit --project=preview-smoke",
+    "screenshots": "playwright test --project=screenshots",
     "test:all": "npm run test:coverage && npm run test:e2e"
   },
   "dependencies": {
