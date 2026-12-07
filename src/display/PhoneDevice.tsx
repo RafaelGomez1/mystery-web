@@ -41,7 +41,7 @@ type Props = {
   investigationId: string
   characters: PhoneCharacter[]
   /** `count` goes up on every live (not replayed) phone event; `type` is that event's type. */
-  signal: { count: number; type: string | null }
+  signal: { count: number; type: string | null; numbers?: number[] }
   /** A takeover covers the desk: the ring is silenced, but a call still pending stays pending. */
   suspended: boolean
   /** Narrow or portrait layout: the phone is a floating button that opens over the board. */
@@ -182,7 +182,7 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
     }
     state.signal = signal.count
     if (state.max === null || now - state.since > LIVE_CREDIT_MS) state.credit = 0
-    const fresh = freshEntries(state.max, data, state.credit > 0)
+    const fresh = freshEntries(state.max, data, state.credit > 0, new Set(signal.numbers))
     state.max = max
     state.credit = Math.max(0, state.credit - fresh.length)
     if (fresh.length === 0) return
@@ -214,7 +214,7 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
         setBanner(null)
       }, AUTO_OPEN_MS)
     }
-  }, [data, signal.count, unknownName, t, updateStore, dispatchRing, shake, autoGo])
+  }, [data, signal.count, signal.numbers, unknownName, t, updateStore, dispatchRing, shake, autoGo])
   useEffect(() => () => window.clearTimeout(autoOpen.current), [])
 
   useEffect(() => {

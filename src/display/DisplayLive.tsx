@@ -32,7 +32,7 @@ export default function DisplayLive() {
   const [gate, setGate] = useState(true)
   const [terminal, setTerminal] = useState<'ended' | 'canceled' | null>(null)
   const [wasOpen, setWasOpen] = useState(false)
-  const [phoneSignal, setPhoneSignal] = useState<{ count: number; type: string | null }>({ count: 0, type: null })
+  const [phoneSignal, setPhoneSignal] = useState<{ count: number; type: string | null; numbers: number[] }>({ count: 0, type: null, numbers: [] })
   const [boardSignal, setBoardSignal] = useState(0)
   const [touched, setTouched] = useState(false)
   const compact = useMediaQuery('(max-width: 899px)')
@@ -71,7 +71,7 @@ export default function DisplayLive() {
       react(event)
       const cue = cueFor(event.type)
       if (cue) sound.play(cue)
-      if (event.type.startsWith('phone.')) setPhoneSignal((s) => ({ count: s.count + 1, type: event.type }))
+      if (event.type.startsWith('phone.')) setPhoneSignal((s) => ({ count: s.count + 1, type: event.type, numbers: typeof event.payload.number === 'number' ? [...s.numbers.slice(-19), event.payload.number] : s.numbers }))
       if (event.type.startsWith('board.')) setBoardSignal((n) => n + 1)
     },
     [react],

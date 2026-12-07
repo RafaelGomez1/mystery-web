@@ -230,7 +230,7 @@ test.describe('display character board', () => {
     for (const name of ['Elvira Montes', 'Ramón el revisor', 'Don Aurelio']) {
       await expect(app.getByRole('button', { name: `Ver las notas de ${name}` })).toBeVisible()
     }
-    await expect(app.getByRole('heading', { name: 'Notas generales' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Cuaderno' })).toBeVisible()
     await expect(app.getByText('Todavía no hay notas generales.')).toBeVisible()
   })
 
@@ -253,7 +253,9 @@ test.describe('display character board', () => {
 
     backend.notes = []
     await backend.emit('board.noteRemoved', { noteId: 'n3' })
-    await expect(app.getByText('El revisor mintió')).toHaveCount(0)
+    // The screen-reader announcement keeps the words on purpose, so only the board and the notebook are checked.
+    await expect(app.locator('.dk-islands, .dk-book').getByText('El revisor mintió')).toHaveCount(0)
+    await expect(app.locator('.dk-islands, .dk-book').getByText('Revisar la cartera')).toHaveCount(0)
     await expect(app.getByText('Todavía no hay notas generales.')).toBeVisible()
   })
 

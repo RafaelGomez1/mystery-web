@@ -178,9 +178,11 @@ export function stepRing(ring: Ring, action: RingAction): { ring: Ring; outcomes
  * Entries that arrived live since the last read: beyond the last known number, and only when a live
  * (not replayed) phone event came in between. The first read, and a reconnect's replay, are never fresh.
  */
-export function freshEntries(lastMax: number | null, entries: PhoneEntry[], liveAdvanced: boolean): PhoneEntry[] {
+export function freshEntries(lastMax: number | null, entries: PhoneEntry[], liveAdvanced: boolean, liveNumbers?: ReadonlySet<number>): PhoneEntry[] {
   if (lastMax === null || !liveAdvanced) return []
-  return entries.filter((e) => e.number > lastMax)
+  // When the stream named the entries, only those are live: a replayed entry that lands in the same read stays quiet.
+  const named = liveNumbers && liveNumbers.size > 0
+  return entries.filter((e) => e.number > lastMax && (!named || liveNumbers.has(e.number)))
 }
 
 export type Banner = { number: number; kind: 'text' | 'voiceNote' | 'image' | 'call'; who: Who; text?: string }

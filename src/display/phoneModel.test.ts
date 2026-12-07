@@ -185,6 +185,9 @@ describe('freshEntries', () => {
   it('returns what is beyond the last number when a live event came', () => {
     expect(freshEntries(1, all, true).map((e) => e.number)).toEqual([2, 3])
     expect(freshEntries(3, all, true)).toEqual([])
+    // A replayed entry in the same read stays quiet when the stream named the live one.
+    expect(freshEntries(1, all, true, new Set([3])).map((e) => e.number)).toEqual([3])
+    expect(freshEntries(1, all, true, new Set()).map((e) => e.number)).toEqual([2, 3])
   })
 })
 
