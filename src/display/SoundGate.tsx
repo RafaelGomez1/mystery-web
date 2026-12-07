@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconSound } from '../components/Icons'
 import { sound } from './sound'
 
 const NAVIGATION_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Shift', 'Control', 'Alt', 'Meta'])
@@ -41,9 +40,6 @@ export function SoundGate({ onDone }: { onDone: () => void }) {
   return (
     <div className="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-text">
       <div className="gate__card">
-        <span className="gate__icon">
-          <IconSound size={48} />
-        </span>
         <h1 className="gate__title" id="gate-title">
           {t('display.sound.gateTitle')}
         </h1>
@@ -54,7 +50,7 @@ export function SoundGate({ onDone }: { onDone: () => void }) {
           <button ref={primary} type="button" className="btn btn--primary" onClick={turnOn}>
             {t('display.sound.on')}
           </button>
-          <button type="button" className="btn btn--secondary" data-silent="true" onClick={onDone}>
+          <button type="button" className="gate__skip" data-silent="true" onClick={onDone}>
             {t('display.sound.off')}
           </button>
         </div>

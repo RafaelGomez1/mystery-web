@@ -30,7 +30,11 @@ export function AccusePanel({ investigationId, caseId, started, attemptsLeft, ac
   const { getTokens } = useLeadAuth()
   const { can } = useScopes()
   const queryClient = useQueryClient()
-  const [picked, setPicked] = useState('')
+  const [chosen, setChosen] = useState('')
+  // Sent and not yet in the state: the 204 does not say who was right, so these are locked but not stamped.
+  const [submitted, setSubmitted] = useState<string[]>([])
+  // A character ruled out (or sent) after it was picked cannot stay picked.
+  const picked = accused.includes(chosen) || submitted.includes(chosen) ? '' : chosen
   const [confirming, setConfirming] = useState(false)
 
   const characters = useQuery({
@@ -48,7 +52,10 @@ export function AccusePanel({ investigationId, caseId, started, attemptsLeft, ac
   const accuse = useMutation({
     mutationFn: async (characterId: string) => api.solve((await getTokens()).accessToken, investigationId, characterId),
     // The 204 does not say who was right: the verdict arrives as an event and the state is read again.
-    onSuccess: () => setPicked(''),
+    onSuccess: (_, characterId) => {
+      setChosen('')
+      setSubmitted((ids) => (ids.includes(characterId) ? ids : [...ids, characterId]))
+    },
     onSettled: refresh,
   })
 
@@ -113,7 +120,8 @@ export function AccusePanel({ investigationId, caseId, started, attemptsLeft, ac
           accused={accused}
           freshId={freshId}
           picked={picked}
-          onPick={setPicked}
+          onPick={setChosen}
+          locked={submitted}
           disabled={accuse.isPending}
         />
       )}
@@ -141,7 +149,7 @@ export function AccusePanel({ investigationId, caseId, started, attemptsLeft, ac
         onCancel={() => setConfirming(false)}
         onConfirm={() => {
           setConfirming(false)
-          accuse.mutate(picked)
+          if (picked) accuse.mutate(picked)
         }}
       >
         <p>{t('accuse.confirmText')}</p>

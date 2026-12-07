@@ -464,6 +464,7 @@ export const es = {
     SOLUTION_NOT_REVEALED: 'Revela antes la solución de esta etapa.',
     NO_NEXT_STAGE: 'Esta es la última etapa.',
     INVESTIGATION_ALREADY_FINISHED: 'Esta investigación ya ha terminado.',
+    CHARACTER_ALREADY_ACCUSED: 'Ese personaje ya está descartado. Elige a otro.',
     INVESTIGATION_ALREADY_CANCELED: 'Esta investigación se abandonó.',
     CASE_WITHOUT_STAGES: 'Este caso aún no tiene etapas y no se puede abrir.',
     DISPLAY_CODE_GENERATION_EXHAUSTED: 'No hemos podido generar el código de la pantalla. Inténtalo de nuevo.',

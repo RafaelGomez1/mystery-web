@@ -9,6 +9,7 @@ export function SoundControl() {
   const s = useSound()
   const [open, setOpen] = useState(false)
   const panelId = useId()
+  const locked = !s.unlocked && !s.muted
   const silent = s.muted || !s.unlocked
   const Icon = silent ? IconMute : IconSound
   const state = s.muted ? t('display.sound.mutedState') : !s.unlocked ? t('display.sound.lockedState') : ''
@@ -31,10 +32,14 @@ export function SoundControl() {
     <div className="sound">
       <button
         type="button"
-        className="sound__button"
+        className={`sound__button${locked ? ' is-locked' : ''}`}
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          // The press is the gesture browsers wait for: it also brings sound back after "Seguir sin sonido".
+          sound.unlock()
+          setOpen((v) => !v)
+        }}
       >
         <Icon size={24} />
         <span className="sr-only">{silent ? t('display.sound.silent') : t('display.sound.control')}</span>
@@ -44,7 +49,10 @@ export function SoundControl() {
         <div className="sound__panel" id={panelId} role="group" aria-label={t('display.sound.panel')}>
           <label className="sound__row sound__row--switch">
             <span>{t('display.sound.mute')}</span>
-            <input type="checkbox" role="switch" checked={s.muted} onChange={(e) => sound.set({ muted: e.target.checked })} />
+            <input type="checkbox" role="switch" checked={s.muted} onChange={(e) => {
+              if (!e.target.checked) sound.unlock()
+              sound.set({ muted: e.target.checked })
+            }} />
           </label>
           {slider('ambience')}
           {slider('cues')}

@@ -19,6 +19,8 @@ type Props = {
   picked?: string
   onPick?: (id: string) => void
   disabled?: boolean
+  /** Already sent and waiting for the verdict: not selectable, but not stamped either (it may be the culprit). */
+  locked?: readonly string[]
   status?: 'loading' | 'ready' | 'error'
   /** Wall scale (Display) or a tablet/phone panel (Lead). */
   scale: 'wall' | 'lead'
@@ -28,7 +30,7 @@ type Props = {
  * The suspects as pinned polaroids. One component for both screens: the Display mirrors it, the Lead
  * picks from it. Every state is carried by greyscale, a stamp and the accessible name, never by motion alone.
  */
-export function AccusationGrid({ characters, accused, freshId, culpritId, outcome = null, picked, onPick, disabled, status = 'ready', scale }: Props) {
+export function AccusationGrid({ characters, accused, freshId, culpritId, outcome = null, picked, onPick, disabled, locked = [], status = 'ready', scale }: Props) {
   const { t } = useTranslation()
   const input = Boolean(onPick)
 
@@ -77,7 +79,7 @@ export function AccusationGrid({ characters, accused, freshId, culpritId, outcom
             name="suspect"
             value={c.id}
             checked={picked === c.id}
-            disabled={disabled || out}
+            disabled={disabled || out || locked.includes(c.id)}
             aria-label={name}
             onChange={() => onPick?.(c.id)}
           />

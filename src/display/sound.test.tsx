@@ -238,6 +238,23 @@ describe('SoundControl', () => {
     expect(screen.queryByRole('group')).not.toBeInTheDocument()
   })
 
+  it('pressing the speaker unlocks sound, so choosing silence at the gate is not a dead end', async () => {
+    render(<SoundControl />)
+    const button = screen.getByRole('button', { name: /Sin sonido/ })
+    expect(button).toHaveClass('is-locked')
+    await userEvent.click(button)
+    expect(screen.getByRole('button', { name: 'Sonido' })).not.toHaveClass('is-locked')
+    expect(screen.queryByText('Sonido sin activar')).not.toBeInTheDocument()
+  })
+
+  it('un-muting also unlocks', async () => {
+    sound.set({ muted: true })
+    render(<SoundControl />)
+    await userEvent.click(screen.getByRole('button', { name: /Sin sonido/ }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Silenciar todo' }))
+    expect(screen.getByRole('button', { name: 'Sonido' })).toBeInTheDocument()
+  })
+
   it('reads "Sonido" once unlocked and has no state hint', () => {
     sound.unlock()
     render(<SoundControl />)

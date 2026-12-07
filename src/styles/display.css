@@ -57,11 +57,14 @@
 .sound__row input[type='checkbox'] { width: 1.5rem; height: 1.5rem; accent-color: var(--c-brass); }
 
 .gate { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: var(--s-5); background: rgb(20 16 12 / 0.96); }
-.gate__card { max-width: 40rem; display: flex; flex-direction: column; align-items: center; gap: var(--s-4); padding: var(--s-6); text-align: center; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); box-shadow: var(--shadow-lift); }
-.gate__icon { color: var(--c-brass); }
-.gate__title { font-family: var(--font-typewriter); font-weight: 400; font-size: var(--fs-2xl); line-height: var(--lh-tight); }
-.gate__text { color: var(--c-text-muted); font-size: var(--fs-md); }
-.gate__actions { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: center; }
+.gate__card { width: min(100%, 40rem); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); padding: var(--s-6); background: var(--c-paper); color: var(--c-ink); border-radius: 3px; box-shadow: var(--shadow-lift); transform: rotate(-0.6deg); }
+.gate__title { font-family: var(--font-typewriter); font-weight: 400; font-size: var(--fs-2xl); line-height: var(--lh-tight); color: var(--c-ink); }
+.gate__text { color: var(--c-ink); font-size: var(--fs-md); text-wrap: pretty; }
+.gate__actions { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: center; }
+.gate__skip { min-height: 2.75rem; padding: 0 var(--s-2); background: none; border: 0; color: var(--c-ink); font: inherit; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
+.gate__skip:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .sound__button.is-locked { animation: sound-wait 2.4s ease-in-out infinite; } }
+@keyframes sound-wait { 50% { box-shadow: 0 0 0 0.35rem rgb(224 185 95 / 0.35); } }
 
 /* ---------- Body: the desk and the phone ---------- */
 .display__body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(12rem, 20vw, 14.5rem); gap: var(--s-4); }

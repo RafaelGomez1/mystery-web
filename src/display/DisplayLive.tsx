@@ -39,6 +39,7 @@ export default function DisplayLive() {
   const [touched, setTouched] = useState(false)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [startedSignal, setStartedSignal] = useState(false)
+  const [hintNumber, setHintNumber] = useState<number | undefined>(undefined)
   const [liveWrong, setLiveWrong] = useState<string[]>([])
   const compact = useMediaQuery('(max-width: 899px)')
 
@@ -81,6 +82,7 @@ export default function DisplayLive() {
       }
       // A replayed event refreshed state already: no view change, no sound, no animation.
       if (event.replayed) return
+      if (event.type === 'stage.hintRevealed') setHintNumber(typeof event.payload.hintNumber === 'number' ? event.payload.hintNumber : undefined)
       react(event)
       const cue = cueFor(event.type)
       if (cue) sound.play(cue)
@@ -247,7 +249,7 @@ export default function DisplayLive() {
                 <p className="stamp">{endTitle}</p>
               </div>
             )}
-            {!closing && takeover && <Takeover kind={takeover} state={data} onDismiss={dismissTakeover} />}
+            {!closing && takeover && <Takeover kind={takeover} state={data} hintNumber={hintNumber} onDismiss={dismissTakeover} />}
           </section>
         </main>
         <aside className="display__dock">
