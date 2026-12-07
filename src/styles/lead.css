@@ -223,7 +223,8 @@ dialog::backdrop { background: rgb(5 5 5 / 0.8); }
 .lead .field { display: flex; flex-direction: column; gap: var(--s-2); }
 .lead .field__label { font-weight: 700; }
 .lead .field__hint { color: var(--c-text-muted); font-size: var(--fs-xs); }
-.lead .field__input { background: var(--c-surface); border-radius: var(--r-md); }
+.lead .field__input { width: 100%; min-height: var(--tap); padding: var(--s-2) var(--s-3); font: inherit; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.lead textarea.field__input { resize: vertical; line-height: 1.5; }
 .lead .field__input:hover { border-color: var(--c-brass); }
 .lead .btn--ghost { color: var(--c-text-muted); text-decoration-color: var(--c-line); }
 .lead .btn--ghost:hover:not(:disabled) { color: var(--c-text); }

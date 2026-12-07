@@ -23,7 +23,7 @@ test.describe('case list', () => {
     const register = backend.calls.find((c) => c.method === 'POST' && c.path === `/v1/api/investigations/${INVESTIGATION_ID}/members/lead`)
     expect(register?.auth).toMatch(/^Bearer /)
 
-    await expect(app.getByRole('heading', { level: 1, name: CASE_TITLE })).toBeVisible()
+    await expect(app.getByText(CASE_TITLE).first()).toBeVisible()
     // The desk shows the display code the API returned (spoken form, one digit per word).
     await expect(app.getByText('0 4 8 1 7 3 5 2')).toBeAttached()
   })

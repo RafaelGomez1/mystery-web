@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { DISPLAY_CODE } from './support/backend'
 import { expect, test } from './support/fixtures'
+import { openCase, signInAsLead } from './support/lead'
 
 // Multi-device screenshot pass (`npm run screenshots`). Writes docs/screenshots/<device>-<WxH>/<screen>-<scheme>.png
 // for every screen x viewport x colour scheme it supports, then asserts the folder holds exactly that set (no gaps, no
@@ -69,9 +70,10 @@ for (const scheme of SCHEMES) {
         })
 
         // One test walks the four desk sections (the desk is expensive to reach); each is its own screenshot.
-        if (schemesOf('desk').includes(scheme)) test('desk', async ({ leadApp }) => {
-          await leadApp.getByRole('button', { name: /abrir expediente: el último tren/i }).click()
-          await expect(leadApp).toHaveURL(/\/lead\/[^/]+$/)
+        if (schemesOf('desk').includes(scheme)) test('desk', async ({ app: leadApp }) => {
+          // A Lead holding every scope, so the shots show live controls rather than the disabled no-scope state.
+          await signInAsLead(leadApp)
+          await openCase(leadApp)
           await expect(leadApp.getByText(/Etapa 1 de 3/).first()).toBeVisible()
           await shoot(leadApp, 'desk')
           await leadApp.getByRole('tab', { name: 'Evidencias', exact: true }).click()

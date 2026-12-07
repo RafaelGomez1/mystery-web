@@ -256,7 +256,7 @@ test.describe('members', () => {
     backend.members.push({ id: 'm-display', investigationId: INVESTIGATION_ID, role: 'DISPLAY', registeredAt: '2026-12-06T18:02:00Z' })
     await openDesk(app)
     await openSection(app, 'Sala')
-    await expect(app.getByText('Pantalla de la sala', { exact: true })).toBeVisible()
+    await expect(app.getByRole('region', { name: 'En la sala' }).getByText('Pantalla de la sala', { exact: true })).toBeVisible()
     // The display does not count as a detective.
     await expect(app.getByText('1 detective en la investigación, contándote a ti', { exact: true })).toBeVisible()
     await app.getByRole('button', { name: 'Quitar a Pantalla de la sala' }).click()
