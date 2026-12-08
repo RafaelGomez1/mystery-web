@@ -29,3 +29,4 @@ test-results
 dist-preview
 dist-e2e
 .impeccable-home/
+.claude/settings.local.json

@@ -24,12 +24,15 @@ function CaseCard({
   busy,
   disabled,
   primary,
+  error,
   onOpen,
 }: {
   item: CaseSummary
   primary: boolean
   busy: boolean
   disabled: boolean
+  /** Why opening this case failed: shown on the card the Lead just tapped. */
+  error?: unknown
   onOpen: () => void
 }) {
   const { t, i18n } = useTranslation()
@@ -39,7 +42,10 @@ function CaseCard({
     <li className="case">
       <div className="case__cover">
         {coverFailed ? (
-          <span className="case__nocover">{t('cases.coverMissing')}</span>
+          <span className="case__nocover">
+            <strong>{item.title}</strong>
+            <small>{t('cases.coverMissing')}</small>
+          </span>
         ) : (
           <img
             src={item.coverUrl}
@@ -63,6 +69,12 @@ function CaseCard({
         >
           {busy ? t('cases.opening') : t('cases.open')}
         </button>
+        {error !== undefined && (
+          <div className="notice" role="alert">
+            <strong>{t('cases.openFailedTitle')}</strong>
+            <span>{errorMessage(error)}</span>
+          </div>
+        )}
       </div>
     </li>
   )
@@ -133,12 +145,6 @@ export default function CaseList() {
           <h1 className="display">{t('cases.title')}</h1>
           <p className="challenge">{t('cases.lead')}</p>
         </header>
-        {open.isError && (
-          <div className="notice" role="alert">
-            <strong>{t('cases.openFailedTitle')}</strong>
-            <span>{errorMessage(open.error)}</span>
-          </div>
-        )}
         <ul className="cases">
           {cases.data.map((item) => (
             <CaseCard
@@ -147,6 +153,7 @@ export default function CaseList() {
               busy={open.isPending && open.variables === item.id}
               disabled={open.isPending}
               primary={cases.data.length === 1}
+              error={open.isError && open.variables === item.id ? open.error : undefined}
               onOpen={() => open.mutate(item.id)}
             />
           ))}

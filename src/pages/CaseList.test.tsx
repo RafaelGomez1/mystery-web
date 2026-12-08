@@ -111,6 +111,16 @@ describe('CaseList', () => {
     const img = await screen.findByRole('img', { name: `Portada de ${previewCases[1].title}` })
     img.dispatchEvent(new Event('error'))
     expect(await screen.findByText('Sin portada')).toBeInTheDocument()
+    // The placeholder keeps the card's identity: it names the case.
+    const card = screen.getAllByRole('listitem')[1]
+    expect(within(card).getAllByText(previewCases[1].title)).toHaveLength(2)
+  })
+
+  it('shows the brand as plain text on the case list, not a link to itself', async () => {
+    renderList()
+    await screen.findByRole('heading', { name: 'Tus casos' })
+    expect(screen.getByText('Mystery')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Mystery' })).not.toBeInTheDocument()
   })
 
   it('opens an investigation: registers the lead, saves the seat and goes to the desk', async () => {
@@ -158,6 +168,9 @@ describe('CaseList', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('No hemos podido abrir ese expediente')
     expect(alert).toHaveTextContent('No encontramos ese caso en tu archivo.')
+    // The error sits on the card the Lead tapped, not above the list.
+    expect(within(screen.getAllByRole('listitem')[0]).getByRole('alert')).toBe(alert)
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(screen.queryByTestId('where')).not.toBeInTheDocument()
     expect(seatStore.findByRole('LEAD')).toBeUndefined()
   })
