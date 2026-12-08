@@ -1,33 +1,39 @@
-/* Mystery design tokens. Source of truth: DESIGN.md.
-   Dark ("night desk") is the default; light ("daylight desk") follows the OS
-   unless data-theme is set on <html>. */
+/* Mystery design tokens. Source of truth: docs/noir-theme.md.
+   One theme for every surface (Lead, Display, Detective): dark "noir editorial", never a light scheme. Surfaces
+   differ in component rules (lead.css, display.css, detective.css), not in colour or type. */
 :root {
   color-scheme: dark;
 
   /* Surfaces */
-  --c-desk: #0d0a07;
-  --c-surface: #2a2118;
-  --c-raised: #3a2e21;
-  --c-line: #96805f;
-  --c-paper: #f2e6cc;
-  --c-ink: #2a2017;
+  --c-desk: #0f0f0f;
+  --c-surface: #171717;
+  --c-raised: #202020;
+  --c-line: #6b6b6b;          /* meaningful borders, 3:1 on desk and surface */
+  --c-rule: #333333;          /* decorative dividers only */
+  --c-paper: #d4d4d4;
+  --c-ink: #0f0f0f;
+  --c-redact: #000;
 
   /* Text */
-  --c-text: #f3e9d6;
-  --c-text-muted: #c4b698;
+  --c-text: #d4d4d4;
+  --c-text-muted: #a3a3a3;
 
-  /* Accents */
-  --c-brass: #e0b95f;
-  --c-on-brass: #1a1208;
-  --c-string: #ff6b5e;
-  --c-on-string: #ffffff;
-  --c-string-solid: #b8362c;
-  --c-ok: #7fb38a;
-  --c-focus: #f2c96d;
+  /* Accents: yellow is the one action, red is the alarm */
+  --c-brass: #e8c547;
+  --c-on-brass: #0f0f0f;
+  --c-string: #ff6a6a;        /* alarm text on dark */
+  --c-string-solid: #ff2d2d;  /* alarm fills and borders */
+  --c-on-string: #0f0f0f;
+  --c-wine: #5c0a0a;
+  --c-wine-bg: #1d0b0b;
+  --c-ok: #e8c547;
+  --c-focus: #e8c547;
 
   /* Type */
-  --font-typewriter: 'Special Elite', 'Courier New', monospace;
-  --font-hand: 'Caveat', 'Segoe Print', cursive;
+  --font-display: 'League Gothic', 'Arial Narrow', sans-serif;
+  --font-typewriter: var(--font-display);
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-hand: 'Caveat', 'Segoe Print', cursive;  /* post-its and the notebook on the Display only */
   --font-sans: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --fs-xs: 0.8125rem;  /* 13px, smallest allowed */
@@ -49,12 +55,12 @@
   --s-7: 3rem;
   --s-8: 4.5rem;
 
-  /* Shape */
-  --r-sm: 6px;
-  --r-md: 12px;
-  --r-lg: 20px;
-  --shadow-paper: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 10px 30px rgb(0 0 0 / 0.5);
-  --shadow-lift: 0 16px 40px rgb(0 0 0 / 0.55);
+  /* Shape: flat, square-ish. Shadow only on dialogs and lifted objects. */
+  --r-sm: 2px;
+  --r-md: 4px;
+  --r-lg: 4px;
+  --shadow-paper: none;
+  --shadow-lift: 0 16px 40px rgb(0 0 0 / 0.6);
 
   /* Touch and layout */
   --tap: 2.75rem; /* 44px */
@@ -67,145 +73,10 @@
   --t-fast: 140ms;
   --t-base: 260ms;
   --t-slow: 640ms;
-}
-
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) {
-    color-scheme: light;
-    --c-desk: #e8dec6;
-    --c-surface: #ffffff;
-    --c-raised: #fffdf7;
-    --c-line: #7d6c4b;
-    --c-paper: #f5e9c8;
-    --c-ink: #2a2017;
-    --c-text: #2a2017;
-    --c-text-muted: #5c4d3a;
-    --c-brass: #7a5a12;
-    --c-on-brass: #fbf5e6;
-    --c-string: #a82f26;
-    --c-on-string: #ffffff;
-    --c-string-solid: #a82f26;
-    --c-ok: #2f6b3e;
-    --c-focus: #7a5a12;
-    --shadow-paper: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 8px 22px rgb(60 40 10 / 0.18);
-    --shadow-lift: 0 14px 32px rgb(60 40 10 / 0.25);
-  }
-}
-
-:root[data-theme='light'] {
-  color-scheme: light;
-  --c-desk: #e8dec6;
-  --c-surface: #ffffff;
-  --c-raised: #fffdf7;
-  --c-line: #7d6c4b;
-  --c-paper: #f5e9c8;
-  --c-ink: #2a2017;
-  --c-text: #2a2017;
-  --c-text-muted: #5c4d3a;
-  --c-brass: #7a5a12;
-  --c-on-brass: #fbf5e6;
-  --c-string: #a82f26;
-  --c-on-string: #ffffff;
-  --c-string-solid: #a82f26;
-  --c-ok: #2f6b3e;
-  --c-focus: #7a5a12;
-  --shadow-paper: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 8px 22px rgb(60 40 10 / 0.18);
-  --shadow-lift: 0 14px 32px rgb(60 40 10 / 0.25);
-}
-
-/* TV: ten-foot UI, scale everything from the root */
-/* TV: ten-foot UI. Only the shared wall (Display) scales; Lead and Detective stay at 16px on any screen. */
-@media (min-width: 1800px) {
-  :root.is-wall { font-size: 175%; --content-max: 60rem; } /* 28px body at 1080p */
-}
-@media (min-width: 3000px) {
-  :root.is-wall { font-size: 350%; } /* 56px body at 4K */
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root { --t-fast: 1ms; --t-base: 1ms; --t-slow: 1ms; }
-}
-
-/* Display (shared wall): cork board, paper slips, polaroids. Surfaces for reading are always
-   solid paper; cork is only a backdrop and never sits under body text. */
-:root {
-  --c-cork: #7a5a36;
-  --c-cork-deep: #5b4125;
-  --c-cork-line: #8f6d43;
-  --c-postit: #f3e2a0;
-  --c-postit-ink: #2a2017;
-  --c-polaroid: #f6efdc;
-  --c-pin: #d9b15a;
-  --c-pin-shadow: #6b4f12;
-  --c-manila: #d9bd87;
-  --c-manila-body: #e6cf9f;
-  --c-ink-red: #7a2a22;
-  --c-ink-muted: #5c4d3a;
-  --c-ink-line: #8a7a5e;
-  --c-string-board: #d6453a;
-
-  --board-scale: 1;
-  --fs-note: calc(var(--fs-lg) * var(--board-scale));
-  --fs-name: calc(var(--fs-md) * 1.05 * var(--board-scale));
-
-  /* Display safe margin: 5% of the screen on TV, a small margin on laptops. */
-  --display-safe-x: 1.25rem;
-  --display-safe-y: 1rem;
-
   --t-takeover: 6000ms;
-}
-@media (min-width: 1800px) {
-  :root { --display-safe-x: 5vw; --display-safe-y: 5vh; }
-}
-
-/* Wall (Display): between laptop and TV the root grows smoothly, so notes are readable from the sofa on a
-   projected laptop too (20px at 1280 wide, 28px at 1800, where the TV rule takes over). */
-@media (min-width: 900px) and (max-width: 1799px) {
-  :root.is-wall { font-size: clamp(16px, 1.5625vw, 28px); }
-}
-
-/* Detective (field notebook): paper pages on the night desk. Ruled lines only sit on a solid paper fill. */
-:root {
-  --c-rule: rgb(42 32 23 / 0.12);
-  --c-ribbon: var(--c-brass);
-  --tabbar-h: 3.5rem;
   --t-outcome: 6000ms;
-}
 
-/* Display "the desk": noir editorial, same palette as the Lead (`.lead` in lead.css), plus the physical
-   objects that lie on the desk. Scoped to the wall root (`:root.is-wall`, set by useWallRoot) so Detective and
-   the other screens can adopt the same block later by toggling a class. Colour is scarce: grays, yellow
-   post-its and brass pins; red is the alarm only. */
-:root.is-wall {
-  color-scheme: dark;
-
-  --c-desk: #0f0f0f;
-  --c-surface: #171717;
-  --c-raised: #202020;
-  --c-line: #6b6b6b;
-  --c-rule: #333333;
-  --c-paper: #d4d4d4;
-  --c-ink: #0f0f0f;
-  --c-text: #d4d4d4;
-  --c-text-muted: #a3a3a3;
-  --c-brass: #e8c547;
-  --c-on-brass: #0f0f0f;
-  --c-string: #ff6a6a;
-  --c-string-solid: #ff2d2d;
-  --c-ok: #e8c547;
-  --c-focus: #e8c547;
-
-  --font-typewriter: 'League Gothic', 'Arial Narrow', sans-serif;
-  --font-display: 'League Gothic', 'Arial Narrow', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-
-  --r-sm: 2px;
-  --r-md: 4px;
-  --r-lg: 4px;
-  --shadow-paper: none;
-  --shadow-lift: 0 16px 40px rgb(0 0 0 / 0.6);
-
-  /* Objects on the desk */
+  /* Objects on the desk (Display board, accusation polaroids, Detective photos) */
   --c-board: #1d1e1c;            /* charcoal felt */
   --c-board-edge: #2b2c2a;
   --c-board-grain: rgb(255 255 255 / 0.035);
@@ -222,4 +93,36 @@
   --c-metal: #2a2b2d;
   --c-metal-edge: #4a4b4e;
   --c-lamp: rgb(255 244 214 / 0.07);
+  --c-string-board: #d6453a;
+
+  --board-scale: 1;
+  --fs-note: calc(var(--fs-lg) * var(--board-scale));
+  --fs-name: calc(var(--fs-md) * 1.05 * var(--board-scale));
+
+  /* Display safe margin: 5% of the screen on TV, a small margin on laptops. */
+  --display-safe-x: 1.25rem;
+  --display-safe-y: 1rem;
+
+  /* Detective */
+  --tabbar-h: 3.5rem;
+}
+@media (min-width: 1800px) {
+  :root { --display-safe-x: 5vw; --display-safe-y: 5vh; }
+}
+
+/* Ten-foot UI. Only the shared wall (Display) scales; Lead and Detective stay at 16px on any screen. */
+@media (min-width: 1800px) {
+  :root.is-wall { font-size: 175%; --content-max: 60rem; } /* 28px body at 1080p */
+}
+@media (min-width: 3000px) {
+  :root.is-wall { font-size: 350%; } /* 56px body at 4K */
+}
+/* Between laptop and TV the wall root grows smoothly, so notes are readable from the sofa on a projected laptop
+   too (20px at 1280 wide, 28px at 1800, where the TV rule takes over). */
+@media (min-width: 900px) and (max-width: 1799px) {
+  :root.is-wall { font-size: clamp(16px, 1.5625vw, 28px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 1ms; --t-base: 1ms; --t-slow: 1ms; }
 }

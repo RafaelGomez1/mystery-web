@@ -1,25 +1,20 @@
-# Plan: noir join/waiting screens, sound toggle, character detail, phone ordering (agreed in /grill-me)
+# Plan: Detective surface moves to the noir theme (agreed in /grill-me)
 
-Previous plans: `docs/plan-lead-player-postits.md`, `docs/plan-accusation-sound-takeover.md`, `docs/plan-culprit-selection.md`.
+Previous plans: `docs/plan-lead-redesign.md`, `docs/plan-display.md`, `docs/plan-detective.md`.
 
-## 1. Noir restyle of joining and waiting screens
-- `SoundGate`, Display join page and Display connecting/error status panels follow `docs/noir-theme.md`: `#171717` surface, 1px `#6b6b6b` border, 4px radius, no tilt, shadow only on the gate (a dialog), uppercase League Gothic titles, uppercase mono labels, one yellow primary, "Seguir sin sonido" as a bordered secondary button, flat mono join slots, no flicker on the status icon.
-- Detective join and status screens stay on the legacy theme (separate redesign).
+Goal: the Detective surface (`/join`, `/detective/:id`) uses the noir theme like Lead and Display. Noir becomes the single global theme.
 
-## 2. Sound button
-- A pure mute/unmute toggle with `aria-pressed`; no panel, sliders or `ambience`. `cues` fixed at 0.8, `voice` at 1; only `muted` persists.
-- One press while locked unlocks and unmutes. Muting applies to a recording already playing.
+## Decisions
+1. Scope: Detective only, plus an audit for any other route still on legacy tokens (NotFound, Callback).
+2. Dark only: remove the light scheme (`prefers-color-scheme: light`, `data-theme`).
+3. Mechanism: noir tokens become the global `:root` defaults; the duplicated token blocks in `.lead` and `:root.is-wall` collapse into it. Surface component rules stay scoped.
+4. Delete legacy tokens (`#e0b95f`, Special Elite, paper fills, soft shadows). `DESIGN.md` becomes a pointer to `docs/noir-theme.md`; update `CLAUDE.md` and docs that say Detective is legacy.
+5. Flat noir panels and cards. Polaroids and post-its stay Display-only.
+6. Accuse is the single yellow action on the case view; red only for wrong/rejected states.
+7. Restyle only: keep behaviour, markup and copy; small layout fixes only where noir rules require (tap targets, 16px text, no pills).
+8. `DetectiveJoin` follows the Display join pattern (mono label, League Gothic title, one yellow button), keeping input logic and tests.
+9. Detective background is flat `--c-desk`; no gradient or backdrop.
+10. Collapse per-surface overrides in shared components; `RouteFallback` always renders the noir panel.
 
-## 3. Character detail
-- While open, the notebook and phone are hidden and the detail uses the whole wall. The phone stays mounted and is silenced like during a takeover.
-- Notes flow into an auto-fit grid and scroll as a last resort; the polaroid is sized to the viewport height so it fits at 1280x720.
-
-## 4. Phone vs stage unlock
-- After `stage.unlocked`, phone events (banner, tone) wait for the investigation refetch, up to 1.5 s (`STAGE_SETTLE_MS`), not for the 10 s controller pause.
-- Backend ask: emit `stage.unlocked` before that stage's phone events (the client cannot reorder an earlier phone event).
-
-## 5. Noir reference
-- `docs/noir-theme.md` documents tokens, type, shape, components and rules for Lead and Display; linked from `DESIGN.md` and `CLAUDE.md`.
-
-## Verification
-lint, build, unit tests with the coverage gate, browser checks of the join page, gate, sound toggle and the character detail at 1280x720.
+## Done means
+`npm run lint`, `npm run build`, `npm run test:coverage`, `npm run test:e2e` pass; `npm run screenshots` regenerated and committed (dark only now); checked in browser. Branch `feat/detective-noir` off main.

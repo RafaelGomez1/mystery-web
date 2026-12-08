@@ -1,12 +1,13 @@
 import { mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { DISPLAY_CODE } from './support/backend'
+import { DISPLAY_CODE, INVITE_CODE } from './support/backend'
 import { expect, test } from './support/fixtures'
 import { openCase, signInAsLead } from './support/lead'
+import { joinDetective } from './support/seats'
 
 // Multi-device screenshot pass (`npm run screenshots`). Writes docs/screenshots/<device>-<WxH>/<screen>-<scheme>.png
-// for every screen x viewport x colour scheme it supports, then asserts the folder holds exactly that set (no gaps, no
-// stale files). The Lead and Display surfaces are dark only (the wall forces the night desk); Detective still ships both schemes until it is redesigned.
+// for every screen x viewport, then asserts the folder holds exactly that set (no gaps, no
+// stale files). Every surface is dark only (noir), so the scheme is always `dark`.
 // TV shots are viewport-sized (a 4K full-page PNG is huge); everything else is full page.
 
 const OUT = join(process.cwd(), 'docs', 'screenshots')
@@ -23,7 +24,7 @@ const VIEWPORTS = [
   { device: 'tv', width: 3840, height: 2160 },
 ] as const
 
-const SCHEMES = ['dark', 'light'] as const
+const SCHEMES = ['dark'] as const
 const SCREENS = [
   'sign-in',
   'case-list',
@@ -33,14 +34,15 @@ const SCREENS = [
   'desk-room',
   'desk-accuse',
   'detective-join',
+  'detective-welcome',
+  'detective-case',
+  'detective-characters',
   'display-join',
   'display-wall',
   'display-accusation',
   'display-solved',
 ] as const
 type Screen = (typeof SCREENS)[number]
-const LEAD_SCREENS: readonly Screen[] = ['sign-in', 'case-list', 'desk', 'desk-evidence', 'desk-board', 'desk-room', 'desk-accuse', 'display-join', 'display-wall', 'display-accusation', 'display-solved']
-const schemesOf = (screen: Screen): readonly (typeof SCHEMES)[number][] => (LEAD_SCREENS.includes(screen) ? ['dark'] : SCHEMES)
 
 const dirOf = (v: (typeof VIEWPORTS)[number]) => `${v.device}-${v.width}x${v.height}`
 const fileOf = (screen: string, scheme: string) => `${screen}-${scheme}.png`
@@ -61,19 +63,19 @@ for (const scheme of SCHEMES) {
       test.describe(dirOf(vp), () => {
         test.use({ viewport: { width: vp.width, height: vp.height }, hasTouch: vp.device === 'phone' || vp.device === 'tablet' })
 
-        if (schemesOf('sign-in').includes(scheme)) test('sign-in', async ({ app }) => {
+        test('sign-in', async ({ app }) => {
           await app.goto('/signin')
           await expect(app.getByRole('button', { name: /google/i })).toBeVisible()
           await shoot(app, 'sign-in')
         })
 
-        if (schemesOf('case-list').includes(scheme)) test('case-list', async ({ leadApp }) => {
+        test('case-list', async ({ leadApp }) => {
           await expect(leadApp.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
           await shoot(leadApp, 'case-list')
         })
 
         // One test walks the four desk sections (the desk is expensive to reach); each is its own screenshot.
-        if (schemesOf('desk').includes(scheme)) test('desk', async ({ app: leadApp }) => {
+        test('desk', async ({ app: leadApp }) => {
           // A Lead holding every scope, so the shots show live controls rather than the disabled no-scope state.
           await signInAsLead(leadApp)
           await openCase(leadApp)
@@ -91,7 +93,7 @@ for (const scheme of SCHEMES) {
         })
 
         // The accusation: the Lead's portraits with one ruled out, then the wall mirroring them and finally the solved case.
-        if (schemesOf('desk-accuse').includes(scheme)) test('desk-accuse', async ({ app: leadApp, backend }) => {
+        test('desk-accuse', async ({ app: leadApp, backend }) => {
           await signInAsLead(leadApp)
           backend.stage = 2
           backend.solutionRevealed = true
@@ -105,7 +107,7 @@ for (const scheme of SCHEMES) {
           await shoot(leadApp, 'desk-accuse')
         })
 
-        if (schemesOf('display-accusation').includes(scheme)) test('display-accusation', async ({ app, backend }) => {
+        test('display-accusation', async ({ app, backend }) => {
           backend.stage = 2
           backend.accusationStartedAt = '2026-12-06T19:00:00Z'
           backend.accused = ['c2']
@@ -118,7 +120,7 @@ for (const scheme of SCHEMES) {
           await shoot(app, 'display-accusation')
         })
 
-        if (schemesOf('display-solved').includes(scheme)) test('display-solved', async ({ app, backend }) => {
+        test('display-solved', async ({ app, backend }) => {
           backend.stage = 2
           backend.solutionRevealed = true
           backend.accusationStartedAt = '2026-12-06T19:00:00Z'
@@ -137,19 +139,38 @@ for (const scheme of SCHEMES) {
           await shoot(app, 'display-solved')
         })
 
-        if (schemesOf('detective-join').includes(scheme)) test('detective-join', async ({ app }) => {
+        test('detective-join', async ({ app }) => {
           await app.goto('/join')
           await expect(app.getByLabel('Código de invitación')).toBeVisible()
           await shoot(app, 'detective-join')
         })
 
-        if (schemesOf('display-join').includes(scheme)) test('display-join', async ({ app }) => {
+        test('detective-welcome', async ({ app }) => {
+          await app.goto('/join')
+          await app.getByLabel('Código de invitación').fill(INVITE_CODE)
+          await app.getByRole('button', { name: 'Entrar' }).click()
+          await expect(app.getByText('Tu nombre en este caso es')).toBeVisible()
+          await shoot(app, 'detective-welcome')
+        })
+
+        // One walk through the live phone: the case, then the characters (a tab below 768 px, side by side above).
+        test('detective-case', async ({ app }) => {
+          await joinDetective(app)
+          await app.waitForTimeout(400)
+          await shoot(app, 'detective-case')
+          const tabs = app.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name: /Personajes/ })
+          if (await tabs.isVisible()) await tabs.click()
+          await expect(app.getByRole('heading', { name: 'Personajes' })).toBeVisible()
+          await shoot(app, 'detective-characters')
+        })
+
+        test('display-join', async ({ app }) => {
           await app.goto('/display/join')
           await expect(app.getByLabel('Código de la pantalla')).toBeVisible()
           await shoot(app, 'display-join')
         })
 
-        if (schemesOf('display-wall').includes(scheme)) test('display-wall', async ({ app, backend }) => {
+        test('display-wall', async ({ app, backend }) => {
           // A lived-in desk: notes on three characters and in the notebook.
           backend.notes.push(
             { id: 'n1', text: 'Su billete se validó a las 2:58.', characterId: 'c1' },
@@ -172,7 +193,7 @@ for (const scheme of SCHEMES) {
 
 // Runs last (serial mode): the folder must hold exactly the screens x supported schemes x viewports files.
 test('screenshot set is complete', () => {
-  const expected = VIEWPORTS.flatMap((v) => SCREENS.flatMap((s) => schemesOf(s).map((c) => `${dirOf(v)}/${fileOf(s, c)}`))).sort()
+  const expected = VIEWPORTS.flatMap((v) => SCREENS.flatMap((s) => SCHEMES.map((c) => `${dirOf(v)}/${fileOf(s, c)}`))).sort()
   const actual = readdirSync(OUT, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .flatMap((d) => readdirSync(join(OUT, d.name)).map((f) => `${d.name}/${f}`))

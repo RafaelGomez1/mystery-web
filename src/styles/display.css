@@ -40,10 +40,6 @@
 .band__prompt--closing { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--c-brass); font-size: 1.6rem; }
 .band__status { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s-1) var(--s-3); max-width: 26rem; }
 .band__status .vnav-wrap { flex-basis: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-1); }
-.band__status .lamp { margin-left: 0; order: 0; font: 400 var(--fs-xs)/1 var(--font-mono); gap: var(--s-2); }
-.band__status .lamp__dot { width: 0.625rem; height: 0.625rem; background: var(--c-brass); box-shadow: none; }
-.band__status .lamp--connecting .lamp__dot { animation: none; background: transparent; border: 2px solid var(--c-brass); }
-.band__status .lamp--closed .lamp__dot { background: transparent; border: 2px solid var(--c-string-solid); }
 .band__badge { display: inline-flex; align-items: center; gap: var(--s-2); font: 400 var(--fs-xs)/1 var(--font-mono); color: var(--c-text-muted); }
 
 /* ---------- Sound ---------- */
@@ -283,8 +279,3 @@
 .vnav__tab:focus-visible, .sound__button:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; }
 .dk-focus__back .icon-btn { min-width: max(44px, 3.25rem); min-height: max(44px, 3.25rem); }
 
-
-/* Status panels on the wall: the Lead's recipe (lead.css), flat, uppercase title, no flicker. */
-:root.is-wall .status-panel { border-radius: var(--r-md); box-shadow: none; }
-:root.is-wall .status-panel__title { font: 400 2rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
-:root.is-wall .status-panel--loading .status-panel__icon { animation: none; }

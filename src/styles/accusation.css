@@ -1,5 +1,5 @@
 /* The accusation grid: suspects as pinned polaroids, shared by the Display (a mirror) and the Lead (the input).
-   Tokens come from `:root.is-wall` and `.lead`; polaroid paper and red ink fall back to the same noir values. */
+   Tokens are the global noir ones (tokens.css). */
 .acc-grid { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(var(--acc-cols, 4), minmax(0, 1fr)); gap: var(--s-4); width: 100%; }
 .acc-grid--wall { max-width: calc(var(--acc-cols, 4) * 15rem); gap: var(--s-5); }
 .acc-grid--lead { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); max-width: 44rem; gap: var(--s-3); }

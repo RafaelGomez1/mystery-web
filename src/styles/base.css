@@ -1,5 +1,5 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 6rem; -webkit-tap-highlight-color: rgb(217 177 90 / 0.25); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 6rem; -webkit-tap-highlight-color: rgb(232 197 71 / 0.25); }
 button, a, [role='tab'] { touch-action: manipulation; }
 h1, h2 { text-wrap: balance; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -18,7 +18,10 @@ body {
 h1, h2, h3, p { margin: 0; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 img { display: block; max-width: 100%; }
-a { color: var(--c-brass); }
+a { color: var(--c-text); }
+::selection { background: var(--c-brass); color: var(--c-on-brass); }
+* { scrollbar-color: var(--c-line) var(--c-desk); }
+html { accent-color: var(--c-brass); }
 button { font: inherit; color: inherit; }
 
 :focus-visible {
