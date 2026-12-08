@@ -1,0 +1,97 @@
+/* Dossier direction: proposal for Sign in, Cases and Loading. Static review artifact, not shipped code.
+   Builds on noir.css. Panels stay flat; the folder, stamp, clip and pin are desk OBJECTS (the only place tilt lives). */
+:root { --c-felt: #1d1e1c; --c-felt-edge: #2b2c2a; --c-sheet: #d4d4d4; --c-sheet-ink: #0f0f0f; }
+
+.room {
+  min-height: 100dvh; position: relative; overflow: hidden; background: var(--c-base);
+}
+/* Desk lamp: one soft cone from the top right. Behind content only, text never sits on it directly. */
+.room::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 48% 60% at 78% 38%, rgb(232 197 71 / 0.13), transparent 70%),
+    radial-gradient(ellipse 80% 80% at 78% 30%, rgb(255 255 255 / 0.04), transparent 75%);
+}
+/* Faint blinds from the existing noir device */
+.room::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+  background: repeating-linear-gradient(166deg, transparent 0 34px, rgb(232 197 71 / 0.05) 34px 58px);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 65%);
+}
+.room > * { position: relative; z-index: 1; }
+
+.brand { font: 400 1.75rem/1 var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
+.bar { display: flex; justify-content: space-between; align-items: center; padding: var(--s-3) var(--s-5); border-bottom: 1px solid var(--c-rule); }
+.bar p { font-size: 0.9375rem; color: var(--c-muted); }
+
+/* ---------- sign in ---------- */
+.signin { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--s-7); max-width: 72rem; margin: 0 auto; padding: var(--s-7) var(--s-6); min-height: calc(100dvh - 5rem); }
+.signin .display { font-size: clamp(3.5rem, 8vw, 6.5rem); margin-top: var(--s-4); }
+.signin__lede { margin-top: var(--s-4); font-size: 1.125rem; max-width: 34ch; }
+.signin .btn { margin-top: var(--s-5); }
+.signin__foot { margin-top: var(--s-6); display: flex; gap: var(--s-4); flex-wrap: wrap; }
+.signin__foot span::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: var(--s-2); background: var(--c-yellow); border-radius: 50%; vertical-align: 0.05em; }
+
+.btn { display: inline-flex; align-items: center; gap: var(--s-3); min-height: 2.75rem; padding: 0 var(--s-5); border: 2px solid transparent; border-radius: var(--r); font: 700 1rem/1 var(--f-body); cursor: pointer; text-decoration: none; }
+.btn--primary { background: var(--c-yellow); color: var(--c-on-yellow); }
+.btn--google { background: #fff; color: #1f1f1f; }
+.btn--secondary { background: transparent; color: var(--c-text); border-color: var(--c-line); }
+
+/* The closed dossier (object) */
+.folder { position: relative; width: min(100%, 30rem); margin-inline: auto; aspect-ratio: 4 / 5; transform: rotate(2.5deg); }
+.folder__back { position: absolute; inset: 2.25rem 0 0 0; background: var(--c-felt-edge); border-radius: 0 var(--r) var(--r) var(--r); }
+.folder__tab { position: absolute; top: 0; left: 0; width: 46%; height: 2.5rem; background: var(--c-felt-edge); border-radius: var(--r) var(--r) 0 0; display: flex; align-items: center; padding-left: var(--s-4); }
+.folder__tab span { font: 400 0.8125rem/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-muted); }
+.folder__sheet { position: absolute; left: 1rem; right: 1rem; top: 3.25rem; height: 60%; background: var(--c-sheet); border-radius: 2px; transform: rotate(-2deg); }
+.folder__front { position: absolute; inset: 5rem 0 0 0; background: var(--c-felt); border: 1px solid var(--c-felt-edge); border-radius: var(--r); box-shadow: 0 16px 40px rgb(0 0 0 / 0.6); padding: var(--s-5); display: flex; flex-direction: column; justify-content: flex-end; gap: var(--s-4); }
+.folder__no { font: 400 0.8125rem/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-muted); }
+.folder__name { font: 400 2.75rem/0.95 var(--f-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.bars { display: grid; gap: var(--s-2); }
+.bars i { display: block; height: 0.875rem; background: #000; border-radius: 1px; }
+.bars i:nth-child(1) { width: 92%; } .bars i:nth-child(2) { width: 74%; } .bars i:nth-child(3) { width: 58%; }
+.clip { position: absolute; top: 2.6rem; right: 3rem; width: 1.6rem; height: 4.4rem; border: 3px solid var(--c-yellow); border-radius: 0.9rem; z-index: 2; }
+.clip::after { content: ''; position: absolute; inset: 0.5rem 0.2rem 0.9rem; border: 3px solid var(--c-yellow); border-radius: 0.6rem; }
+.stamp { position: absolute; z-index: 3; right: -1rem; bottom: 1.25rem; transform: rotate(-9deg); padding: var(--s-2) var(--s-4); border: 3px solid var(--c-red); color: var(--c-red); border-radius: 2px; font: 400 2rem/1 var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; background: rgb(15 15 15 / 0.85); }
+.stamp small { display: block; font: 400 0.75rem/1.2 var(--f-mono); letter-spacing: 0.06em; margin-top: 2px; }
+
+/* ---------- cases ---------- */
+.page { max-width: 64rem; margin: 0 auto; padding: var(--s-7) var(--s-6) var(--s-8); }
+.page__head { display: flex; justify-content: space-between; align-items: end; gap: var(--s-5); flex-wrap: wrap; }
+.page .display { margin-top: var(--s-4); font-size: 4.5rem; }
+.page__lede { margin-top: var(--s-4); max-width: 44ch; font-size: 1.125rem; }
+.index { text-align: right; }
+.index strong { display: block; font: 400 4.5rem/0.9 var(--f-display); color: var(--c-yellow); }
+
+.cases { list-style: none; margin: var(--s-7) 0 0; padding: 0; display: grid; gap: var(--s-6); }
+.case { position: relative; display: grid; grid-template-columns: 11rem minmax(0, 1fr) auto; gap: var(--s-6); align-items: center; padding: var(--s-6); background: var(--c-felt); border: 1px solid var(--c-felt-edge); border-radius: 0 var(--r) var(--r) var(--r); }
+.case__tab { position: absolute; left: -1px; top: -2rem; height: 2rem; padding: 0 var(--s-4); display: flex; align-items: center; background: var(--c-felt-edge); border-radius: var(--r) var(--r) 0 0; font: 400 0.8125rem/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-muted); }
+.case__cover { position: relative; transform: rotate(-2deg); }
+.case__cover svg, .case__cover img { display: block; width: 100%; height: auto; border: 6px solid #d8d8d5; border-bottom-width: 22px; border-radius: 1px; box-shadow: 0 16px 40px rgb(0 0 0 / 0.6); }
+.pin { position: absolute; top: -0.6rem; left: 50%; width: 1rem; height: 1rem; margin-left: -0.5rem; background: var(--c-yellow); border-radius: 50%; box-shadow: 0 3px 6px rgb(0 0 0 / 0.6); }
+.case__title { font: 700 1.75rem/1.15 var(--f-body); }
+.meta { margin-top: var(--s-4); display: grid; gap: var(--s-2); }
+.meta p { display: flex; gap: var(--s-4); border-top: 1px dashed var(--c-rule); padding-top: var(--s-2); }
+.meta .label:first-child { min-width: 7rem; }
+.state--open { color: var(--c-yellow); }
+.state::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: var(--s-2); border: 2px solid currentColor; border-radius: 50%; vertical-align: 0.05em; }
+.state--open::before { background: currentColor; }
+
+/* ---------- loading ---------- */
+.wait { min-height: 100dvh; display: grid; place-items: center; padding: var(--s-5); }
+.sheet { width: min(100%, 26rem); background: var(--c-panel); border: 1px solid var(--c-line); border-radius: var(--r); padding: var(--s-6); display: grid; gap: var(--s-4); }
+.sheet__icon { color: var(--c-yellow); font-size: 2rem; }
+.sheet h1 { font: 400 2rem/1 var(--f-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.scan { position: relative; display: grid; gap: var(--s-2); overflow: hidden; padding: var(--s-3) 0; }
+.scan i { display: block; height: 0.875rem; background: #000; border: 1px solid var(--c-rule); border-radius: 1px; }
+.scan i:nth-child(1) { width: 96%; } .scan i:nth-child(2) { width: 80%; } .scan i:nth-child(3) { width: 88%; } .scan i:nth-child(4) { width: 52%; }
+.scan::after { content: ''; position: absolute; top: 0; bottom: 0; width: 3px; left: 0; background: var(--c-yellow); animation: sweep 2.6s var(--ease) infinite; }
+@keyframes sweep { 0% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateX(22rem); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scan::after { animation: none; left: 40%; } }
+
+@media (max-width: 760px) {
+  .signin { grid-template-columns: 1fr; gap: var(--s-6); padding-top: var(--s-5); }
+  .folder { width: min(80%, 20rem); }
+  .case { grid-template-columns: 6.5rem minmax(0, 1fr); padding: var(--s-5); gap: var(--s-4); }
+  .case .btn { grid-column: 1 / -1; justify-content: center; }
+  .page .display { font-size: 3.5rem; }
+}

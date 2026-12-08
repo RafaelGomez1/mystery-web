@@ -15,8 +15,7 @@ export const es = {
     lead: 'Inicia sesión para abrir tus casos y dirigir la investigación.',
     google: 'Continuar con Google',
     starting: 'Abriendo la puerta…',
-    notConfigured:
-      'Falta configurar el acceso. Rellena las variables VITE_AUTH0_* en .env.local y reinicia el servidor.',
+    notConfigured: 'El acceso no está disponible en este momento. Inténtalo más tarde.',
     failed: 'No hemos podido iniciar sesión. Inténtalo de nuevo.',
   },
   callback: {

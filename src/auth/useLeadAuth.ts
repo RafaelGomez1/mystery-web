@@ -35,7 +35,9 @@ export function useLeadAuth() {
       window.location.assign('/signin')
       return
     }
-    await auth.logout({ logoutParams: { returnTo: `${config.publicAppUrl}/signin` } })
+    // Same origin as the one that signed in (like redirect_uri), not the configured public URL: that one is
+    // for shareable invite links and may point at another server instance.
+    await auth.logout({ logoutParams: { returnTo: `${window.location.origin}/signin` } })
   }, [auth, queryClient])
 
   const getTokens = useCallback(async (): Promise<{ accessToken: string; idToken: string }> => {

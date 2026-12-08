@@ -92,7 +92,7 @@ describe('useLeadAuth (Auth0)', () => {
     await act(() => result.current.signOut())
     expect(seatStore.get('i1')).toBeUndefined()
     expect(clear).toHaveBeenCalled()
-    expect(auth0.logout).toHaveBeenCalledWith({ logoutParams: { returnTo: 'http://app.invalid/signin' } })
+    expect(auth0.logout).toHaveBeenCalledWith({ logoutParams: { returnTo: `${window.location.origin}/signin` } })
   })
 
   it('gets the access token and the raw id token', async () => {

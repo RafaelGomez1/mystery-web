@@ -22,3 +22,8 @@ export const config = {
 
 export const authConfigured =
   previewMock || Boolean(config.auth0Domain && config.auth0ClientId && config.auth0Audience)
+
+// Setup detail for developers only: never shown in the UI and stripped from production builds.
+if (import.meta.env.DEV && !authConfigured) {
+  console.warn('[auth] Sign-in is not configured. See .env.example and restart the dev server.')
+}

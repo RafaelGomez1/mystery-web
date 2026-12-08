@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { api, type CaseSummary } from '../api/client'
@@ -9,6 +9,11 @@ import { errorMessage } from '../i18n'
 import { AppHeader } from '../components/AppHeader'
 import { StatusPanel } from '../components/StatusPanel'
 import { seatStore } from '../seat/seatStore'
+
+/** Desk backdrop of the case list: the sign-in stripes plus a lamp spot, behind the content only. */
+function CaseRoom({ children }: { children: ReactNode }) {
+  return <div className="lead-room">{children}</div>
+}
 
 function CaseCard({
   item,
@@ -80,10 +85,10 @@ export default function CaseList() {
   })
 
   const withHeader = (panel: ReactElement) => (
-    <>
+    <CaseRoom>
       <AppHeader />
       {panel}
-    </>
+    </CaseRoom>
   )
 
   if (cases.isPending) return withHeader(<StatusPanel lead tone="loading" title={t('cases.loadingTitle')} />)
@@ -103,7 +108,7 @@ export default function CaseList() {
   }
 
   return (
-    <>
+    <CaseRoom>
       <AppHeader />
       <main className="lead-page" id="main">
         <header className="masthead">
@@ -129,6 +134,6 @@ export default function CaseList() {
           ))}
         </ul>
       </main>
-    </>
+    </CaseRoom>
   )
 }

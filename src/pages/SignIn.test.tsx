@@ -63,7 +63,7 @@ describe('SignIn', () => {
   it('warns and disables sign in when auth is not configured', () => {
     authState = { configured: false, isAuthenticated: false, isLoading: false }
     renderSignIn()
-    expect(screen.getByRole('alert')).toHaveTextContent('Falta configurar el acceso')
+    expect(screen.getByRole('alert')).toHaveTextContent('El acceso no está disponible')
     expect(googleButton()).toBeDisabled()
   })
 
