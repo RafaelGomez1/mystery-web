@@ -38,14 +38,14 @@ export default function Desk() {
   const { investigationId = '' } = useParams()
   const [active, setActive] = useState<SectionId>('investigation')
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
-  const seat = seatStore.get(investigationId)
+  const seat = seatStore.get(investigationId, 'LEAD')
   const displayCode = seatStore.displayCode(investigationId)
 
   const state = useQuery({
     queryKey: ['investigation', investigationId],
     enabled: Boolean(seat),
     retry: false,
-    queryFn: () => api.findInvestigation(investigationId),
+    queryFn: () => api.findInvestigation('LEAD', investigationId),
   })
 
   // A 401 is ambiguous: the cookie is missing, or the investigation is over. The lead can tell which by taking
@@ -71,7 +71,7 @@ export default function Desk() {
   const members = useQuery({
     queryKey: ['members', investigationId],
     enabled: Boolean(seat),
-    queryFn: () => api.searchMembers(investigationId),
+    queryFn: () => api.searchMembers('LEAD', investigationId),
   })
   const memberCount = members.data?.filter((m) => m.role !== 'DISPLAY').length ?? 0
   const caseTitle = cases.data?.find((c) => c.id === state.data?.caseId)?.title
@@ -87,12 +87,12 @@ export default function Desk() {
     if (next.kind !== 'solved') setLiveWrong((ids) => (ids.includes(next.characterId) ? ids : [...ids, next.characterId]))
     if (next.kind !== 'wrong') setSheetOpen(true)
   }, [])
-  const streamState = useInvestigationStream(investigationId, Boolean(seat), onEvent)
+  const streamState = useInvestigationStream(investigationId, 'LEAD', Boolean(seat), onEvent)
   const caseId = state.data?.caseId
   const characters = useQuery({
     queryKey: ['characters', caseId, investigationId],
     enabled: Boolean(seat && caseId && sheetOpen),
-    queryFn: () => api.searchCharacters(caseId as string, investigationId),
+    queryFn: () => api.searchCharacters('LEAD', caseId as string, investigationId),
   })
 
   if (unauthorized && recovering) return <StatusPanel lead tone="loading" title={t('desk.reconnecting')} />
@@ -264,7 +264,7 @@ export default function Desk() {
                   <span className="rule-red" aria-hidden="true" />
                   <h2 className="display">{t('desk.tabs.evidence')}</h2>
                 </section>
-                <EvidenceGallery investigationId={investigationId} currentStage={stage.number} />
+                <EvidenceGallery investigationId={investigationId} role="LEAD" currentStage={stage.number} />
               </>
             )}
 

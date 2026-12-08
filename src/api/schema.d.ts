@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Register the signed-in user, or return the already registered one.
-         * @description Registers the user identified by the access token. The user id is the token's user id claim; the request has no body. The signed-in user's ID token travels in the `X-Id-Token` header. The ID token is only read here, never stored. Its email claim is required and stored on the user, refreshed on every call; it counts only when the ID token's `email_verified` claim is true. An email that is missing, unverified or not valid fails the call with `400` (`MISSING_EMAIL`) and nothing is stored. Its given name and surname claims are stored as the user's profile and refreshed on every call; one that is missing or not valid is treated as absent. A profile that is complete replaces the stored one; an incomplete one leaves the stored profile unchanged. Both cases answer `200`. Clients call this once after every sign-in. Two simultaneous first calls for the same user both succeed; the stored registration date is then the later of the two.
+         * @description Registers the user identified by the access token. The user is looked up by the email of the signed-in user's ID token, ignoring case. When a user with that email exists it is returned unchanged with `200`: the stored id, email and profile are never refreshed. Otherwise a new user is registered with the token's user id claim, the email and the profile from the ID token, and returned with `200`. The request has no body. The ID token travels in the `X-Id-Token` header and is only read here, never stored. Its email claim is required; it counts only when the ID token's `email_verified` claim is true. An email that is missing, unverified or not valid fails the call with `400` (`MISSING_EMAIL`) and nothing is stored. Its given name and surname claims are stored as the profile of a new user; a name that is missing or not valid is treated as absent, and an incomplete profile is stored as not provided.
          */
         post: operations["registerUser"];
         delete?: never;
@@ -81,7 +81,7 @@ export interface paths {
         };
         /**
          * List the characters of a case of the signed-in user.
-         * @description Returns every character of the case, in the order of the case. The caller is identified only by the per-investigation seat cookie `part-{investigationId}`, with the investigation named in the `investigationId` query parameter; the `Authorization` header is ignored and any role of the seat may read the characters. The case must be the one of the seat's investigation. `imageUrl` is a signed URL the portrait can be downloaded from; it expires after 4 hours.
+         * @description Returns every character of the case, in the order of the case. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}`, with the investigation named in the `investigationId` query parameter and the role in the required `seat` query parameter, which selects the only cookie that is read; the `Authorization` header is ignored and any role of the seat may read the characters. The case must be the one of the seat's investigation. `imageUrl` is a signed URL the portrait can be downloaded from; it expires after 4 hours.
          */
         get: operations["searchCharacters"];
         put?: never;
@@ -121,7 +121,7 @@ export interface paths {
         };
         /**
          * Read the status of an investigation and the content of its current stage.
-         * @description Returns the investigation's status and its current stage: title, number, the challenge and the number of stages of the case. Only the current stage is returned, never the ones before it. The caller is identified only by the per-investigation seat cookie `part-{investigationId}`, exactly as on the event stream; the `Authorization` header is ignored and any role of the seat may read it. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`. What the answer holds depends on the seat's role. The display and the lead also get `hintsUsed`, `accusationAttemptsLeft`, every hint of the current stage (`hints`, ordered by `number`, each with its `id`, `number`, `text` and whether it is `revealed`) and, once the solution is revealed, `solution` (the answer of a question stage or the walkthrough of the culprit selection stage). A detective gets neither `hintsUsed`, `accusationAttemptsLeft` nor `solution`, and only the hints already revealed (without `revealed`); `FINISHED` with `accusationAttemptsLeft` 0 means the lead used every accusation attempt. A hint that has not been revealed is never returned to a detective, nor is the solution before it is revealed, the culprit, the display code or the owner. The `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed` and `accusation.succeeded` events on the event stream tell a client when to read this again.
+         * @description Returns the investigation's status and its current stage: title, number, the challenge and the number of stages of the case. Only the current stage is returned, never the ones before it. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter, exactly as on the event stream; the `Authorization` header is ignored and any role of the seat may read it. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`. What the answer holds depends on the seat's role. The display and the lead also get `hintsUsed`, `accusationAttemptsLeft`, every hint of the current stage (`hints`, ordered by `number`, each with its `id`, `number`, `text` and whether it is `revealed`) and, once the solution is revealed, `solution` (the answer of a question stage or the walkthrough of the culprit selection stage). A detective gets neither `hintsUsed`, `accusationAttemptsLeft` nor `solution`, and only the hints already revealed (without `revealed`); `FINISHED` with `accusationAttemptsLeft` 0 means the lead used every accusation attempt. A hint that has not been revealed is never returned to a detective, nor is the solution before it is revealed, the culprit, the display code or the owner. The `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed` and `accusation.succeeded` events on the event stream tell a client when to read this again.
          */
         get: operations["findInvestigation"];
         put?: never;
@@ -141,7 +141,7 @@ export interface paths {
         };
         /**
          * Subscribe to the events of an investigation (Server-Sent Events).
-         * @description Keeps the connection open and sends, in sequence order, the events the caller's role may see. The caller is identified only by the per-investigation seat cookie `part-{investigationId}` (the name carries the id of the investigation in the path; OpenAPI cannot template a cookie name), set when the seat was registered; the role (lead, display or detective) is the one of that seat and is never taken from the request. The `Authorization` header is ignored. Without a last event id the stream starts after the latest event and sends no backlog; with one (`Last-Event-ID` header, or `lastEventId` query parameter, the header winning) it first replays the events after it, flagged `replayed`, then continues live. Each SSE event has `id` = sequence, `event` = type and `data` = the JSON of `StreamedInvestigationEvent`. A `: heartbeat` comment is sent every 20 seconds. Phone events (`phone.messageReceived`, `phone.callReceived`) appear on the stream once their delay has elapsed: the server promotes the due ones into the event log, with the next sequence number, while the stream is open and when it opens. They carry only `phoneEventId`; the content is read from the phone operation. Clients must accept `text/event-stream`: a request that accepts only `application/json` is not rejected and gets no body. A seat exists only for a real investigation, so an unknown investigation is answered `401`. A client that falls too far behind is disconnected; reconnecting with the last event id resumes from the log. The seat is checked when the stream opens. `accusation.succeeded` and `accusation.attemptsExhausted` are followed by `investigation.ended`, which finishes the investigation; abandoning it records `investigation.canceled` instead. Both are terminal: the server sends the event and then closes the stream, so clients must close their `EventSource` on either event instead of reconnecting (a reconnect after `investigation.canceled`, or more than 15 minutes after `investigation.ended`, is answered `401`; within 15 minutes it receives the missed events and is closed again). The stream of a removed member, or of a display replaced by a new display, is closed by the server within about 5 seconds, and a reconnect is refused. The cookie is sent only if the frontend and the API share the same registrable domain (`SameSite=Lax`) and the frontend asks for it: `credentials: 'include'` with `fetch`, `withCredentials: true` with `EventSource`.
+         * @description Keeps the connection open and sends, in sequence order, the events the caller's role may see. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` (the name carries the id of the investigation in the path and the role, `lead`, `display` or `detective`; OpenAPI cannot template a cookie name), set when the seat was registered; the required `seat` query parameter names which of the cookies is read, and the role is the one the seat was registered with: a cookie that is not the one of that role is answered `401`. The `Authorization` header is ignored. Without a last event id the stream starts after the latest event and sends no backlog; with one (`Last-Event-ID` header, or `lastEventId` query parameter, the header winning) it first replays the events after it, flagged `replayed`, then continues live. Each SSE event has `id` = sequence, `event` = type and `data` = the JSON of `StreamedInvestigationEvent`. A `: heartbeat` comment is sent every 20 seconds. Phone events (`phone.messageReceived`, `phone.callReceived`) are for the display seat only and appear on the stream once their delay has elapsed: the server promotes the due ones into the event log, with the next sequence number, while the stream is open and when it opens. They carry only `phoneEventId`; the content is read from the phone operation. Clients must accept `text/event-stream`: a request that accepts only `application/json` is not rejected and gets no body. A seat exists only for a real investigation, so an unknown investigation is answered `401`. A client that falls too far behind is disconnected; reconnecting with the last event id resumes from the log. The seat is checked when the stream opens. `accusation.succeeded` and `accusation.attemptsExhausted` are followed by `investigation.ended`, which finishes the investigation; abandoning it records `investigation.canceled` instead. Both are terminal: the server sends the event and then closes the stream, so clients must close their `EventSource` on either event instead of reconnecting (a reconnect after `investigation.canceled`, or more than 15 minutes after `investigation.ended`, is answered `401`; within 15 minutes it receives the missed events and is closed again). The stream of a removed member, or of a display replaced by a new display, is closed by the server within about 5 seconds, and a reconnect is refused. The cookie is sent only if the frontend and the API share the same registrable domain (`SameSite=Lax`) and the frontend asks for it: `credentials: 'include'` with `fetch`, `withCredentials: true` with `EventSource`.
          */
         get: operations["streamInvestigationEvents"];
         put?: never;
@@ -165,7 +165,7 @@ export interface paths {
         };
         /**
          * List the messages and calls the in-game phone has received.
-         * @description Returns the entries of the investigation's phone in the order they arrived, starting after the entry number `after` (default 0, which means from the first) and holding at most `limit` entries (default 100, at most 100). A phone that has received nothing yet answers an empty list. The next page starts after the `number` of the last entry returned. Entries are the full record of what the phone received: the phone events on the event stream only announce that a new entry exists, with its `phoneEventId`, so a client reads the entries after the last `number` it holds and ignores the ones it already has. The audio of a call (`audioUrl` of the entry) and of a voice note (`audioUrl` of its content) is a signed URL the audio can be downloaded from; it expires after 4 hours and is signed again on every read. `recording` and the image and voice-note `key` are object keys in the media storage, never URLs, and an image has no URL yet. The caller is identified only by the per-investigation seat cookie `part-{investigationId}`, exactly as on the event stream; the `Authorization` header is ignored and any role of the seat may read the phone. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
+         * @description Returns the entries of the investigation's phone in the order they arrived, starting after the entry number `after` (default 0, which means from the first) and holding at most `limit` entries (default 100, at most 100). A phone that has received nothing yet answers an empty list. The next page starts after the `number` of the last entry returned. Entries are the full record of what the phone received: the phone events on the event stream only announce that a new entry exists, with its `phoneEventId`, so a client reads the entries after the last `number` it holds and ignores the ones it already has. The audio of a call (`audioUrl` of the entry) and of a voice note (`audioUrl` of its content) is a signed URL the audio can be downloaded from; it expires after 4 hours and is signed again on every read. `recording` and the image and voice-note `key` are object keys in the media storage, never URLs, and an image has no URL yet. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter, exactly as on the event stream; the `Authorization` header is ignored. Only the display seat can read the phone: a lead or detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
          */
         get: operations["searchPhoneEntries"];
         put?: never;
@@ -185,7 +185,7 @@ export interface paths {
         };
         /**
          * List the evidences of the current stage and of every stage before it.
-         * @description Returns the evidences of every stage from the first up to and including the investigation's current stage, ordered by stage number and then in the order of the stage. Unlocking the next stage adds its evidences to the answer. `documentUrl` is a signed URL the document can be downloaded from; it expires after 4 hours. The caller is identified only by the per-investigation seat cookie `part-{investigationId}`, exactly as on the event stream; the `Authorization` header is ignored and any role of the seat may read the evidences. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
+         * @description Returns the evidences of every stage from the first up to and including the investigation's current stage, ordered by stage number and then in the order of the stage. Unlocking the next stage adds its evidences to the answer. `documentUrl` is a signed URL the document can be downloaded from; it expires after 4 hours. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter, exactly as on the event stream; the `Authorization` header is ignored and any role of the seat may read the evidences. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
          */
         get: operations["searchEvidences"];
         put?: never;
@@ -247,7 +247,7 @@ export interface paths {
         put?: never;
         /**
          * Accuse a character of being the culprit.
-         * @description The lead accuses one character of the case. The accusation is only accepted while the investigation is ongoing and its current stage is the last stage of the case; before that the answer is `409` `STAGE_NOT_FINAL`. The character must be one of the case (`404` `CHARACTER_NOT_FOUND`). Both a correct and a wrong accusation answer `204`: the client learns the outcome only from the event stream. The lead has 3 wrong accusations per investigation. A wrong accusation records the `accusation.failed` event, with the attempts left for the display and the lead (`payload.attemptsLeft`, always 1 or 2), and the lead can accuse again until none is left. The third wrong accusation moves the investigation to `FINISHED`, like a correct one, and records `accusation.attemptsExhausted` instead of `accusation.failed`, followed by `investigation.ended`; the display then reads the culprit and the walkthrough from `GET /v1/api/investigations/{investigationId}/culprit`. A correct accusation moves the investigation to `FINISHED` and records `accusation.succeeded` followed by `investigation.ended`, all in one transaction. The three `accusation` events are for everyone and carry the accused character in `payload.characterId`. `investigation.ended` is terminal: every open event stream receives it and is then closed by the server. A finished investigation cannot be accused again (`409` `INVESTIGATION_ALREADY_FINISHED`). For 15 minutes after the accusation its seats keep working, the lead can still register a seat and a stream can reconnect, so a refresh still shows the result; after that the investigation can no longer be read. No detective can join it and no invite code can be issued. Only the user who owns the investigation (the lead) can accuse.
+         * @description The lead accuses one character of the case. The accusation is only accepted while the investigation is ongoing and its current stage is the last stage of the case; before that the answer is `409` `STAGE_NOT_FINAL`. The character must be one of the case (`404` `CHARACTER_NOT_FOUND`). Both a correct and a wrong accusation answer `204`: the client learns the outcome only from the event stream. The lead has 3 wrong accusations per investigation. A wrong accusation records the `accusation.failed` event, with the attempts left for the display and the lead (`payload.attemptsLeft`, always 1 or 2), and the lead can accuse again until none is left, but never a character already accused wrongly (`409` `CHARACTER_ALREADY_ACCUSED`, no attempt is consumed). The third wrong accusation moves the investigation to `FINISHED`, like a correct one, and records `accusation.attemptsExhausted` instead of `accusation.failed`, followed by `investigation.ended`; the display then reads the culprit and the walkthrough from `GET /v1/api/investigations/{investigationId}/culprit`. A correct accusation moves the investigation to `FINISHED` and records `accusation.succeeded` followed by `investigation.ended`, all in one transaction. The three `accusation` events are for everyone and carry the accused character in `payload.characterId`. `investigation.ended` is terminal: every open event stream receives it and is then closed by the server. A finished investigation cannot be accused again (`409` `INVESTIGATION_ALREADY_FINISHED`). For 15 minutes after the accusation its seats keep working, the lead can still register a seat and a stream can reconnect, so a refresh still shows the result; after that the investigation can no longer be read. No detective can join it and no invite code can be issued. Only the user who owns the investigation (the lead) can accuse.
          */
         post: operations["solveInvestigation"];
         delete?: never;
@@ -285,7 +285,7 @@ export interface paths {
         };
         /**
          * Read the culprit and the walkthrough once the accusation attempts are exhausted.
-         * @description Returns the character who did it and the walkthrough of the final stage. It is answered only after the lead used the 3 accusation attempts without naming the culprit: before that, and after a correct accusation, the answer is `409` `ACCUSATION_ATTEMPTS_NOT_EXHAUSTED`. The display reads it when it receives `accusation.attemptsExhausted`, and again after a refresh when `GET /v1/api/investigations/{investigationId}` shows `FINISHED` with `accusationAttemptsLeft` 0. The caller is identified only by the per-investigation seat cookie `part-{investigationId}`; the `Authorization` header is ignored. Only the display seat can read it for now: a lead or detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
+         * @description Returns the character who did it and the walkthrough of the final stage. It is answered only after the lead used the 3 accusation attempts without naming the culprit: before that, and after a correct accusation, the answer is `409` `ACCUSATION_ATTEMPTS_NOT_EXHAUSTED`. The display reads it when it receives `accusation.attemptsExhausted`, and again after a refresh when `GET /v1/api/investigations/{investigationId}` shows `FINISHED` with `accusationAttemptsLeft` 0. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter; the `Authorization` header is ignored. Only the display seat can read it for now: a lead or detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
          */
         get: operations["findCulprit"];
         put?: never;
@@ -367,7 +367,7 @@ export interface paths {
         put?: never;
         /**
          * Register the lead seat of an investigation for the browser of its owner.
-         * @description Only the user who owns the investigation can take the lead seat, and only while the investigation is ongoing. The first call creates the seat and answers `201` with a `Set-Cookie` that carries the seat's credential. A later call from the same browser, which sends that cookie back, answers `200` with the same seat and sets no cookie. The cookie is per investigation: it is named `part-{investigationId}` and the browser sends it back only for that investigation's paths. A cookie that is unknown, belongs to another role or is the cookie of another investigation (a different name) is ignored and a new seat is created. A browser holds one cookie per investigation: registering a second seat of the same investigation in the same browser replaces the first. The cookie is sent back only if the frontend and the API share the same registrable domain (`SameSite=Lax`) and the frontend uses `credentials: 'include'` (`EventSource`: `withCredentials: true`). The credential is never part of a response body.
+         * @description Only the user who owns the investigation can take the lead seat, and only while the investigation is ongoing. The first call creates the seat and answers `201` with a `Set-Cookie` that carries the seat's credential. A later call from the same browser, which sends that cookie back, answers `200` with the same seat and sets no cookie. The cookie is per investigation and role: it is named `part-{investigationId}-lead` and the browser sends it back on every API path. A cookie that is unknown, belongs to another role or is the cookie of another investigation (a different name) is ignored and a new seat is created. An investigation has only one lead seat: a call without the lead's own cookie replaces the previous lead, whose seat stops working (last call wins), and answers `201` with the new seat. A browser holds one cookie per investigation and role, so the lead, display and detective seats of the same investigation can live side by side in one browser. The cookie is sent back only if the frontend and the API share the same registrable domain (`SameSite=Lax`) and the frontend uses `credentials: 'include'` (`EventSource`: `withCredentials: true`). The credential is never part of a response body.
          */
         post: operations["registerLead"];
         delete?: never;
@@ -425,7 +425,7 @@ export interface paths {
         };
         /**
          * List the members of an investigation.
-         * @description Returns the lead, the display and the detectives of the investigation ordered by `registeredAt` ascending. An investigation without members answers an empty list. The caller is identified only by the per-investigation seat cookie `part-{investigationId}`, exactly as on the event stream; the `Authorization` header is ignored. Only the display and lead seats can list the members: a detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`. The `member.joined` and `member.removed` events on the event stream tell the display and the lead when the list changed; they then read it again.
+         * @description Returns the lead, the display and the detectives of the investigation ordered by `registeredAt` ascending. An investigation without members answers an empty list. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter, exactly as on the event stream; the `Authorization` header is ignored. Only the display and lead seats can list the members: a detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`. The `member.joined` and `member.removed` events on the event stream tell the display and the lead when the list changed; they then read it again.
          */
         get: operations["searchMembers"];
         put?: never;
@@ -465,7 +465,7 @@ export interface paths {
         };
         /**
          * List the notes of the board.
-         * @description Returns the notes of the board: the general notes, and the notes about characters grouped by character. Notes keep the order they were added in, and the character groups follow the order of their first note. The `board.noteAdded`, `board.noteEdited` and `board.noteRemoved` events on the event stream tell the display which note changed (`payload.noteId`); it then reads the board again. The lead gets none of these events: it is the only seat that writes the board, so it reads the board again after each of its own writes. The caller is identified only by the per-investigation seat cookie `part-{investigationId}`, exactly as on the event stream; the `Authorization` header is ignored. Only the display and lead seats can read the board: a detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
+         * @description Returns the notes of the board: the general notes, and the notes about characters grouped by character. Notes keep the order they were added in, and the character groups follow the order of their first note. The `board.noteAdded`, `board.noteEdited` and `board.noteRemoved` events on the event stream tell the display which note changed (`payload.noteId`); it then reads the board again. The lead gets none of these events: it is the only seat that writes the board, so it reads the board again after each of its own writes. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter, exactly as on the event stream; the `Authorization` header is ignored. Only the display and lead seats can read the board: a detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
          */
         get: operations["searchBoardNotes"];
         put?: never;
@@ -787,7 +787,7 @@ export interface components {
          * @description Stable codes for investigation failures, one per business failure of the model.
          * @enum {string}
          */
-        InvestigationErrorCode: "INVALID_INVESTIGATION_ID" | "INVALID_CASE_ID" | "INVALID_USER_ID" | "INVALID_STAGE_ID" | "INVALID_HINT_ID" | "INVALID_DISPLAY_CODE" | "DISPLAY_CODE_GENERATION_EXHAUSTED" | "CASE_NOT_FOUND" | "CASE_WITHOUT_STAGES" | "INVESTIGATION_NOT_FOUND" | "STAGE_NOT_FOUND" | "HINT_NOT_FOUND" | "HINT_OUT_OF_ORDER" | "STAGE_NOT_CURRENT" | "SOLUTION_NOT_REVEALED" | "NO_NEXT_STAGE" | "INVESTIGATION_ALREADY_CANCELED" | "INVESTIGATION_ALREADY_FINISHED" | "STAGE_NOT_FINAL" | "ACCUSATION_ATTEMPTS_NOT_EXHAUSTED" | "CHARACTER_NOT_FOUND" | "INVALID_CHARACTER_ID" | "TRANSITION_DATE_BEFORE_CURRENT_STATUS";
+        InvestigationErrorCode: "INVALID_INVESTIGATION_ID" | "INVALID_CASE_ID" | "INVALID_USER_ID" | "INVALID_STAGE_ID" | "INVALID_HINT_ID" | "INVALID_DISPLAY_CODE" | "DISPLAY_CODE_GENERATION_EXHAUSTED" | "CASE_NOT_FOUND" | "CASE_WITHOUT_STAGES" | "INVESTIGATION_NOT_FOUND" | "STAGE_NOT_FOUND" | "HINT_NOT_FOUND" | "HINT_OUT_OF_ORDER" | "STAGE_NOT_CURRENT" | "SOLUTION_NOT_REVEALED" | "NO_NEXT_STAGE" | "INVESTIGATION_ALREADY_CANCELED" | "INVESTIGATION_ALREADY_FINISHED" | "STAGE_NOT_FINAL" | "ACCUSATION_ATTEMPTS_NOT_EXHAUSTED" | "CHARACTER_NOT_FOUND" | "CHARACTER_ALREADY_ACCUSED" | "INVALID_CHARACTER_ID" | "TRANSITION_DATE_BEFORE_CURRENT_STATUS";
         InvestigationErrorResponse: {
             /** Format: date-time */
             timestamp: string;
@@ -1219,6 +1219,8 @@ export interface components {
         InvestigationIdPath: string;
         /** @description Identifier (UUID) of the investigation whose seat cookie authenticates the request, for the paths that are not below `/v1/api/investigations/{investigationId}`. Validated by the domain. */
         InvestigationIdQuery: string;
+        /** @description Role of the seat that authenticates the request: it names the only cookie read, `part-{investigationId}-{seat}`, so one browser can hold the lead, display and detective seats of the same investigation. A missing or invalid value, or a missing or foreign cookie of that role, is answered `401`; a valid seat whose role may not use the operation is answered `403`. */
+        SeatParam: "lead" | "display" | "detective";
         /** @description Identifier (UUID) of the stage of the case. Validated by the domain. */
         StageIdPath: string;
         /** @description Identifier (UUID) of the hint of the stage. Validated by the domain. */
@@ -1230,7 +1232,7 @@ export interface components {
     };
     requestBodies: never;
     headers: {
-        /** @description The per-investigation cookie `part-{investigationId}` (the name carries the investigation's id) that identifies this browser as the registered member: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/v1/api`, `Max-Age=86400`. Its value is opaque and secret; the browser sends it back automatically. There is one cookie per investigation per browser: registering another seat of the same investigation in the same browser replaces it. It requires the frontend and the API to be on the same registrable domain (`SameSite=Lax`) and the frontend to use `credentials: 'include'` (`EventSource`: `withCredentials: true`). */
+        /** @description The per-role cookie `part-{investigationId}-{role}` (the name carries the investigation's id and the role: `lead`, `display` or `detective`) that identifies this browser as the registered member: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/v1/api`, `Max-Age=86400`. Its value is opaque and secret; the browser sends it back automatically. There is one cookie per investigation and role per browser, so registering another role of the same investigation in the same browser keeps the others. It requires the frontend and the API to be on the same registrable domain (`SameSite=Lax`) and the frontend to use `credentials: 'include'` (`EventSource`: `withCredentials: true`). */
         PartSetCookie: string;
     };
     pathItems: never;
@@ -1560,6 +1562,8 @@ export interface operations {
             query: {
                 /** @description Identifier (UUID) of the investigation whose seat cookie authenticates the request, for the paths that are not below `/v1/api/investigations/{investigationId}`. Validated by the domain. */
                 investigationId: components["parameters"]["InvestigationIdQuery"];
+                /** @description Role of the seat that authenticates the request: it names the only cookie read, `part-{investigationId}-{seat}`, so one browser can hold the lead, display and detective seats of the same investigation. A missing or invalid value, or a missing or foreign cookie of that role, is answered `401`; a valid seat whose role may not use the operation is answered `403`. */
+                seat: components["parameters"]["SeatParam"];
             };
             header?: never;
             path: {
@@ -1588,7 +1592,7 @@ export interface operations {
                     "application/json": components["schemas"]["CaseErrorResponse"];
                 };
             };
-            /** @description The seat cookie is missing, does not belong to the investigation in `investigationId`, or the investigation is no longer active (`UNAUTHORIZED`). */
+            /** @description The `seat` parameter is missing or invalid, the cookie of that role is missing, does not belong to the investigation in `investigationId`, or the investigation is no longer active (`UNAUTHORIZED`). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1706,7 +1710,10 @@ export interface operations {
     };
     findInvestigation: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description Role of the seat that authenticates the request: it names the only cookie read, `part-{investigationId}-{seat}`, so one browser can hold the lead, display and detective seats of the same investigation. A missing or invalid value, or a missing or foreign cookie of that role, is answered `401`; a valid seat whose role may not use the operation is answered `403`. */
+                seat: components["parameters"]["SeatParam"];
+            };
             header?: never;
             path: {
                 /** @description Identifier (UUID) of the investigation. Validated by the domain. */
@@ -1734,7 +1741,7 @@ export interface operations {
                     "application/json": components["schemas"]["InvestigationErrorResponse"];
                 };
             };
-            /** @description The seat cookie for this investigation is missing, unknown, belongs to another investigation or the investigation is no longer active (`UNAUTHORIZED`). */
+            /** @description The `seat` parameter is missing or invalid, or the seat cookie of that role for this investigation is missing, unknown, belongs to another investigation or role, or the investigation is no longer active (`UNAUTHORIZED`). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1774,7 +1781,9 @@ export interface operations {
     };
     streamInvestigationEvents: {
         parameters: {
-            query?: {
+            query: {
+                /** @description Role of the seat that authenticates the request: it names the only cookie read, `part-{investigationId}-{seat}`, so one browser can hold the lead, display and detective seats of the same investigation. A missing or invalid value, or a missing or foreign cookie of that role, is answered `401`; a valid seat whose role may not use the operation is answered `403`. */
+                seat: components["parameters"]["SeatParam"];
                 /** @description Last sequence already received, for clients that recreate the stream themselves. */
                 lastEventId?: number;
             };
@@ -1808,7 +1817,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["InvestigationEventErrorResponse"];
                 };
             };
-            /** @description The seat cookie for this investigation is missing, unknown, belongs to another investigation or the investigation is no longer active (`UNAUTHORIZED`). */
+            /** @description The `seat` parameter is missing or invalid, or the seat cookie of that role for this investigation is missing, unknown, belongs to another investigation or role, or the investigation is no longer active (`UNAUTHORIZED`). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1900,7 +1909,9 @@ export interface operations {
     };
     searchPhoneEntries: {
         parameters: {
-            query?: {
+            query: {
+                /** @description Role of the seat that authenticates the request: it names the only cookie read, `part-{investigationId}-{seat}`, so one browser can hold the lead, display and detective seats of the same investigation. A missing or invalid value, or a missing or foreign cookie of that role, is answered `401`; a valid seat whose role may not use the operation is answered `403`. */
+                seat: components["parameters"]["SeatParam"];
                 /** @description Number of the last entry already received. Defaults to 0, which starts from the first entry. */
                 after?: number;
                 /** @description Most entries to return, from 1 to 100. Defaults to 100. */
@@ -1933,8 +1944,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["PhoneErrorResponse"];
                 };
             };
-            /** @description The seat cookie for this investigation is missing, unknown, belongs to another investigation or the investigation is no longer active (`UNAUTHORIZED`). */
+            /** @description The `seat` parameter is missing or invalid, or the seat cookie of that role for this investigation is missing, unknown, belongs to another investigation or role, or the investigation is no longer active (`UNAUTHORIZED`). */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The seat is not the display's (`FORBIDDEN`). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1964,7 +1984,10 @@ export interface operations {
     };
     searchEvidences: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description Role of the seat that authenticates the request: it names the only cookie read, `part-{investigationId}-{seat}`, so one browser can hold the lead, display and detective seats of the same investigation. A missing or invalid value, or a missing or foreign cookie of that role, is answered `401`; a valid seat whose role may not use the operation is answered `403`. */
+                seat: components["parameters"]["SeatParam"];
+            };
             header?: never;
             path: {
                 /** @description Identifier (UUID) of the investigation. Validated by the domain. */
@@ -1992,7 +2015,7 @@ export interface operations {
                     "application/json": components["schemas"]["InvestigationErrorResponse"];
                 };
             };
-            /** @description The seat cookie for this investigation is missing, unknown, belongs to another investigation or the investigation is no longer active (`UNAUTHORIZED`). */
+            /** @description The `seat` parameter is missing or invalid, or the seat cookie of that role for this investigation is missing, unknown, belongs to another investigation or role, or the investigation is no longer active (`UNAUTHORIZED`). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2250,7 +2273,7 @@ export interface operations {
                     "application/json": components["schemas"]["InvestigationErrorResponse"];
                 };
             };
-            /** @description The investigation was canceled or finished (`INVESTIGATION_ALREADY_CANCELED`, `INVESTIGATION_ALREADY_FINISHED`) or the current stage is not the last stage of the case (`STAGE_NOT_FINAL`). */
+            /** @description The investigation was canceled or finished (`INVESTIGATION_ALREADY_CANCELED`, `INVESTIGATION_ALREADY_FINISHED`), the current stage is not the last stage of the case (`STAGE_NOT_FINAL`) or the character was already accused wrongly in this investigation (`CHARACTER_ALREADY_ACCUSED`). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2365,7 +2388,10 @@ export interface operations {
     };
     findCulprit: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description Role of the seat that authenticates the request: it names the only cookie read, `part-{investigationId}-{seat}`, so one browser can hold the lead, display and detective seats of the same investigation. A missing or invalid value, or a missing or foreign cookie of that role, is answered `401`; a valid seat whose role may not use the operation is answered `403`. */
+                seat: components["parameters"]["SeatParam"];
+            };
             header?: never;
             path: {
                 /** @description Identifier (UUID) of the investigation. Validated by the domain. */
@@ -2393,7 +2419,7 @@ export interface operations {
                     "application/json": components["schemas"]["InvestigationErrorResponse"];
                 };
             };
-            /** @description The seat cookie for this investigation is missing, unknown, belongs to another investigation or the investigation is no longer active (`UNAUTHORIZED`). */
+            /** @description The `seat` parameter is missing or invalid, or the seat cookie of that role for this investigation is missing, unknown, belongs to another investigation or role, or the investigation is no longer active (`UNAUTHORIZED`). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2721,7 +2747,7 @@ export interface operations {
                     "application/json": components["schemas"]["MemberResponse"];
                 };
             };
-            /** @description The new lead seat. Sets the `part-{investigationId}` cookie that identifies this browser as the lead. */
+            /** @description The new lead seat. Sets the `part-{investigationId}-lead` cookie that identifies this browser as the lead. */
             201: {
                 headers: {
                     "Set-Cookie": components["headers"]["PartSetCookie"];
@@ -2800,7 +2826,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The registered display. Sets the `part-{investigationId}` cookie that identifies this browser as the display. */
+            /** @description The registered display. Sets the `part-{investigationId}-display` cookie that identifies this browser as the display. */
             201: {
                 headers: {
                     "Set-Cookie": components["headers"]["PartSetCookie"];
@@ -2852,7 +2878,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The registered detective, with the name assigned to it. Sets the `part-{investigationId}` cookie that identifies this browser as that detective. */
+            /** @description The registered detective, with the name assigned to it. Sets the `part-{investigationId}-detective` cookie that identifies this browser as that detective. */
             201: {
                 headers: {
                     "Set-Cookie": components["headers"]["PartSetCookie"];
@@ -2902,7 +2928,10 @@ export interface operations {
     };
     searchMembers: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description Role of the seat that authenticates the request: it names the only cookie read, `part-{investigationId}-{seat}`, so one browser can hold the lead, display and detective seats of the same investigation. A missing or invalid value, or a missing or foreign cookie of that role, is answered `401`; a valid seat whose role may not use the operation is answered `403`. */
+                seat: components["parameters"]["SeatParam"];
+            };
             header?: never;
             path: {
                 /** @description Identifier (UUID) of the investigation. Validated by the domain. */
@@ -2930,7 +2959,7 @@ export interface operations {
                     "application/json": components["schemas"]["MemberErrorResponse"];
                 };
             };
-            /** @description The seat cookie for this investigation is missing, unknown, belongs to another investigation or the investigation is no longer active (`UNAUTHORIZED`). */
+            /** @description The `seat` parameter is missing or invalid, or the seat cookie of that role for this investigation is missing, unknown, belongs to another investigation or role, or the investigation is no longer active (`UNAUTHORIZED`). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3038,7 +3067,10 @@ export interface operations {
     };
     searchBoardNotes: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description Role of the seat that authenticates the request: it names the only cookie read, `part-{investigationId}-{seat}`, so one browser can hold the lead, display and detective seats of the same investigation. A missing or invalid value, or a missing or foreign cookie of that role, is answered `401`; a valid seat whose role may not use the operation is answered `403`. */
+                seat: components["parameters"]["SeatParam"];
+            };
             header?: never;
             path: {
                 /** @description Identifier (UUID) of the investigation. Validated by the domain. */
@@ -3066,7 +3098,7 @@ export interface operations {
                     "application/json": components["schemas"]["BoardErrorResponse"];
                 };
             };
-            /** @description The seat cookie for this investigation is missing, unknown, belongs to another investigation or the investigation is no longer active (`UNAUTHORIZED`). */
+            /** @description The `seat` parameter is missing or invalid, or the seat cookie of that role for this investigation is missing, unknown, belongs to another investigation or role, or the investigation is no longer active (`UNAUTHORIZED`). */
             401: {
                 headers: {
                     [name: string]: unknown;

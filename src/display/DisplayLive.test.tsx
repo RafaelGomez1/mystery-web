@@ -50,7 +50,7 @@ function routes(overrides: Record<string, () => Response> = {}) {
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
       for (const [part, make] of Object.entries(overrides)) if (url.includes(part)) return make()
-      if (url.endsWith('/investigations/inv-1')) return new Response(JSON.stringify(state))
+      if (url.endsWith('/investigations/inv-1?seat=display')) return new Response(JSON.stringify(state))
       if (url.includes('/characters')) return new Response(JSON.stringify([{ id: 'c1', name: 'Ana', imageUrl: 'a.png' }]))
       if (url.includes('/board')) return new Response(JSON.stringify({ generalNotes: [], characterNotes: [] }))
       if (url.includes('/members')) {

@@ -13,7 +13,7 @@ export function MembersList({ investigationId }: { investigationId: string }) {
   const { t, i18n } = useTranslation()
   const members = useQuery({
     queryKey: ['members', investigationId],
-    queryFn: () => api.searchMembers(investigationId),
+    queryFn: () => api.searchMembers('LEAD', investigationId),
   })
 
   const { getTokens } = useLeadAuth()

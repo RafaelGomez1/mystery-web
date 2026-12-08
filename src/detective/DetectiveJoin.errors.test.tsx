@@ -68,8 +68,8 @@ describe('DetectiveJoin errors and states', () => {
     // A nameless member still gets a seat and a welcome.
     expect(await screen.findByRole('button', { name: 'Abrir el expediente' })).toBeInTheDocument()
     expect(calls).toBe(1)
-    expect(seatStore.get('inv-1')?.role).toBe('DETECTIVE')
-    expect(seatStore.get('inv-1')?.name).toBeUndefined()
+    expect(seatStore.get('inv-1', 'DETECTIVE')?.role).toBe('DETECTIVE')
+    expect(seatStore.get('inv-1', 'DETECTIVE')?.name).toBeUndefined()
   })
 
   it('a link with an empty code falls back to the typed form', () => {

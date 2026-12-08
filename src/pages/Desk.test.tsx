@@ -170,7 +170,7 @@ describe('Desk', () => {
     expect(screen.getByText('0481')).toBeInTheDocument()
     expect(screen.getByText('7352')).toBeInTheDocument()
     expect(screen.getByText('0 4 8 1 7 3 5 2')).toBeInTheDocument()
-    expect(FakeEventSource.last.url).toBe(api(`/v1/api/investigations/${ID}/events`))
+    expect(FakeEventSource.last.url).toBe(api(`/v1/api/investigations/${ID}/events?seat=lead`))
     FakeEventSource.last.open()
     expect(await screen.findByText('En directo')).toBeInTheDocument()
   })

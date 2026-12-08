@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Evidence } from '../api/client'
 import { errorMessage } from '../i18n'
+import type { SeatRole } from '../seat/seatStore'
 import { IconButton } from './IconButton'
 import { IconClose, IconFolder, IconZoomIn, IconZoomOut } from './Icons'
 
@@ -68,10 +69,13 @@ function EvidenceViewer({ evidence, onClose }: { evidence?: Evidence; onClose: (
 
 export function EvidenceGallery({
   investigationId,
+  role,
   currentStage,
   onOpenChange,
 }: {
   investigationId: string
+  /** The seat this screen reads as. */
+  role: SeatRole
   currentStage: number
   /** Lets the Display pause its idle return while an evidence is being read. */
   onOpenChange?: (open: boolean) => void
@@ -80,7 +84,7 @@ export function EvidenceGallery({
   const queryClient = useQueryClient()
   const evidences = useQuery({
     queryKey: ['evidences', investigationId],
-    queryFn: () => api.searchEvidences(investigationId),
+    queryFn: () => api.searchEvidences(role, investigationId),
   })
   const [open, setOpen] = useState<Evidence>()
   const [broken, setBroken] = useState<Set<string>>(new Set())

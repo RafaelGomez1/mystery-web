@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { config } from '../config'
 import { apiError } from '../test/handlers'
 import { server } from '../test/server'
-import { api, ApiError, bearerFetch, seatFetch } from './client'
+import { api, ApiError, bearerFetch, seatFetch, withSeat } from './client'
 
 const url = (p: string) => `${config.apiBaseUrl}${p}`
 
@@ -21,22 +21,22 @@ describe('ApiError', () => {
 describe('request mapping', () => {
   it('maps a network failure to NETWORK / status 0', async () => {
     server.use(http.get(url('/x'), () => HttpResponse.error()))
-    await expect(seatFetch('/x')).rejects.toMatchObject({ status: 0, code: 'NETWORK' })
+    await expect(seatFetch('LEAD', '/x')).rejects.toMatchObject({ status: 0, code: 'NETWORK' })
   })
 
   it('reads the code from a JSON error body', async () => {
     server.use(http.get(url('/x'), () => apiError(409, 'STAGE_NOT_FINAL')))
-    await expect(seatFetch('/x')).rejects.toMatchObject({ status: 409, code: 'STAGE_NOT_FINAL' })
+    await expect(seatFetch('LEAD', '/x')).rejects.toMatchObject({ status: 409, code: 'STAGE_NOT_FINAL' })
   })
 
   it('falls back to UNKNOWN for a non-JSON error body', async () => {
     server.use(http.get(url('/x'), () => new HttpResponse('<html>boom</html>', { status: 502 })))
-    await expect(seatFetch('/x')).rejects.toMatchObject({ status: 502, code: 'UNKNOWN' })
+    await expect(seatFetch('LEAD', '/x')).rejects.toMatchObject({ status: 502, code: 'UNKNOWN' })
   })
 
   it('falls back to UNKNOWN when the JSON body has no code', async () => {
     server.use(http.get(url('/x'), () => HttpResponse.json({ message: 'nope' }, { status: 500 })))
-    await expect(seatFetch('/x')).rejects.toMatchObject({ status: 500, code: 'UNKNOWN' })
+    await expect(seatFetch('LEAD', '/x')).rejects.toMatchObject({ status: 500, code: 'UNKNOWN' })
   })
 
   it('returns undefined on 204 and parsed JSON otherwise', async () => {
@@ -44,8 +44,46 @@ describe('request mapping', () => {
       http.delete(url('/x'), () => new HttpResponse(null, { status: 204 })),
       http.get(url('/y'), () => HttpResponse.json({ a: 1 })),
     )
-    await expect(seatFetch('/x', { method: 'DELETE' })).resolves.toBeUndefined()
-    await expect(seatFetch('/y')).resolves.toEqual({ a: 1 })
+    await expect(seatFetch('LEAD', '/x', { method: 'DELETE' })).resolves.toBeUndefined()
+    await expect(seatFetch('LEAD', '/y')).resolves.toEqual({ a: 1 })
+  })
+})
+
+describe('seat parameter', () => {
+  it('adds the lowercase role to a path, with ? or & as needed', () => {
+    expect(withSeat('/a', 'LEAD')).toBe('/a?seat=lead')
+    expect(withSeat('/a?x=1', 'DETECTIVE')).toBe('/a?x=1&seat=detective')
+    expect(withSeat('/a', 'DISPLAY')).toBe('/a?seat=display')
+  })
+
+  it('every seat read sends the seat of the role that asks, with cookies', async () => {
+    const seen: string[] = []
+    server.use(http.get(/\/v1\/api\/.*/, ({ request }) => {
+      seen.push(new URL(request.url).search)
+      return HttpResponse.json([])
+    }))
+    await api.searchMembers('LEAD', 'i1')
+    await api.searchBoard('DISPLAY', 'i1')
+    await api.searchEvidences('DETECTIVE', 'i1')
+    await api.searchCharacters('LEAD', 'c1', 'i1').catch(() => undefined)
+    await api.searchPhone('i1', 0).catch(() => undefined)
+    expect(seen).toEqual([
+      '?seat=lead',
+      '?seat=display',
+      '?seat=detective',
+      '?investigationId=i1&seat=lead',
+      '?after=0&limit=100&seat=display',
+    ])
+  })
+
+  it('registering sends no seat: the endpoint says which cookie it sets', async () => {
+    let search: string | undefined
+    server.use(http.post(url('/v1/api/investigations/members/display'), ({ request }) => {
+      search = new URL(request.url).search
+      return HttpResponse.json({ id: 'm', investigationId: 'i', role: 'DISPLAY' })
+    }))
+    await api.registerDisplay('12345678')
+    expect(search).toBe('')
   })
 })
 
@@ -78,7 +116,7 @@ describe('credentials and headers', () => {
         return HttpResponse.json({})
       }),
     )
-    await seatFetch('/s')
+    await seatFetch('LEAD', '/s')
     expect(type).toBeNull()
     expect(spy.mock.calls[0][1]).toMatchObject({ credentials: 'include', method: 'GET' })
     spy.mockRestore()
@@ -120,12 +158,12 @@ describe('real api endpoints', () => {
     await api.registerLead('T', 'i1')
     await api.registerDisplay('12345678')
     await api.registerDetective('INVITE')
-    await api.findInvestigation('i1')
+    await api.findInvestigation('LEAD', 'i1')
     await api.issueInviteCode('T', 'i1')
-    await api.searchMembers('i1')
-    await api.searchEvidences('i1')
-    await api.searchBoard('i1')
-    await api.searchCharacters('case1', 'i1')
+    await api.searchMembers('LEAD', 'i1')
+    await api.searchEvidences('LEAD', 'i1')
+    await api.searchBoard('LEAD', 'i1')
+    await api.searchCharacters('LEAD', 'case1', 'i1')
     await api.addNote('T', 'i1', { noteId: 'n1', text: 'hi', characterId: 'c1' })
     await api.editNote('T', 'i1', 'n1', 'edited')
     await api.removeNote('T', 'i1', 'n1')
@@ -146,20 +184,20 @@ describe('real api endpoints', () => {
       { method: 'POST', path: '/v1/api/investigations/i1/members/lead', auth: B, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/members/display', auth: null, body: { displayCode: '12345678' } },
       { method: 'POST', path: '/v1/api/investigations/members/detective', auth: null, body: { inviteCode: 'INVITE' } },
-      { method: 'GET', path: '/v1/api/investigations/i1', auth: null, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1?seat=lead', auth: null, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/invite-code', auth: B, body: undefined },
-      { method: 'GET', path: '/v1/api/investigations/i1/members', auth: null, body: undefined },
-      { method: 'GET', path: '/v1/api/investigations/i1/evidences', auth: null, body: undefined },
-      { method: 'GET', path: '/v1/api/investigations/i1/board', auth: null, body: undefined },
-      { method: 'GET', path: '/v1/api/cases/case1/characters?investigationId=i1', auth: null, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1/members?seat=lead', auth: null, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1/evidences?seat=lead', auth: null, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1/board?seat=lead', auth: null, body: undefined },
+      { method: 'GET', path: '/v1/api/cases/case1/characters?investigationId=i1&seat=lead', auth: null, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/board/notes', auth: B, body: { noteId: 'n1', text: 'hi', characterId: 'c1' } },
       { method: 'PATCH', path: '/v1/api/investigations/i1/board/notes/n1', auth: B, body: { text: 'edited' } },
       { method: 'DELETE', path: '/v1/api/investigations/i1/board/notes/n1', auth: B, body: undefined },
       { method: 'DELETE', path: '/v1/api/investigations/i1/members/m1', auth: B, body: undefined },
-      { method: 'GET', path: '/v1/api/investigations/i1/phone?after=5&limit=100', auth: null, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1/phone?after=5&limit=100&seat=display', auth: null, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/solve', auth: B, body: { characterId: 'c3' } },
       { method: 'POST', path: '/v1/api/investigations/i1/accusation/start', auth: B, body: undefined },
-      { method: 'GET', path: '/v1/api/investigations/i1/culprit', auth: null, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1/culprit?seat=display', auth: null, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/abandon', auth: B, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/stages/s1/hints/h1/reveal', auth: B, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/stages/s1/reveal', auth: B, body: undefined },
@@ -204,63 +242,61 @@ describe('preview api', () => {
     await expect(p.registerDisplay('00000000')).rejects.toMatchObject({ code: 'INVESTIGATION_NOT_JOINABLE' })
     await expect(p.registerDetective('wrong')).rejects.toMatchObject({ status: 404 })
     expect((await p.registerDetective('preview-invite-code-not-a-real-secret')).role).toBe('DETECTIVE')
-    expect(await p.searchCharacters('c', 'i')).toEqual(fixtures.previewCharacters)
+    expect(await p.searchCharacters('LEAD', 'c', 'i')).toEqual(fixtures.previewCharacters)
     expect((await p.issueInviteCode('t', 'i')).code).toBeTruthy()
     expect(await p.searchPhone('i', 2)).toEqual({ entries: fixtures.previewPhone.filter((e) => e.number > 2) })
-    expect(Array.isArray(await p.searchEvidences('i'))).toBe(true)
-    expect((await p.searchBoard('i')).generalNotes.length).toBeGreaterThan(0)
+    expect(Array.isArray(await p.searchEvidences('LEAD', 'i'))).toBe(true)
+    expect((await p.searchBoard('LEAD', 'i')).generalNotes.length).toBeGreaterThan(0)
   })
 
   it('manages board notes and members in memory', async () => {
     const { api: p } = await loadPreview()
     await p.addNote('t', 'i', { noteId: 'zz', text: 'nueva' })
-    expect((await p.searchBoard('i')).generalNotes.map((n) => n.text)).toContain('nueva')
+    expect((await p.searchBoard('LEAD', 'i')).generalNotes.map((n) => n.text)).toContain('nueva')
     await p.editNote('t', 'i', 'zz', 'cambiada')
-    expect((await p.searchBoard('i')).generalNotes.find((n) => n.id === 'zz')?.text).toBe('cambiada')
+    expect((await p.searchBoard('LEAD', 'i')).generalNotes.find((n) => n.id === 'zz')?.text).toBe('cambiada')
     await p.removeNote('t', 'i', 'zz')
-    expect((await p.searchBoard('i')).generalNotes.some((n) => n.id === 'zz')).toBe(false)
-    const members = await p.searchMembers('i')
+    expect((await p.searchBoard('LEAD', 'i')).generalNotes.some((n) => n.id === 'zz')).toBe(false)
+    const members = await p.searchMembers('LEAD', 'i')
     expect(members.length).toBeGreaterThan(0)
     await p.removeMember('t', 'i', members[0].id)
-    expect((await p.searchMembers('i')).some((m) => m.id === members[0].id)).toBe(false)
+    expect((await p.searchMembers('LEAD', 'i')).some((m) => m.id === members[0].id)).toBe(false)
   })
 
   it('narrows the state for a detective seat and advances the game', async () => {
-    const { api: p, seatStore: store } = await loadPreview()
-    const lead = await p.findInvestigation('i1')
+    const { api: p } = await loadPreview()
+    const lead = await p.findInvestigation('LEAD', 'i1')
     expect(lead.currentStage.solutionRevealed).toBe(false)
     await p.revealSolution('t', 'i1', 's2')
-    expect((await p.findInvestigation('i1')).currentStage.solution).toBeTruthy()
-    store.save({ investigationId: 'i2', memberId: 'm', role: 'DETECTIVE' })
-    const detective = await p.findInvestigation('i2')
+    expect((await p.findInvestigation('LEAD', 'i1')).currentStage.solution).toBeTruthy()
+    const detective = await p.findInvestigation('DETECTIVE', 'i2')
     expect(detective.currentStage.solution).toBeUndefined()
     expect((detective.currentStage.hints ?? []).every((h) => h.revealed)).toBe(true)
     expect(lead.currentStage.number).toBe(2)
     await p.revealHint('t', 'i1', 's2', 'h1-2')
-    expect((await p.findInvestigation('i1')).hintsUsed).toBe(2)
+    expect((await p.findInvestigation('LEAD', 'i1')).hintsUsed).toBe(2)
     await p.unlockNextStage('t', 'i1', 's2')
-    expect((await p.findInvestigation('i1')).currentStage.number).toBe(3)
-    expect((await p.findInvestigation('i1')).currentStage.isLastStage).toBe(true)
-    expect((await p.findInvestigation('i1')).accusationStartedAt).toBeUndefined()
+    expect((await p.findInvestigation('LEAD', 'i1')).currentStage.number).toBe(3)
+    expect((await p.findInvestigation('LEAD', 'i1')).currentStage.isLastStage).toBe(true)
+    expect((await p.findInvestigation('LEAD', 'i1')).accusationStartedAt).toBeUndefined()
     await p.startAccusation('t', 'i1')
-    const startedAt = (await p.findInvestigation('i1')).accusationStartedAt
+    const startedAt = (await p.findInvestigation('LEAD', 'i1')).accusationStartedAt
     expect(startedAt).toBeTruthy()
     await p.startAccusation('t', 'i1') // starting again changes nothing
-    expect((await p.findInvestigation('i1')).accusationStartedAt).toBe(startedAt)
-    store.save({ investigationId: 'i3', memberId: 'm', role: 'DETECTIVE' })
-    const blind = await p.findInvestigation('i3')
+    expect((await p.findInvestigation('LEAD', 'i1')).accusationStartedAt).toBe(startedAt)
+    const blind = await p.findInvestigation('DETECTIVE', 'i3')
     expect(blind.accusationStartedAt).toBeUndefined()
     expect(blind.accusedCharacters).toBeUndefined()
     await expect(p.findCulprit('i1')).rejects.toMatchObject({ code: 'ACCUSATION_ATTEMPTS_NOT_EXHAUSTED' })
     await expect(p.solve('t', 'i1', 'c1')).resolves.toBeUndefined()
-    expect((await p.findInvestigation('i1')).accusedCharacters).toEqual(['c1'])
+    expect((await p.findInvestigation('LEAD', 'i1')).accusedCharacters).toEqual(['c1'])
     await expect(p.solve('t', 'i1', 'c3')).resolves.toBeUndefined()
-    expect((await p.findInvestigation('i1')).status).toBe('FINISHED')
+    expect((await p.findInvestigation('LEAD', 'i1')).status).toBe('FINISHED')
     await expect(p.findCulprit('i1')).rejects.toMatchObject({ code: 'ACCUSATION_ATTEMPTS_NOT_EXHAUSTED' }) // solved, not exhausted
     await expect(p.startAccusation('t', 'i1')).rejects.toMatchObject({ code: 'INVESTIGATION_ALREADY_FINISHED' })
     await expect(p.solve('t', 'i1', 'c1')).rejects.toMatchObject({ code: 'INVESTIGATION_ALREADY_FINISHED' })
     await p.abandon('t', 'i1')
-    expect((await p.findInvestigation('i1')).status).toBe('CANCELED')
+    expect((await p.findInvestigation('LEAD', 'i1')).status).toBe('CANCELED')
   })
 })
 
@@ -273,12 +309,12 @@ describe('preview game accusation', () => {
     await expect(p.startAccusation('t', 'i1')).rejects.toMatchObject({ code: 'STAGE_NOT_FINAL' })
     previewGame.jumpToLastStage({ started: true })
     for (const id of ['c1', 'c2', 'c4']) await p.solve('t', 'i1', id)
-    const state = await p.findInvestigation('i1')
+    const state = await p.findInvestigation('LEAD', 'i1')
     expect(state.status).toBe('FINISHED')
     expect(state.accusedCharacters).toEqual(['c1', 'c2', 'c4'])
     await expect(p.findCulprit('i1')).resolves.toMatchObject({ culprit: { id: 'c3' }, walkthrough: expect.any(String) })
     previewGame.jumpToLastStage({ accused: ['c1'] })
-    expect((await p.findInvestigation('i1')).accusationAttemptsLeft).toBe(2)
+    expect((await p.findInvestigation('LEAD', 'i1')).accusationAttemptsLeft).toBe(2)
     vi.doUnmock('../config')
   })
 })

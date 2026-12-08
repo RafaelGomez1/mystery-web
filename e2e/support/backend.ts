@@ -18,6 +18,9 @@ export const CHARACTERS = [
 ]
 export const CULPRIT = 'c3'
 
+/** The seat routes of the API: each read needs `?seat=`. */
+const SEAT_PATHS = /\/v1\/api\/(investigations\/[^/]+(\/(events|phone|evidences|culprit|board|members))?|cases\/[^/]+\/characters)$/
+
 type Member = { id: string; investigationId: string; role: 'LEAD' | 'DISPLAY' | 'DETECTIVE'; name?: string; registeredAt: string }
 type Note = { id: string; text: string; characterId?: string }
 
@@ -109,6 +112,9 @@ export class FakeBackend {
     const fail = this.failures[`${method} ${path}`]
     if (fail) return this.json(route, { code: fail.code }, fail.status)
     const err = (status: number, code: string) => this.json(route, { code }, status)
+    // Like the real API: a seat read must say which of the browser's seat cookies it acts as.
+    const seat = url.searchParams.get('seat')
+    if (method === 'GET' && SEAT_PATHS.test(path) && !['lead', 'display', 'detective'].includes(seat ?? '')) return err(401, 'UNAUTHORIZED')
 
     if (method === 'POST' && path === '/v1/api/users') return this.json(route, { id: 'u1', email: 'lead@example.com', givenName: 'Lucía' })
     if (method === 'GET' && path === '/v1/api/cases')
@@ -139,9 +145,7 @@ export class FakeBackend {
     }
     if (method === 'GET' && /\/investigations\/[^/]+$/.test(path)) {
       if (this.status === 'CANCELED') return err(404, 'INVESTIGATION_NOT_FOUND')
-      const cookie = req.headers()['cookie'] ?? ''
-      void cookie
-      return this.json(route, this.seats.has('DETECTIVE') && !this.seats.has('DISPLAY') ? this.detectiveState() : this.state())
+      return this.json(route, seat === 'detective' ? this.detectiveState() : this.state())
     }
     if (method === 'GET' && path.endsWith('/evidences')) return this.json(route, [])
     if (method === 'GET' && path.endsWith('/phone')) return this.json(route, { entries: [] })

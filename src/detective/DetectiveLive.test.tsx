@@ -47,7 +47,7 @@ function routes(status = 200, current: object = state) {
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
-      if (url.endsWith('/investigations/inv-1')) return new Response(JSON.stringify(current), { status })
+      if (url.endsWith('/investigations/inv-1?seat=detective')) return new Response(JSON.stringify(current), { status })
       if (url.includes('/characters')) return new Response(JSON.stringify([{ id: 'c1', name: 'Ana Ruiz', imageUrl: 'a.png' }]))
       if (url.includes('/evidences')) return new Response('[]')
       return new Response('{}', { status: 404 })

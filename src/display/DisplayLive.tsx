@@ -30,7 +30,7 @@ export default function DisplayLive() {
   const { t } = useTranslation()
   useWallRoot()
   const { investigationId = '' } = useParams()
-  const seat = seatStore.get(investigationId)
+  const seat = seatStore.get(investigationId, 'DISPLAY')
   const hasSeat = seat?.role === 'DISPLAY'
 
   const queryClient = useQueryClient()
@@ -53,7 +53,7 @@ export default function DisplayLive() {
     queryKey: ['investigation', investigationId],
     enabled: hasSeat,
     retry: false,
-    queryFn: () => api.findInvestigation(investigationId),
+    queryFn: () => api.findInvestigation('DISPLAY', investigationId),
   })
   const caseId = state.data?.caseId
   const started = Boolean(state.data?.accusationStartedAt) || startedSignal
@@ -63,17 +63,17 @@ export default function DisplayLive() {
     queryKey: ['characters', caseId, investigationId],
     enabled: Boolean(caseId),
     refetchInterval: SIGNED_URL_REFRESH_MS,
-    queryFn: () => api.searchCharacters(caseId as string, investigationId),
+    queryFn: () => api.searchCharacters('DISPLAY', caseId as string, investigationId),
   })
   const board = useQuery({
     queryKey: ['board', investigationId],
     enabled: hasSeat,
-    queryFn: () => api.searchBoard(investigationId),
+    queryFn: () => api.searchBoard('DISPLAY', investigationId),
   })
   const members = useQuery({
     queryKey: ['members', investigationId],
     enabled: hasSeat,
-    queryFn: () => api.searchMembers(investigationId),
+    queryFn: () => api.searchMembers('DISPLAY', investigationId),
   })
 
   const onEvent = useCallback(
@@ -113,7 +113,7 @@ export default function DisplayLive() {
     },
     [react, queryClient, investigationId],
   )
-  const stream = useInvestigationStream(investigationId, hasSeat, onEvent)
+  const stream = useInvestigationStream(investigationId, 'DISPLAY', hasSeat, onEvent)
   if (stream === 'open' && !wasOpen) setWasOpen(true)
 
   // Intentional controller input (remote, keyboard, click or tap) holds takeovers back for a moment. Moving
@@ -157,7 +157,7 @@ export default function DisplayLive() {
   if (!hasSeat) return <Navigate to="/display/join" replace />
 
   const again = (
-    <Link className="btn btn--primary" to="/display/join" onClick={() => seatStore.remove(investigationId)}>
+    <Link className="btn btn--primary" to="/display/join" onClick={() => seatStore.remove(investigationId, 'DISPLAY')}>
       {t('display.gone.again')}
     </Link>
   )
@@ -250,7 +250,7 @@ export default function DisplayLive() {
             )}
             {!closing && activeView === 'evidences' && stage && (
               <div className="display__evidences" tabIndex={0} onScroll={touch}>
-                <EvidenceGallery investigationId={investigationId} currentStage={stage.number} onOpenChange={setEvidenceOpen} />
+                <EvidenceGallery investigationId={investigationId} role="DISPLAY" currentStage={stage.number} onOpenChange={setEvidenceOpen} />
               </div>
             )}
             {accusationShown && (

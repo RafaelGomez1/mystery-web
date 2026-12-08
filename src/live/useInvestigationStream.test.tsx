@@ -18,7 +18,7 @@ describe('useInvestigationStream', () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     )
-    return { spy, ...renderHook(() => useInvestigationStream('inv-1', true), { wrapper }) }
+    return { spy, ...renderHook(() => useInvestigationStream('inv-1', 'LEAD', true), { wrapper }) }
   }
 
   it('opens with credentials, re-reads members on member events and stops on a terminal event', async () => {
@@ -26,6 +26,7 @@ describe('useInvestigationStream', () => {
     const es = FakeEventSource.instances[0]
     expect(es.init?.withCredentials).toBe(true)
     expect(es.url).toContain('/investigations/inv-1/events')
+    expect(es.url).toContain('seat=lead')
     es.onopen?.()
     await waitFor(() => expect(result.current).toBe('open'))
 
@@ -52,7 +53,7 @@ describe('useInvestigationStream recovery', () => {
   function mount() {
     const client = new QueryClient()
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    return { client, ...renderHook(() => useInvestigationStream('inv-1', true), { wrapper }) }
+    return { client, ...renderHook(() => useInvestigationStream('inv-1', 'LEAD', true), { wrapper }) }
   }
 
   it('reconnects with the last sequence when the browser gives up and the seat is still valid', async () => {
@@ -68,6 +69,7 @@ describe('useInvestigationStream recovery', () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(2500)))
     expect(FakeEventSource.instances).toHaveLength(2)
     expect(FakeEventSource.instances[1].url).toContain('lastEventId=7')
+    expect(FakeEventSource.instances[1].url).toContain('seat=lead')
   })
 
   it('stops for good when the seat read answers 401', async () => {
@@ -103,7 +105,7 @@ describe('useInvestigationStream events', () => {
     const client = new QueryClient()
     const spy = vi.spyOn(client, 'invalidateQueries')
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    const hook = renderHook(({ on }) => useInvestigationStream('inv-1', on, onEvent), { wrapper, initialProps: { on: enabled } })
+    const hook = renderHook(({ on }) => useInvestigationStream('inv-1', 'LEAD', on, onEvent), { wrapper, initialProps: { on: enabled } })
     return { client, spy, ...hook }
   }
 
@@ -160,7 +162,7 @@ describe('useInvestigationStream events', () => {
     const second = vi.fn()
     const client = new QueryClient()
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    const { rerender } = renderHook(({ cb }) => useInvestigationStream('inv-1', true, cb), { wrapper, initialProps: { cb: first } })
+    const { rerender } = renderHook(({ cb }) => useInvestigationStream('inv-1', 'LEAD', true, cb), { wrapper, initialProps: { cb: first } })
     rerender({ cb: second })
     FakeEventSource.last.emit('member.joined', { sequence: 1 })
     expect(first).not.toHaveBeenCalled()
@@ -231,7 +233,7 @@ describe('useInvestigationStream backoff', () => {
   function mount() {
     const client = new QueryClient()
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    return { client, ...renderHook(() => useInvestigationStream('inv-1', true), { wrapper }) }
+    return { client, ...renderHook(() => useInvestigationStream('inv-1', 'LEAD', true), { wrapper }) }
   }
 
   async function giveUp() {
@@ -328,7 +330,7 @@ describe('useInvestigationStream preview mode', () => {
     const spy = vi.spyOn(client, 'invalidateQueries')
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
     const onEvent = vi.fn()
-    const { result, unmount } = renderHook(() => hookMod.useInvestigationStream('inv-1', true, onEvent), { wrapper })
+    const { result, unmount } = renderHook(() => hookMod.useInvestigationStream('inv-1', 'LEAD', true, onEvent), { wrapper })
     expect(result.current).toBe('open')
     const evt = { type: 'phone.messageReceived', replayed: false, payload: {} }
     act(() => void bus.dispatchEvent(new CustomEvent('event', { detail: evt })))

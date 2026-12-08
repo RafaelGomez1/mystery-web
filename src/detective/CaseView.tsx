@@ -57,7 +57,7 @@ export function CaseView({ investigationId, state, failed, onRetry }: { investig
         <p className="nb__num">{t('desk.stage', { number: stage.number, total: stage.totalStages })}</p>
       </section>
       <div className="desk-block">
-        <EvidenceGallery investigationId={investigationId} currentStage={stage.number} />
+        <EvidenceGallery investigationId={investigationId} role="DETECTIVE" currentStage={stage.number} />
       </div>
     </>
   )

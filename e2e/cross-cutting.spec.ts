@@ -1,7 +1,9 @@
 import { AUTH0 } from '../playwright.config'
-import { DISPLAY_CODE, INVITE_CODE } from './support/backend'
+import { DISPLAY_CODE, INVESTIGATION_ID, INVITE_CODE } from './support/backend'
 import { expectHealthyLayout } from './support/checks'
 import { expect, test } from './support/fixtures'
+import { CASE_TITLE, openCase, signInAsLead } from './support/lead'
+import { joinDisplay } from './support/seats'
 
 const NETWORK = 'No hay conexión con el servidor. Comprueba tu red e inténtalo de nuevo.'
 const SLOW = { timeout: 20_000 } // the case list retries three times with backoff before it shows the error
@@ -256,5 +258,26 @@ test.describe('lazy chunks', () => {
     await expect(app.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
     expect(urls.filter((u) => /\/assets\/CaseList-/.test(u))).not.toHaveLength(0)
     expect(urls.filter((u) => other.test(u))).toEqual([])
+  })
+})
+
+test.describe('one browser, several seats', () => {
+  test('the Lead and the Display of one investigation keep their own seats and each read says which one it acts as', async ({ app, backend }) => {
+    await signInAsLead(app)
+    await openCase(app)
+    await expect(app).toHaveURL(new RegExp(`/lead/${INVESTIGATION_ID}$`))
+    await joinDisplay(app)
+
+    // Back to the Lead's desk in the same browser: the Display seat did not replace it.
+    await app.goto(`/lead/${INVESTIGATION_ID}`)
+    await expect(app.getByText(CASE_TITLE).first()).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Volver a intentarlo' })).toHaveCount(0)
+
+    const reads = backend.calls.filter((c) => c.method === 'GET' && c.path.endsWith('/members'))
+    expect(reads.length).toBeGreaterThan(0)
+    const urls = await app.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name))
+    expect(urls.some((u) => /\/investigations\/[^/]+\/members\?seat=lead$/.test(u))).toBe(true)
+    expect(urls.some((u) => /\/investigations\/[^/]+\?seat=display$/.test(u))).toBe(true)
+    expect(urls.some((u) => /\/investigations\/[^/]+\?seat=lead$/.test(u))).toBe(true)
   })
 })
