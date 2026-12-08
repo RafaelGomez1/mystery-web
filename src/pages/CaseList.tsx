@@ -1,22 +1,33 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { api, type CaseSummary } from '../api/client'
 import { useCases } from '../api/hooks'
 import { useLeadAuth } from '../auth/useLeadAuth'
+import { useStalled } from '../auth/useStalled'
 import { errorMessage } from '../i18n'
 import { AppHeader } from '../components/AppHeader'
 import { StatusPanel } from '../components/StatusPanel'
 import { seatStore } from '../seat/seatStore'
 
+/** Desk backdrop of the case list: the sign-in stripes plus a lamp spot, behind the content only. */
+function CaseRoom({ children }: { children: ReactNode }) {
+  return <div className="lead-room case-room">{children}</div>
+}
+
+/** How long the case list may load before offering a retry. */
+const SLOW_MS = 8_000
+
 function CaseCard({
   item,
   busy,
   disabled,
+  primary,
   onOpen,
 }: {
   item: CaseSummary
+  primary: boolean
   busy: boolean
   disabled: boolean
   onOpen: () => void
@@ -45,7 +56,7 @@ function CaseCard({
         <p className="case__meta">{t('cases.purchased', { date })}</p>
         <button
           type="button"
-          className="btn btn--secondary"
+          className={`btn btn--${primary ? 'primary' : 'secondary'}`}
           onClick={onOpen}
           disabled={disabled}
           aria-label={`${t('cases.open')}: ${item.title}`}
@@ -63,6 +74,7 @@ export default function CaseList() {
   const { getTokens } = useLeadAuth()
 
   const cases = useCases()
+  const slow = useStalled(cases.isPending, SLOW_MS)
 
   const open = useMutation({
     mutationFn: async (caseId: string) => {
@@ -80,13 +92,23 @@ export default function CaseList() {
   })
 
   const withHeader = (panel: ReactElement) => (
-    <>
+    <CaseRoom>
       <AppHeader />
       {panel}
-    </>
+    </CaseRoom>
   )
 
-  if (cases.isPending) return withHeader(<StatusPanel lead tone="loading" title={t('cases.loadingTitle')} />)
+  if (cases.isPending) {
+    return withHeader(
+      <StatusPanel
+        lead
+        tone="loading"
+        title={t('cases.loadingTitle')}
+        text={slow ? t('cases.slowText') : undefined}
+        actions={slow ? [{ label: t('common.retry'), variant: 'secondary', onClick: () => void cases.refetch() }] : undefined}
+      />,
+    )
+  }
   if (cases.isError) {
     return withHeader(
       <StatusPanel
@@ -103,7 +125,7 @@ export default function CaseList() {
   }
 
   return (
-    <>
+    <CaseRoom>
       <AppHeader />
       <main className="lead-page" id="main">
         <header className="masthead">
@@ -124,11 +146,12 @@ export default function CaseList() {
               item={item}
               busy={open.isPending && open.variables === item.id}
               disabled={open.isPending}
+              primary={cases.data.length === 1}
               onOpen={() => open.mutate(item.id)}
             />
           ))}
         </ul>
       </main>
-    </>
+    </CaseRoom>
   )
 }

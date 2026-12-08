@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InvestigationState } from '../api/client'
-import { Takeover } from './Takeover'
+import { TAKEOVER_READY_MS, Takeover } from './Takeover'
 
 const state = (over: Partial<InvestigationState> = {}, hints: object[] = []) =>
   ({
@@ -35,10 +35,37 @@ describe('Takeover', () => {
     expect(screen.queryByText('Oculta')).not.toBeInTheDocument()
   })
 
-  it('falls back to a generic label when no hint is revealed or there is no state', () => {
-    render(<Takeover kind="hint" onDismiss={() => undefined} />)
-    expect(screen.getByRole('status')).toBeInTheDocument()
-    expect(screen.queryByText(/Pista \d/)).not.toBeInTheDocument()
+  it('shows the hint the event announced, not a stale newer or older one', () => {
+    render(<Takeover kind="hint" hintNumber={1} state={state({}, hints)} onDismiss={() => undefined} />)
+    expect(screen.getByText('Primera')).toBeInTheDocument()
+    expect(screen.queryByText('Segunda pista')).not.toBeInTheDocument()
+  })
+
+  it('shows nothing while the announced hint has not arrived, then shows it without a blank sheet', () => {
+    const { rerender } = render(<Takeover kind="hint" hintNumber={2} state={state({}, [hints[0]])} onDismiss={() => undefined} />)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    rerender(<Takeover kind="hint" hintNumber={2} state={state({}, hints)} onDismiss={() => undefined} />)
+    expect(screen.getByText('Segunda pista')).toBeInTheDocument()
+  })
+
+  it('is skipped and logged when the text never arrives', () => {
+    const onDismiss = vi.fn()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    render(<Takeover kind="hint" onDismiss={onDismiss} />)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(TAKEOVER_READY_MS))
+    expect(onDismiss).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('does not skip once the text is there, and keeps the clock from the final text', () => {
+    const onDismiss = vi.fn()
+    const { rerender } = render(<Takeover kind="solution" state={state({ currentStage: { hints: [] } } as never)} onDismiss={onDismiss} />)
+    act(() => vi.advanceTimersByTime(TAKEOVER_READY_MS - 100))
+    rerender(<Takeover kind="solution" state={state()} onDismiss={onDismiss} />)
+    act(() => vi.advanceTimersByTime(1000))
+    expect(onDismiss).not.toHaveBeenCalled()
   })
 
   it('shows the solution', () => {
@@ -90,11 +117,11 @@ describe('Takeover', () => {
     expect(onDismiss).toHaveBeenCalledTimes(3)
   })
 
-  it('shows an empty solution body when the stage has none, and restores nothing if the old focus is gone', () => {
+  it('restores nothing if the old focus is gone', () => {
     const gone = document.createElement('button')
     document.body.appendChild(gone)
     gone.focus()
-    const { unmount } = render(<Takeover kind="solution" state={state({ currentStage: { hints: [] } } as never)} onDismiss={() => undefined} />)
+    const { unmount } = render(<Takeover kind="solution" state={state()} onDismiss={() => undefined} />)
     expect(screen.getByText('Solución')).toBeInTheDocument()
     gone.remove()
     expect(() => unmount()).not.toThrow()

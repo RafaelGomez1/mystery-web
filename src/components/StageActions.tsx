@@ -14,7 +14,7 @@ type Job = { key: string; run: (token: string) => Promise<void>; unlocks?: boole
  * One yellow panel always carries the next step; the ladder below shows what the room has already seen.
  * Each action has exactly one button on screen at any time.
  */
-export function StageActions({ investigationId, stage }: { investigationId: string; stage: CurrentStage }) {
+export function StageActions({ investigationId, stage, accusing = false }: { investigationId: string; stage: CurrentStage; /** The accusation has started: nothing can be revealed any more, only what the room already saw is kept. */ accusing?: boolean }) {
   const { t } = useTranslation()
   const { getTokens } = useLeadAuth()
   const { can } = useScopes()
@@ -83,6 +83,38 @@ export function StageActions({ investigationId, stage }: { investigationId: stri
   const solutionIsSecondary = Boolean(nextHint) && !solutionRevealed
   const hintIsSecondary = Boolean(nextHint) && solutionRevealed
 
+  if (accusing) {
+    const seen = hints.filter((h) => h.revealed && h.text)
+    const solution = solutionRevealed ? stage.solution : undefined
+    return (
+      <section className="section ladder-wrap" aria-labelledby="revealed-title">
+        <details className="revealed">
+          <summary className="title" id="revealed-title">
+            {t('actions.revealedTitle')}
+          </summary>
+          {seen.length === 0 && !solution ? (
+            <p className="panel__muted">{t('actions.revealedNone')}</p>
+          ) : (
+            <ol className="ladder">
+              {seen.map((h) => (
+                <li className="hint" key={h.id}>
+                  <span className="label">{t('hints.n', { n: h.number })}</span>
+                  <span className="hint__text">{h.text}</span>
+                </li>
+              ))}
+              {solution && (
+                <li className="hint hint--solution">
+                  <span className="label">{t('actions.solution')}</span>
+                  <span className="hint__text">{solution}</span>
+                </li>
+              )}
+            </ol>
+          )}
+        </details>
+      </section>
+    )
+  }
+
   return (
     <>
       <section className="section next-wrap" aria-labelledby="next-title">
@@ -129,10 +161,7 @@ export function StageActions({ investigationId, stage }: { investigationId: stri
                   {h.revealed ? (
                     h.text
                   ) : (
-                    <>
-                      <span className="seal">{t('actions.sealed')}</span>
-                      {h.text}
-                    </>
+                    <span className="seal">{t('actions.sealed')}</span>
                   )}
                 </span>
               </li>

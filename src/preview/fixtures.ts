@@ -159,6 +159,7 @@ export const previewGame = {
   solve(characterId: string) {
     if (status !== 'ONGOING') throw new ApiError(409, 'INVESTIGATION_ALREADY_FINISHED')
     if (stageIndex < STAGES.length - 1) throw new ApiError(409, 'STAGE_NOT_FINAL')
+    if (accused.includes(characterId)) throw new ApiError(409, 'CHARACTER_ALREADY_ACCUSED')
     if (characterId === CULPRIT) status = 'FINISHED'
     else {
       accused = [...accused, characterId]

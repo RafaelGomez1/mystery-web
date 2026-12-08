@@ -83,6 +83,19 @@ describe('Desk', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('tells the wall when a character is open, so the notebook and phone step aside, and when it closes or unmounts', async () => {
+    const onFocusChange = vi.fn()
+    const { unmount } = render(<Desk {...props({ onFocusChange })} />)
+    expect(onFocusChange).toHaveBeenLastCalledWith(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Ver las notas de Elvira' }))
+    expect(onFocusChange).toHaveBeenLastCalledWith(true)
+    await userEvent.keyboard('{Escape}')
+    expect(onFocusChange).toHaveBeenLastCalledWith(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Ver las notas de Elvira' }))
+    unmount()
+    expect(onFocusChange).toHaveBeenLastCalledWith(false)
+  })
+
   it('moves between characters with the arrows and up to the view switch', async () => {
     render(
       <>
@@ -107,6 +120,31 @@ describe('Desk', () => {
     expect(second).toHaveFocus()
     await userEvent.keyboard('{ArrowUp}')
     expect(screen.getByRole('tab')).toHaveFocus()
+  })
+
+  describe('post-it fit', () => {
+    const withNote = (text: string) => columns().map((c) => (c.id === 'c2' ? { ...c, notes: [{ id: 'n2', text }] } : c))
+    afterEach(() => vi.restoreAllMocks())
+
+    it('shrinks the type until no word is wider than a line, never below 12px, and keeps words whole', () => {
+      // jsdom has no layout: a line holds 70 units and the text is as wide as its font size says.
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('dk-note__text') ? parseFloat(this.style.fontSize) * 100 : 0
+      })
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('dk-note__text') ? 70 : 0
+      })
+      render(<Desk {...props({ columns: withNote('Anticonstitucionalmente') })} />)
+      const text = document.querySelector('.dk-note__text') as HTMLElement
+      expect(parseFloat(text.style.fontSize)).toBe(0.75)
+      // Still too wide at the floor: only now may the word break, and the break rule is restored to the CSS one.
+      expect(text.style.overflowWrap).toBe('')
+    })
+
+    it('leaves a note that fits at its own size', () => {
+      render(<Desk {...props({ columns: withNote('Tenía una llave.') })} />)
+      expect(parseFloat((document.querySelector('.dk-note__text') as HTMLElement).style.fontSize)).toBe(1.15)
+    })
   })
 
   describe('live changes', () => {

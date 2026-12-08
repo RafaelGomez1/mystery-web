@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cueFor, sound, useSound } from './sound'
@@ -67,13 +67,14 @@ describe('sound.play', () => {
     expect(started).toBeGreaterThan(short)
   })
 
-  it('does not play when muted or when the cue volume is zero', () => {
+  it('does not play while muted', () => {
     sound.unlock()
     sound.set({ muted: true })
     sound.play('pin')
-    sound.set({ muted: false, cues: 0 })
-    sound.play('pin')
     expect(started).toBe(0)
+    sound.set({ muted: false })
+    sound.play('pin')
+    expect(started).toBeGreaterThan(0)
   })
 
   it('does nothing, quietly, where Web Audio does not exist', () => {
@@ -148,12 +149,10 @@ describe('sound.startRing', () => {
 })
 
 describe('sound.voiceVolume', () => {
-  it('is zero while locked or muted, the voice slider otherwise', () => {
+  it('is zero while locked or muted, full otherwise', () => {
     expect(sound.voiceVolume()).toBe(0)
     sound.unlock()
     expect(sound.voiceVolume()).toBe(1)
-    sound.set({ voice: 0.4 })
-    expect(sound.voiceVolume()).toBe(0.4)
     sound.set({ muted: true })
     expect(sound.voiceVolume()).toBe(0)
   })
@@ -162,15 +161,15 @@ describe('sound.voiceVolume', () => {
 
 describe('sound settings', () => {
   it('persist to localStorage and notify subscribers', () => {
-    const seen: number[] = []
+    const seen: boolean[] = []
     function Probe() {
-      seen.push(useSound().voice)
+      seen.push(useSound().muted)
       return null
     }
     render(<Probe />)
-    act(() => sound.set({ voice: 0.4 }))
-    expect(seen.at(-1)).toBe(0.4)
-    expect(JSON.parse(localStorage.getItem('mystery.sound') ?? '{}')).toMatchObject({ voice: 0.4 })
+    act(() => sound.set({ muted: true }))
+    expect(seen.at(-1)).toBe(true)
+    expect(JSON.parse(localStorage.getItem('mystery.sound') ?? '{}')).toEqual({ muted: true })
   })
 
   it('keeps working when storage is unavailable', () => {
@@ -181,19 +180,19 @@ describe('sound settings', () => {
     spy.mockRestore()
   })
 
-  it('loads saved settings, clamping bad values, on a fresh module', async () => {
+  it('loads the saved mute choice and ignores the old volume settings, on a fresh module', async () => {
     localStorage.setItem('mystery.sound', JSON.stringify({ muted: true, ambience: 0.5, cues: 7, voice: 'x' }))
     vi.resetModules()
     const fresh = await import('./sound')
     const snapshot = renderSnapshot(fresh)
-    expect(snapshot).toMatchObject({ muted: true, ambience: 0.5, cues: 0.8, voice: 1, unlocked: false })
+    expect(snapshot).toEqual({ muted: true, unlocked: false })
   })
 
   it('falls back to defaults on corrupt storage', async () => {
     localStorage.setItem('mystery.sound', '{not json')
     vi.resetModules()
     const fresh = await import('./sound')
-    expect(renderSnapshot(fresh)).toMatchObject({ muted: false, cues: 0.8 })
+    expect(renderSnapshot(fresh)).toEqual({ muted: false, unlocked: false })
   })
 })
 
@@ -226,50 +225,42 @@ describe('cueFor', () => {
 })
 
 describe('SoundControl', () => {
-  it('starts as "Sin sonido" while locked and opens the panel', async () => {
+  it('is one toggle with no panel: locked at first, with a pulse and a state hint', () => {
     render(<SoundControl />)
-    const button = screen.getByRole('button', { name: /Sin sonido/ })
+    const button = screen.getByRole('button', { name: /Sonido/ })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    expect(button).toHaveClass('is-locked')
     expect(screen.getByText('Sonido sin activar')).toBeInTheDocument()
-    expect(button).toHaveAttribute('aria-expanded', 'false')
-    await userEvent.click(button)
-    expect(button).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('group', { name: 'Ajustes de sonido' })).toBeInTheDocument()
-    await userEvent.click(button)
-    expect(screen.queryByRole('group')).not.toBeInTheDocument()
+    expect(button).not.toHaveAttribute('aria-expanded')
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
   })
 
-  it('reads "Sonido" once unlocked and has no state hint', () => {
-    sound.unlock()
+  it('pressing it while locked unlocks and turns sound on, so choosing silence at the gate is not a dead end', async () => {
     render(<SoundControl />)
-    expect(screen.getByRole('button', { name: 'Sonido' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Sonido/ }))
+    const button = screen.getByRole('button', { name: 'Sonido' })
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    expect(button).not.toHaveClass('is-locked')
     expect(screen.queryByText('Sonido sin activar')).not.toBeInTheDocument()
   })
 
-  it('mutes everything through the switch', async () => {
+  it('pressing it when sound is on mutes, and again un-mutes, remembering the choice', async () => {
     sound.unlock()
     render(<SoundControl />)
     await userEvent.click(screen.getByRole('button', { name: 'Sonido' }))
-    const mute = screen.getByRole('switch', { name: 'Silenciar todo' })
-    expect(mute).not.toBeChecked()
-    await userEvent.click(mute)
-    expect(mute).toBeChecked()
+    expect(screen.getByRole('button', { name: /Sonido/ })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByText('Sonido apagado')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Sin sonido/ })).toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('mystery.sound') ?? '{}').muted).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: /Sonido/ }))
+    expect(screen.getByRole('button', { name: 'Sonido' })).toHaveAttribute('aria-pressed', 'true')
+    expect(JSON.parse(localStorage.getItem('mystery.sound') ?? '{}').muted).toBe(false)
   })
 
-  it('changes each volume layer with its slider', async () => {
-    sound.unlock()
+  it('a muted wall that was never unlocked comes back with one press', async () => {
+    sound.set({ muted: true })
     render(<SoundControl />)
-    await userEvent.click(screen.getByRole('button', { name: 'Sonido' }))
-    const cues = screen.getByRole('slider', { name: 'Efectos' })
-    expect(cues).toHaveValue('80')
-    fireEvent.change(cues, { target: { value: '90' } })
-    expect(cues).toHaveValue('90')
-    fireEvent.change(cues, { target: { value: '70' } })
-    expect(JSON.parse(localStorage.getItem('mystery.sound') ?? '{}').cues).toBe(0.7)
-    expect(screen.getByRole('slider', { name: 'Ambiente' })).toHaveValue('0')
-    expect(screen.getByRole('slider', { name: 'Voces' })).toHaveValue('100')
+    await userEvent.click(screen.getByRole('button', { name: /Sonido/ }))
+    expect(screen.getByRole('button', { name: 'Sonido' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
 

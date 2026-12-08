@@ -20,15 +20,57 @@ function content(
   }
 }
 
-/** For a few seconds the room's attention goes to one thing: a hint or the solution. */
-export function Takeover({ kind, state, onDismiss }: { kind: TakeoverKind; state?: InvestigationState; onDismiss: () => void }) {
+/** The event arrives before the refetch brings its text; past this the takeover is skipped. */
+export const TAKEOVER_READY_MS = 1500
+
+/**
+ * For a few seconds the room's attention goes to one thing: a hint or the solution. The event only says
+ * which hint (`hintNumber`), so nothing is shown until the state holds its text: never an empty sheet.
+ */
+export function Takeover({
+  kind,
+  state,
+  hintNumber,
+  onDismiss,
+}: {
+  kind: TakeoverKind
+  state?: InvestigationState
+  /** The hint the event announced. Without it the latest revealed hint is used. */
+  hintNumber?: number
+  onDismiss: () => void
+}) {
+  const stage = state?.currentStage
+  const revealed = (stage?.hints ?? []).filter((h) => h.revealed)
+  const hint = hintNumber === undefined ? revealed.at(-1) : revealed.find((h) => h.number === hintNumber)
+  const text = kind === 'hint' ? hint?.text : stage?.solution
+  const ready = Boolean(text)
+
+  useEffect(() => {
+    if (ready) return
+    const timer = setTimeout(() => {
+      console.warn(`Takeover skipped: the ${kind} text did not arrive in ${TAKEOVER_READY_MS} ms`)
+      onDismiss()
+    }, TAKEOVER_READY_MS)
+    return () => clearTimeout(timer)
+  }, [ready, kind, onDismiss])
+
+  return ready ? <TakeoverSheet kind={kind} hint={hint} solution={stage?.solution} onDismiss={onDismiss} /> : null
+}
+
+function TakeoverSheet({
+  kind,
+  hint,
+  solution,
+  onDismiss,
+}: {
+  kind: TakeoverKind
+  hint?: { number: number; text: string }
+  solution?: string
+  onDismiss: () => void
+}) {
   const { t } = useTranslation()
   const close = useRef<HTMLButtonElement>(null)
-  const stage = state?.currentStage
-  const hints = (stage?.hints ?? []).filter((h) => h.revealed)
-  const hint = hints.at(-1)
-
-  const { label, body, stamp } = content(kind, t, hint, stage?.solution)
+  const { label, body, stamp } = content(kind, t, hint, solution)
   const ms = takeoverMs(kind, body)
 
   // The takeover owns focus while it is up (OK on a remote dismisses it) and hands it back after.

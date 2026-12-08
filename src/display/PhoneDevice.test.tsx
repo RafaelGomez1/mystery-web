@@ -194,16 +194,20 @@ describe('PhoneDevice: home and apps', () => {
     expect(screen.getByRole('img', { name: 'Imagen recibida' })).toHaveTextContent('La imagen aún no se puede mostrar')
   })
 
-  it('plays and pauses a voice note at the voice volume, shows progress, and reports a broken recording', async () => {
+  it('plays and pauses a voice note at full voice volume, shows progress, and reports a broken recording', async () => {
     sound.unlock()
-    sound.set({ voice: 0.4 })
     await unlocked([voice(1)])
     await userEvent.click(screen.getByRole('button', { name: 'Mensajes' }))
     await userEvent.click(screen.getByRole('button', { name: /Elvira/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Reproducir la nota de voz de Elvira' }))
     expect(audios).toHaveLength(1)
     expect(audios[0].src).toBe('https://a/1.mp3')
-    expect(audios[0].volume).toBe(0.4)
+    expect(audios[0].volume).toBe(1)
+    // Muting reaches a recording that is already playing.
+    act(() => sound.set({ muted: true }))
+    expect(audios[0].volume).toBe(0)
+    act(() => sound.set({ muted: false }))
+    expect(audios[0].volume).toBe(1)
     const pause = await screen.findByRole('button', { name: 'Pausar la nota de voz de Elvira' })
     audios[0].currentTime = 5
     act(() => audios[0].fire('timeupdate'))
@@ -386,7 +390,8 @@ describe('PhoneDevice: a live call', () => {
     expect(audios[0].src).toBe('https://a/c2.mp3')
     audios[0].currentTime = 65
     act(() => audios[0].fire('timeupdate'))
-    expect(screen.getByText('1:05')).toBeInTheDocument()
+    // Not getByText: the status bar shows the time of day, which can read 1:05 too.
+    expect(document.querySelector('.ph-call__clock')).toHaveTextContent('1:05')
 
     act(() => audios[0].fire('ended'))
     expect(screen.getByText('Recientes')).toBeInTheDocument()

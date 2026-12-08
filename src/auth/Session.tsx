@@ -6,25 +6,12 @@ import { api, ApiError } from '../api/client'
 import { StatusPanel } from '../components/StatusPanel'
 import { config } from '../config'
 import { useLeadAuth } from './useLeadAuth'
+import { useStalled } from './useStalled'
 
 const RELOGIN_KEY = 'mystery.relogin'
 const SSO_KEY = 'mystery.sso'
 /** How long the gate may wait on Auth0 or the user registration before offering a way out. */
 export const STALL_MS = 15_000
-
-/** True once `waiting` has been true for `ms` without interruption. */
-function useStalled(waiting: boolean, ms: number) {
-  const [stalled, setStalled] = useState(false)
-  useEffect(() => {
-    if (!waiting) return
-    const id = setTimeout(() => setStalled(true), ms)
-    return () => {
-      clearTimeout(id)
-      setStalled(false)
-    }
-  }, [waiting, ms])
-  return stalled
-}
 
 /**
  * Gate for every Lead route: requires a sign-in, then registers the user (the API asks for it after

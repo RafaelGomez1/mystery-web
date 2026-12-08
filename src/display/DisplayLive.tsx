@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
 import { accusedIds, attemptsLeftOf, verdictFor, type Verdict } from '../accusation/accusationModel'
@@ -22,6 +22,8 @@ import { useMediaQuery } from './useMediaQuery'
 import { useWallRoot } from './useWallRoot'
 import { ViewNav } from './ViewNav'
 
+/** A phone event never gets ahead of the stage change it follows, but never waits longer than this for it. */
+export const STAGE_SETTLE_MS = 1500
 const SIGNED_URL_REFRESH_MS = 3 * 60 * 60 * 1000 // portraits are signed for 4 hours
 
 export default function DisplayLive() {
@@ -31,6 +33,9 @@ export default function DisplayLive() {
   const seat = seatStore.get(investigationId)
   const hasSeat = seat?.role === 'DISPLAY'
 
+  const queryClient = useQueryClient()
+  // The refetch of a stage unlock still in flight: phone events that follow it wait for it.
+  const stageSettling = useRef<Promise<unknown> | null>(null)
   const [gate, setGate] = useState(true)
   const [terminal, setTerminal] = useState<'ended' | 'canceled' | null>(null)
   const [wasOpen, setWasOpen] = useState(false)
@@ -39,6 +44,8 @@ export default function DisplayLive() {
   const [touched, setTouched] = useState(false)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [startedSignal, setStartedSignal] = useState(false)
+  const [hintNumber, setHintNumber] = useState<number | undefined>(undefined)
+  const [cardOpen, setCardOpen] = useState(false)
   const [liveWrong, setLiveWrong] = useState<string[]>([])
   const compact = useMediaQuery('(max-width: 899px)')
 
@@ -81,13 +88,30 @@ export default function DisplayLive() {
       }
       // A replayed event refreshed state already: no view change, no sound, no animation.
       if (event.replayed) return
+      if (event.type === 'stage.hintRevealed') setHintNumber(typeof event.payload.hintNumber === 'number' ? event.payload.hintNumber : undefined)
       react(event)
+      if (event.type === 'stage.unlocked') {
+        const settling = Promise.race([
+          queryClient.refetchQueries({ queryKey: ['investigation', investigationId] }, { cancelRefetch: false }),
+          new Promise((resolve) => setTimeout(resolve, STAGE_SETTLE_MS)),
+        ]).finally(() => {
+          if (stageSettling.current === settling) stageSettling.current = null
+        })
+        stageSettling.current = settling
+      }
       const cue = cueFor(event.type)
-      if (cue) sound.play(cue)
-      if (event.type.startsWith('phone.')) setPhoneSignal((s) => ({ count: s.count + 1, type: event.type, numbers: typeof event.payload.number === 'number' ? [...s.numbers.slice(-19), event.payload.number] : s.numbers }))
+      const phone = () => {
+        if (cue) sound.play(cue)
+        setPhoneSignal((s) => ({ count: s.count + 1, type: event.type, numbers: typeof event.payload.number === 'number' ? [...s.numbers.slice(-19), event.payload.number] : s.numbers }))
+      }
+      if (event.type.startsWith('phone.')) {
+        // The new stage's calls and messages come after the stage change on screen, not before it.
+        if (stageSettling.current) void stageSettling.current.then(phone)
+        else phone()
+      } else if (cue) sound.play(cue)
       if (event.type.startsWith('board.')) setBoardSignal((n) => n + 1)
     },
-    [react],
+    [react, queryClient, investigationId],
   )
   const stream = useInvestigationStream(investigationId, hasSeat, onEvent)
   if (stream === 'open' && !wasOpen) setWasOpen(true)
@@ -221,6 +245,7 @@ export default function DisplayLive() {
                 status={boardStatus}
                 liveSignal={boardSignal}
                 onRetry={retryBoard}
+                onFocusChange={setCardOpen}
               />
             )}
             {!closing && activeView === 'evidences' && stage && (
@@ -247,7 +272,7 @@ export default function DisplayLive() {
                 <p className="stamp">{endTitle}</p>
               </div>
             )}
-            {!closing && takeover && <Takeover kind={takeover} state={data} onDismiss={dismissTakeover} />}
+            {!closing && takeover && <Takeover kind={takeover} state={data} hintNumber={hintNumber} onDismiss={dismissTakeover} />}
           </section>
         </main>
         <aside className="display__dock">
@@ -255,7 +280,7 @@ export default function DisplayLive() {
             investigationId={investigationId}
             characters={characters.data ?? []}
             signal={phoneSignal}
-            suspended={takeover !== null && !closing}
+            suspended={(takeover !== null && !closing) || cardOpen}
             compact={compact}
           />
         </aside>

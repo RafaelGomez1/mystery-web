@@ -6,25 +6,19 @@ import { useSyncExternalStore } from 'react'
  * `message` is the phone's text tone. The call ringtone is a loop: see `sound.startRing`.
  */
 export type Cue = 'pin' | 'paper' | 'wax' | 'stamp' | 'wrong' | 'solved' | 'message' | 'pen' | 'crumple' | 'toss'
-export type SoundSettings = { muted: boolean; ambience: number; cues: number; voice: number }
+export type SoundSettings = { muted: boolean }
 export type SoundSnapshot = SoundSettings & { unlocked: boolean }
 
 const KEY = 'mystery.sound'
-const DEFAULTS: SoundSettings = { muted: false, ambience: 0, cues: 0.8, voice: 1 }
-
-function clamp(n: unknown, fallback: number): number {
-  return typeof n === 'number' && n >= 0 && n <= 1 ? n : fallback
-}
+const DEFAULTS: SoundSettings = { muted: false }
+/** Fixed levels: the wall has one switch, not a mixer. */
+const CUES_GAIN = 0.8
+const VOICE_VOLUME = 1
 
 function load(): SoundSettings {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<SoundSettings>
-    return {
-      muted: raw.muted === true,
-      ambience: clamp(raw.ambience, DEFAULTS.ambience),
-      cues: clamp(raw.cues, DEFAULTS.cues),
-      voice: clamp(raw.voice, DEFAULTS.voice),
-    }
+    return { muted: raw.muted === true }
   } catch {
     return { ...DEFAULTS }
   }
@@ -43,7 +37,7 @@ function emit() {
 }
 
 function audible(): boolean {
-  return unlocked && !settings.muted && settings.cues > 0
+  return unlocked && !settings.muted
 }
 
 function context(): AudioContext | null {
@@ -183,7 +177,7 @@ export const sound = {
     try {
       const recipe = RECIPES[cue]
       const master = c.createGain()
-      master.gain.value = settings.cues
+      master.gain.value = CUES_GAIN
       master.connect(c.destination)
       recipe.make(c, master, c.currentTime + 0.01, seconds ?? recipe.length)
     } catch {
@@ -198,7 +192,7 @@ export const sound = {
       if (!c) return
       try {
         const master = c.createGain()
-        master.gain.value = settings.cues
+        master.gain.value = CUES_GAIN
         master.connect(c.destination)
         ringCycle(c, master, c.currentTime + 0.01)
       } catch {
@@ -209,9 +203,9 @@ export const sound = {
     const timer = window.setInterval(cycle, RING_EVERY_MS)
     return () => window.clearInterval(timer)
   },
-  /** Volume for recorded voices (calls, voice notes): follows the mute switch and the voice slider. */
+  /** Volume for recorded voices (calls, voice notes): follows the mute switch. */
   voiceVolume(): number {
-    return !unlocked || settings.muted ? 0 : settings.voice
+    return !unlocked || settings.muted ? 0 : VOICE_VOLUME
   },
   /** For tests. */
   reset() {

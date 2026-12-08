@@ -58,6 +58,33 @@ function setup(s: CurrentStage) {
   )
 }
 
+describe('StageActions during the accusation', () => {
+  const accusing = (s: CurrentStage) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <StageActions investigationId="inv" stage={s} accusing />
+      </QueryClientProvider>,
+    )
+
+  it('offers no reveal at all and keeps only what the room saw, collapsed', () => {
+    scopes = ALL
+    const { container } = accusing(stage({ solutionRevealed: true, solution: 'Fue el jardinero' }))
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByText('Sin revelar')).not.toBeInTheDocument()
+    expect(screen.queryByText('Segunda')).not.toBeInTheDocument()
+    expect(screen.getByText('Lo revelado')).toBeInTheDocument()
+    const details = container.querySelector('details') as HTMLDetailsElement
+    expect(details.open).toBe(false)
+    expect(within(details).getByText('Primera')).toBeInTheDocument()
+    expect(within(details).getByText('Fue el jardinero')).toBeInTheDocument()
+  })
+
+  it('says so when nothing was revealed', () => {
+    accusing(stage({ hints: [{ id: 'h1', number: 1, text: 'x', revealed: false }] } as never))
+    expect(screen.getByText('Todavía no se ha revelado nada en esta etapa.')).toBeInTheDocument()
+  })
+})
+
 describe('StageActions', () => {
   beforeEach(() => {
     revealHint.mockReset().mockResolvedValue(undefined)
@@ -71,8 +98,10 @@ describe('StageActions', () => {
     expect(screen.getByRole('button', { name: 'Revelar pista 2' })).toBeEnabled()
     // Only the next hint has a button; later hints cannot be revealed out of order.
     expect(screen.queryByRole('button', { name: 'Revelar pista 3' })).not.toBeInTheDocument()
-    // Unrevealed hint text stays readable to the Lead, marked as not yet shown to the room.
-    expect(screen.getByText('Tercera')).toBeInTheDocument()
+    // The Lead plays too: an unrevealed hint is only a numbered seal, its text is not even in the page.
+    expect(screen.queryByText('Segunda')).not.toBeInTheDocument()
+    expect(screen.queryByText('Tercera')).not.toBeInTheDocument()
+    expect(screen.getByText('Primera')).toBeInTheDocument()
     expect(screen.getAllByText('Sin revelar').length).toBeGreaterThan(1)
     await userEvent.click(screen.getByRole('button', { name: 'Revelar pista 2' }))
     expect(revealHint).toHaveBeenCalledWith('access', 'inv', 's2', 'h2')

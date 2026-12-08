@@ -8,7 +8,7 @@ import { FakeEventSource } from '../test/FakeEventSource'
 import { apiError } from '../test/handlers'
 import { renderRoute } from '../test/render'
 import { server } from '../test/server'
-import DisplayLive from './DisplayLive'
+import DisplayLive, { STAGE_SETTLE_MS } from './DisplayLive'
 import { sound } from './sound'
 
 const api = (path: string) => `${config.apiBaseUrl}${path}`
@@ -143,6 +143,49 @@ describe('DisplayLive flows', () => {
     expect(started).toBe(0)
     emit('phone.messageReceived')
     expect(started).toBeGreaterThan(0)
+  })
+
+  describe('a phone event after a stage unlock', () => {
+    const slowState = (release: Promise<void>) =>
+      server.use(
+        http.get(api('/v1/api/investigations/inv-1'), async () => {
+          await release
+          return HttpResponse.json({ ...investigation, currentStage: { ...stage, number: 2, title: 'Nueva etapa' } })
+        }),
+      )
+
+    it('waits for the new stage to be read, so the phone never gets ahead of it', async () => {
+      serve()
+      await ready()
+      const play = vi.spyOn(sound, 'play')
+      let release = () => undefined as void
+      slowState(new Promise<void>((resolve) => (release = resolve)))
+      emit('stage.unlocked')
+      emit('phone.messageReceived')
+      expect(play).toHaveBeenCalledWith('paper')
+      expect(play).not.toHaveBeenCalledWith('message')
+      release()
+      await waitFor(() => expect(play).toHaveBeenCalledWith('message'))
+    })
+
+    it('never waits longer than the settle time when the stage cannot be read', async () => {
+      serve()
+      await ready()
+      const play = vi.spyOn(sound, 'play')
+      slowState(new Promise<void>(() => undefined))
+      emit('stage.unlocked')
+      emit('phone.messageReceived')
+      expect(play).not.toHaveBeenCalledWith('message')
+      await waitFor(() => expect(play).toHaveBeenCalledWith('message'), { timeout: STAGE_SETTLE_MS + 1500 })
+    })
+
+    it('plays at once when no stage change is pending', async () => {
+      serve()
+      await ready()
+      const play = vi.spyOn(sound, 'play')
+      emit('phone.messageReceived')
+      expect(play).toHaveBeenCalledWith('message')
+    })
   })
 
   it('closes the wall with the result: solved by default, or no attempts left', async () => {

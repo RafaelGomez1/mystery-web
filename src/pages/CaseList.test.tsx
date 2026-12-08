@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
@@ -47,6 +47,34 @@ describe('CaseList', () => {
     expect(within(items[0]).getByRole('heading', { name: previewCases[0].title })).toBeInTheDocument()
     expect(within(items[0]).getByText(/Comprado el 21 de noviembre de 2026/)).toBeInTheDocument()
     expect(within(items[0]).getByRole('img', { name: `Portada de ${previewCases[0].title}` })).toBeInTheDocument()
+  })
+
+  it('makes the open button the primary action only when there is a single case', async () => {
+    renderList()
+    await screen.findByRole('heading', { name: 'Tus casos' })
+    expect(screen.getAllByRole('button', { name: /Abrir expediente/ })[0]).toHaveClass('btn--secondary')
+  })
+
+  it('uses the primary button for a sole case', async () => {
+    server.use(http.get(api('/v1/api/cases'), () => HttpResponse.json([previewCases[0]])))
+    renderList()
+    expect(await screen.findByRole('button', { name: /Abrir expediente/ })).toHaveClass('btn--primary')
+  })
+
+  it('offers a retry when the list is slow to load', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      server.use(http.get(api('/v1/api/cases'), () => new Promise(() => undefined)))
+      renderList()
+      expect(screen.queryByRole('button', { name: 'Volver a intentarlo' })).not.toBeInTheDocument()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(8_100)
+      })
+      expect(screen.getByText('Está tardando más de lo normal.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Volver a intentarlo' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('shows the empty state when there are no cases', async () => {

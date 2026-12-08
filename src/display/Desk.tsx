@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BoardNote } from '../api/client'
 import type { Column } from './displayModel'
@@ -37,9 +37,61 @@ function useRemSize(ref: React.RefObject<HTMLElement | null>): Size {
   return size
 }
 
-function noteFont(text: string): string {
+/** The note's own starting size: short notes are written big, long ones start smaller. */
+function noteFont(text: string): number {
   const n = text.length
-  return n <= 40 ? '1.15rem' : n <= 80 ? '1rem' : n <= 140 ? '0.9rem' : '0.8rem'
+  return n <= 40 ? 1.15 : n <= 80 ? 1 : n <= 140 ? 0.9 : 0.8
+}
+
+const NOTE_FLOOR_REM = 0.75 // 12px at the default root size: the project minimum
+const NOTE_STEP_REM = 0.05
+
+/**
+ * Fits a note's text to its box the way a whiteboard sticky does: shrink the type until no word is wider than a
+ * line and the text fits the height, breaking a word only when it is longer than a whole line at the smallest size,
+ * and clamping with an ellipsis if even that is too tall (the focused view holds the full text). Measured in the
+ * browser, so it follows the real width and the root size.
+ */
+function useFitFont(ref: RefObject<HTMLElement | null>, text: string, maxRem: number) {
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => {
+      const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      const maxPx = maxRem * root
+      let size = noteFont(text)
+      el.style.overflowWrap = 'normal'
+      el.style.maxHeight = ''
+      el.style.display = ''
+      el.style.setProperty('-webkit-line-clamp', '')
+      const wide = () => el.scrollWidth > el.clientWidth + 1
+      const tall = () => el.scrollHeight > maxPx + 1
+      el.style.fontSize = `${size}rem`
+      while (size > NOTE_FLOOR_REM && (wide() || tall())) {
+        size = Math.max(NOTE_FLOOR_REM, Math.round((size - NOTE_STEP_REM) * 100) / 100)
+        el.style.fontSize = `${size}rem`
+      }
+      // A single word longer than the line still has to break somewhere.
+      el.style.overflowWrap = ''
+      if (tall()) {
+        const line = parseFloat(getComputedStyle(el).lineHeight) || size * root * 1.1
+        el.style.display = '-webkit-box'
+        el.style.setProperty('-webkit-box-orient', 'vertical')
+        el.style.setProperty('-webkit-line-clamp', String(Math.max(1, Math.floor(maxPx / line))))
+        el.style.overflow = 'hidden'
+      } else el.style.overflow = ''
+    }
+    fit()
+    // Only a change of width re-fits: fitting itself changes the height and must not start a loop.
+    let width = el.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return
+      width = el.clientWidth
+      fit()
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ref, text, maxRem])
 }
 
 function Photo({ column }: { column: Column }) {
@@ -79,6 +131,7 @@ export function Desk({
   status,
   liveSignal,
   onRetry,
+  onFocusChange,
 }: {
   columns: Column[]
   general: BoardNote[]
@@ -87,6 +140,8 @@ export function Desk({
   /** Bumped for each live board event: only a change that follows one is played. */
   liveSignal: number
   onRetry: () => void
+  /** A character's detail is open: the wall gives it the whole width (notebook and phone step aside). */
+  onFocusChange?: (open: boolean) => void
 }) {
   const { t } = useTranslation()
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -122,6 +177,11 @@ export function Desk({
   const placed = new Map(layout.islands.map((i) => [i.id, i]))
 
   const focused = shown.find((c) => c.id === focusId)
+  const isFocused = focused !== undefined
+  useEffect(() => {
+    onFocusChange?.(isFocused)
+    return () => onFocusChange?.(false)
+  }, [isFocused, onFocusChange])
   const open = (column: Column, el: HTMLElement) => {
     opener.current = el
     setFocusId(column.id)
@@ -205,6 +265,7 @@ export function Desk({
                             <PostIt
                               key={n.id}
                               note={n}
+                              boxRem={spot.nw}
                               phase={staged.phases[n.id]}
                               reduced={reduced}
                               style={{
@@ -247,17 +308,24 @@ function PostIt({
   phase,
   reduced,
   style,
+  boxRem,
 }: {
   note: BoardNote
   phase?: Phase
   reduced: boolean
   style: Record<string, string | number>
+  /** Width of the note in rem: the text may use about as much height. */
+  boxRem: number
 }) {
+  const text = useRef<HTMLDivElement>(null)
+  useFitFont(text, note.text, boxRem)
   return (
     <li className={`dk-note${phase ? ` is-${phase.kind}` : ''}`} style={{ ...style, '--ms': `${phase?.ms ?? 0}ms` } as CSSProperties}>
-      <div className="dk-note__paper" style={{ fontSize: noteFont(note.text) }}>
+      <div className="dk-note__paper">
         <span className="dk-pin dk-pin--small" aria-hidden="true" />
-        <NoteText key={`${note.id}:${phase?.kind ?? 'idle'}`} text={note.text} phase={phase} reduced={reduced} />
+        <div className="dk-note__text" ref={text}>
+          <NoteText key={`${note.id}:${phase?.kind ?? 'idle'}`} text={note.text} phase={phase} reduced={reduced} />
+        </div>
       </div>
     </li>
   )

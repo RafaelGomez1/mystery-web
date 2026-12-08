@@ -87,6 +87,29 @@ describe('AccusePanel once started', () => {
     expect(screen.queryByRole('button', { name: 'Iniciar acusación' })).not.toBeInTheDocument()
   })
 
+  it('locks a character as soon as it is sent, before the state lists it, and never sends it twice', async () => {
+    panel()
+    await userEvent.click(await screen.findByRole('radio', { name: 'Ramón' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Acusar a Ramón' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sí, acusar' }))
+    await waitFor(() => expect(m.solve).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Ramón' })).toBeDisabled())
+    expect(screen.getByRole('radio', { name: 'Elvira' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Elige a un sospechoso' })).toBeDisabled()
+  })
+
+  it('drops a pick that was ruled out in the meantime', async () => {
+    const view = panel()
+    await userEvent.click(await screen.findByRole('radio', { name: 'Ramón' }))
+    expect(screen.getByRole('button', { name: 'Acusar a Ramón' })).toBeEnabled()
+    view.rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <AccusePanel investigationId="inv" caseId="case" started attemptsLeft={2} accused={['c2']} />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole('button', { name: 'Elige a un sospechoso' })).toBeDisabled()
+  })
+
   it('needs a suspect and a confirmation, then accuses', async () => {
     const { invalidate } = panel()
     expect(screen.getByRole('button', { name: 'Elige a un sospechoso' })).toBeDisabled()

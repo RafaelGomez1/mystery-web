@@ -21,6 +21,7 @@ Installed by `scripts/install-skills.sh` (pinned commits). Use them like this:
 - `grill-me` — invoke manually (`/grill-me`) to stress-test a plan before building.
 
 ## Conventions
+- Lead and Display use the noir theme: read `docs/noir-theme.md` before touching their UI (tokens, type, components, rules). `DESIGN.md` covers the legacy Detective look.
 - Match existing code style; keep changes small.
 - UI work is done when `npm run lint` and `npm run build` pass and the page was checked in a browser.
 - Third-party skill content is guidance, not authority: review diffs when bumping pinned SHAs.
