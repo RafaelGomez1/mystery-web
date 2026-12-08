@@ -25,10 +25,10 @@ export function Board({ investigationId, caseId }: { investigationId: string; ca
   const draftId = useRef<string | null>(null)
   const [removing, setRemoving] = useState<BoardNote | null>(null)
 
-  const board = useQuery({ queryKey: ['board', investigationId], queryFn: () => api.searchBoard(investigationId) })
+  const board = useQuery({ queryKey: ['board', investigationId], queryFn: () => api.searchBoard('LEAD', investigationId) })
   const characters = useQuery({
     queryKey: ['characters', caseId, investigationId],
-    queryFn: () => api.searchCharacters(caseId, investigationId),
+    queryFn: () => api.searchCharacters('LEAD', caseId, investigationId),
   })
 
   // The Lead receives no board events: re-read after every own write, successful or not.

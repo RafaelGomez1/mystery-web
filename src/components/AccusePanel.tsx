@@ -40,7 +40,7 @@ export function AccusePanel({ investigationId, caseId, started, attemptsLeft, ac
   const characters = useQuery({
     queryKey: ['characters', caseId, investigationId],
     enabled: started,
-    queryFn: () => api.searchCharacters(caseId, investigationId),
+    queryFn: () => api.searchCharacters('LEAD', caseId, investigationId),
   })
   const name = characters.data?.find((c) => c.id === picked)?.name ?? ''
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['investigation', investigationId] })

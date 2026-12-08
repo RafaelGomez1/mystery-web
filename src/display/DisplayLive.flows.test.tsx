@@ -224,7 +224,7 @@ describe('DisplayLive flows', () => {
     serve({ state: 401 })
     act(() => FakeEventSource.last.fail(true))
     await userEvent.click(await screen.findByRole('link', { name: 'Introducir otro código' }))
-    expect(seatStore.get('inv-1')).toBeUndefined()
+    expect(seatStore.get('inv-1', 'DISPLAY')).toBeUndefined()
   })
 
   it('on a phone-size screen the desk is compact and the phone is a floating button; on a wide one the phone sits on the desk', async () => {

@@ -45,7 +45,7 @@ describe('DetectiveJoin', () => {
     await userEvent.type(screen.getByLabelText('Código de invitación'), 'abc')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('heading', { name: /Lince Astuto/ })).toBeInTheDocument()
-    expect(seatStore.get('inv-1')).toMatchObject({ role: 'DETECTIVE', name: 'Lince Astuto', memberId: 'm1' })
+    expect(seatStore.get('inv-1', 'DETECTIVE')).toMatchObject({ role: 'DETECTIVE', name: 'Lince Astuto', memberId: 'm1' })
     await userEvent.click(screen.getByRole('button', { name: 'Abrir el expediente' }))
     expect(await screen.findByText('cuaderno')).toBeInTheDocument()
   })

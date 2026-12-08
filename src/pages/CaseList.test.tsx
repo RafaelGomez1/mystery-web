@@ -149,7 +149,7 @@ describe('CaseList', () => {
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/lead/inv-1'))
     expect(created).toEqual({ caseId: previewCases[1].id })
     expect(auth).toBe('Bearer access')
-    expect(seatStore.get('inv-1')).toEqual({ investigationId: 'inv-1', memberId: 'm-lead', role: 'LEAD' })
+    expect(seatStore.get('inv-1', 'LEAD')).toEqual({ investigationId: 'inv-1', memberId: 'm-lead', role: 'LEAD' })
     expect(seatStore.displayCode('inv-1')).toBe('12345678')
   })
 

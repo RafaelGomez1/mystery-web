@@ -50,7 +50,7 @@ describe('DisplayJoin errors and states', () => {
     await userEvent.click(screen.getByRole('button', { name: '7' }))
     await userEvent.click(screen.getByRole('button', { name: '0' }))
     await waitFor(() => expect(body).toEqual({ displayCode: '12345670' }))
-    await waitFor(() => expect(seatStore.get('inv-9')).toMatchObject({ role: 'DISPLAY' }))
+    await waitFor(() => expect(seatStore.get('inv-9', 'DISPLAY')).toMatchObject({ role: 'DISPLAY' }))
   })
 
   it('shows "Entrando…" while joining and sends one request', async () => {

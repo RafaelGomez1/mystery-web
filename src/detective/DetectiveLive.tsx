@@ -21,7 +21,7 @@ const SIGNED_URL_REFRESH_MS = 3 * 60 * 60 * 1000 // portraits are signed for 4 h
 export default function DetectiveLive() {
   const { t } = useTranslation()
   const { investigationId = '' } = useParams()
-  const seat = seatStore.get(investigationId)
+  const seat = seatStore.get(investigationId, 'DETECTIVE')
   const hasSeat = seat?.role === 'DETECTIVE'
   const sideBySide = useMediaQuery('(min-width: 768px)')
 
@@ -38,14 +38,14 @@ export default function DetectiveLive() {
     queryKey: ['investigation', investigationId],
     enabled: hasSeat,
     retry: false,
-    queryFn: () => api.findInvestigation(investigationId),
+    queryFn: () => api.findInvestigation('DETECTIVE', investigationId),
   })
   const caseId = state.data?.caseId
   const characters = useQuery({
     queryKey: ['characters', caseId, investigationId],
     enabled: Boolean(caseId),
     refetchInterval: SIGNED_URL_REFRESH_MS,
-    queryFn: () => api.searchCharacters(caseId as string, investigationId),
+    queryFn: () => api.searchCharacters('DETECTIVE', caseId as string, investigationId),
   })
 
   const onEvent = useCallback(
@@ -65,14 +65,14 @@ export default function DetectiveLive() {
     },
     [tab, sideBySide, t],
   )
-  const stream = useInvestigationStream(investigationId, hasSeat, onEvent)
+  const stream = useInvestigationStream(investigationId, 'DETECTIVE', hasSeat, onEvent)
   if (stream === 'open' && !wasOpen) setWasOpen(true)
   const dismissOutcome = useCallback(() => setOutcome(null), [])
 
   if (!hasSeat) return <Navigate to="/join" replace />
 
   const again = (
-    <Link className="btn btn--primary" to="/join" onClick={() => seatStore.remove(investigationId)}>
+    <Link className="btn btn--primary" to="/join" onClick={() => seatStore.remove(investigationId, 'DETECTIVE')}>
       {t('detective.gone.again')}
     </Link>
   )

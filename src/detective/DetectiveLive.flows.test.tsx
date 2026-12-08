@@ -184,7 +184,7 @@ describe('DetectiveLive flows', () => {
     act(() => FakeEventSource.last.fail(true))
     expect(await screen.findByText('Has salido de la investigación')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'Unirme con otro código' }))
-    expect(seatStore.get('inv-1')).toBeUndefined()
+    expect(seatStore.get('inv-1', 'DETECTIVE')).toBeUndefined()
   })
 
   it('keeps the case on screen when the stream only drops (network blip)', async () => {
@@ -203,7 +203,7 @@ describe('DetectiveLive flows', () => {
     await screen.findByText('Mira la hora.')
     emit('investigation.canceled')
     await userEvent.click(await screen.findByRole('link', { name: 'Unirme con otro código' }))
-    expect(seatStore.get('inv-1')).toBeUndefined()
+    expect(seatStore.get('inv-1', 'DETECTIVE')).toBeUndefined()
   })
 
   it('retries the stage read from the Case section when the stage is missing and the refresh failed', async () => {

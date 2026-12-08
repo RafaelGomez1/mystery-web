@@ -14,7 +14,7 @@ import {
   forDetective,
   previewUser,
 } from '../preview/fixtures'
-import { seatStore } from '../seat/seatStore'
+import type { SeatRole } from '../seat/seatStore'
 import type { components } from './schema'
 
 export type CaseSummary = components['schemas']['CaseSummaryResponse']
@@ -79,8 +79,26 @@ export function bearerFetch<T>(
   return request<T>(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } }, credentials)
 }
 
-/** Seat routes: the HttpOnly part-<id> cookie travels with every call. */
-export function seatFetch<T>(path: string, init: Init = {}) {
+/** The `seat` query value for a role: which of the browser's seat cookies a call acts as. */
+export function seatParam(role: SeatRole): string {
+  return `seat=${role.toLowerCase()}`
+}
+
+/** `path` with the `seat` parameter appended. */
+export function withSeat(path: string, role: SeatRole): string {
+  return `${path}${path.includes('?') ? '&' : '?'}${seatParam(role)}`
+}
+
+/**
+ * Seat routes: the HttpOnly part-<id>-<role> cookies travel with every call and `seat` says which one this
+ * call acts as. The role is a required argument so no call can forget it.
+ */
+export function seatFetch<T>(role: SeatRole, path: string, init: Init = {}) {
+  return request<T>(withSeat(path, role), init, 'include')
+}
+
+/** Registering has no seat yet: the endpoint itself says which role's cookie it sets. */
+function registerFetch<T>(path: string, init: Init) {
   return request<T>(path, init, 'include')
 }
 
@@ -100,21 +118,21 @@ const realApi = {
       'include',
     ),
   registerDisplay: (displayCode: string) =>
-    seatFetch<MemberResponse>('/v1/api/investigations/members/display', { method: 'POST', body: { displayCode } }),
+    registerFetch<MemberResponse>('/v1/api/investigations/members/display', { method: 'POST', body: { displayCode } }),
   registerDetective: (inviteCode: string) =>
-    seatFetch<MemberResponse>('/v1/api/investigations/members/detective', { method: 'POST', body: { inviteCode } }),
-  findInvestigation: (investigationId: string) =>
-    seatFetch<InvestigationState>(`/v1/api/investigations/${investigationId}`),
+    registerFetch<MemberResponse>('/v1/api/investigations/members/detective', { method: 'POST', body: { inviteCode } }),
+  findInvestigation: (role: SeatRole, investigationId: string) =>
+    seatFetch<InvestigationState>(role, `/v1/api/investigations/${investigationId}`),
   issueInviteCode: (token: string, investigationId: string) =>
     bearerFetch<InviteCode>(`/v1/api/investigations/${investigationId}/invite-code`, token, { method: 'POST' }),
-  searchMembers: (investigationId: string) =>
-    seatFetch<MemberResponse[]>(`/v1/api/investigations/${investigationId}/members`),
-  searchEvidences: (investigationId: string) =>
-    seatFetch<Evidence[]>(`/v1/api/investigations/${investigationId}/evidences`),
-  searchBoard: (investigationId: string) =>
-    seatFetch<BoardNotes>(`/v1/api/investigations/${investigationId}/board`),
-  searchCharacters: (caseId: string, investigationId: string) =>
-    seatFetch<Character[]>(`/v1/api/cases/${caseId}/characters?investigationId=${investigationId}`),
+  searchMembers: (role: SeatRole, investigationId: string) =>
+    seatFetch<MemberResponse[]>(role, `/v1/api/investigations/${investigationId}/members`),
+  searchEvidences: (role: SeatRole, investigationId: string) =>
+    seatFetch<Evidence[]>(role, `/v1/api/investigations/${investigationId}/evidences`),
+  searchBoard: (role: SeatRole, investigationId: string) =>
+    seatFetch<BoardNotes>(role, `/v1/api/investigations/${investigationId}/board`),
+  searchCharacters: (role: SeatRole, caseId: string, investigationId: string) =>
+    seatFetch<Character[]>(role, `/v1/api/cases/${caseId}/characters?investigationId=${investigationId}`),
   addNote: (token: string, investigationId: string, note: { noteId: string; text: string; characterId?: string }) =>
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/board/notes`, token, { method: 'POST', body: note }),
   editNote: (token: string, investigationId: string, noteId: string, text: string) =>
@@ -127,12 +145,12 @@ const realApi = {
   removeMember: (token: string, investigationId: string, memberId: string) =>
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/members/${memberId}`, token, { method: 'DELETE' }),
   searchPhone: (investigationId: string, after: number) =>
-    seatFetch<{ entries: PhoneEntry[] }>(`/v1/api/investigations/${investigationId}/phone?after=${after}&limit=100`),
+    seatFetch<{ entries: PhoneEntry[] }>('DISPLAY', `/v1/api/investigations/${investigationId}/phone?after=${after}&limit=100`),
   solve: (token: string, investigationId: string, characterId: string) =>
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/solve`, token, { method: 'POST', body: { characterId } }),
   startAccusation: (token: string, investigationId: string) =>
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/accusation/start`, token, { method: 'POST' }),
-  findCulprit: (investigationId: string) => seatFetch<Culprit>(`/v1/api/investigations/${investigationId}/culprit`),
+  findCulprit: (investigationId: string) => seatFetch<Culprit>('DISPLAY', `/v1/api/investigations/${investigationId}/culprit`),
   abandon: (token: string, investigationId: string) =>
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/abandon`, token, { method: 'POST' }),
   revealHint: (token: string, investigationId: string, stageId: string, hintId: string) =>
@@ -154,13 +172,13 @@ const previewApi: typeof realApi = {
   registerLead: async (_token, investigationId) => previewMember(investigationId),
   registerDisplay: async (displayCode) => previewDisplayMember(displayCode),
   registerDetective: async (inviteCode) => previewDetectiveMember(inviteCode),
-  findInvestigation: async (investigationId) => {
+  findInvestigation: async (role, investigationId) => {
     const state = previewGame.state(investigationId)
     // The real API narrows the state per seat: a detective gets revealed hints only and never the solution.
-    return seatStore.get(investigationId)?.role === 'DETECTIVE' ? forDetective(state) : state
+    return role === 'DETECTIVE' ? forDetective(state) : state
   },
   issueInviteCode: async () => previewInviteCode(),
-  searchMembers: async (investigationId) => previewMemberStore.list(investigationId),
+  searchMembers: async (_role, investigationId) => previewMemberStore.list(investigationId),
   searchEvidences: async () => previewGame.evidences(),
   searchBoard: async () => previewBoard.read(),
   searchCharacters: async () => previewCharacters,

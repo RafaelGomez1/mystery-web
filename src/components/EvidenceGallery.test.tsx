@@ -18,7 +18,7 @@ const data = [
 function setup() {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <EvidenceGallery investigationId="inv" currentStage={2} />
+      <EvidenceGallery investigationId="inv" role="LEAD" currentStage={2} />
     </QueryClientProvider>,
   )
 }

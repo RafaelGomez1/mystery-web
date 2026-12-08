@@ -166,14 +166,14 @@ describe('Session gate', () => {
 
     it('offers a way out when the registration never answers, and resets local state', () => {
       registerUser.mockReturnValue(new Promise(() => {}))
-      localStorage.setItem('mystery.seats', '{}')
+      localStorage.setItem('mystery.seats.v2', '{}')
       const assign = vi.fn()
       vi.stubGlobal('location', { ...window.location, assign })
       renderGate()
       act(() => void vi.advanceTimersByTime(STALL_MS))
       expect(screen.getByText('Esto está tardando demasiado')).toBeInTheDocument()
       act(() => screen.getByRole('button', { name: 'Empezar de nuevo' }).click())
-      expect(localStorage.getItem('mystery.seats')).toBeNull()
+      expect(localStorage.getItem('mystery.seats.v2')).toBeNull()
       expect(assign).toHaveBeenCalledWith('/signin')
       vi.unstubAllGlobals()
     })

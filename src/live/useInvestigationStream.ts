@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { ApiError } from '../api/client'
+import { ApiError, withSeat } from '../api/client'
 import { config } from '../config'
 import { previewBus } from '../preview/fixtures'
+import type { SeatRole } from '../seat/seatStore'
 
 export type StreamState = 'connecting' | 'open' | 'closed'
 
@@ -36,6 +37,7 @@ export const TERMINAL_EVENTS = new Set(['investigation.ended', 'investigation.ca
  */
 export function useInvestigationStream(
   investigationId: string,
+  role: SeatRole,
   enabled: boolean,
   onEvent?: (event: StreamEvent) => void,
 ): StreamState {
@@ -110,9 +112,8 @@ export function useInvestigationStream(
     function connect() {
       if (stopped) return
       const query = lastSequence.current === undefined ? '' : `?lastEventId=${lastSequence.current}`
-      const es = new EventSource(`${config.apiBaseUrl}/v1/api/investigations/${investigationId}/events${query}`, {
-        withCredentials: true,
-      })
+      const url = withSeat(`/v1/api/investigations/${investigationId}/events${query}`, role)
+      const es = new EventSource(`${config.apiBaseUrl}${url}`, { withCredentials: true })
       source = es
       es.onopen = () => {
         attempts = 0
@@ -131,7 +132,7 @@ export function useInvestigationStream(
       clearTimeout(retry)
       source?.close()
     }
-  }, [investigationId, enabled, queryClient])
+  }, [investigationId, role, enabled, queryClient])
 
   // Preview has no network: the stream counts as open until a terminal event closes it.
   return config.previewMock && state !== 'closed' ? 'open' : state

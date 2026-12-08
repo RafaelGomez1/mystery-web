@@ -325,7 +325,7 @@ test.describe('detective live events', () => {
 test.describe('detective stream', () => {
   test('a dropped stream shows the reconnecting lamp, comes back by itself and keeps receiving events', async ({ app, backend }) => {
     await joinDetective(app)
-    expect((await streamUrls(app)).at(-1)).toMatch(new RegExp(`/v1/api/investigations/${INVESTIGATION_ID}/events$`))
+    expect((await streamUrls(app)).at(-1)).toMatch(new RegExp(`/v1/api/investigations/${INVESTIGATION_ID}/events\\?seat=detective$`))
 
     await dropStream(app)
     await expect(app.getByText('Reconectando…')).toBeVisible()
@@ -345,7 +345,7 @@ test.describe('detective stream', () => {
 
     await dropStream(app)
     await expect(app.getByText('En directo')).toBeVisible({ timeout: 10_000 })
-    await expect.poll(async () => (await streamUrls(app)).at(-1)).toMatch(/\/events\?lastEventId=\d+$/)
+    await expect.poll(async () => (await streamUrls(app)).at(-1)).toMatch(/\/events\?lastEventId=\d+&seat=detective$/)
   })
 
   test('a drop when the seat is gone ends in the "you left" panel', async ({ app, backend }) => {

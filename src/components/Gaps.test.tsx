@@ -272,7 +272,7 @@ describe('EvidenceGallery', () => {
 
   it('shows error and retries', async () => {
     m.searchEvidences.mockRejectedValueOnce(apiErr()).mockResolvedValue([])
-    wrap(<EvidenceGallery investigationId="inv" currentStage={1} />)
+    wrap(<EvidenceGallery investigationId="inv" role="LEAD" currentStage={1} />)
     expect(await screen.findByRole('alert')).toHaveTextContent(generic)
     await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
     expect(await screen.findByText('Esta etapa no tiene pruebas nuevas.')).toBeInTheDocument()
@@ -280,7 +280,7 @@ describe('EvidenceGallery', () => {
 
   it('groups every stage newest first with no toggle', async () => {
     m.searchEvidences.mockResolvedValue([ev('a', 1), ev('b', 2), ev('c', 3)])
-    wrap(<EvidenceGallery investigationId="inv" currentStage={3} />)
+    wrap(<EvidenceGallery investigationId="inv" role="LEAD" currentStage={3} />)
     await screen.findByRole('button', { name: 'Eva' })
     const heads = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
     expect(heads).toEqual(['Etapa 3 (actual)', 'Etapa 2', 'Etapa 1'])
@@ -290,7 +290,7 @@ describe('EvidenceGallery', () => {
   it('zooms within bounds, closes the viewer and notifies open state', async () => {
     m.searchEvidences.mockResolvedValue([ev('a', 1)])
     const onOpenChange = vi.fn()
-    wrap(<EvidenceGallery investigationId="inv" currentStage={1} onOpenChange={onOpenChange} />)
+    wrap(<EvidenceGallery investigationId="inv" role="LEAD" currentStage={1} onOpenChange={onOpenChange} />)
     await userEvent.click(await screen.findByRole('button', { name: 'Eva' }))
     const dlg = await screen.findByRole('dialog', { name: 'Eva' })
     expect(onOpenChange).toHaveBeenLastCalledWith(true)

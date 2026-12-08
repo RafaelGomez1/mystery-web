@@ -55,7 +55,7 @@ describe('DisplayJoin', () => {
     const [url, init] = vi.mocked(fetch).mock.calls[0]
     expect(String(url)).toContain('/v1/api/investigations/members/display')
     expect(init).toMatchObject({ method: 'POST', credentials: 'include', body: JSON.stringify({ displayCode: '04817352' }) })
-    expect(seatStore.get('inv-1')).toMatchObject({ role: 'DISPLAY', memberId: 'm1' })
+    expect(seatStore.get('inv-1', 'DISPLAY')).toMatchObject({ role: 'DISPLAY', memberId: 'm1' })
   })
 
   it('accepts digits from the on-screen pad', async () => {
