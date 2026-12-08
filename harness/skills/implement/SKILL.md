@@ -1,11 +1,11 @@
 ---
 name: implement
-description: Implement a plan agreed via /grill-me, led by the impeccable skill (shape, build, critique, audit, harden, polish), then web-design-guidelines review and multi-device testing on phone, tablet, desktop and TV viewports with screenshots saved to docs/screenshots/.
+description: Implement a plan agreed via /grill-me, led by the impeccable skill (shape, build, critique, audit, harden, polish), then react-review, web-design-guidelines review and multi-device testing on phone, tablet, desktop and TV viewports with screenshots saved to docs/screenshots/.
 disable-model-invocation: true
 argument-hint: "[path to plan file — optional; defaults to the grilled plan in this conversation]"
 ---
 
-Implement the plan end to end. Work autonomously and do not stop at a mockup or prototype. Do not say "done" until Step 7 passes.
+Implement the plan end to end. Work autonomously and do not stop at a mockup or prototype. Do not say "done" until Step 8 passes.
 
 ## Step 0 — Get and freeze the plan
 1. Use `$ARGUMENTS` as the plan file if given. Otherwise use the plan settled in this conversation by `grilling`.
@@ -18,7 +18,7 @@ Implement the plan end to end. Work autonomously and do not stop at a mockup or 
 
 **Step 1 — Design brief (`impeccable` skill, `shape`).** Invoke `impeccable` with `shape`. Give it the whole plan from Step 0 as its discovery answers (product, audience, tone, pages, states, data ranges, constraints). Ask the user only if a material gap remains that the plan does not answer. Because the plan was already agreed, confirm the brief against the plan yourself and carry on; do not wait for a second sign-off. Save the brief to `docs/design-brief.md`. Record the design system (colors, type scale, spacing, radii, components, motion, light and dark) in `DESIGN.md` and in the app's theme/CSS tokens. Small text must stay readable: body at least 16px, nothing under 12px.
 
-**Step 2 — Build (`impeccable` skill).** Invoke `impeccable` with no sub-command and point it at `docs/design-brief.md`, so it follows its new-work build playbook (do not use the deprecated `craft` command). Check the brief against the Step 0 plan, list any gap and fix it. Build every page using the stack named in the plan (install it if missing). Use realistic sample data so every screen looks populated. Every page must be fully responsive. Run `npm run lint` and `npm run build` until clean.
+**Step 2 — Build (`impeccable` skill).** Invoke `impeccable` with no sub-command and point it at `docs/design-brief.md`, so it follows its new-work build playbook (do not use the deprecated `craft` command). Check the brief against the Step 0 plan, list any gap and fix it. Before writing code, read `.claude/skills/react-review/SKILL.md` and the rule groups it applies from `vercel-react-best-practices` (client-side rules only), and write code that already follows them: no request waterfalls, lazy-load heavy routes, no inline component definitions, no effects for derived state. Build every page using the stack named in the plan (install it if missing). Use realistic sample data so every screen looks populated. Every page must be fully responsive. Run `npm run lint` and `npm run build` until clean.
 
 **Step 3 — Critique, audit, harden (`impeccable` skill).** Run these in order, fixing as you go:
 1. `critique`: fix every finding, P0 to P2.
@@ -28,9 +28,11 @@ Re-run `npm run lint` and `npm run build` after each fix batch. At the end, run 
 
 **Step 4 — Polish (`impeccable` skill, `polish`).** Invoke `impeccable` with `polish` and apply it. Re-run lint and build.
 
-**Step 5 — Guidelines review (`web-design-guidelines` skill).** Invoke it, review every page, and fix all high and medium severity issues. List any low issues left unfixed in the final report.
+**Step 5 — React review (`react-review` skill).** Run it after Polish, because polish edits code. Invoke `react-review` on the diff against `main`. Fix every P0, P1 and P2 finding, except where it conflicts with `docs/noir-theme.md` or impeccable: those stay as they are and go in the report under "Skipped conflicts". Re-run `npm run lint`, `npm run build` and `npm run test:coverage` after the fixes, then re-run `react-review` once and confirm no P0 or P1 remains. List P3 findings left unfixed in the final report.
 
-**Step 6 — Multi-device testing (`webapp-testing` skill + the screenshot spec).** Two parts.
+**Step 6 — Guidelines review (`web-design-guidelines` skill).** Invoke it, review every page, and fix all high and medium severity issues. List any low issues left unfixed in the final report.
+
+**Step 7 — Multi-device testing (`webapp-testing` skill + the screenshot spec).** Two parts.
 
 *Screenshots (mandatory, saved to the repo).* Run `npm run screenshots`. It runs `e2e/screenshots.spec.ts`, which writes `docs/screenshots/<device>-<WxH>/<screen>-<dark|light>.png` for every screen, every viewport in the matrix below and both color schemes, and ends with a test that fails unless the folder holds exactly that set. TV shots are viewport-sized, the rest full page. Files are overwritten in place and committed. When you add or rename a page, add it to `SCREENS` in the spec. Then actually open the screenshots (a representative set per device at minimum, every one for any screen you changed) and look at them. If the command cannot run, say so in the report; never claim screenshots exist unless `ls docs/screenshots` shows them.
 
@@ -52,7 +54,7 @@ Checks at every viewport:
 - TV: text is comfortably large for viewing from a distance, and every interactive element is reachable with the keyboard (Tab and arrow keys) with a clearly visible focus ring, because TVs are driven by a remote.
 - Test dark mode and light mode if the plan includes both.
 
-**Step 7 — Final verification.** Run `npm run lint` and `npm run build` and read the output. Walk each user flow in the plan in the browser (click through it, not just load it). Check the browser console for errors.
+**Step 8 — Final verification.** Run `npm run lint` and `npm run build` and read the output. Walk each user flow in the plan in the browser (click through it, not just load it). Check the browser console for errors.
 
 ## Final report
-Say plainly what passed and what did not. Include: steps completed, viewports tested, number of screenshots saved in `docs/screenshots/`, issues fixed per step, remaining low-severity issues, and anything you could not verify. A failure stated plainly beats a false success.
+Say plainly what passed and what did not. Include: steps completed, viewports tested, number of screenshots saved in `docs/screenshots/`, issues fixed per step, remaining low-severity issues (including unfixed `react-review` P3 findings and any skipped noir conflicts), and anything you could not verify. A failure stated plainly beats a false success.

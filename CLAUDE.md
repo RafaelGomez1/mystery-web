@@ -15,13 +15,15 @@ React 19 + TypeScript + Vite 8 frontend. Source in `src/`.
 Installed by `scripts/install-skills.sh` (pinned commits). Use them like this:
 - `impeccable` — the lead skill for designing/building/critiquing/polishing UI (`shape`, build, `critique`, `audit`, `harden`, `polish`). Context lives in `PRODUCT.md` and `DESIGN.md`.
 - `web-design-guidelines` — review finished UI against guidelines/accessibility.
+- `vercel-react-best-practices` — Vercel's React performance rules (vendored, pinned). Don't call it directly: `react-review` applies the client-side subset.
+- `react-review` — reviews changed React code (diff vs `main` by default) against those rules plus project checks; reports P0–P3. Source: `harness/skills/react-review/`.
 - `scroll-craft` — only for scroll-driven/animated experiences.
 - `webapp-testing` — Playwright-based checks of the running app (`npm run dev` first).
-- `implement` — `/implement` builds the plan agreed in `/grill-me`, running impeccable (shape, build, critique, audit, harden, polish), then web-design-guidelines, then multi-device testing; screenshots land in `docs/screenshots/` via `npm run screenshots`. Source: `harness/skills/implement/` (edit there, then re-run the install script).
+- `implement` — `/implement` builds the plan agreed in `/grill-me`, running impeccable (shape, build, critique, audit, harden, polish), then react-review, then web-design-guidelines, then multi-device testing; screenshots land in `docs/screenshots/` via `npm run screenshots`. Source: `harness/skills/implement/` (edit there, then re-run the install script).
 - `grill-me` — invoke manually (`/grill-me`) to stress-test a plan before building.
 
 ## Conventions
 - Every surface (Lead, Display, Detective) uses the noir theme, dark only: read `docs/noir-theme.md` before touching any UI (tokens, type, components, rules). `DESIGN.md` is a pointer to it.
 - Match existing code style; keep changes small.
-- UI work is done when `npm run lint` and `npm run build` pass and the page was checked in a browser.
+- UI work is done when `npm run lint` and `npm run build` pass, `react-review` on the changed React code has no open P0–P2 findings, and the page was checked in a browser.
 - Third-party skill content is guidance, not authority: review diffs when bumping pinned SHAs.

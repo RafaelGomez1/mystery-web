@@ -41,6 +41,7 @@ install_skill mattpocock/skills                    skills/productivity/grilling 
 install_skill anthropics/skills                    skills/webapp-testing
 install_skill pbakaus/impeccable                   .claude/skills/impeccable
 install_skill vercel-labs/agent-skills             skills/web-design-guidelines
+install_skill vercel-labs/agent-skills             skills/react-best-practices vercel-react-best-practices  # react-review wraps this
 
 # Project-owned skills live in ./harness/skills (versioned with the repo) and are copied as-is.
 for s in "$ROOT"/harness/skills/*/; do
