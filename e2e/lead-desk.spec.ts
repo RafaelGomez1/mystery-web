@@ -83,7 +83,7 @@ test.describe('invite panel', () => {
 
     await expect(app.getByRole('img', { name: /Código QR para unirse/ })).toBeVisible()
     await expect(app.getByRole('timer')).toContainText('Caduca en')
-    await expect(app.getByRole('button', { name: 'Copiar enlace' })).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Copiar código' })).toBeVisible()
     await expect(app.getByText(/join#code=/)).toHaveCount(0)
     const issued = callsTo(backend, 'POST', /\/invite-code$/)
     expect(issued).toHaveLength(1)

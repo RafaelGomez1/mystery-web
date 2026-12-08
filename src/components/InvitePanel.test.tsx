@@ -43,17 +43,17 @@ describe('InvitePanel', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('issues a code, shows the QR and the link, and counts down', async () => {
+  it('issues a code, shows the QR (code not shown), and counts down', async () => {
     issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
     const user = userEvent.setup()
     setup()
     await user.click(screen.getByRole('button', { name: /generar código de invitación/i }))
     expect(await screen.findByAltText(/código qr/i)).toBeInTheDocument()
     expect(screen.getByText(/caduca en 10:00|caduca en 9:5\d/i)).toBeInTheDocument()
-    expect(screen.queryByText(/join#code=secret-code/)).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Copiar enlace' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Enlace copiado')
-    expect(await navigator.clipboard.readText()).toMatch(/join#code=secret-code/)
+    expect(screen.queryByText('secret-code')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Copiar código' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Código copiado')
+    expect(await navigator.clipboard.readText()).toBe('secret-code')
     expect(issueInviteCode).toHaveBeenCalledWith('access', 'inv-1')
     expect(screen.getByRole('button', { name: /código nuevo/i })).toBeInTheDocument()
   })
@@ -79,15 +79,15 @@ describe('InvitePanel', () => {
     expect(await screen.findByText(/no tiene permiso/i)).toBeInTheDocument()
   })
 
-  it('reveals the link for a manual copy when the clipboard is unavailable', async () => {
+  it('reveals the code for a manual copy when the clipboard is unavailable', async () => {
     issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
     setup()
     await userEvent.click(screen.getByRole('button', { name: /generar código de invitación/i }))
     await screen.findByAltText(/código qr/i)
     const user = userEvent.setup()
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'))
-    await user.click(screen.getByRole('button', { name: 'Copiar enlace' }))
-    expect(await screen.findByRole('textbox', { name: 'Enlace de invitación' })).toHaveValue(joinLink('secret-code'))
+    await user.click(screen.getByRole('button', { name: 'Copiar código' }))
+    expect(await screen.findByRole('textbox', { name: 'Código de invitación' })).toHaveValue('secret-code')
   })
 
   it('regenerates the code from the icon button', async () => {

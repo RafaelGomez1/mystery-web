@@ -56,19 +56,21 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
     return () => clearTimeout(id)
   }, [copied])
 
-  const copyLink = async () => {
-    if (!link) return
+  const code = invite?.code
+  // The button copies the bare code (what /join's field expects); the QR is what carries the link.
+  const copyCode = async () => {
+    if (!code) return
     try {
-      await navigator.clipboard.writeText(link)
-      setCopied(link)
+      await navigator.clipboard.writeText(code)
+      setCopied(code)
     } catch {
-      // No clipboard (insecure context, denied): reveal the link, selected, for a manual copy.
-      setManual(link)
+      // No clipboard (insecure context, denied): reveal the code, selected, for a manual copy.
+      setManual(code)
     }
   }
 
   const active = Boolean(invite) && !expired
-  const isCopied = copied === link
+  const isCopied = Boolean(code) && copied === code
   return (
     <section className="invite" aria-labelledby="invite-title">
       <div className="invite__head">
@@ -91,7 +93,7 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
               icon={isCopied ? IconCheck : IconCopy}
               variant="ghost"
               label={t('invite.copy')}
-              onClick={() => void copyLink()}
+              onClick={() => void copyCode()}
             />
             <IconButton
               icon={IconRotate}
@@ -104,13 +106,13 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
           <span className="sr-only" role="status">
             {isCopied ? t('invite.copied') : ''}
           </span>
-          {manual === link && (
+          {manual === code && (
             <input
               className="invite__manual"
               readOnly
               autoFocus
-              value={link}
-              aria-label={t('invite.linkLabel')}
+              value={code}
+              aria-label={t('invite.codeLabel')}
               translate="no"
               onFocus={(e) => e.currentTarget.select()}
             />
