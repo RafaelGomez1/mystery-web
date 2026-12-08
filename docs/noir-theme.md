@@ -1,21 +1,22 @@
 # Noir theme
 
-The reference for the dark "noir editorial" look used by the **Lead** and the **Display** (wall). Read it before building or restyling any screen on those two surfaces. The Detective still uses the legacy warm tokens described in `DESIGN.md`; it adopts this theme only when it is redesigned.
-
-`DESIGN.md` describes the older warm system in its body and carries only a short noir note at the top. Where the two disagree, **this document wins** for Lead and Display.
+The reference for the dark "noir editorial" look used by every surface: the **Lead**, the **Display** (wall) and the **Detective** (phone). Read it before building or restyling any screen. `DESIGN.md` is only a pointer to this file.
 
 ## Where it lives
 
 | Surface | Scope | Source |
 |---|---|---|
-| Lead | `.lead` class on the screen root | `src/styles/lead.css` (tokens at the top, recipes below) |
-| Display | `:root.is-wall`, added by `useWallRoot` | `src/styles/tokens.css` (token block), `src/styles/display.css` (components) |
+| Tokens (all surfaces) | `:root` | `src/styles/tokens.css` |
+| Shared controls | global | `src/styles/components.css`, `pages.css` |
+| Lead | `.lead` class on the screen root | `src/styles/lead.css` (layouts only) |
+| Display | `:root.is-wall`, added by `useWallRoot` (scales type for the wall) | `src/styles/display.css`, `phone.css`, `accusation.css` |
+| Detective | `.detective`, `.djoin-d`, `.ccard`, `.outcome` | `src/styles/detective.css` |
 
-Both scopes re-point the shared token names (`--c-*`, `--font-*`, `--r-*`, `--shadow-*`) at the noir values. That is how shared pieces (buttons, notices, dialogs, status panels in `components.css`) restyle without markup changes. **Use the tokens, never the hex values**, and add new noir rules under one of the two scopes.
+The noir values are the global defaults for the token names (`--c-*`, `--font-*`, `--r-*`, `--shadow-*`), so every shared piece (buttons, fields, notices, dialogs, status panels) is noir with no per-surface override. **Use the tokens, never the hex values**, and put new surface rules in that surface's file.
 
 ## Principles
 
-- **Dark only.** No light scheme on Lead or Display.
+- **Dark only.** No light scheme anywhere (`color-scheme: dark`, no `data-theme`).
 - **One accent per screen.** Yellow is the only colour that asks for an action. Red is the alarm and nothing else.
 - **One primary action per panel.** Everything else is secondary (bordered, no fill).
 - **Flat.** No shadows except on dialogs and lifted objects. Depth comes from the surface steps below and from 1px borders.
@@ -94,6 +95,8 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 **Red rule.** A 3rem by 3px `--c-string-solid` bar under mastheads (`.rule-red`).
 
+**Detective (phone).** A flat `--c-desk` page: no gradient, stripes or lamp (those are Lead-only). The case file is a panel (`.notebook`) with a mono label, an uppercase League Gothic title and a `.rule-red`-style bar under it; hints are separated by `--c-rule`. Characters are flat cards (surface, 1px line, League Gothic name, photo in `--c-raised`); a ruled-out character is greyscale with a black mono tag. The bottom tab bar marks the active tab with a 3px brass top rule. A character opens as a bottom sheet (a dialog with `--shadow-lift` from 768px). The outcome is a full-screen stamp (`INOCENTE` in alarm red, success in yellow), a desk object, over a `rgb(15 15 15 / 0.96)` cover. Join follows the Display join pattern: mono label, League Gothic title, one yellow button. Accuse is the single yellow action on the case view.
+
 **Display objects.** Polaroid (frame `#d8d8d5`, League Gothic caption, brass pin), post-it (yellow, handwriting, font fitted to the note), notebook (grey ruled sheet), phone (metal body). Tilt, pins and stamps belong to these objects only, never to panels or dialogs.
 
 ## Rules
@@ -111,7 +114,7 @@ Don't:
 - Put a second yellow button in a panel.
 - Hard-code hex values or the legacy brown and brass (`#e0b95f`, Special Elite).
 - Show unrevealed hint or solution text on the Lead.
-- Introduce a light theme on these two surfaces.
+- Introduce a light theme.
 
 ## Adopting it on a new surface
 

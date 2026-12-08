@@ -9,7 +9,7 @@ type Props = {
   text?: string
   actions?: Action[]
   children?: ReactNode
-  /** Lead surface: restyles the panel with the Lead tokens and puts the stripes and lamp behind it. */
+  /** Lead only: puts the desk stripes and lamp behind the panel. The panel itself is the same noir one everywhere. */
   lead?: boolean
 }
 
@@ -27,7 +27,7 @@ export function StatusPanel({ tone, title, text, actions, children, lead }: Prop
           <Icon size={32} />
         </span>
         <h1 className="status-panel__title">{title}</h1>
-        {lead && tone === 'loading' && (
+        {tone === 'loading' && (
           <div className="status-panel__scan" aria-hidden="true">
             <i />
             <i />

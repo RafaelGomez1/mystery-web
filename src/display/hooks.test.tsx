@@ -5,7 +5,6 @@ import { useWallRoot } from './useWallRoot'
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  document.documentElement.removeAttribute('data-theme')
   document.documentElement.classList.remove('is-wall')
 })
 
@@ -50,23 +49,12 @@ describe('useMediaQuery', () => {
 })
 
 describe('useWallRoot', () => {
-  it('forces the dark theme and wall class, then restores a previous theme', () => {
+  it('adds the wall class while mounted and removes it on unmount', () => {
     const root = document.documentElement
-    root.setAttribute('data-theme', 'light')
     const { unmount } = renderHook(() => useWallRoot())
-    expect(root).toHaveAttribute('data-theme', 'dark')
     expect(root).toHaveClass('is-wall')
     unmount()
-    expect(root).toHaveAttribute('data-theme', 'light')
     expect(root).not.toHaveClass('is-wall')
-  })
-
-  it('removes the theme attribute again when there was none', () => {
-    const root = document.documentElement
-    const { unmount } = renderHook(() => useWallRoot())
-    expect(root).toHaveAttribute('data-theme', 'dark')
-    unmount()
-    expect(root).not.toHaveAttribute('data-theme')
   })
 })
 

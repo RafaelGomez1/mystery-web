@@ -20,7 +20,7 @@ const DisplayLive = lazy(() => import('./display/DisplayLive'))
 const DetectiveJoin = lazy(() => import('./detective/DetectiveJoin'))
 const DetectiveLive = lazy(() => import('./detective/DetectiveLive'))
 
-/** Shown while a lazy route loads. The Detective phone keeps the legacy look; everything else is noir. */
+/** Shown while a lazy route loads. Always the noir panel; only the Lead gets the desk stripes and lamp behind it. */
 function RouteFallback() {
   const { pathname } = useLocation()
   const detective = pathname === '/join' || pathname.startsWith('/detective')

@@ -1,6 +1,6 @@
 /* The case phone: a generic modern smartphone lying on the desk. Everything is sized from the device width
    (container units), so the phone scales from a narrow column to a TV; text never drops under 12px.
-   Classes: `phone*` (placement) and `ph-*` (the device). Tokens come from `:root.is-wall` (tokens.css). */
+   Classes: `phone*` (placement) and `ph-*` (the device). Tokens are the global noir ones (tokens.css). */
 
 .phone {
   --ph-bg: #0b0b0c;

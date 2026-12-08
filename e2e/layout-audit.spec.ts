@@ -3,8 +3,8 @@ import { expectNoHorizontalOverflow, expectTapTargets } from './support/checks'
 import { expect, test } from './support/fixtures'
 import { DISPLAY_CODE } from './support/backend'
 
-// Port of scripts/viewport-check.mjs and scripts/detective-check.mjs: every main screen, dark and light.
-for (const scheme of ['dark', 'light'] as const) {
+// Port of scripts/viewport-check.mjs and scripts/detective-check.mjs: every main screen (noir, dark only).
+for (const scheme of ['dark'] as const) {
   test.describe(`layout audit (${scheme})`, () => {
     test.use({ colorScheme: scheme })
 
