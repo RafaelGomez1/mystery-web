@@ -9,7 +9,7 @@ type Props = {
   text?: string
   actions?: Action[]
   children?: ReactNode
-  /** Lead surface: restyles the panel with the Lead tokens. */
+  /** Lead surface: restyles the panel with the Lead tokens and puts the stripes and lamp behind it. */
   lead?: boolean
 }
 
@@ -17,7 +17,7 @@ type Props = {
 export function StatusPanel({ tone, title, text, actions, children, lead }: Props) {
   const Icon = tone === 'error' ? IconAlert : tone === 'empty' ? IconFolder : IconLamp
   return (
-    <main className={`status-screen${lead ? ' lead' : ''}`} id="main">
+    <main className={`status-screen${lead ? ' lead lead-room' : ''}`} id="main">
       <section
         className={`status-panel status-panel--${tone}`}
         role={tone === 'error' ? 'alert' : 'status'}
@@ -27,6 +27,14 @@ export function StatusPanel({ tone, title, text, actions, children, lead }: Prop
           <Icon size={32} />
         </span>
         <h1 className="status-panel__title">{title}</h1>
+        {lead && tone === 'loading' && (
+          <div className="status-panel__scan" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+        )}
         {text && <p className="status-panel__text">{text}</p>}
         {children}
         {actions && (

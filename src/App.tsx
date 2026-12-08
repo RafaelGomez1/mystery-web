@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { Session } from './auth/Session'
 import { LeadLayout } from './components/LeadLayout'
@@ -20,6 +20,13 @@ const DisplayLive = lazy(() => import('./display/DisplayLive'))
 const DetectiveJoin = lazy(() => import('./detective/DetectiveJoin'))
 const DetectiveLive = lazy(() => import('./detective/DetectiveLive'))
 
+/** Shown while a lazy route loads. The Detective phone keeps the legacy look; everything else is noir. */
+function RouteFallback() {
+  const { pathname } = useLocation()
+  const detective = pathname === '/join' || pathname.startsWith('/detective')
+  return <StatusPanel lead={!detective} tone="loading" title={i18n.t('common.loading')} />
+}
+
 const queryClient = new QueryClient({
   // One retry, not the default three: a failing request must not add exponential backoff to the wait.
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
@@ -30,7 +37,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <QueryClientProvider client={queryClient}>
-          <Suspense fallback={<StatusPanel tone="loading" title={i18n.t('common.loading')} />}>
+          <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<Navigate to="/signin" replace />} />
               <Route path="/signin" element={<SignIn />} />

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -71,6 +71,28 @@ describe('SignIn', () => {
     authState = { configured: true, isAuthenticated: false, isLoading: true }
     renderSignIn()
     expect(googleButton()).toBeDisabled()
+  })
+
+  it('points a friend with an invite code to the detective join page', () => {
+    renderSignIn()
+    expect(screen.getByRole('link', { name: 'Soy detective: unirme con un código' })).toHaveAttribute('href', '/join')
+  })
+
+  it('re-enables sign in with an error when the redirect never leaves', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      signIn.mockReturnValue(new Promise(() => undefined))
+      renderSignIn()
+      await userEvent.click(googleButton())
+      expect(googleButton()).toBeDisabled()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(8_100)
+      })
+      expect(googleButton()).toBeEnabled()
+      expect(screen.getByRole('alert')).toHaveTextContent('No hemos podido iniciar sesión')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('redirects an already signed-in user to the lead area', () => {

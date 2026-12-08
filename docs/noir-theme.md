@@ -35,6 +35,8 @@ Both scopes re-point the shared token names (`--c-*`, `--font-*`, `--r-*`, `--sh
 | `--c-text` | `#d4d4d4` | body text (also `--c-paper`) |
 | `--c-text-muted` | `#a3a3a3` | secondary text, labels |
 | `--c-brass` | `#e8c547` | the action accent, focus ring (`--c-focus`), pins |
+| `--c-redact` | `#000` | redaction bars (dossier, loading scan, sealed hints) |
+| `--c-line-lit` | `#8a8a8a` | secondary button border inside `.lead-room`, where the lamp glow would drop `--c-line` under 3:1 |
 | `--c-string` / `--c-string-solid` | `#ff6a6a` / `#ff2d2d` | alarm text / alarm fills and borders |
 | `--c-wine`, `--c-wine-bg` | `#5c0a0a`, `#1d0b0b` | wrong or rejected states (Lead) |
 
@@ -59,16 +61,22 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 - Space: the `--s-1` to `--s-8` scale (0.25rem to 4.5rem). Tap targets are at least `--tap` (44px).
 - Shadow: `--shadow-paper` is `none`. `--shadow-lift` (`0 16px 40px rgb(0 0 0 / 0.6)`) is only for **dialogs** and objects that are physically lifted (Display takeover sheet, polaroids, post-its). Panels, cards, inputs and status panels get none.
 - Backdrop behind dialogs: `rgb(5 5 5 / 0.8)`; the sound gate uses `rgb(15 15 15 / 0.96)`.
-- Motion: transform and opacity only, 140ms press, 260ms state, 640ms slow, `cubic-bezier(.22,1,.36,1)`. Under `prefers-reduced-motion` durations collapse to about 0 and nothing loops.
+- Motion: transform and opacity only, 140ms press, 260ms state, 640ms slow, `cubic-bezier(.22,1,.36,1)`. Under `prefers-reduced-motion` durations collapse to about 0 and nothing loops. The one allowed loop is the Lead loading panel's scan line, and only when motion is allowed.
 
 ## Components
 
-**Panel / card.** `--c-surface`, 1px `--c-line`, `--r-md`, no shadow. The status panel (loading, error, empty) is the template: centred, 2rem uppercase League Gothic title, muted text, brass icon (alarm colour for errors), **no flicker animation**. Lead gets it from `.lead .status-panel`; the wall from `:root.is-wall .status-panel`.
+**Desk backdrop (`.lead-room`).** Sign in, the case list and every Lead `StatusPanel` sit on the same static backdrop: the faint brass stripes plus one lamp spot at the top right, both fixed and behind the content (`z-index: -1`). Text never sits on it directly. A nested `.lead-room` draws nothing, so a status panel inside the case list does not double it.
+
+**Dossier (sign in).** A closed case file as a desk object: raised back and tab, a paper sheet, a brass clip, a surface front with redaction bars and a red `CONFIDENCIAL` stamp, tilted 2.5deg. Decorative (`aria-hidden`). Tilt, clip and stamp belong to desk objects like this and the Display objects, never to panels.
+
+**Panel / card.** `--c-surface`, 1px `--c-line`, `--r-md`, no shadow. The status panel (loading, error, empty) is the template: centred, 2rem uppercase League Gothic title, muted text, brass icon (alarm colour for errors), **no flicker animation**. On the Lead the loading panel adds four black redaction bars with a brass scan line sweeping across them. Lead gets it from `.lead .status-panel`; the wall from `:root.is-wall .status-panel`.
 
 **Dialog.** A panel plus `--shadow-lift`. Used by the Lead confirm dialog (`.confirm__title` is uppercase League Gothic) and by the Display sound gate: a small mono uppercase label, a League Gothic title, muted explanation, one yellow primary button and a bordered secondary button. No tilt, no paper fill.
 
 **Buttons.** 2px border, `--r-md`.
-- Primary: `--c-brass` fill, `--c-on-brass` text. One per panel.
+- Primary: `--c-brass` fill, `--c-on-brass` text. One per panel. On the case list only a sole case gets it; with several cases every button stays secondary until the API says which one is in progress.
+- Detective join: on sign-in a full-width secondary button under the Google button ("Soy detective: unirme con un código"), 44px, so a friend who lands here finds it.
+- Google sign-in: the one allowed exception to the single yellow action. A white button with the Google glyph on the sign-in screen, kept recognisable for brand reasons.
 - Secondary: transparent, `--c-text`, border `--c-line`; border goes brass on hover and focus.
 - Ink: dark fill with yellow text, for the single "next step" panel on the Lead desk.
 - Danger: transparent with an alarm border; fills red on hover.

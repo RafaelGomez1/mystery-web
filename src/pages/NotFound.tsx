@@ -5,7 +5,7 @@ import { StatusPanel } from '../components/StatusPanel'
 export default function NotFound() {
   const { t } = useTranslation()
   return (
-    <StatusPanel tone="empty" title={t('notFound.title')} text={t('notFound.text')}>
+    <StatusPanel lead tone="empty" title={t('notFound.title')} text={t('notFound.text')}>
       <Link className="btn btn--primary" to="/lead">
         {t('notFound.home')}
       </Link>
