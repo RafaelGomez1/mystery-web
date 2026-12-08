@@ -1,20 +1,11 @@
-# Plan: Detective surface moves to the noir theme (agreed in /grill-me)
+# Plan: Lead entry flow fixes from the 2026-12-08 critique (sign-in + case list)
 
-Previous plans: `docs/plan-lead-redesign.md`, `docs/plan-display.md`, `docs/plan-detective.md`.
-
-Goal: the Detective surface (`/join`, `/detective/:id`) uses the noir theme like Lead and Display. Noir becomes the single global theme.
+Source: `/impeccable critique` of `src/pages/CaseList.tsx` (26/40), snapshot in `.impeccable/critique/2026-12-08T20-51-38Z__src-pages-caselist-tsx.md`. Previous plan (Detective noir) archived at `docs/plan-detective-noir.md`.
 
 ## Decisions
-1. Scope: Detective only, plus an audit for any other route still on legacy tokens (NotFound, Callback).
-2. Dark only: remove the light scheme (`prefers-color-scheme: light`, `data-theme`).
-3. Mechanism: noir tokens become the global `:root` defaults; the duplicated token blocks in `.lead` and `:root.is-wall` collapse into it. Surface component rules stay scoped.
-4. Delete legacy tokens (`#e0b95f`, Special Elite, paper fills, soft shadows). `DESIGN.md` becomes a pointer to `docs/noir-theme.md`; update `CLAUDE.md` and docs that say Detective is legacy.
-5. Flat noir panels and cards. Polaroids and post-its stay Display-only.
-6. Accuse is the single yellow action on the case view; red only for wrong/rejected states.
-7. Restyle only: keep behaviour, markup and copy; small layout fixes only where noir rules require (tap targets, 16px text, no pills).
-8. `DetectiveJoin` follows the Display join pattern (mono label, League Gothic title, one yellow button), keeping input logic and tests.
-9. Detective background is flat `--c-desk`; no gradient or backdrop.
-10. Collapse per-surface overrides in shared components; `RouteFallback` always renders the noir panel.
+1. Scope: all 16 findings, except F1 (case status stamp + "Continuar"): blocked, `CaseSummaryResponse` has no status and the API has no list-investigations endpoint. Listed in the report as blocked on a backend field. No fake or local-only status.
+2. Restyle and small structural fixes only. Noir theme rules in `docs/noir-theme.md` apply: dark only, flat, no pills, 16px body, nothing under 12px, tap target 44px.
+3. F2 whole case row is the hit target (stretched button, visible button kept). F3 phone cover 5.5rem. F4 shorter lede. F5 disabled/busy Google button keeps its white fill. F6 desktop rows aligned. F7 sign-in header shares the content edge. F8 "o" divider between the two sign-in paths. F9 dossier tab "Expediente cerrado". F10 brand is plain text on `/lead`. F11 missing-cover fallback shows the case title. F12 stripes on sign-in only. F13 open failure shown on the tapped card. F14 one-line explainer on sign-in. F15 "Archivo central" `aria-hidden`. F16 more room between name and sign-out.
 
 ## Done means
-`npm run lint`, `npm run build`, `npm run test:coverage`, `npm run test:e2e` pass; `npm run screenshots` regenerated and committed (dark only now); checked in browser. Branch `feat/detective-noir` off main.
+`npm run lint`, `npm run build`, `npm run test:coverage` pass; `react-review` no open P0-P2; `web-design-guidelines` high/medium fixed; `npm run screenshots` regenerated; checked in browser.

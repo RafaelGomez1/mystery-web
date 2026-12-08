@@ -38,7 +38,9 @@ export default function SignIn() {
         <p className="brand" translate="no">
           {APP_NAME}
         </p>
-        <p className="label">{t('signIn.archive')}</p>
+        <p className="label" aria-hidden="true">
+          {t('signIn.archive')}
+        </p>
       </header>
       <div className="signin__grid">
         <section className="signin__inner">
@@ -56,6 +58,9 @@ export default function SignIn() {
               <IconGoogle />
               <span>{busy || isLoading ? t('signIn.starting') : t('signIn.google')}</span>
             </button>
+            <p className="signin__or" aria-hidden="true">
+              {t('signIn.or')}
+            </p>
             <Link className="btn btn--secondary" to="/join">
               {t('signIn.joinLink')}
             </Link>
@@ -67,9 +72,17 @@ export default function SignIn() {
           )}
           {(failed || stalled) && (
             <p className="form-note" role="alert">
-              {t('signIn.failed')}
+              {failed ? t('signIn.failed') : t('signIn.stalled')}
             </p>
           )}
+          <details className="signin__how">
+            <summary>{t('signIn.howTitle')}</summary>
+            <ul>
+              <li>{t('signIn.howLead')}</li>
+              <li>{t('signIn.howDisplay')}</li>
+              <li>{t('signIn.howDetective')}</li>
+            </ul>
+          </details>
         </section>
         <Dossier />
       </div>

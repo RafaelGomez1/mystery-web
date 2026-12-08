@@ -73,6 +73,15 @@ describe('SignIn', () => {
     expect(googleButton()).toBeDisabled()
   })
 
+  it('explains the three roles in a disclosure', async () => {
+    renderSignIn()
+    const summary = screen.getByText('¿Cómo funciona?')
+    await userEvent.click(summary)
+    expect(screen.getByText('Tú diriges la investigación desde tu móvil.')).toBeVisible()
+    expect(screen.getByText('La pantalla de la sala enseña el caso a todos.')).toBeVisible()
+    expect(screen.getByText('Tus amigos se unen con un código desde el suyo.')).toBeVisible()
+  })
+
   it('points a friend with an invite code to the detective join page', () => {
     renderSignIn()
     expect(screen.getByRole('link', { name: 'Soy detective: unirme con un código' })).toHaveAttribute('href', '/join')
@@ -89,7 +98,8 @@ describe('SignIn', () => {
         await vi.advanceTimersByTimeAsync(8_100)
       })
       expect(googleButton()).toBeEnabled()
-      expect(screen.getByRole('alert')).toHaveTextContent('No hemos podido iniciar sesión')
+      // A stalled redirect names its cause and the next step, unlike a rejected sign in.
+      expect(screen.getByRole('alert')).toHaveTextContent('la ventana de Google no se ha abierto. Pulsa el botón otra vez.')
     } finally {
       vi.useRealTimers()
     }
