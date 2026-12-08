@@ -131,6 +131,7 @@ export function Desk({
   status,
   liveSignal,
   onRetry,
+  onFocusChange,
 }: {
   columns: Column[]
   general: BoardNote[]
@@ -139,6 +140,8 @@ export function Desk({
   /** Bumped for each live board event: only a change that follows one is played. */
   liveSignal: number
   onRetry: () => void
+  /** A character's detail is open: the wall gives it the whole width (notebook and phone step aside). */
+  onFocusChange?: (open: boolean) => void
 }) {
   const { t } = useTranslation()
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -174,6 +177,11 @@ export function Desk({
   const placed = new Map(layout.islands.map((i) => [i.id, i]))
 
   const focused = shown.find((c) => c.id === focusId)
+  const isFocused = focused !== undefined
+  useEffect(() => {
+    onFocusChange?.(isFocused)
+    return () => onFocusChange?.(false)
+  }, [isFocused, onFocusChange])
   const open = (column: Column, el: HTMLElement) => {
     opener.current = el
     setFocusId(column.id)

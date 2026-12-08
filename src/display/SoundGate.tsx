@@ -40,6 +40,7 @@ export function SoundGate({ onDone }: { onDone: () => void }) {
   return (
     <div className="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-text">
       <div className="gate__card">
+        <p className="gate__label">{t('display.sound.gateLabel')}</p>
         <h1 className="gate__title" id="gate-title">
           {t('display.sound.gateTitle')}
         </h1>
@@ -50,7 +51,7 @@ export function SoundGate({ onDone }: { onDone: () => void }) {
           <button ref={primary} type="button" className="btn btn--primary" onClick={turnOn}>
             {t('display.sound.on')}
           </button>
-          <button type="button" className="gate__skip" data-silent="true" onClick={onDone}>
+          <button type="button" className="btn btn--secondary" data-silent="true" onClick={onDone}>
             {t('display.sound.off')}
           </button>
         </div>

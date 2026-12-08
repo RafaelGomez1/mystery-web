@@ -83,6 +83,19 @@ describe('Desk', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('tells the wall when a character is open, so the notebook and phone step aside, and when it closes or unmounts', async () => {
+    const onFocusChange = vi.fn()
+    const { unmount } = render(<Desk {...props({ onFocusChange })} />)
+    expect(onFocusChange).toHaveBeenLastCalledWith(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Ver las notas de Elvira' }))
+    expect(onFocusChange).toHaveBeenLastCalledWith(true)
+    await userEvent.keyboard('{Escape}')
+    expect(onFocusChange).toHaveBeenLastCalledWith(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Ver las notas de Elvira' }))
+    unmount()
+    expect(onFocusChange).toHaveBeenLastCalledWith(false)
+  })
+
   it('moves between characters with the arrows and up to the view switch', async () => {
     render(
       <>

@@ -1,22 +1,25 @@
-# Plan: Lead as player, accusation-phase desk, grouped join code, post-it fit (agreed in /grill-me)
+# Plan: noir join/waiting screens, sound toggle, character detail, phone ordering (agreed in /grill-me)
 
-Previous plans: `docs/plan-accusation-sound-takeover.md`, `docs/plan-culprit-selection.md`.
+Previous plans: `docs/plan-lead-player-postits.md`, `docs/plan-accusation-sound-takeover.md`, `docs/plan-culprit-selection.md`.
 
-## 1. Lead hints (the Lead is also a player)
-- An unrevealed hint shows only a numbered black seal, "Pista N · Sin revelar". Its text is not in the DOM or readable by screen readers. Revealed hints and the revealed solution stay readable.
-- Backend ask (not in this repo): `GET /v1/api/investigations/{investigationId}` should omit `text` of unrevealed hints for the `LEAD` role (and `DISPLAY`), keeping `id`, `number`, `revealed`.
+## 1. Noir restyle of joining and waiting screens
+- `SoundGate`, Display join page and Display connecting/error status panels follow `docs/noir-theme.md`: `#171717` surface, 1px `#6b6b6b` border, 4px radius, no tilt, shadow only on the gate (a dialog), uppercase League Gothic titles, uppercase mono labels, one yellow primary, "Seguir sin sonido" as a bordered secondary button, flat mono join slots, no flicker on the status icon.
+- Detective join and status screens stay on the legacy theme (separate redesign).
 
-## 2. Investigation tab once the accusation has started
-- Hidden: next-step panel, hint/solution ladder with seals, skip buttons.
-- Kept: stage question and step progress, the accusation panel, and a collapsed read-only "Lo revelado" list (revealed hints + revealed solution).
-- Before the accusation starts the tab is unchanged.
+## 2. Sound button
+- A pure mute/unmute toggle with `aria-pressed`; no panel, sliders or `ambience`. `cues` fixed at 0.8, `voice` at 1; only `muted` persists.
+- One press while locked unlocks and unmutes. Muting applies to a recording already playing.
 
-## 3. Display join code
-- Eight slots in two groups of four with a gap, filling as typed or on the keypad. One real hidden numeric input underneath, so paste, `#code=`, keypad and auto-submit at 8 digits behave as before.
+## 3. Character detail
+- While open, the notebook and phone are hidden and the detail uses the whole wall. The phone stays mounted and is silenced like during a takeover.
+- Notes flow into an auto-fit grid and scroll as a last resort; the polaroid is sized to the viewport height so it fits at 1280x720.
 
-## 4. Post-its
-- Display post-its: the type is fitted by measuring in the browser (box size unchanged), shrinking until no word is wider than a line, floor 12px (0.75rem). Past the floor a word may break only if longer than a whole line; if the text is still too tall it is clamped with an ellipsis (the focused view holds the full text). Re-fits on width change.
-- Word breaking `anywhere` becomes `break-word` + `text-wrap: pretty` on the focused note, notebook, Lead board notes and detective notes (CSS only).
+## 4. Phone vs stage unlock
+- After `stage.unlocked`, phone events (banner, tone) wait for the investigation refetch, up to 1.5 s (`STAGE_SETTLE_MS`), not for the 10 s controller pause.
+- Backend ask: emit `stage.unlocked` before that stage's phone events (the client cannot reorder an earlier phone event).
+
+## 5. Noir reference
+- `docs/noir-theme.md` documents tokens, type, shape, components and rules for Lead and Display; linked from `DESIGN.md` and `CLAUDE.md`.
 
 ## Verification
-lint, build, unit tests with the coverage gate, browser check of the join code, Display board and Lead hints.
+lint, build, unit tests with the coverage gate, browser checks of the join page, gate, sound toggle and the character detail at 1280x720.

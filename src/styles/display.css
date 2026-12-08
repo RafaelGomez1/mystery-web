@@ -50,21 +50,15 @@
 .sound { position: relative; }
 .sound__button { display: inline-flex; align-items: center; gap: var(--s-2); min-height: calc(var(--tap) * 0.85); padding: 0 var(--s-3); background: transparent; border: 1px solid var(--c-line); border-radius: var(--r-md); color: var(--c-text); cursor: pointer; font-size: var(--fs-sm); }
 .sound__button:hover { border-color: var(--c-brass); }
-.sound__panel { position: absolute; right: 0; top: calc(100% + var(--s-2)); z-index: 40; min-width: 18rem; display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); background: var(--c-raised); border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: var(--shadow-lift); }
-.sound__row { display: grid; grid-template-columns: 1fr 8rem; align-items: center; gap: var(--s-3); font-size: var(--fs-sm); }
-.sound__row--switch { grid-template-columns: 1fr auto; }
-.sound__row input[type='range'] { width: 100%; accent-color: var(--c-brass); min-height: var(--tap); }
-.sound__row input[type='checkbox'] { width: 1.5rem; height: 1.5rem; accent-color: var(--c-brass); }
 
-.gate { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: var(--s-5); background: rgb(20 16 12 / 0.96); }
-.gate__card { width: min(100%, 40rem); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); padding: var(--s-6); background: var(--c-paper); color: var(--c-ink); border-radius: 3px; box-shadow: var(--shadow-lift); transform: rotate(-0.6deg); }
-.gate__title { font-family: var(--font-typewriter); font-weight: 400; font-size: var(--fs-2xl); line-height: var(--lh-tight); color: var(--c-ink); }
-.gate__text { color: var(--c-ink); font-size: var(--fs-md); text-wrap: pretty; }
+.gate { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: var(--s-5); background: rgb(15 15 15 / 0.96); }
+.gate__card { width: min(100%, 40rem); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); padding: var(--s-6); background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: var(--shadow-lift); }
+.gate__label { font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }
+.gate__title { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; }
+.gate__text { color: var(--c-text-muted); font-size: var(--fs-md); text-wrap: pretty; }
 .gate__actions { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: center; }
-.gate__skip { min-height: 2.75rem; padding: 0 var(--s-2); background: none; border: 0; color: var(--c-ink); font: inherit; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
-.gate__skip:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .sound__button.is-locked { animation: sound-wait 2.4s ease-in-out infinite; } }
-@keyframes sound-wait { 50% { box-shadow: 0 0 0 0.35rem rgb(224 185 95 / 0.35); } }
+@keyframes sound-wait { 50% { box-shadow: 0 0 0 0.35rem rgb(232 197 71 / 0.35); } }
 
 /* ---------- Body: the desk and the phone ---------- */
 .display__body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(12rem, 20vw, 14.5rem); gap: var(--s-4); }
@@ -116,7 +110,7 @@
 .dk-polaroid { touch-action: manipulation; position: absolute; z-index: 30; translate: -50% -50%; rotate: var(--tilt, 0deg); display: block; padding: 0.35rem 0.35rem 0; background: var(--c-polaroid); color: var(--c-ink); border: 0; border-radius: 1px; text-align: center; cursor: pointer; box-shadow: 0 6px 14px rgb(0 0 0 / 0.6); transition: rotate var(--t-base) var(--ease-out), scale var(--t-base) var(--ease-out); }
 .dk-polaroid:hover, .dk-polaroid:focus-visible { rotate: 0deg; scale: 1.05; z-index: 60; }
 .dk-polaroid:focus-visible, .dk-note__paper:focus-visible { outline: 3px solid var(--c-brass); outline-offset: 5px; box-shadow: 0 0 0 8px #0f0f0f, 0 6px 14px rgb(0 0 0 / 0.6); }
-.dk-polaroid--static { position: relative; translate: none; rotate: -1deg; cursor: default; width: min(100%, 15rem); }
+.dk-polaroid--static { position: relative; translate: none; rotate: -1deg; cursor: default; width: min(100%, 15rem, calc((100dvh - 16rem) * 0.8)); }
 .dk-polaroid--static:hover { rotate: -1deg; scale: 1; }
 .dk-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: #8f8f8c; }
 .dk-photo--missing { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--c-ink); }
@@ -190,13 +184,17 @@
 .dk-book__flip:focus-visible { outline-color: var(--c-ink); }
 
 /* One character at full size, over a dimmed desk */
+.dk-desk:has(.dk-focus) { grid-template-columns: minmax(0, 1fr); }
+.dk-desk:has(.dk-focus) .dk-book { display: none; }
+/* The detail takes the whole wall: the phone stays mounted (its ring and call state live in it) but out of sight. */
+.display__body:has(.dk-focus) { grid-template-columns: minmax(0, 1fr); }
+.display__body:has(.dk-focus) .display__dock { display: none; }
 .dk-focus { position: absolute; inset: 0; z-index: 200; display: grid; place-items: center; padding: var(--s-5); background: rgb(8 8 8 / 0.94); border-radius: var(--r-md); animation: dk-appear var(--t-base) var(--ease-out) both; }
-.dk-focus__card { width: min(100%, 60rem); max-height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'photo notes' 'back back'; gap: var(--s-5); align-items: start; }
+.dk-focus__card { width: min(100%, 90rem); height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'photo notes' 'back back'; gap: var(--s-5); align-items: start; }
 .dk-focus__card > .dk-polaroid { grid-area: photo; }
-.dk-focus__notes { grid-area: notes; min-height: 0; max-height: 100%; overflow: hidden; }
+.dk-focus__notes { grid-area: notes; min-height: 0; max-height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--c-brass) transparent; }
 .dk-focus__back { grid-area: back; justify-self: start; }
-.dk-focus__list { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
-.dk-focus__list > li { flex: 1 1 14rem; max-width: 22rem; }
+.dk-focus__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
 .dk-focus__empty { padding: var(--s-4); background: var(--c-paper); color: var(--c-ink); }
 
 /* ---------- Takeover (hint, solution, accusation) ---------- */
@@ -216,15 +214,15 @@
 
 /* ---------- Join ---------- */
 .djoin { flex: 1; display: grid; place-items: center; padding: var(--display-safe-y) var(--display-safe-x); }
-.djoin__card { width: min(100%, 38rem); display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-6) var(--s-5) var(--s-5); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); box-shadow: var(--shadow-lift); }
-.djoin__tab { display: inline-flex; align-items: center; gap: var(--s-2); align-self: flex-start; padding: var(--s-1) var(--s-3); font-family: var(--font-sans); color: var(--c-brass); border: 1px solid var(--c-line); border-radius: var(--r-sm); }
-.djoin__title { font-family: var(--font-typewriter); font-weight: 400; font-size: var(--fs-xl); line-height: var(--lh-tight); }
+.djoin__card { width: min(100%, 38rem); display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-6) var(--s-5) var(--s-5); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.djoin__tab { display: inline-flex; align-items: center; gap: var(--s-2); align-self: flex-start; padding: var(--s-1) var(--s-3); font: 400 var(--fs-xs)/1.4 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-brass); border: 1px solid var(--c-line); border-radius: var(--r-sm); }
+.djoin__title { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; }
 .djoin__lead { color: var(--c-text-muted); }
-.djoin__label { font-family: var(--font-sans); font-size: var(--fs-sm); color: var(--c-text-muted); }
+.djoin__label { font: 400 var(--fs-xs)/1.4 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }
 .djoin__field { position: relative; }
-.djoin__slots { display: flex; justify-content: center; gap: var(--s-5); padding: var(--s-3); background: var(--c-raised); border: 2px solid var(--c-line); border-radius: var(--r-md); }
+.djoin__slots { display: flex; justify-content: center; gap: var(--s-5); padding: var(--s-3); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); }
 .djoin__group { display: flex; gap: var(--s-2); }
-.djoin__slot { width: 1.4ch; text-align: center; font-family: var(--font-typewriter); font-size: var(--fs-xl); line-height: 1.6; color: var(--c-text-muted); }
+.djoin__slot { width: 1ch; text-align: center; font: 700 var(--fs-xl)/1.6 var(--font-mono); color: var(--c-text-muted); }
 .djoin__slot.is-filled { color: var(--c-text); }
 /* The input covers the slots: it takes the clicks and the focus, and its own text and caret stay invisible. */
 .djoin__input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--fs-xl); cursor: text; }
@@ -232,7 +230,7 @@
 .djoin__field:has(.djoin__input[aria-invalid='true']) .djoin__slots { border-color: var(--c-string); }
 .djoin__error { min-height: 1.55em; color: var(--c-string); font-size: var(--fs-sm); }
 .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
-.pad__key { min-height: calc(var(--tap) * 1.3); font-family: var(--font-sans); font-size: var(--fs-lg); color: var(--c-text); background: var(--c-raised); border: 1px solid var(--c-line); border-radius: var(--r-md); cursor: pointer; }
+.pad__key { min-height: calc(var(--tap) * 1.3); font-family: var(--font-mono); font-size: var(--fs-lg); color: var(--c-text); background: var(--c-raised); border: 1px solid var(--c-line); border-radius: var(--r-md); cursor: pointer; }
 .pad__key:hover:not(:disabled) { border-color: var(--c-brass); }
 .pad__key:active:not(:disabled) { transform: translateY(1px); }
 .pad__key--aux { font-size: var(--fs-sm); color: var(--c-text-muted); }
@@ -266,7 +264,7 @@
 @keyframes dk-fade-out { to { opacity: 0; } }
 
 /* Guidelines review: contained scrolling in the dock, panels and overlays; steady digits */
-.sound__panel, .dk-focus, .takeover, .dk-book__body { overscroll-behavior: contain; }
+.dk-focus, .takeover, .dk-book__body { overscroll-behavior: contain; }
 .band__badge, .takeover__timer, .djoin__input { font-variant-numeric: tabular-nums; }
 .pad__key, .vnav__tab, .sound__button { touch-action: manipulation; }
 /* 44px floor for touch, whatever the root scale */
@@ -284,3 +282,9 @@
 .sound__button { min-width: max(44px, 3rem); justify-content: center; padding: 0 var(--s-2); }
 .vnav__tab:focus-visible, .sound__button:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; }
 .dk-focus__back .icon-btn { min-width: max(44px, 3.25rem); min-height: max(44px, 3.25rem); }
+
+
+/* Status panels on the wall: the Lead's recipe (lead.css), flat, uppercase title, no flicker. */
+:root.is-wall .status-panel { border-radius: var(--r-md); box-shadow: none; }
+:root.is-wall .status-panel__title { font: 400 2rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+:root.is-wall .status-panel--loading .status-panel__icon { animation: none; }
