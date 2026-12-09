@@ -8,11 +8,12 @@ import { StatusPanel } from './components/StatusPanel'
 import i18n from './i18n'
 import SignIn from './pages/SignIn'
 import Callback from './pages/Callback'
+import { loadCaseList, loadDesk, pageRoute } from './pages/leadPages'
 import NotFound from './pages/NotFound'
 
-// The Lead tree is lazy so a future detective never downloads it.
-const CaseList = lazy(() => import('./pages/CaseList'))
-const Desk = lazy(() => import('./pages/Desk'))
+// The Lead tree is lazy so a future detective never downloads it. The session gate preloads the page it opens.
+const CaseList = pageRoute(loadCaseList)
+const Desk = pageRoute(loadDesk)
 // Display tree: anonymous seat, lazy so the Lead and a future detective never download it.
 const DisplayJoin = lazy(() => import('./display/DisplayJoin'))
 const DisplayLive = lazy(() => import('./display/DisplayLive'))

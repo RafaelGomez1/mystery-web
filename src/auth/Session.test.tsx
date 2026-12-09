@@ -8,6 +8,7 @@ import { ENTER_MAX_MS, ENTER_MS, Session, STALL_MS } from './Session'
 
 const registerUser = vi.fn()
 const searchCases = vi.fn()
+const loadLeadPage = vi.fn()
 const signOut = vi.fn()
 const signIn = vi.fn()
 let authState = { configured: false, isLoading: false, isAuthenticated: true }
@@ -16,6 +17,7 @@ vi.mock('../api/client', async (orig) => {
   const mod = await orig<typeof import('../api/client')>()
   return { ...mod, api: { ...mod.api, registerUser: (...a: unknown[]) => registerUser(...a), searchCases: (...a: unknown[]) => searchCases(...a) } }
 })
+vi.mock('../pages/leadPages', () => ({ loadLeadPage: (...a: unknown[]) => loadLeadPage(...a) }))
 vi.mock('./useLeadAuth', () => ({
   useLeadAuth: () => ({
     ...authState,
@@ -46,6 +48,8 @@ describe('Session gate', () => {
     registerUser.mockReset()
     searchCases.mockReset()
     searchCases.mockResolvedValue([])
+    loadLeadPage.mockReset()
+    loadLeadPage.mockResolvedValue({ default: () => null })
     signOut.mockReset()
     signIn.mockReset()
     sessionStorage.clear()
@@ -179,6 +183,27 @@ describe('Session gate', () => {
       expect(screen.queryByText('casos')).not.toBeInTheDocument()
       await act(async () => void (await vi.advanceTimersByTimeAsync(ENTER_MAX_MS)))
       expect(screen.getByText('casos')).toBeInTheDocument()
+    })
+
+    it('keeps the print up until the page code has downloaded, past the cases cap', async () => {
+      registerUser.mockResolvedValue({ id: 'u', email: 'a@b.c' })
+      let arrive = () => {}
+      loadLeadPage.mockReturnValue(new Promise((resolve) => (arrive = () => resolve({ default: () => null }))))
+      renderGate()
+      expect(loadLeadPage).toHaveBeenCalledWith('/lead')
+      expect(await screen.findByRole('heading', { name: 'Identificado' })).toBeInTheDocument()
+      await act(async () => void (await vi.advanceTimersByTimeAsync(ENTER_MAX_MS * 2)))
+      expect(screen.queryByText('casos')).not.toBeInTheDocument()
+      await act(async () => arrive())
+      expect(await screen.findByText('casos')).toBeInTheDocument()
+    })
+
+    it('leaves a failed page download to the route', async () => {
+      registerUser.mockResolvedValue({ id: 'u', email: 'a@b.c' })
+      loadLeadPage.mockRejectedValue(new Error('chunk'))
+      renderGate()
+      await act(async () => void (await vi.advanceTimersByTimeAsync(ENTER_MS)))
+      expect(await screen.findByText('casos')).toBeInTheDocument()
     })
 
     it('skips the beat when the gate mounts already registered', async () => {

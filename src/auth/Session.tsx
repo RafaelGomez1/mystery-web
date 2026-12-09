@@ -7,6 +7,7 @@ import { casesQuery } from '../api/hooks'
 import { IdentityCheck } from '../components/IdentityCheck'
 import { StatusPanel } from '../components/StatusPanel'
 import { config } from '../config'
+import { loadLeadPage } from '../pages/leadPages'
 import { useLeadAuth } from './useLeadAuth'
 import { useStalled } from './useStalled'
 
@@ -14,9 +15,10 @@ const RELOGIN_KEY = 'mystery.relogin'
 const SSO_KEY = 'mystery.sso'
 /** How long the gate may wait on Auth0 or the user registration before offering a way out. */
 export const STALL_MS = 15_000
-/** The identified beat before the case list: at least this long, while the cases load. */
+/** The identified beat before the Lead page: at least this long, while the page code and the cases load. */
 export const ENTER_MS = 600
-/** If the cases are slower than this, go on anyway: the case list shows its own loading state. */
+/** If the cases are slower than this, go on anyway: the case list shows its own loading state. The page code has no
+ * cap: the route cannot render without it, and waiting here keeps the print up instead of the generic fallback. */
 export const ENTER_MAX_MS = 2500
 
 /**
@@ -73,19 +75,30 @@ export function Session() {
     if (isAuthenticated) sessionStorage.removeItem(SSO_KEY)
   }, [isAuthenticated])
 
-  // Identified: hold the stamp for a beat and load the cases meanwhile, so the case list opens filled. Only when the
-  // registration finishes on this mount; a gate that mounts already registered (navigation within /lead) skips it.
+  // Start downloading the page this gate opens right away, while the user is still being identified.
+  useEffect(() => {
+    loadLeadPage(location.pathname).catch(() => undefined)
+  }, [location.pathname])
+
+  // Identified: hold the stamp for a beat while the page code and the cases load, so the page opens ready (no generic
+  // fallback, no second loader). Only when the registration finishes on this mount; a gate that mounts already
+  // registered (navigation within /lead) skips it.
   const queryClient = useQueryClient()
   const [entered, setEntered] = useState(() => registration.isSuccess)
-  const prefetchCases = useEffectEvent(() =>
-    queryClient.prefetchQuery({ ...casesQuery(getTokens), retry: false }),
+  const prepare = useEffectEvent((wait: (ms: number) => Promise<void>) =>
+    Promise.all([
+      // A failed download is left to the route, as before.
+      loadLeadPage(location.pathname).catch(() => undefined),
+      Promise.race([queryClient.prefetchQuery({ ...casesQuery(getTokens), retry: false }), wait(ENTER_MAX_MS)]),
+      wait(ENTER_MS),
+    ]),
   )
   useEffect(() => {
     if (!registration.isSuccess || entered) return
     let live = true
     const timers: ReturnType<typeof setTimeout>[] = []
     const wait = (ms: number) => new Promise<void>((resolve) => timers.push(setTimeout(resolve, ms)))
-    void Promise.race([Promise.all([prefetchCases(), wait(ENTER_MS)]), wait(ENTER_MAX_MS)]).then(() => {
+    void prepare(wait).then(() => {
       if (live) setEntered(true)
     })
     return () => {
