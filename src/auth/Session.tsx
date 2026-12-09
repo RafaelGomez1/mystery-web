@@ -1,8 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api/client'
+import { casesQuery } from '../api/hooks'
+import { IdentityCheck } from '../components/IdentityCheck'
 import { StatusPanel } from '../components/StatusPanel'
 import { config } from '../config'
 import { useLeadAuth } from './useLeadAuth'
@@ -12,6 +14,10 @@ const RELOGIN_KEY = 'mystery.relogin'
 const SSO_KEY = 'mystery.sso'
 /** How long the gate may wait on Auth0 or the user registration before offering a way out. */
 export const STALL_MS = 15_000
+/** The identified beat before the case list: at least this long, while the cases load. */
+export const ENTER_MS = 600
+/** If the cases are slower than this, go on anyway: the case list shows its own loading state. */
+export const ENTER_MAX_MS = 2500
 
 /**
  * Gate for every Lead route: requires a sign-in, then registers the user (the API asks for it after
@@ -67,44 +73,61 @@ export function Session() {
     if (isAuthenticated) sessionStorage.removeItem(SSO_KEY)
   }, [isAuthenticated])
 
+  // Identified: hold the stamp for a beat and load the cases meanwhile, so the case list opens filled. Only when the
+  // registration finishes on this mount; a gate that mounts already registered (navigation within /lead) skips it.
+  const queryClient = useQueryClient()
+  const [entered, setEntered] = useState(() => registration.isSuccess)
+  const prefetchCases = useEffectEvent(() =>
+    queryClient.prefetchQuery({ ...casesQuery(getTokens), retry: false }),
+  )
+  useEffect(() => {
+    if (!registration.isSuccess || entered) return
+    let live = true
+    const timers: ReturnType<typeof setTimeout>[] = []
+    const wait = (ms: number) => new Promise<void>((resolve) => timers.push(setTimeout(resolve, ms)))
+    void Promise.race([Promise.all([prefetchCases(), wait(ENTER_MS)]), wait(ENTER_MAX_MS)]).then(() => {
+      if (live) setEntered(true)
+    })
+    return () => {
+      live = false
+      timers.forEach(clearTimeout)
+    }
+  }, [registration.isSuccess, entered])
+
   const waiting = isLoading || (isAuthenticated && (registration.isPending || unauthorized))
   const stalled = useStalled(waiting, STALL_MS)
   if (waiting && stalled) {
     return (
-      <StatusPanel
-        lead
-        tone="error"
-        title={t('bootstrap.stalledTitle')}
-        text={t('bootstrap.stalledText')}
-        actions={[
-          { label: t('bootstrap.reload'), onClick: () => window.location.reload() },
-          {
-            label: t('bootstrap.reset'),
-            variant: 'secondary',
-            onClick: () => {
-              // Local reset only: Auth0's own logout may be the thing that is hanging.
-              localStorage.clear()
-              sessionStorage.clear()
-              window.location.assign('/signin')
-            },
-          },
-        ]}
-      />
+      <IdentityCheck phase="stalled">
+        <button type="button" className="btn btn--primary" onClick={() => window.location.reload()}>
+          {t('bootstrap.reload')}
+        </button>
+        <button
+          type="button"
+          className="btn btn--secondary"
+          onClick={() => {
+            // Local reset only: Auth0's own logout may be the thing that is hanging.
+            localStorage.clear()
+            sessionStorage.clear()
+            window.location.assign('/signin')
+          }}
+        >
+          {t('bootstrap.reset')}
+        </button>
+      </IdentityCheck>
     )
   }
 
-  if (isLoading || goingToSso) return <StatusPanel lead tone="loading" title={t('bootstrap.title')} />
+  if (isLoading || goingToSso) return <IdentityCheck phase="print" />
   if (!isAuthenticated) {
     return <Navigate to="/signin" replace state={{ returnTo: location.pathname + location.search }} />
   }
-  if (registration.isPending || unauthorized) {
-    return <StatusPanel lead tone="loading" title={t('bootstrap.title')} />
-  }
+  if (registration.isPending || unauthorized) return <IdentityCheck phase="match" />
   if (registration.isError) {
     if (registration.error instanceof ApiError && registration.error.code === 'MISSING_EMAIL') {
       return (
         <StatusPanel
-        lead
+          lead
           tone="error"
           title={t('bootstrap.missingEmailTitle')}
           text={t('bootstrap.missingEmailText')}
@@ -125,5 +148,6 @@ export function Session() {
       />
     )
   }
+  if (!entered) return <IdentityCheck phase="enter" />
   return <Outlet />
 }

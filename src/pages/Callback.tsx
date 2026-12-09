@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
 import { useLeadAuth } from '../auth/useLeadAuth'
+import { IdentityCheck } from '../components/IdentityCheck'
 import { StatusPanel } from '../components/StatusPanel'
 
 /** Auth0 finishes the code exchange on load and then redirects through onRedirectCallback. */
@@ -25,5 +26,5 @@ export default function Callback() {
   const finishingRedirect = params.has('code') && params.has('state')
   if (!isLoading && isAuthenticated && !finishingRedirect) return <Navigate to="/lead" replace />
   if (!isLoading && !isAuthenticated && !finishingRedirect) return <Navigate to="/signin" replace />
-  return <StatusPanel lead tone="loading" title={t('callback.title')} text={t('callback.text')} />
+  return <IdentityCheck phase="print" />
 }

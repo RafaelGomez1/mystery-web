@@ -4,16 +4,17 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import { Session, STALL_MS } from './Session'
+import { ENTER_MAX_MS, ENTER_MS, Session, STALL_MS } from './Session'
 
 const registerUser = vi.fn()
+const searchCases = vi.fn()
 const signOut = vi.fn()
 const signIn = vi.fn()
 let authState = { configured: false, isLoading: false, isAuthenticated: true }
 
 vi.mock('../api/client', async (orig) => {
   const mod = await orig<typeof import('../api/client')>()
-  return { ...mod, api: { ...mod.api, registerUser: (...a: unknown[]) => registerUser(...a) } }
+  return { ...mod, api: { ...mod.api, registerUser: (...a: unknown[]) => registerUser(...a), searchCases: (...a: unknown[]) => searchCases(...a) } }
 })
 vi.mock('./useLeadAuth', () => ({
   useLeadAuth: () => ({
@@ -25,8 +26,7 @@ vi.mock('./useLeadAuth', () => ({
   }),
 }))
 
-function renderGate() {
-  const client = new QueryClient()
+function renderGate(client = new QueryClient()) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/lead']}>
@@ -44,6 +44,8 @@ function renderGate() {
 describe('Session gate', () => {
   beforeEach(() => {
     registerUser.mockReset()
+    searchCases.mockReset()
+    searchCases.mockResolvedValue([])
     signOut.mockReset()
     signIn.mockReset()
     sessionStorage.clear()
@@ -63,7 +65,7 @@ describe('Session gate', () => {
     await waitFor(() => expect(signIn).toHaveBeenCalledWith('/lead'))
     expect(signIn).toHaveBeenCalledTimes(1)
     expect(sessionStorage.getItem('mystery.sso')).toBe('1')
-    expect(screen.getByText(/preparando tu mesa/i)).toBeInTheDocument()
+    expect(screen.getByText(/tomando tu huella/i)).toBeInTheDocument()
   })
 
   it('falls back to the sign-in screen when the automatic SSO attempt already happened', () => {
@@ -108,14 +110,14 @@ describe('Session gate', () => {
   it('shows the loading panel while auth is loading, without registering', () => {
     authState = { configured: false, isLoading: true, isAuthenticated: false }
     renderGate()
-    expect(screen.getByText(/preparando tu mesa/i)).toBeInTheDocument()
+    expect(screen.getByText(/tomando tu huella/i)).toBeInTheDocument()
     expect(registerUser).not.toHaveBeenCalled()
   })
 
   it('shows the loading panel while the registration is pending', () => {
     registerUser.mockReturnValue(new Promise(() => undefined))
     renderGate()
-    expect(screen.getByText(/preparando tu mesa/i)).toBeInTheDocument()
+    expect(screen.getByText(/cotejando con el archivo/i)).toBeInTheDocument()
     expect(screen.queryByText('casos')).not.toBeInTheDocument()
   })
 
@@ -125,7 +127,7 @@ describe('Session gate', () => {
     await waitFor(() => expect(signIn).toHaveBeenCalledWith('/lead'))
     expect(signIn).toHaveBeenCalledTimes(1)
     expect(sessionStorage.getItem('mystery.relogin')).toBe('1')
-    expect(screen.getByText(/preparando tu mesa/i)).toBeInTheDocument()
+    expect(screen.getByText(/cotejando con el archivo/i)).toBeInTheDocument()
   })
 
   it('shows the error instead of looping when a re-login already happened', async () => {
@@ -151,6 +153,44 @@ describe('Session gate', () => {
     expect(signOut).toHaveBeenCalled()
   })
 
+  describe('identified beat', () => {
+    beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))
+    afterEach(() => vi.useRealTimers())
+
+    it('stamps the print and loads the cases before opening the case list', async () => {
+      registerUser.mockResolvedValue({ id: 'u', email: 'a@b.c' })
+      searchCases.mockResolvedValue([{ id: 'c1' }])
+      const client = new QueryClient()
+      renderGate(client)
+      expect(await screen.findByRole('heading', { name: 'Identificado' })).toBeInTheDocument()
+      expect(screen.queryByText('casos')).not.toBeInTheDocument()
+      await act(async () => void (await vi.advanceTimersByTimeAsync(ENTER_MS)))
+      expect(screen.getByText('casos')).toBeInTheDocument()
+      expect(searchCases).toHaveBeenCalledWith('access')
+      expect(client.getQueryData(['cases'])).toEqual([{ id: 'c1' }])
+    })
+
+    it('goes on to the case list when the cases are slow', async () => {
+      registerUser.mockResolvedValue({ id: 'u', email: 'a@b.c' })
+      searchCases.mockReturnValue(new Promise(() => {}))
+      renderGate()
+      expect(await screen.findByRole('heading', { name: 'Identificado' })).toBeInTheDocument()
+      await act(async () => void (await vi.advanceTimersByTimeAsync(ENTER_MS)))
+      expect(screen.queryByText('casos')).not.toBeInTheDocument()
+      await act(async () => void (await vi.advanceTimersByTimeAsync(ENTER_MAX_MS)))
+      expect(screen.getByText('casos')).toBeInTheDocument()
+    })
+
+    it('skips the beat when the gate mounts already registered', async () => {
+      registerUser.mockResolvedValue({ id: 'u', email: 'a@b.c' })
+      const client = new QueryClient()
+      client.setQueryData(['register-user', 'auth0|1'], { id: 'u', email: 'a@b.c' })
+      renderGate(client)
+      expect(screen.getByText('casos')).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Identificado' })).not.toBeInTheDocument()
+    })
+  })
+
   describe('when the wait never ends', () => {
     beforeEach(() => vi.useFakeTimers())
     afterEach(() => vi.useRealTimers())
@@ -158,7 +198,7 @@ describe('Session gate', () => {
     it('offers a way out when Auth0 never finishes loading', () => {
       authState = { configured: false, isLoading: true, isAuthenticated: false }
       renderGate()
-      expect(screen.getByText('Preparando tu mesa…')).toBeInTheDocument()
+      expect(screen.getByText('Tomando tu huella…')).toBeInTheDocument()
       act(() => void vi.advanceTimersByTime(STALL_MS))
       expect(screen.getByText('Esto está tardando demasiado')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument()
