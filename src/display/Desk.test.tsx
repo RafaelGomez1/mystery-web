@@ -150,7 +150,7 @@ describe('Desk', () => {
   describe('live changes', () => {
     const grown = (text: string) => columns().map((c) => (c.id === 'c2' ? { ...c, notes: [{ id: 'n2', text }] } : c))
 
-    it('writes a new note onto its post-it, announces it once and settles', () => {
+    it('writes a new note onto its post-it, announces it once and settles', async () => {
       vi.useFakeTimers()
       const { rerender } = render(<Desk {...props()} />)
       rerender(<Desk {...props({ liveSignal: 1 })} />)
@@ -158,83 +158,122 @@ describe('Desk', () => {
       const postit = screen.getByText('Tenía una llave.', { selector: '.sr-only' })
       expect(postit.closest('.dk-note')).toHaveClass('is-add')
       expect(screen.getByRole('status')).toHaveTextContent('Nota nueva de Ramón: Tenía una llave.')
-      act(() => void vi.advanceTimersByTime(900))
-      // Mid-writing: some words are inked, the rest are still invisible but hold their place.
-      const unwritten = document.querySelector('.dk-note.is-add .dk-unwritten')?.textContent ?? ''
-      expect(unwritten.length).toBeGreaterThan(0)
-      expect(unwritten.length).toBeLessThan('Tenía una llave.'.length)
-      act(() => void vi.advanceTimersByTime(2500))
+      // Letter by letter, still to be uncovered by the marker; no pin on a post-it.
+      const ink = document.querySelector('.dk-note.is-add .dk-ink--unwritten') as HTMLElement
+      expect(ink).toHaveAttribute('aria-hidden', 'true')
+      expect(ink.querySelectorAll('.dk-ch')).toHaveLength('Tenía una llave.'.replace(/ /g, '').length)
+      expect(document.querySelector('.dk-note .dk-pin')).toBeNull()
+      // The pad it is written on, on the board's fx layer.
+      expect(document.querySelector('.dk-fx .dk-pad')).not.toBeNull()
+      await act(() => vi.advanceTimersByTimeAsync(3400))
       expect(document.querySelector('.dk-note.is-add')).toBeNull()
+      expect(document.querySelector('.dk-pad')).toBeNull()
       expect(screen.getByText('Tenía una llave.')).toBeInTheDocument()
     })
 
-    it('writes a general note into the notebook', () => {
+    it('writes a general note into the notebook in pencil', async () => {
       vi.useFakeTimers()
       const { rerender } = render(<Desk {...props()} />)
       rerender(<Desk {...props({ liveSignal: 1 })} />)
       rerender(<Desk {...props({ liveSignal: 1, general: [...general, { id: 'g2', text: 'Otra cosa.' }] })} />)
-      expect(document.querySelector('.dk-para.is-add')).not.toBeNull()
+      expect(document.querySelector('.dk-para.is-add .dk-ink--unwritten')).not.toBeNull()
       expect(screen.getByRole('status')).toHaveTextContent('Nota nueva de Cuaderno: Otra cosa.')
-      act(() => void vi.advanceTimersByTime(3000))
+      await act(() => vi.advanceTimersByTimeAsync(3000))
       expect(document.querySelector('.dk-para.is-add')).toBeNull()
       expect(screen.getByText('Otra cosa.')).toBeInTheDocument()
     })
 
-    it('crosses out an edited note before writing the new words', () => {
+    it('scribbles over an edited post-it before writing the new words', async () => {
       vi.useFakeTimers()
       const { rerender } = render(<Desk {...props()} />)
       rerender(<Desk {...props({ liveSignal: 1 })} />)
       const edited = columns().map((c) => (c.id === 'c1' ? { ...c, notes: [{ id: 'n1', text: 'Se validó a las 3:58.' }] } : c))
       rerender(<Desk {...props({ liveSignal: 1, columns: edited })} />)
       const note = document.querySelector('.dk-note.is-edit') as HTMLElement
-      expect(note.querySelector('.dk-scratched')).toHaveTextContent('Su billete se validó a las 2:58.')
+      expect(note.querySelector('.dk-ink--struck')).toHaveTextContent('Su billete se validó a las 2:58.')
       expect(screen.getByRole('status')).toHaveTextContent('Nota cambiada de Elvira')
-      act(() => void vi.advanceTimersByTime(3000))
+      await act(() => vi.advanceTimersByTimeAsync(1200))
+      expect(note.querySelector('.dk-ink--struck')).toBeNull()
+      expect(note.querySelector('.dk-ink--unwritten')).toHaveTextContent('Se validó a las 3:58.')
+      await act(() => vi.advanceTimersByTimeAsync(2000))
       expect(document.querySelector('.dk-note.is-edit')).toBeNull()
       expect(screen.getByText('Se validó a las 3:58.')).toBeInTheDocument()
     })
 
-    it('keeps a removed note on the board until it has been thrown away', () => {
+    it('keeps a removed note on the board until it has been thrown away', async () => {
       vi.useFakeTimers()
       const { rerender } = render(<Desk {...props()} />)
       rerender(<Desk {...props({ liveSignal: 1 })} />)
       const removed = columns().map((c) => (c.id === 'c1' ? { ...c, notes: [] } : c))
       rerender(<Desk {...props({ liveSignal: 1, columns: removed })} />)
-      expect(document.querySelector('.dk-note.is-remove')).not.toBeNull()
+      expect(document.querySelector('.dk-note.is-remove .dk-ink--letters')).not.toBeNull()
       expect(screen.getByRole('status')).toHaveTextContent('Nota quitada de Elvira')
-      act(() => void vi.advanceTimersByTime(1600))
+      await act(() => vi.advanceTimersByTimeAsync(2500))
       expect(screen.queryByText('Su billete se validó a las 2:58.')).not.toBeInTheDocument()
       expect(screen.queryByRole('list', { name: 'Notas de Elvira' })).not.toBeInTheDocument()
     })
 
-    it('scribbles out a general note, which then leaves the notebook', () => {
+    it('rubs out an edited general note and writes it again over the ghost of the old words', async () => {
+      vi.useFakeTimers()
+      const { rerender } = render(<Desk {...props()} />)
+      rerender(<Desk {...props({ liveSignal: 1 })} />)
+      rerender(<Desk {...props({ liveSignal: 1, general: [{ id: 'g1', text: 'Fue a las 3:20.' }] })} />)
+      expect(document.querySelector('.dk-para.is-edit .dk-ink--letters')).toHaveTextContent('La llamada fue a las 3:12.')
+      await act(() => vi.advanceTimersByTimeAsync(1600))
+      expect(document.querySelector('.dk-para__ghost')).toHaveTextContent('La llamada fue a las 3:12.')
+      expect(document.querySelector('.dk-para.is-edit .dk-ink--unwritten')).toHaveTextContent('Fue a las 3:20.')
+      await act(() => vi.advanceTimersByTimeAsync(1500))
+      expect(document.querySelector('.dk-para__ghost')).toBeNull()
+      expect(screen.getByText('Fue a las 3:20.')).toBeInTheDocument()
+    })
+
+    it('rubs out a removed general note, then the gap closes', async () => {
       vi.useFakeTimers()
       const { rerender } = render(<Desk {...props()} />)
       rerender(<Desk {...props({ liveSignal: 1 })} />)
       rerender(<Desk {...props({ liveSignal: 1, general: [] })} />)
       expect(document.querySelector('.dk-para.is-remove')).not.toBeNull()
-      act(() => void vi.advanceTimersByTime(1600))
+      await act(() => vi.advanceTimersByTimeAsync(1600))
+      expect(document.querySelector('.dk-para.is-collapsing')).not.toBeNull()
+      await act(() => vi.advanceTimersByTimeAsync(600))
       expect(screen.queryByText('La llamada fue a las 3:12.')).not.toBeInTheDocument()
     })
 
-    it('voices each animation: pen and pin for a new note, crumple and toss for a thrown one', () => {
+    it('voices each animation: pen and paper for a new note, crumple and toss for a thrown one', async () => {
       vi.useFakeTimers()
       const played: string[] = []
       const spy = vi.spyOn(sound, 'play').mockImplementation((cue) => void played.push(cue))
       const { rerender } = render(<Desk {...props()} />)
       rerender(<Desk {...props({ liveSignal: 1 })} />)
       rerender(<Desk {...props({ liveSignal: 1, columns: grown('Hola.') })} />)
-      act(() => void vi.advanceTimersByTime(2100))
-      expect(played).toEqual(['pen', 'pin'])
+      await act(() => vi.advanceTimersByTimeAsync(2700))
+      expect(played).toEqual(['pen', 'paper'])
       played.length = 0
       const edited = grown('Hola.').map((c) => (c.id === 'c2' ? { ...c, notes: [{ id: 'n2', text: 'Adiós.' }] } : c))
       rerender(<Desk {...props({ liveSignal: 2, columns: edited })} />)
-      act(() => void vi.advanceTimersByTime(2500))
-      expect(played).toEqual(['paper', 'pen', 'pin'])
+      await act(() => vi.advanceTimersByTimeAsync(2500))
+      expect(played).toEqual(['pen', 'pen'])
       played.length = 0
       rerender(<Desk {...props({ liveSignal: 3, columns: columns() })} />)
-      act(() => void vi.advanceTimersByTime(1600))
-      expect(played).toEqual(['crumple', 'toss'])
+      await act(() => vi.advanceTimersByTimeAsync(2500))
+      expect(played).toEqual(['paper', 'crumple', 'toss'])
+      played.length = 0
+      rerender(<Desk {...props({ liveSignal: 4, general: [] })} />)
+      await act(() => vi.advanceTimersByTimeAsync(2500))
+      expect(played).toEqual(['rub'])
+      spy.mockRestore()
+    })
+
+    it('falls silent when the desk goes away mid-animation', async () => {
+      vi.useFakeTimers()
+      const played: string[] = []
+      const spy = vi.spyOn(sound, 'play').mockImplementation((cue) => void played.push(cue))
+      const { rerender, unmount } = render(<Desk {...props()} />)
+      rerender(<Desk {...props({ liveSignal: 1 })} />)
+      rerender(<Desk {...props({ liveSignal: 1, columns: grown('Hola.') })} />)
+      unmount()
+      await act(() => vi.advanceTimersByTimeAsync(3000))
+      expect(played).toEqual([])
       spy.mockRestore()
     })
 

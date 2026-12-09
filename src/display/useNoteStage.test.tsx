@@ -1,10 +1,15 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { toMap, type NoteMap } from './noteStage'
+import { FIXED_MS, toMap, typingMs, type NoteMap } from './noteStage'
 import { ARM_MS, useNoteStage } from './useNoteStage'
 
 const note = (id: string, text = id) => ({ id, text })
 const map = (...texts: [string, string][]) => toMap([{ id: 'c1', notes: texts.map(([id, text]) => note(id, text)) }], [])
+
+// Three-letter notes: the shortest writing time.
+const ADD_MS = FIXED_MS.postit.add + typingMs('two')
+const EDIT_MS = FIXED_MS.postit.edit + 600 + typingMs('TWO')
+const REMOVE_MS = FIXED_MS.postit.remove
 
 type Props = { ready: boolean; source: NoteMap; liveSignal: number; reduced: boolean }
 const start = (over: Partial<Props> = {}) => {
@@ -42,9 +47,9 @@ describe('useNoteStage', () => {
     const { result, rerender, initial, onJob } = start()
     rerender({ ...initial, liveSignal: 1 })
     rerender({ ...initial, liveSignal: 1, source: map(['a', 'one'], ['b', 'two']) })
-    expect(result.current.phases.b).toMatchObject({ kind: 'add', ms: 2000 })
-    expect(onJob).toHaveBeenCalledWith(expect.objectContaining({ kind: 'add' }), 2000)
-    act(() => void vi.advanceTimersByTime(2000))
+    expect(result.current.phases.b).toMatchObject({ kind: 'add', ms: ADD_MS, typeMs: typingMs('two'), eraseMs: 0 })
+    expect(onJob).toHaveBeenCalledWith(expect.objectContaining({ kind: 'add' }), { ms: ADD_MS, typeMs: typingMs('two'), eraseMs: 0 })
+    act(() => void vi.advanceTimersByTime(ADD_MS))
     expect(result.current.phases).toEqual({})
     expect(result.current.notes.c1.map((n) => n.id)).toEqual(['a', 'b'])
   })
@@ -54,9 +59,9 @@ describe('useNoteStage', () => {
     rerender({ ...initial, source: map(), liveSignal: 2 })
     rerender({ ...initial, liveSignal: 2, source: map(['a', 'one'], ['b', 'two']) })
     expect(Object.keys(result.current.phases)).toEqual(['a'])
-    act(() => void vi.advanceTimersByTime(2000))
+    act(() => void vi.advanceTimersByTime(ADD_MS))
     expect(Object.keys(result.current.phases)).toEqual(['b'])
-    act(() => void vi.advanceTimersByTime(2000))
+    act(() => void vi.advanceTimersByTime(ADD_MS))
     expect(result.current.phases).toEqual({})
     expect(result.current.notes.c1).toHaveLength(2)
   })
@@ -67,10 +72,10 @@ describe('useNoteStage', () => {
     rerender({ ...initial, liveSignal: 1, source: map(['b', 'TWO']) })
     expect(result.current.phases.a.kind).toBe('remove')
     expect(result.current.notes.c1.map((n) => n.id)).toEqual(['a', 'b'])
-    act(() => void vi.advanceTimersByTime(1500))
+    act(() => void vi.advanceTimersByTime(REMOVE_MS))
     expect(result.current.notes.c1.map((n) => n.id)).toEqual(['b'])
-    expect(result.current.phases.b).toMatchObject({ kind: 'edit', oldText: 'two' })
-    act(() => void vi.advanceTimersByTime(2400))
+    expect(result.current.phases.b).toMatchObject({ kind: 'edit', oldText: 'two', ms: EDIT_MS })
+    act(() => void vi.advanceTimersByTime(EDIT_MS))
     expect(result.current.phases).toEqual({})
     expect(result.current.notes.c1).toEqual([note('b', 'TWO')])
   })

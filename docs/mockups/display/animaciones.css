@@ -1,0 +1,86 @@
+/* Display board animations mockup: a real post-it (sticky strip, curl), the throw-away crumple in two renderers
+   (Canvas 2D mesh vs WebGL/three.js) and the notebook eraser. Mockup only, not shipped code. */
+@font-face { font-family: "Caveat"; font-weight: 600; font-display: swap;
+  src: url("../../../node_modules/@fontsource/caveat/files/caveat-latin-600-normal.woff2") format("woff2"); }
+
+@property --curl { syntax: "<angle>"; inherits: true; initial-value: 4deg; }
+
+.wall { padding-bottom: calc(var(--s-5) + 52px); }
+.board { isolation: isolate; }
+.side { padding-top: 2.6rem; }
+
+/* ---------- post-it ---------- */
+.note { position: absolute; z-index: 20; width: 6.4rem; translate: -50% -50%; rotate: var(--r, 0deg); }
+.note.is-moving { z-index: 80; }
+/* The shadow sits under the lifted bottom edge: the glue strip is flat to the felt, the rest curls away from it. */
+.note__shadow { position: absolute; left: 4%; right: 4%; top: 1.1rem; bottom: -0.1rem; background: rgb(0 0 0 / 0.62);
+  border-radius: 6% 6% 22% 22% / 4% 4% 14% 14%; filter: blur(0.32rem); translate: 0 0.22rem; }
+.note__sheet {
+  position: relative; aspect-ratio: 1; padding: 1.1rem 0.55rem 0.5rem; overflow: hidden;
+  color: rgb(17 17 17 / 0.93); font: 600 1.2rem/1.02 var(--font-hand); overflow-wrap: break-word;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.12) 0 0.85rem, rgb(120 90 0 / 0.10) 0.85rem calc(0.85rem + 1px), transparent calc(0.85rem + 1px)),
+    linear-gradient(174deg, #f7e478 0%, #f1d964 46%, #e6ca50 100%);
+  box-shadow: 0 0 0 0.5px rgb(120 90 0 / 0.25), 0 1px 1px rgb(0 0 0 / 0.35);
+  transform-origin: 50% 0; transform: perspective(22rem) rotateX(var(--curl));
+}
+/* paper grain */
+.note__sheet::before, .pad i::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.5; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.45 0 0 0 0 0.1 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* light on the curl: the lifted lower half catches a little more light and darkens right at the edge */
+.note__sheet::after { content: ""; position: absolute; inset: 45% 0 0 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.08) 65%, rgb(90 60 0 / 0.16)); }
+.note__text { position: relative; text-shadow: 0 0 0.6px rgb(0 0 0 / 0.35); }
+.w { display: inline-block; white-space: nowrap; }
+.ch { display: inline-block; }
+.is-unwritten .ch { clip-path: inset(-40% 105% -40% -15%); }
+/* the strip being pressed down: one light pass along it */
+.note__smooth { position: absolute; left: 0; top: 0; width: 45%; height: 0.85rem; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.4), transparent); }
+
+/* the pad the sheet is written on and peeled from */
+.pad { position: absolute; z-index: 70; width: 6.4rem; aspect-ratio: 1; translate: -50% -50%; rotate: -5deg; scale: 1.12; }
+.pad i { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(174deg, #efd862, #e2c64c); border-bottom: 1px solid rgb(110 80 0 / 0.3); }
+.pad i:nth-child(1) { translate: 0.2rem 0.34rem; background: #d9bd46; box-shadow: 0 1.2rem 1.6rem rgb(0 0 0 / 0.55), 0 0.3rem 0.4rem rgb(0 0 0 / 0.4); }
+.pad i:nth-child(2) { translate: 0.13rem 0.22rem; }
+.pad i:nth-child(3) { translate: 0.06rem 0.1rem; }
+
+/* ---------- wastebasket (top-down wire basket) ---------- */
+.bin { position: absolute; right: 1.1rem; bottom: 1.1rem; width: 5.4rem; height: 5.4rem; pointer-events: none; }
+.bin svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bin__in { z-index: 40; filter: drop-shadow(0.25rem 0.45rem 0.5rem rgb(0 0 0 / 0.7)); }
+.bin__rim { z-index: 45; }
+.bin.is-over .bin__rim { z-index: 60; }
+.bin.is-hit { animation: bin-hit 320ms cubic-bezier(0.3, 0.7, 0.4, 1); }
+@keyframes bin-hit { 30% { translate: 0.08rem 0.06rem; rotate: 1.2deg; } 60% { translate: -0.05rem -0.03rem; rotate: -0.6deg; } }
+
+/* overlays the crumple is drawn on */
+.fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
+
+/* ---------- notebook: graphite pencil ---------- */
+.notebook li::before { content: none; }
+.notebook li { position: relative; overflow: hidden; color: #34343a; font: 600 1.45rem/2.1rem var(--font-hand); }
+.para__text { position: relative; display: block; filter: url(#graphite); }
+.para__ghost { position: absolute; inset: 0; pointer-events: none; filter: url(#graphite) blur(0.4px); }
+.smear { position: absolute; pointer-events: none; border-radius: 40%; background: rgb(70 70 80 / 0.07); filter: blur(0.25rem); }
+.crumbs { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.crumb { position: absolute; width: var(--s); height: calc(var(--s) * 0.8); margin: calc(var(--s) * -0.5); border-radius: 45% 35% 50% 30%;
+  background: var(--c); box-shadow: 0 1px 1px rgb(0 0 0 / 0.25); }
+
+/* ---------- tools: marker, pencil, eraser (no hands) ---------- */
+.tools { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.tool { --lift: 0; position: absolute; left: 0; top: 0; opacity: 0; }
+.tool svg { position: absolute; left: 0; overflow: visible; transform-origin: 0 50%;
+  filter: drop-shadow(calc(0.25rem + var(--lift) * 0.5rem) calc(0.45rem + var(--lift) * 0.7rem) calc(0.3rem + var(--lift) * 0.3rem) rgb(0 0 0 / 0.45)); }
+.tool--marker svg { width: 9rem; height: 1.6rem; top: -0.8rem; rotate: -38deg; }
+.tool--pencil svg { width: 9rem; height: 1.2rem; top: -0.6rem; rotate: -36deg; }
+/* the eraser's working corner is the point; the block trails up and to the right */
+.tool--eraser svg { width: 5.2rem; height: 2.4rem; top: -2rem; left: -0.35rem; rotate: var(--tilt, -14deg); transform-origin: 0.35rem 2rem; }
+
+/* ---------- reduced motion ---------- */
+[data-reduced="on"] .note__sheet { --curl: 4deg; }
+
+/* mock bar extras */
+.mock-bar { max-width: min(96vw, 1180px); }
+.mock-bar button:disabled { opacity: 0.45; cursor: wait; }
+#perf { max-width: 34rem; }

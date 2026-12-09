@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { diffNotes, finishJob, jobMs, startJob, type Job, type NoteMap, type Staged } from './noteStage'
+import { diffNotes, finishJob, jobTiming, startJob, type Job, type NoteMap, type Staged, type Timing } from './noteStage'
 
 /** A live board event arms the stage for this long: a read that changes notes inside the window plays. */
 export const ARM_MS = 12_000
@@ -12,8 +12,8 @@ type Options = {
   /** Bumped for every live (non-replayed) board event. */
   liveSignal: number
   reduced: boolean
-  /** Called when a job starts, with how long it will take: the sounds hang off this. */
-  onJob?: (job: Job, ms: number) => void
+  /** Called when a job starts, with its timing: the sounds hang off this. */
+  onJob?: (job: Job, timing: Timing) => void
 }
 
 /**
@@ -41,14 +41,14 @@ export function useNoteStage({ ready, source, liveSignal, reduced, onJob }: Opti
       if (current.current || queue.current.length === 0) return
       const job = queue.current.shift() as Job
       current.current = job
-      const ms = jobMs(job, queue.current.length, options.current.reduced)
-      setStaged((s) => startJob(s, job, ms))
-      options.current.onJob?.(job, ms)
+      const timing = jobTiming(job, queue.current.length, options.current.reduced)
+      setStaged((s) => startJob(s, job, timing))
+      options.current.onJob?.(job, timing)
       timer.current = setTimeout(() => {
         setStaged((s) => finishJob(s, job))
         current.current = null
         pump.current()
-      }, ms)
+      }, timing.ms)
     }
   })
 

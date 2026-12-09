@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cargando v3 · Identificación · Mystery (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<style>
+/* Static review artifact, not shipped code. Sign-in handoff: /callback + session gate as one fingerprint check. */
+:root { --ease: cubic-bezier(.22,1,.36,1); --c-line-lit: #8a8a8a; --c-file-paper: #ece6d6; }
+body { background: var(--c-desk); color: var(--c-text); font-family: var(--font-sans); }
+
+/* desk backdrop (.lead-room) */
+.room { position: relative; isolation: isolate; min-height: 100dvh; display: grid; place-items: center; padding: var(--s-5) var(--s-4) var(--s-8); }
+.room::before, .room::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.room::before { opacity: .55; background: repeating-linear-gradient(166deg, transparent 0 34px, rgb(232 197 71 / .07) 34px 58px); mask-image: linear-gradient(180deg, #000 0%, transparent 70%); }
+.room::after { background: radial-gradient(ellipse 50% 55% at 78% 30%, rgb(232 197 71 / .12), transparent 70%); }
+
+/* the check: one panel, print on the left (top on phone), readout on the right */
+.idcheck { width: min(100%, 22rem); display: grid; gap: var(--s-5); padding: var(--s-5); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+@media (min-width: 768px) { .idcheck { width: min(100%, 44rem); grid-template-columns: 15rem 1fr; align-items: center; gap: var(--s-6); padding: var(--s-6); } }
+
+/* print window: a dark lightbox with corner ticks, the print, a scan line and the minutiae marks */
+.lightbox { position: relative; aspect-ratio: 5 / 6; width: 100%; max-width: 15rem; justify-self: center; background: var(--c-desk); border: 1px solid var(--c-rule); overflow: hidden; }
+.lightbox__ticks { position: absolute; inset: 10px; pointer-events: none;
+  background:
+    linear-gradient(var(--c-brass), var(--c-brass)) top left / 14px 2px, linear-gradient(var(--c-brass), var(--c-brass)) top left / 2px 14px,
+    linear-gradient(var(--c-brass), var(--c-brass)) top right / 14px 2px, linear-gradient(var(--c-brass), var(--c-brass)) top right / 2px 14px,
+    linear-gradient(var(--c-brass), var(--c-brass)) bottom left / 14px 2px, linear-gradient(var(--c-brass), var(--c-brass)) bottom left / 2px 14px,
+    linear-gradient(var(--c-brass), var(--c-brass)) bottom right / 14px 2px, linear-gradient(var(--c-brass), var(--c-brass)) bottom right / 2px 14px;
+  background-repeat: no-repeat; opacity: .8; }
+.lightbox__ref { position: absolute; left: 32px; right: 32px; bottom: 12px; display: flex; justify-content: space-between; font: 400 .6875rem/1 var(--font-mono); letter-spacing: .04em; color: var(--c-text-muted); text-transform: uppercase; }
+.print { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ridge { fill: none; stroke: var(--c-text); stroke-width: 1.5; stroke-linecap: round; opacity: .82; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke 260ms var(--ease), opacity 260ms var(--ease); }
+.mark { fill: none; stroke: var(--c-brass); stroke-width: 1.6; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.mark line { stroke: var(--c-brass); stroke-width: 1.6; }
+.scan { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--c-brass); box-shadow: 0 0 12px 2px rgb(232 197 71 / .35); opacity: 0; }
+
+/* phase 1: the print is taken (ridges draw in) */
+[data-phase="callback"] .ridge, [data-phase="session"] .ridge, [data-phase="done"] .ridge { animation: ridge-in 700ms var(--ease) var(--d, 0ms) forwards; }
+/* phase 2: compared against the archive (scan line + marks) */
+[data-phase="session"] .scan { animation: scan 2.2s var(--ease) infinite; }
+[data-phase="session"] .mark { animation: mark-blink 2.2s var(--ease) var(--md, 0ms) infinite; }
+/* payoff: marks lock, ridges go brass, stamp lands */
+[data-phase="done"] .ridge { stroke: var(--c-brass); opacity: 1; }
+[data-phase="done"] .mark { opacity: 1; animation: mark-lock 260ms var(--ease) var(--md2, 0ms) both; }
+@keyframes ridge-in { to { stroke-dashoffset: 0; } }
+@keyframes scan { 0% { transform: translateY(0); opacity: 0; } 10%, 85% { opacity: 1; } 100% { transform: translateY(calc(var(--h, 288px) - 2px)); opacity: 0; } }
+@keyframes mark-blink { 0%, 30% { opacity: 0; transform: scale(1.6); } 42% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mark-lock { from { opacity: 0; transform: scale(1.8); } to { opacity: 1; transform: scale(1); } }
+
+.stamp-id { position: absolute; left: 50%; top: 46%; translate: -50% -50%; rotate: -8deg; padding: .1em .4em; font: 400 2.1rem/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--c-brass); background: rgb(15 15 15 / .88); border: 3px solid var(--c-brass); opacity: 0; scale: 1.35; }
+[data-phase="done"] .stamp-id { animation: stamp 260ms var(--ease) 200ms forwards; }
+@keyframes stamp { to { opacity: 1; scale: 1; } }
+
+/* readout */
+.readout { display: grid; gap: var(--s-3); min-width: 0; }
+.readout h1 { font: 400 2rem/1 var(--font-display); text-transform: uppercase; letter-spacing: .01em; text-wrap: balance; }
+.readout .muted { text-wrap: pretty; }
+.steps { display: grid; gap: var(--s-2); margin-top: var(--s-2); padding-top: var(--s-3); border-top: 1px dashed var(--c-rule); }
+.step { display: flex; align-items: center; gap: var(--s-3); font: 400 var(--fs-xs)/1.4 var(--font-mono, monospace); letter-spacing: .04em; text-transform: uppercase; color: var(--c-text-muted); }
+.step i { width: .75rem; height: .75rem; flex: none; border: 2px solid var(--c-line); border-radius: 50%; display: grid; place-items: center; }
+.step.is-active { color: var(--c-text); }
+.step.is-active i { border-color: var(--c-brass); }
+.step.is-active i::after { content: ""; width: .3rem; height: .3rem; border-radius: 50%; background: var(--c-brass); }
+.step.is-done { color: var(--c-text); }
+.step.is-done i { border-color: var(--c-brass); background: var(--c-brass); }
+.step.is-done i::after { content: ""; width: .35rem; height: .2rem; border: solid var(--c-on-brass); border-width: 0 0 2px 2px; rotate: -45deg; translate: 0 -1px; }
+.step small { margin-left: auto; font: inherit; color: var(--c-text-muted); }
+
+/* stalled: print freezes and dims, alarm title, the existing two actions */
+.actions { display: none; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-2); }
+[data-phase="stalled"] .actions { display: flex; }
+[data-phase="stalled"] .ridge { stroke-dashoffset: 0; opacity: .3; }
+[data-phase="stalled"] .readout h1 { color: var(--c-string); }
+[data-phase="stalled"] .btn--secondary { border-color: var(--c-line-lit); }
+
+/* reduced motion: print shown whole, nothing loops, the payoff is a plain swap */
+@media (prefers-reduced-motion: reduce) {
+  .ridge { stroke-dashoffset: 0 !important; animation: none !important; }
+  .scan, .mark { animation: none !important; }
+  [data-phase="done"] .mark { opacity: 1; }
+  [data-phase="done"] .stamp-id { animation: none; opacity: 1; scale: 1; }
+}
+body.force-rm .ridge { stroke-dashoffset: 0 !important; animation: none !important; }
+body.force-rm .scan, body.force-rm .mark { animation: none !important; }
+body.force-rm [data-phase="done"] .mark { opacity: 1; }
+body.force-rm [data-phase="done"] .stamp-id { animation: none; opacity: 1; scale: 1; }
+</style>
+</head>
+<body>
+<div class="room">
+  <main id="main">
+    <section class="idcheck" id="check" data-phase="callback" role="status" aria-live="polite">
+      <div class="lightbox" aria-hidden="true">
+        <svg class="print" id="print" viewBox="0 0 200 240" preserveAspectRatio="xMidYMid meet"></svg>
+        <span class="scan" id="scan"></span>
+        <span class="lightbox__ticks"></span>
+        <span class="stamp-id">Identificado</span>
+        <span class="lightbox__ref"><span>Ficha 01</span><span>Índice D.</span></span>
+      </div>
+      <div class="readout">
+        <p class="label">Archivo central · Identificación</p>
+        <h1 id="title">Tomando tu huella…</h1>
+        <p class="muted" id="text">Estamos comprobando tu identidad.</p>
+        <ol class="steps" aria-label="Progreso">
+          <li class="step" id="s1"><i></i>Huella recibida</li>
+          <li class="step" id="s2"><i></i>Cotejo con el archivo</li>
+          <li class="step" id="s3"><i></i>Tu mesa de investigación</li>
+        </ol>
+        <div class="actions">
+          <button class="btn btn--primary" type="button">Recargar</button>
+          <button class="btn btn--secondary" type="button">Empezar de nuevo</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Estado</b>
+  <button type="button" data-set="callback">1 · Callback</button>
+  <button type="button" data-set="session">2 · Sesión</button>
+  <button type="button" data-set="done">3 · Identificado</button>
+  <button type="button" data-set="stalled">Atascado (15 s)</button>
+  <span class="sep"></span>
+  <button type="button" id="play">▶ Secuencia (≈2.6 s)</button>
+  <button type="button" id="slow">▶ Lenta (8 s)</button>
+  <button type="button" id="rm" aria-pressed="false">Reduced motion</button>
+  <small>H oculta la barra</small>
+</div>
+
+<script>
+/* Procedural loop-pattern fingerprint, seeded so it is identical on every load. */
+(function () {
+  const svg = document.getElementById('print');
+  const NS = 'http://www.w3.org/2000/svg';
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const cx = 100, cy = 104, defs = document.createElementNS(NS, 'defs');
+  defs.innerHTML = '<clipPath id="finger"><ellipse cx="100" cy="122" rx="76" ry="98"/></clipPath>';
+  svg.appendChild(defs);
+  const g = document.createElementNS(NS, 'g'); g.setAttribute('clip-path', 'url(#finger)'); svg.appendChild(g);
+  const ends = [];
+  const inFinger = (x, y) => ((x - 100) / 68) ** 2 + ((y - 122) / 90) ** 2 < 1;
+  // one whorl spiral from the core outward, broken into ridges; each break is a ridge ending
+  const pts = [];
+  for (let a = 0.6; a < Math.PI * 2 * 17; a += 0.05) {
+    const r = 2 + 5.1 * a / (Math.PI * 2), w = Math.sin(a * 2.5) * 0.9;
+    pts.push([cx + (r + w) * Math.cos(a), cy + 8 + (r * 1.2 + w) * Math.sin(a)]);
+  }
+  let i = 0, n = 0;
+  while (i < pts.length - 4) {
+    const len = Math.floor(60 + rnd() * 160), seg = pts.slice(i, i + len);
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', 'M' + seg.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L'));
+    p.setAttribute('pathLength', '1'); p.setAttribute('class', 'ridge');
+    p.style.setProperty('--d', Math.round(i / pts.length * 700) + 'ms');
+    g.appendChild(p);
+    const e = seg[seg.length - 1]; if (n++ % 2 && e && inFinger(e[0], e[1]) && Math.hypot(e[0] - cx, e[1] - cy) > 20) ends.push(e);
+    i += len + 4;
+  }
+  // minutiae marks: brass ring + tick, staggered
+  ends.filter((e, j) => j % 2 === 0).slice(0, 7).forEach((e, i) => {
+    const m = document.createElementNS(NS, 'g'); m.setAttribute('class', 'mark');
+    m.innerHTML = `<circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="5"/><line x1="${(e[0] + 4).toFixed(1)}" y1="${(e[1] - 4).toFixed(1)}" x2="${(e[0] + 10).toFixed(1)}" y2="${(e[1] - 10).toFixed(1)}"/>`;
+    m.style.setProperty('--md', (i * 280) + 'ms'); m.style.setProperty('--md2', (i * 40) + 'ms');
+    svg.appendChild(m);
+  });
+  const lb = svg.parentElement; const setH = () => lb.style.setProperty('--h', lb.clientHeight + 'px'); setH(); addEventListener('resize', setH);
+})();
+
+const check = document.getElementById('check');
+const copy = {
+  callback: ['Tomando tu huella…', 'Estamos comprobando tu identidad.', ['is-active', '', '']],
+  session: ['Cotejando con el archivo…', 'Preparando tu mesa de investigación.', ['is-done', 'is-active', '']],
+  done: ['Identificado', 'Pasa a tu mesa.', ['is-done', 'is-done', 'is-done']],
+  stalled: ['Esto está tardando demasiado', 'No hemos podido confirmar tu sesión. Recarga la página; si sigue igual, empieza de nuevo y vuelve a entrar.', ['is-done', '', '']],
+};
+let timers = [];
+function set(phase) {
+  check.dataset.phase = phase;
+  const [t, x, s] = copy[phase];
+  document.getElementById('title').textContent = t;
+  document.getElementById('text').textContent = x;
+  ['s1', 's2', 's3'].forEach((id, i) => { document.getElementById(id).className = 'step ' + s[i]; });
+  check.setAttribute('role', phase === 'stalled' ? 'alert' : 'status');
+  document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === phase)));
+}
+function restart(phase) { check.dataset.phase = ''; void check.offsetWidth; set(phase); }
+function play(sessionMs) {
+  timers.forEach(clearTimeout); timers = [];
+  restart('callback');
+  timers.push(setTimeout(() => set("session"), 1300));
+  timers.push(setTimeout(() => set('done'), 1300 + sessionMs));
+}
+document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => { timers.forEach(clearTimeout); restart(b.dataset.set); }));
+document.getElementById('play').addEventListener('click', () => play(1000));
+document.getElementById('slow').addEventListener('click', () => play(7000));
+document.getElementById('rm').addEventListener('click', e => { const on = document.body.classList.toggle('force-rm'); e.currentTarget.setAttribute('aria-pressed', String(on)); });
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'h') document.body.classList.toggle('hide-mock'); });
+const q = new URLSearchParams(location.search).get('state');
+if (q && copy[q]) set(q); else play(1000);
+</script>
+</body>
+</html>

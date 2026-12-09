@@ -2,10 +2,10 @@ import { useSyncExternalStore } from 'react'
 
 /**
  * One-shot cues, all synthesized with Web Audio (no asset files, nothing to license or ship).
- * `pen` scratches while a note is written, `crumple` and `toss` belong to a removed note,
+ * `pen` scratches while a note is written, `rub` while the eraser works, `crumple` and `toss` belong to a removed note,
  * `message` is the phone's text tone. The call ringtone is a loop: see `sound.startRing`.
  */
-export type Cue = 'pin' | 'paper' | 'wax' | 'stamp' | 'wrong' | 'solved' | 'message' | 'pen' | 'crumple' | 'toss'
+export type Cue = 'pin' | 'paper' | 'wax' | 'stamp' | 'wrong' | 'solved' | 'message' | 'pen' | 'rub' | 'crumple' | 'toss'
 export type SoundSettings = { muted: boolean }
 export type SoundSnapshot = SoundSettings & { unlocked: boolean }
 
@@ -135,6 +135,13 @@ const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
       }
     },
   },
+  // The eraser: soft, low strokes back and forth, about seven a second, for the whole `length`.
+  rub: {
+    length: 1,
+    make: (c, o, t, length) => {
+      for (let at = t; at < t + length - 0.05; at += 1 / 7) burst(c, o, at, 0.1, 0.16 + Math.random() * 0.06, 900 + Math.random() * 500, 0.9)
+    },
+  },
   crumple: {
     length: 0.7,
     make: (c, o, t) => {
@@ -226,7 +233,7 @@ export function useSound(): SoundSnapshot {
   )
 }
 
-/** The in-world sound for an event, if it has one. Each cue has a visual twin on screen. The phone plays its own ring and the desk voices its own notes (pen, pin, crumple) when their animation plays. */
+/** The in-world sound for an event, if it has one. Each cue has a visual twin on screen. The phone plays its own ring and the desk voices its own notes (pen, rub, paper, crumple) when their animation plays. */
 export function cueFor(type: string): Cue | undefined {
   switch (type) {
     case 'stage.unlocked':

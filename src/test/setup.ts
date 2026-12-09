@@ -51,3 +51,8 @@ if (typeof window.ResizeObserver !== 'function') {
     disconnect() {}
   } as unknown as typeof ResizeObserver
 }
+
+// jsdom has no canvas: report "no 2D context" quietly, the way a browser without one would (the desk then fades).
+if (typeof HTMLCanvasElement !== 'undefined') {
+  HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext
+}

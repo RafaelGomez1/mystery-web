@@ -32,7 +32,8 @@ describe('Callback', () => {
 
   it('shows a loading message while Auth0 exchanges the code', () => {
     renderCallback()
-    expect(screen.getByRole('heading', { name: 'Abriendo el expediente…' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Tomando tu huella…' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Huella recibida')
     expect(screen.getByText('Estamos comprobando tu identidad.')).toBeInTheDocument()
   })
 

@@ -4,7 +4,6 @@ export const es = {
   common: {
     retry: 'Volver a intentarlo',
     signOut: 'Cerrar sesión',
-    loading: 'Un momento…',
     cancel: 'Cancelar',
     close: 'Cerrar',
     back: 'Volver',
@@ -28,18 +27,33 @@ export const es = {
     stamp: 'Confidencial',
     insideLabel: 'Archivo central · Acceso',
   },
+  routeLoading: {
+    lead: 'Buscando en el archivo…',
+    desk: 'Abriendo el caso…',
+    display: 'Preparando la pantalla…',
+    detective: 'Abriendo el caso…',
+  },
+  print: { card: 'Ficha 01', index: 'Índice D.', stamp: 'Identificado' },
   callback: {
     title: 'Abriendo el expediente…',
     text: 'Estamos comprobando tu identidad.',
   },
+  identity: {
+    print: { title: 'Tomando tu huella…', text: 'Estamos comprobando tu identidad.' },
+    match: { title: 'Cotejando con el archivo…', text: 'Preparando tu mesa de investigación.' },
+    enter: { title: 'Identificado', text: 'Pasa a tu mesa.' },
+    stalled: {
+      title: 'Esto está tardando demasiado',
+      text: 'No hemos podido confirmar tu sesión. Recarga la página; si sigue igual, empieza de nuevo y vuelve a entrar.',
+    },
+    steps: { print: 'Huella recibida', match: 'Cotejo con el archivo', enter: 'Tu mesa de investigación' },
+    progress: 'Progreso',
+    done: ' (hecho)',
+  },
   bootstrap: {
-    title: 'Preparando tu mesa…',
     missingEmailTitle: 'Tu cuenta de Google no tiene un correo verificado',
     missingEmailText:
       'Necesitamos un correo verificado para identificarte. Verifícalo en tu cuenta de Google o entra con otra cuenta.',
-    stalledTitle: 'Esto está tardando demasiado',
-    stalledText:
-      'No hemos podido confirmar tu sesión. Recarga la página; si sigue igual, empieza de nuevo y vuelve a entrar.',
     reload: 'Recargar',
     reset: 'Empezar de nuevo',
     failedTitle: 'No hemos podido preparar tu mesa',

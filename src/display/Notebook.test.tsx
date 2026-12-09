@@ -35,7 +35,7 @@ describe('Notebook', () => {
 
   it('follows the pen to the page of the note being written', () => {
     const last = many.at(-1)!
-    render(<Notebook notes={many} phases={{ [last.id]: { kind: 'add', ms: 2000, typeMs: 1000 } }} status="ready" reduced={false} />)
+    render(<Notebook notes={many} phases={{ [last.id]: { kind: 'add', ms: 2000, typeMs: 1000, eraseMs: 0 } }} status="ready" reduced={false} />)
     expect(screen.queryByText(/Página 1 de/)).not.toBeInTheDocument()
     expect(screen.getByText(/Página \d+ de \d+/).textContent).toMatch(/Página (\d+) de \1/)
   })
