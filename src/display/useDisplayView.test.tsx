@@ -75,12 +75,49 @@ describe('useDisplayView', () => {
     expect(result.current.takeover).toBeNull()
   })
 
-  it('gives each moment its own id, so a second one of the same kind replays', () => {
+  it('plays moments one at a time, in order, each with its own id', () => {
     const { result } = renderHook(() => useDisplayView())
     act(() => result.current.react({ type: 'stage.solutionRevealed', replayed: false }))
-    const first = result.current.moment?.id
+    const first = result.current.moment
+    act(() => result.current.react({ type: 'stage.unlocked', replayed: false }))
+    // The unlock waits behind the solution instead of cutting it short.
+    expect(result.current.moment).toEqual(first)
+    expect(result.current.momentPending).toBe(true)
+    act(() => result.current.endMoment())
+    expect(result.current.moment?.kind).toBe('unlock')
+    expect(result.current.moment?.id).not.toBe(first?.id)
+    expect(result.current.momentPending).toBe(false)
+    act(() => result.current.endMoment())
+    expect(result.current.moment).toBeNull()
+  })
+
+  it('lets the accusation cut in and clear the line', () => {
+    const { result } = renderHook(() => useDisplayView())
     act(() => result.current.react({ type: 'stage.solutionRevealed', replayed: false }))
-    expect(result.current.moment?.id).not.toBe(first)
+    act(() => result.current.react({ type: 'stage.unlocked', replayed: false }))
+    act(() => result.current.react({ type: 'accusation.started', replayed: false }))
+    expect(result.current.moment?.kind).toBe('accusation')
+    act(() => result.current.endMoment())
+    expect(result.current.moment).toBeNull()
+  })
+
+  it('runs a callback only once every moment, queued or waiting for the controller, is over', () => {
+    const { result } = renderHook(() => useDisplayView())
+    const run = vi.fn()
+    act(() => result.current.touch())
+    act(() => result.current.react({ type: 'stage.unlocked', replayed: false }))
+    // Held back by the controller grace: no moment yet, but one is coming.
+    expect(result.current.moment).toBeNull()
+    expect(result.current.momentPending).toBe(true)
+    act(() => result.current.whenCalm(run))
+    expect(run).not.toHaveBeenCalled()
+    act(() => void vi.advanceTimersByTime(10_000))
+    expect(result.current.moment?.kind).toBe('unlock')
+    expect(run).not.toHaveBeenCalled()
+    act(() => result.current.endMoment())
+    expect(run).toHaveBeenCalledOnce()
+    act(() => result.current.whenCalm(run))
+    expect(run).toHaveBeenCalledTimes(2)
   })
 
   it('lets a moment replace a hint sheet, and a manual view change end the moment', () => {

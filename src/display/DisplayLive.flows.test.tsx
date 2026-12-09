@@ -9,6 +9,7 @@ import { apiError } from '../test/handlers'
 import { renderRoute } from '../test/render'
 import { server } from '../test/server'
 import DisplayLive, { STAGE_SETTLE_MS } from './DisplayLive'
+import { MOMENT_READY_MS } from './TapeMoment'
 import { sound } from './sound'
 
 const api = (path: string) => `${config.apiBaseUrl}${path}`
@@ -183,7 +184,8 @@ describe('DisplayLive flows', () => {
       emit('phone.messageReceived')
       expect(play).not.toHaveBeenCalledWith('message')
       release()
-      await waitFor(() => expect(play).toHaveBeenCalledWith('message'))
+      // The tone also waits for the unlock moment (here skipped: the stage never changed in this fixture).
+      await waitFor(() => expect(play).toHaveBeenCalledWith('message'), { timeout: MOMENT_READY_MS + 2500 })
     })
 
     it('never waits longer than the settle time when the stage cannot be read', async () => {
@@ -194,7 +196,7 @@ describe('DisplayLive flows', () => {
       emit('stage.unlocked')
       emit('phone.messageReceived')
       expect(play).not.toHaveBeenCalledWith('message')
-      await waitFor(() => expect(play).toHaveBeenCalledWith('message'), { timeout: STAGE_SETTLE_MS + 1500 })
+      await waitFor(() => expect(play).toHaveBeenCalledWith('message'), { timeout: STAGE_SETTLE_MS + MOMENT_READY_MS + 2500 })
     })
 
     it('plays at once when no stage change is pending', async () => {

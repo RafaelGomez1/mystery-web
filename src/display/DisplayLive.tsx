@@ -63,7 +63,7 @@ export default function DisplayLive() {
   const caseId = state.data?.caseId
   const started = Boolean(state.data?.accusationStartedAt) || startedSignal
   const views = viewsFor(started)
-  const { view, takeover, moment, select, touch, react, setEvidenceOpen, dismissTakeover, endMoment } = useDisplayView(homeView(started))
+  const { view, takeover, moment, momentPending, whenCalm, select, touch, react, setEvidenceOpen, dismissTakeover, endMoment } = useDisplayView(homeView(started))
   const characters = useQuery({
     queryKey: ['characters', caseId, investigationId],
     enabled: Boolean(caseId),
@@ -108,7 +108,8 @@ export default function DisplayLive() {
       }
       const cue = cueFor(event.type)
       const phone = () => {
-        if (cue) sound.play(cue)
+        // The tone waits for the tape moments too; the phone itself holds what arrived until they are over.
+        if (cue) whenCalm(() => sound.play(cue))
         setPhoneSignal((s) => ({ count: s.count + 1, type: event.type, numbers: typeof event.payload.number === 'number' ? [...s.numbers.slice(-19), event.payload.number] : s.numbers }))
       }
       if (event.type.startsWith('phone.')) {
@@ -118,7 +119,7 @@ export default function DisplayLive() {
       } else if (cue) sound.play(cue)
       if (event.type.startsWith('board.')) setBoardSignal((n) => n + 1)
     },
-    [react, queryClient, investigationId],
+    [react, whenCalm, queryClient, investigationId],
   )
   const stream = useInvestigationStream(investigationId, 'DISPLAY', hasSeat, onEvent)
   if (stream === 'open' && !wasOpen) setWasOpen(true)
@@ -288,7 +289,7 @@ export default function DisplayLive() {
             investigationId={investigationId}
             characters={characters.data ?? []}
             signal={phoneSignal}
-            suspended={((takeover !== null || moment !== null) && !closing) || cardOpen}
+            suspended={((takeover !== null || moment !== null || momentPending) && !closing) || cardOpen}
             compact={compact}
           />
         </aside>
