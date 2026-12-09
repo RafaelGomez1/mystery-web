@@ -28,15 +28,37 @@ export function MembersList({ investigationId }: { investigationId: string }) {
     },
   })
 
-  if (members.isPending) return <p className="panel__muted">{t('members.loading')}</p>
+  const heading = (count?: number) => (
+    <div className="strip">
+      <h3 id="members-title">{t('desk.membersTitle')}</h3>
+      <span className="strip__line" aria-hidden="true" />
+      {count !== undefined && (
+        <p className="label" aria-live="polite">
+          {t('members.count', { count })}
+        </p>
+      )}
+    </div>
+  )
+
+  if (members.isPending) {
+    return (
+      <section className="members" aria-labelledby="members-title">
+        {heading()}
+        <p className="panel__muted">{t('members.loading')}</p>
+      </section>
+    )
+  }
   if (members.isError) {
     return (
-      <div className="notice" role="alert">
-        <span>{errorMessage(members.error)}</span>
-        <button type="button" className="btn btn--secondary" onClick={() => void members.refetch()}>
-          {t('common.retry')}
-        </button>
-      </div>
+      <section className="members" aria-labelledby="members-title">
+        {heading()}
+        <div className="notice" role="alert">
+          <span>{errorMessage(members.error)}</span>
+          <button type="button" className="btn btn--secondary" onClick={() => void members.refetch()}>
+            {t('common.retry')}
+          </button>
+        </div>
+      </section>
     )
   }
 
@@ -45,33 +67,33 @@ export function MembersList({ investigationId }: { investigationId: string }) {
   const count = members.data.filter((m) => m.role !== 'DISPLAY').length
 
   return (
-    <div className="members">
-      <p className="members__count" aria-live="polite">
-        {t('members.count', { count })}
-      </p>
-      <ul className="members__list">
+    <section className="members" aria-labelledby="members-title">
+      {heading(count)}
+      <ul className="roster">
         {members.data.map((m) => {
-          const Icon = m.role === 'LEAD' ? IconBadge : m.role === 'DISPLAY' ? IconMagnifier : IconPeople
           const label =
             m.role === 'LEAD' ? t('members.lead') : m.role === 'DISPLAY' ? t('members.display') : (m.name ?? t('members.detective'))
+          const Icon = m.role === 'LEAD' ? IconBadge : m.role === 'DISPLAY' ? IconMagnifier : m.name ? null : IconPeople
           return (
-            <li className="member" key={m.id}>
-              <span className="member__icon">
-                <Icon size={22} />
+            <li className={`badge${m.role === 'LEAD' ? ' badge--me' : ''}`} key={m.id}>
+              <span className="badge__av" aria-hidden="true">
+                {Icon ? <Icon size={20} /> : label.charAt(0).toUpperCase()}
               </span>
-              <span className="member__name">{label}</span>
-              <span className="member__time">{t('members.since', { time: time.format(new Date(m.registeredAt)) })}</span>
-              {m.role !== 'LEAD' && (
-                <span className="member__remove">
-                  <IconButton
-                    icon={IconTrash}
-                    label={remove.isPending && remove.variables === m.id ? t('members.removing') : t('members.removeLabel', { name: label })}
-                    tip={t('members.remove')}
-                    reason={can('members:remove') ? undefined : t('actions.noScope')}
-                    disabled={remove.isPending || !can('members:remove')}
-                    onClick={() => setTarget({ id: m.id, name: label, display: m.role === 'DISPLAY' })}
-                  />
+              <span className="badge__who">
+                <span className="badge__name" title={label}>
+                  {label}
                 </span>
+                <span className="badge__meta">{t('members.since', { time: time.format(new Date(m.registeredAt)) })}</span>
+              </span>
+              {m.role !== 'LEAD' && (
+                <IconButton
+                  icon={IconTrash}
+                  label={remove.isPending && remove.variables === m.id ? t('members.removing') : t('members.removeLabel', { name: label })}
+                  tip={t('members.remove')}
+                  reason={can('members:remove') ? undefined : t('actions.noScope')}
+                  disabled={remove.isPending || !can('members:remove')}
+                  onClick={() => setTarget({ id: m.id, name: label, display: m.role === 'DISPLAY' })}
+                />
               )}
             </li>
           )
@@ -92,6 +114,6 @@ export function MembersList({ investigationId }: { investigationId: string }) {
       >
         <p>{target?.display ? t('members.removeDisplayText') : t('members.removeText', { name: target?.name })}</p>
       </ConfirmDialog>
-    </div>
+    </section>
   )
 }

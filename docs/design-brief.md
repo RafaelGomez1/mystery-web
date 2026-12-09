@@ -1,59 +1,33 @@
-# Design brief: wide Lead desk and roomier Display board (v3)
+# Design brief: Lead Evidencias and Sala adopt the v3 desk
 
-Source of truth: `docs/plan.md` (agreed in /grill-me on 2026-12-09, mockups approved). Visual authority: `docs/mockups/lead/{investigacion,acusacion,tablero}-v3.html`, `docs/mockups/display/{tablero,acusacion}.html`, translated to the noir tokens in `docs/noir-theme.md`. Previous briefs: `docs/design-brief-lead-casos-v2.md`, `docs/design-brief-culprit-selection.md`, `docs/design-brief-display-desk.md`, `docs/design-brief-icon-first-actions.md`.
+Source of truth: `docs/plan.md` (agreed in /grill-me on 2026-12-09, mockups approved). Visual authority: `docs/mockups/lead/{evidencias,sala}-v3.html` + `desk-v3.css`, translated to the noir tokens in `docs/noir-theme.md`. Previous brief: `docs/design-brief-lead-desk-v3.md`.
 
 ## 1. Job and audience
-- **Lead (Operate):** the game master. On a laptop they run the stage loop, the accusation and the board without wasted width or page scroll. On a phone (the first device) the same tasks work in one column with the bottom tab bar.
-- **Display (Experience, Operate controls):** the room reads it from the sofa. The board and the notebook carry the investigation, and the phone appears only when it has something to say.
+- **Lead (Operate)**, mid-game. **Evidencias:** find a document fast ("look at doc 5"), tell a receipt from a map at a glance, open it big. **Sala:** put the room screen on, invite friends, see who is at the table, sign out or abandon. Phone first, then laptop.
 
 ## 2. Outcome and proof
-- **Lead Investigación:** the Lead sees at a glance what is open and what is sealed, and the single next step. Success: the next reveal button sits on the thing it opens, and the yellow card is the only primary action.
-- **Lead Acusación:** every suspect is visible together at 1280×720, and the pick plus "Acusar" sit in one bar.
-- **Lead Tablero:** writing a note feels like filing a police report on a suspect, not filling in a contact form. Notes read as one folder per suspect across the width.
-- **Display:** the notebook is a third of the wall and readable from the sofa. The phone peeks in its corner and rises for a call or message. During the accusation, every portrait is on screen with no phone.
+- Evidencias: every image is fully visible in its card (no crop), numbered across the whole case, grouped by stage with the current stage first.
+- Sala: on a 1280×720 laptop the whole panel (code, invite, 6 detectives + the room screen, account) is on screen without scrolling. The QR opens in a small dialog the Lead can hold up to the table.
+- Product truth: evidence files are always images (`documentUrl`, signed, 4 h); members come from `searchMembers` (LEAD, DETECTIVE, DISPLAY, no presence); invites expire (API `expiresAt`) but no countdown is shown.
 
-## 3. Selected direction (inside the established noir world, no new world)
-- **Same tokens and type** (`tokens.css`, `docs/noir-theme.md`). No new colour except mockup values that already exist as desk-object tokens (sheet, post-it, polaroid, metal).
-- **Desk objects carry the theme:** case-file cards with a mono tab (like the case-list folder), a sealed envelope for the solution, a typed report slip with a brass clip, and manila folder tabs on the Display board. Panels stay flat.
-- **Implementation consequences:**
-  - `StageActions` renders the card row and a stage-level yellow card.
-  - `AccusePanel` gets a bar layout.
-  - `AccusationGrid` gains a fit-to-height mode (container query) shared by the Lead (from 1024px) and the Display.
-  - `Board` gets a slip composer with a mugshot radio group and a folder grid.
-  - `ViewNav` moves onto the board's edge.
-  - `PhoneDevice` exposes a raised state, and the dock overlays the notebook column.
+## 3. Selected direction (established noir world, no new world, no new colour)
+- **Evidencias:** the Investigación case-file card (mono tab on a flat surface) as a document card: tab "DOC NN", a 3:4 frame with `object-fit: contain` on the desk colour, name below. Stage section strips (mono label, rule, count). Implemented as a Lead-only `variant="files"` of `EvidenceGallery`, so the Detective and Display galleries do not change.
+- **Sala:** a top row with a **ticket stub** (flat surface, dashed perforation, notches, vertical "PANTALLA") holding the brass code, and the **invite card**; then a strip and a roster of flat **ID badges**; then a slim **account row** pinned to the panel foot. The 2-column `.room` grid is removed.
+- **Invite:** yellow "Generar código de invitación" is the one yellow action. A small native `<dialog>` (≈22rem, light sheet) with title "Únete a la mesa", the QR, "Escanéalo con el móvil. Vale durante 10 minutos.", a copy icon button and an X. Backdrop click and Esc close it. No timer, no renew icon, no manual-code field (the manual fallback stays only when the clipboard fails). Active card: "Invitación activa" + "Mostrar QR". Expired card: the existing message + "Generar un código nuevo".
 
 ## 4. Scope and boundaries
-- **Build:** Lead Investigación (stage cards, yellow card, revealed strip during the accusation), Lead Acusación layout, Lead Tablero (slip and folders), Display board (notebook column of 1/3, docked phone), Display accusation (phone hidden, fit grid), Display folder tabs.
-- **Untouched:** Lead Evidencias and Sala layouts, the Display Evidencias content, the phone's apps and screens, the deskLayout scatter algorithm, the API and the event flow, routes, and the Detective surface.
-- **Anti-goals:** no second yellow action in a panel, no tilt on panels, no hint or solution text in the DOM before it is revealed, no new features.
+- Build: `Desk.tsx` Evidencias/Sala markup, `EvidenceGallery` (files variant), `InvitePanel`, `MembersList`, `lead.css`, `es.ts`, tests, e2e, screenshots.
+- Untouched: Investigación, Tablero, Display and Detective surfaces, the evidence viewer behaviour, the remove-member confirmation, `AbandonButton`, `docs/mockups/`.
+- Anti-goals: no polaroids or tilt on documents, stub or badges; no countdown; no full-screen QR on phones; no second yellow button.
 
 ## 5. States and ranges
-- **Hints:** 0 to 4 per stage. Show the cards first, then the solution envelope; with 0 hints, only the envelope.
-- **Characters:** 4 to 12. The grid uses 1 row up to 5 characters, then 2 rows (`ceil(n/2)` columns).
-- **Notes:** 0 to 50, in "Generales" plus one folder per character with notes, with an empty state.
-- **Yellow card states:**
-  - Stage live: unlock disabled, with the reason "reveal the solution first".
-  - Stage solved: unlock enabled.
-  - Last stage, accusation not started: "Iniciar acusación".
-  - Accusing: the card is gone, replaced by the revealed strip and the accusation.
-- **Missing permission (scope):** every button stays disabled with its reason, as today.
+- Evidencias: 0–30 images of any aspect; loading / error (unchanged notices); empty current stage (dashed slot); broken image (icon + "No se puede mostrar" in the frame); long names wrap.
+- Sala: code stored / not stored (dashed "Por seguridad…" slot); invite idle / issuing / active (dialog open or closed) / expired / error; 1–8 members incl. a DISPLAY; remove disabled without scope; long detective names ellipsize with the full name available.
 
 ## 6. Interaction and layout
-- **Lead from 1024px:** the app fills the viewport height and the main area scrolls on its own.
-  - The Acusación fills the height (grid fits).
-  - The Tablero is a 21rem composer column plus an auto-fill folder grid.
-  - The Investigación is the masthead plus the yellow card, then the card row.
-- **Lead under 1024px:** one column, as in the approved phone mockups. Portraits go 3 per row (2 under 400px wide), and the accuse bar sticks above the tab bar with "Cambiar" hidden.
-- **Display from 900px:**
-  - The body is one column. The board view is `dk-desk` with the board (2fr) and the notebook (1fr).
-  - The dock is absolutely positioned over the right third. A docked phone peeks from the bottom of the notebook column; a raised phone (ringing, banner, any screen but the lock screen, or focus inside it) sits centred over a dimmed column.
-  - In the Evidencias and Acusación views, a docked phone hides below the edge and rises the same way.
-- **Display under 900px:** unchanged (floating phone button).
-- **Motion:** transform and opacity only, 640ms rise, collapsed under reduced motion.
+- Laptop (≥1024px): Evidencias auto-fill cards ≥13rem, scrolls inside main. Sala: stub | invite row, roster 3 per row (auto-fill ≥18rem), account at the foot.
+- Phone: one column, bottom tab bar; Evidencias 2 cards per row; Sala order masthead, stub, invite, roster (1 per row), account. The QR dialog stays small and centred over the dimmed app.
+- Focus: 3px brass ring; dialog returns focus to its opener on close.
 
-## 7. Constraints and open decisions
-- **Unlock rule:** unlock requires the solution (`SOLUTION_NOT_REVEALED`), so the live yellow card shows unlock disabled with a reason. This is a deviation from the mockup, which showed it enabled.
-- **Wall root scaling:** stays as it is in `tokens.css` (20px at 1280, 28px at 1080p, 56px at 4K). It replaces the mockup's formula with the same intent.
-- **Copy:** all copy in `src/i18n/es.ts`.
-- **Accessibility:** a 44px tap floor, 12px minimum text, and visible focus that a TV remote can reach (the folder tabs are still a `tablist` with arrow keys and 1 to 3).
+## 7. Constraints
+- Spanish only (`es.ts`), informal "tú". Dark only. Body ≥16px, nothing <12px, taps ≥44px. `prefers-reduced-motion` respected. React 19 client rules from `react-review`.

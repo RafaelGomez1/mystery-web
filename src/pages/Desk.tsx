@@ -260,7 +260,7 @@ export default function Desk() {
                   <span className="rule-red" aria-hidden="true" />
                   <h2 className="display">{t('desk.tabs.evidence')}</h2>
                 </section>
-                <EvidenceGallery investigationId={investigationId} role="LEAD" currentStage={stage.number} />
+                <EvidenceGallery investigationId={investigationId} role="LEAD" currentStage={stage.number} variant="files" />
               </>
             )}
 
@@ -284,55 +284,58 @@ export default function Desk() {
                   </div>
                 </section>
                 <div className="room">
-                  <section className="section" aria-labelledby="display-title">
-                    <h3 className="title" id="display-title">
-                      {t('desk.displayTitle')}
-                    </h3>
-                    <div className="label-row">
-                      <p className="label">{t('desk.displayCode')}</p>
-                      <HelpTip label={t('desk.displayHelpLabel')}>
-                        <p>{t('desk.displayCodeHint')}</p>
-                        <p>{t('desk.otherDevice')}</p>
-                      </HelpTip>
-                    </div>
+                  <div className="room__top">
                     {displayCode ? (
-                      <>
-                        <p className="code">
-                          <span className="sr-only">{displayCode.split('').join(' ')}</span>
-                          <span aria-hidden="true">{displayCode.slice(0, 4)}</span>
-                          <span aria-hidden="true">{displayCode.slice(4)}</span>
-                        </p>
-                      </>
+                      <section className="stub" aria-labelledby="display-title">
+                        <span className="stub__side" aria-hidden="true">
+                          <span>{t('desk.displayStub')}</span>
+                        </span>
+                        <div className="stub__body">
+                          <div className="label-row">
+                            <h3 className="label" id="display-title">
+                              {t('desk.displayCode')}
+                            </h3>
+                            <HelpTip label={t('desk.displayHelpLabel')}>
+                              <p>{t('desk.displayCodeHint')}</p>
+                              <p>{t('desk.otherDevice')}</p>
+                            </HelpTip>
+                          </div>
+                          <p className="code">
+                            <span className="sr-only">{displayCode.split('').join(' ')}</span>
+                            <span aria-hidden="true">{displayCode.slice(0, 4)}</span>
+                            <span aria-hidden="true">{displayCode.slice(4)}</span>
+                          </p>
+                          <p className="stub__hint">{t('desk.displayCodeHint')}</p>
+                        </div>
+                      </section>
                     ) : (
-                      <p className="panel__muted">{t('desk.displayCodeHidden')}</p>
+                      <section className="stub-hidden" aria-labelledby="display-title">
+                        <h3 className="title" id="display-title">
+                          {t('desk.displayTitle')}
+                        </h3>
+                        <p>{t('desk.displayCodeHidden')}</p>
+                      </section>
                     )}
-                  </section>
-                  <InvitePanel investigationId={investigationId} />
-                  <section className="section wide" aria-labelledby="members-title">
-                    <h3 className="title" id="members-title">
-                      {t('desk.membersTitle')}
-                    </h3>
-                    <MembersList investigationId={investigationId} />
-                  </section>
-                  <section className="account wide" aria-labelledby="account-title">
-                    <h3 className="label" id="account-title">
+                    <InvitePanel investigationId={investigationId} />
+                  </div>
+                  <MembersList investigationId={investigationId} />
+                  <section className="account" aria-labelledby="account-title">
+                    <h3 className="sr-only" id="account-title">
                       {t('desk.accountTitle')}
                     </h3>
-                    <div className="account__row">
-                      <span className="account__avatar" aria-hidden="true">
-                        {(userName ?? t('header.defaultName')).charAt(0).toUpperCase()}
+                    <span className="account__avatar" aria-hidden="true">
+                      {(userName ?? t('header.defaultName')).charAt(0).toUpperCase()}
+                    </span>
+                    <div className="account__who">
+                      <span className="account__name" translate="no">
+                        {userName ?? t('header.defaultName')}
                       </span>
-                      <div className="account__who">
-                        <span className="account__name" translate="no">
-                          {userName ?? t('header.defaultName')}
-                        </span>
-                        <span className="label">{t('desk.accountSignedIn')}</span>
-                      </div>
-                      <button type="button" className="btn btn--secondary account__out" onClick={() => void signOut()}>
-                        <IconLogOut size={18} />
-                        <span>{t('common.signOut')}</span>
-                      </button>
+                      <span className="label">{t('desk.accountSignedIn')}</span>
                     </div>
+                    <button type="button" className="btn btn--secondary account__out" onClick={() => void signOut()}>
+                      <IconLogOut size={18} />
+                      <span>{t('common.signOut')}</span>
+                    </button>
                   </section>
                 </div>
               </>

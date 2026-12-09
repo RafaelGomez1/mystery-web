@@ -67,11 +67,85 @@ function EvidenceViewer({ evidence, onClose }: { evidence?: Evidence; onClose: (
   )
 }
 
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** Lead desk: one strip per unlocked stage (newest first) with document cards numbered across the whole case. */
+function EvidenceFiles({
+  evidences,
+  stages,
+  currentStage,
+  broken,
+  onImageError,
+  onOpen,
+}: {
+  evidences: Evidence[]
+  stages: number[]
+  currentStage: number
+  broken: Set<string>
+  onImageError: (id: string) => void
+  onOpen: (e: Evidence) => void
+}) {
+  const { t } = useTranslation()
+  // Stage order, then API order: a document keeps its number when later stages unlock.
+  const numbers = new Map(
+    evidences
+      .map((e, i) => ({ e, i }))
+      .sort((a, b) => a.e.stageNumber - b.e.stageNumber || a.i - b.i)
+      .map(({ e }, n) => [e.id, n + 1]),
+  )
+  return stages.map((n) => {
+    const items = evidences.filter((e) => e.stageNumber === n)
+    const titleId = `evidence-stage-${n}`
+    return (
+      <section className="docs-stage" key={n} aria-labelledby={titleId}>
+        <div className="strip">
+          <h3 id={titleId}>
+            {t('evidences.stripStage', { n: pad(n) })}
+            {n === currentStage && <span className="strip__now">{t('evidences.stripCurrent')}</span>}
+          </h3>
+          <span className="strip__line" aria-hidden="true" />
+          <p className="label">{t('evidences.docCount', { count: items.length })}</p>
+        </div>
+        {items.length === 0 ? (
+          <div className="docs-empty">
+            <IconFolder size={32} />
+            <p>{t(n === currentStage ? 'evidences.empty' : 'evidences.emptyStage')}</p>
+          </div>
+        ) : (
+          <ul className="docs">
+            {items.map((e) => (
+              <li key={e.id}>
+                <button type="button" className="doc" onClick={() => onOpen(e)}>
+                  <span className="doc__tab">
+                    {t('evidences.docTab', { n: pad(numbers.get(e.id) ?? 0) })}
+                  </span>
+                  <span className="doc__frame">
+                    {broken.has(e.id) ? (
+                      <span className="doc__broken">
+                        <IconFolder size={32} />
+                        {t('evidences.broken')}
+                      </span>
+                    ) : (
+                      <img src={e.documentUrl} alt="" width={300} height={400} loading="lazy" onError={() => onImageError(e.id)} />
+                    )}
+                  </span>
+                  <span className="doc__name">{e.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )
+  })
+}
+
 export function EvidenceGallery({
   investigationId,
   role,
   currentStage,
   onOpenChange,
+  variant = 'gallery',
 }: {
   investigationId: string
   /** The seat this screen reads as. */
@@ -79,6 +153,8 @@ export function EvidenceGallery({
   currentStage: number
   /** Lets the Display pause its idle return while an evidence is being read. */
   onOpenChange?: (open: boolean) => void
+  /** The Lead's desk shows numbered document cards in stage strips; the other seats keep the plain gallery. */
+  variant?: 'gallery' | 'files'
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -137,6 +213,22 @@ export function EvidenceGallery({
       </button>
     </li>
   )
+
+  if (variant === 'files') {
+    return (
+      <section className="evidences evidences--files" aria-label={t('evidences.title')}>
+        <EvidenceFiles
+          evidences={evidences.data}
+          stages={stages}
+          currentStage={currentStage}
+          broken={broken}
+          onImageError={onImageError}
+          onOpen={setOpen}
+        />
+        <EvidenceViewer evidence={open} onClose={() => setOpen(undefined)} />
+      </section>
+    )
+  }
 
   return (
     <section className="evidences" aria-labelledby="evidences-title">
