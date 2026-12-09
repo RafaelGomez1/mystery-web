@@ -14,29 +14,22 @@ export function homeView(started: boolean): ViewId {
   return started ? 'accusation' : 'board'
 }
 
-export type TakeoverKind = 'hint'
 /** The three tape moments: a stage torn open, a solution peeled open, the scene taped off for the accusation. */
 export type MomentKind = 'unlock' | 'solution' | 'accusation'
 
 export const IDLE_RETURN_MS = 60_000
 export const INPUT_GRACE_MS = 10_000
-export const TAKEOVER_MS = 6_000
+/** How long a peek at another view stays before the wall returns to where it was (plus any moments still to play). */
+export const PEEK_MS = 6_000
 /** How long each tape moment holds the wall. The solution stays long enough to read its walkthrough. */
 export const MOMENT_MS: Record<MomentKind, number> = { unlock: 2_900, solution: 30_000, accusation: 3_300 }
-
-/** How long a hint takeover stays: short hints 6 s, long ones longer (up to 20 s). */
-export function takeoverMs(kind: TakeoverKind, text = ''): number {
-  if (kind === 'hint') return Math.min(20_000, Math.max(TAKEOVER_MS, 4_000 + text.length * 60))
-  return TAKEOVER_MS
-}
 
 /** `stay`: the view change is permanent (the accusation), not a peek that returns by itself. */
 const ACCUSATION_EVENTS = new Set(['accusation.started', 'accusation.failed', 'accusation.succeeded', 'accusation.attemptsExhausted'])
 
 export type Reaction =
-  | { view: ViewId; stay?: boolean; moment?: MomentKind; takeover?: undefined }
-  | { moment: MomentKind; view?: undefined; stay?: undefined; takeover?: undefined }
-  | { takeover: TakeoverKind; view?: undefined; stay?: undefined; moment?: undefined }
+  | { view: ViewId; stay?: boolean; moment?: MomentKind }
+  | { moment: MomentKind; view?: undefined; stay?: undefined }
 
 /**
  * What the wall should do when an event arrives. A replayed event never moves the view. Recent
@@ -56,8 +49,6 @@ export function reactionFor(
   switch (event.type) {
     case 'stage.unlocked':
       return { view: 'evidences', moment: 'unlock' }
-    case 'stage.hintRevealed':
-      return { takeover: 'hint' }
     case 'stage.solutionRevealed':
       return { moment: 'solution' }
     default:

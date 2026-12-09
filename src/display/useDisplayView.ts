@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { IDLE_RETURN_MS, INPUT_GRACE_MS, MOMENT_MS, TAKEOVER_MS, reactionFor, type MomentKind, type Reaction, type TakeoverKind, type ViewId } from './displayModel'
+import { IDLE_RETURN_MS, INPUT_GRACE_MS, MOMENT_MS, PEEK_MS, reactionFor, type MomentKind, type Reaction, type ViewId } from './displayModel'
 
 /**
- * The wall's view state: which view is showing, a hint takeover, a tape moment (stage unlocked, solution revealed,
+ * The wall's view state: which view is showing, a tape moment (stage unlocked, solution revealed,
  * accusation begins) and the idle return to the board. Local input (remote, keyboard, touch) is the only way to switch by hand.
- * A takeover waits while someone has used the controller in the last 10 s, and then still shows.
+ * A reaction waits while someone has used the controller in the last 10 s, and then still shows.
  */
 export function useDisplayView(home: ViewId = 'board') {
   const [view, setView] = useState<ViewId>(home)
-  const [takeover, setTakeover] = useState<TakeoverKind | null>(null)
   // `id` tells two moments of the same kind apart, so a second unlock replays instead of being ignored.
   const [moment, setMoment] = useState<{ kind: MomentKind; id: number } | null>(null)
   const momentId = useRef(0)
@@ -20,8 +19,6 @@ export function useDisplayView(home: ViewId = 'board') {
   // How many moments are still to come (waiting in line, or held back by the controller grace): the phone stays quiet for them.
   const [backlog, setBacklog] = useState(0)
   const calmWaiters = useRef<(() => void)[]>([])
-  // A hint revealed while a moment holds the wall waits for it to end: under the moment it would time out unseen.
-  const heldTakeover = useRef<TakeoverKind | null>(null)
   const lastInput = useRef(-Infinity)
   const holdOpen = useRef(false)
   const token = useRef(0)
@@ -91,9 +88,7 @@ export function useDisplayView(home: ViewId = 'board') {
     (next: ViewId) => {
       token.current += 1
       clearTimeout(returnTimer.current)
-      setTakeover(null)
       clearMoments()
-      heldTakeover.current = null
       sync()
       show(next)
       touch()
@@ -103,14 +98,7 @@ export function useDisplayView(home: ViewId = 'board') {
 
   const apply = useCallback(
     (reaction: Reaction) => {
-      if (reaction.takeover) {
-        if (momentUp.current) heldTakeover.current = reaction.takeover
-        else setTakeover(reaction.takeover)
-        return
-      }
-      // A moment owns the whole wall: a hint sheet still up gives way to it.
       if (reaction.moment) {
-        setTakeover(null)
         // Behind a moment still playing, it waits its turn (the accusation does not wait).
         if (momentUp.current && !reaction.stay) momentLine.current.push(reaction.moment)
         else {
@@ -124,9 +112,7 @@ export function useDisplayView(home: ViewId = 'board') {
       const mine = ++token.current
       // The accusation outranks anything still waiting for the controller to rest.
       if (reaction.stay) {
-        setTakeover(null)
         if (!reaction.moment) clearMoments()
-        heldTakeover.current = null
         queued.current.forEach((_, timer) => clearTimeout(timer))
         queued.current.clear()
         sync()
@@ -138,7 +124,7 @@ export function useDisplayView(home: ViewId = 'board') {
       // The peek is counted from when the wall can be seen again, after its moment.
       returnTimer.current = setTimeout(() => {
         if (token.current === mine) show(before)
-      }, TAKEOVER_MS + [momentKind.current, ...momentLine.current].reduce((ms, kind) => ms + (kind ? MOMENT_MS[kind] : 0), 0))
+      }, PEEK_MS + [momentKind.current, ...momentLine.current].reduce((ms, kind) => ms + (kind ? MOMENT_MS[kind] : 0), 0))
     },
     [show, startMoment, clearMoments, sync],
   )
@@ -179,7 +165,6 @@ export function useDisplayView(home: ViewId = 'board') {
     holdOpen.current = open
   }, [])
 
-  const dismissTakeover = useCallback(() => setTakeover(null), [])
   const endMoment = useCallback(() => {
     const next = momentLine.current.shift()
     if (next) {
@@ -190,8 +175,6 @@ export function useDisplayView(home: ViewId = 'board') {
     momentKind.current = null
     momentUp.current = false
     setMoment(null)
-    if (heldTakeover.current) setTakeover(heldTakeover.current)
-    heldTakeover.current = null
     sync()
   }, [startMoment, sync])
 
@@ -204,5 +187,5 @@ export function useDisplayView(home: ViewId = 'board') {
     }
   }, [])
 
-  return { view, takeover, moment, momentPending: backlog > 0, whenCalm, select, touch, react, setEvidenceOpen, dismissTakeover, endMoment }
+  return { view, moment, momentPending: backlog > 0, whenCalm, select, touch, react, setEvidenceOpen, endMoment }
 }

@@ -496,10 +496,7 @@ export const es = {
       signal: 'Cobertura completa',
       battery: 'Batería al 80 %',
       avatarOf: 'Foto de {{name}}',
-    },
-    takeover: {
-      hint: 'Pista {{n}}',
-      dismiss: 'Cerrar',
+      chief: 'Comisario',
     },
     moment: {
       tapeUnlock: 'Paso restringido',

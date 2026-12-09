@@ -44,7 +44,7 @@ type Props = {
 
 /**
  * The three tape moments over the whole wall: a barrier torn open on a new stage, the solution's sheet peeled
- * open (30 s, with its walkthrough), and the scene taped off when the accusation begins. Like the hint takeover,
+ * open (30 s, with its walkthrough), and the scene taped off when the accusation begins. Like a text from the Comisario,
  * nothing shows until the state holds what the moment says; past `MOMENT_READY_MS` it is skipped.
  */
 export function TapeMoment({ kind, stage, fromStageId, attemptsLeft, onReveal, onDone }: Props) {

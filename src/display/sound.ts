@@ -9,7 +9,6 @@ import { useSyncExternalStore } from 'react'
 export type Cue =
   | 'pin'
   | 'paper'
-  | 'wax'
   | 'stamp'
   | 'wrong'
   | 'solved'
@@ -137,7 +136,6 @@ const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
   // A pin pressed into felt: a dull tick and a tiny bright click.
   pin: { length: 0.2, make: (c, o, t) => { tone(c, o, 180, t, 0.09, 0.7, 'triangle'); tone(c, o, 2400, t, 0.03, 0.25, 'square') } },
   paper: { length: 0.35, make: (c, o, t) => { burst(c, o, t, 0.3, 0.5, 3200, 0.6) } },
-  wax: { length: 0.3, make: (c, o, t) => { tone(c, o, 140, t, 0.25, 0.7, 'sine'); burst(c, o, t, 0.08, 0.25, 900) } },
   stamp: { length: 0.35, make: (c, o, t) => { tone(c, o, 90, t, 0.3, 0.9, 'sine'); burst(c, o, t, 0.12, 0.5, 400) } },
   // A wrong accusation: the rubber stamp lands, then two dull notes fall. Heavy, not a buzzer.
   wrong: {
@@ -288,8 +286,8 @@ export function useSound(): SoundSnapshot {
 export function cueFor(type: string): Cue | undefined {
   switch (type) {
     // A stage unlocked, a solution revealed and the accusation opening voice their tape when their moment plays.
+    // A hint is a text from the Comisario: it sounds like any other message.
     case 'stage.hintRevealed':
-      return 'wax'
     case 'phone.messageReceived':
       return 'message'
     case 'accusation.failed':

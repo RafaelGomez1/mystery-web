@@ -10,6 +10,8 @@ import {
   emptyStore,
   formatClock,
   freshEntries,
+  hintMessage,
+  hintMessageNumber,
   idleRing,
   idleScreen,
   loadStore,
@@ -229,5 +231,43 @@ describe('formatClock', () => {
     expect(formatClock(0)).toBe('0:00')
     expect(formatClock(65.9)).toBe('1:05')
     expect(formatClock(-3)).toBe('0:00')
+  })
+})
+
+describe('hints as texts from the Comisario', () => {
+  const hint = { id: 'h1', stageNumber: 1, number: 2, text: 'Mira la hora.', receivedAt: at }
+
+  it('turns a hint into a text message from one Comisario thread, whatever its stage', () => {
+    const message = hintMessage(hint, 'Comisario')
+    expect(message).toMatchObject({ type: 'message', content: { type: 'text', text: 'Mira la hora.' }, receivedAt: at })
+    expect(whoOf(message, '?')).toEqual({ key: 'chief', name: 'Comisario', known: true, chief: true })
+    expect(whoOf(hintMessage({ ...hint, stageNumber: 2 }, 'Comisario'), '?').key).toBe('chief')
+  })
+
+  it('numbers hints by stage and then hint, clear of the phone entries', () => {
+    expect(hintMessageNumber(hint)).toBeGreaterThan(1_000)
+    expect(hintMessageNumber({ stageNumber: 1, number: 3 })).toBeLessThan(hintMessageNumber({ stageNumber: 2, number: 1 }))
+  })
+
+  it('counts a hint as unread only past the hints held on the first read', () => {
+    const [one, two] = [hint, { ...hint, id: 'h2', number: 3 }].map((h) => hintMessage(h, 'Comisario'))
+    const held = { ...emptyStore(), baseline: 5, hintBaseline: one.number }
+    const [thread] = buildThreads([one, two], held, '?')
+    expect(thread.unread).toBe(1)
+    expect(unreadIn({ ...held, hintBaseline: null }, 'chief', [one, two])).toBe(0)
+    expect(markThreadRead(held, thread).read.chief).toBe(two.number)
+  })
+
+  it('lists the newest conversation first by time, not by number', () => {
+    const chief = hintMessage({ ...hint, receivedAt: '2026-12-06T10:05:00Z' }, 'Comisario')
+    const threads = buildThreads([text(9, elvira), chief], emptyStore(), '?')
+    expect(threads.map((t) => t.key)).toEqual(['chief', 'k:c1'])
+  })
+
+  it('keeps and restores the hint baseline in storage', () => {
+    saveStore('inv', { ...emptyStore(), hintBaseline: 42 })
+    expect(loadStore('inv').hintBaseline).toBe(42)
+    sessionStorage.setItem('mystery.phone.inv', JSON.stringify({ baseline: 1 }))
+    expect(loadStore('inv').hintBaseline).toBeNull()
   })
 })

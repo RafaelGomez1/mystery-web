@@ -16,9 +16,9 @@ import { PhoneDevice } from './PhoneDevice'
 import { SoundGate } from './SoundGate'
 import { cueFor, sound } from './sound'
 import { StageBand } from './StageBand'
-import { Takeover } from './Takeover'
 import { TapeMoment } from './TapeMoment'
 import { useDisplayView } from './useDisplayView'
+import { useHintLog } from './useHintLog'
 import { useMediaQuery } from './useMediaQuery'
 import { useWallRoot } from './useWallRoot'
 import { ViewNav } from './ViewNav'
@@ -45,7 +45,7 @@ export default function DisplayLive() {
   const [touched, setTouched] = useState(false)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [startedSignal, setStartedSignal] = useState(false)
-  const [hintNumber, setHintNumber] = useState<number | undefined>(undefined)
+  const [hintSignal, setHintSignal] = useState(0)
   const [cardOpen, setCardOpen] = useState(false)
   const [liveWrong, setLiveWrong] = useState<string[]>([])
   // The stage the wall showed when an unlock came in: its tape moment waits for the next one to be read.
@@ -65,7 +65,8 @@ export default function DisplayLive() {
   const caseId = state.data?.caseId
   const started = Boolean(state.data?.accusationStartedAt) || startedSignal
   const views = viewsFor(started)
-  const { view, takeover, moment, momentPending, whenCalm, select, touch, react, setEvidenceOpen, dismissTakeover, endMoment } = useDisplayView(homeView(started))
+  const { view, moment, momentPending, whenCalm, select, touch, react, setEvidenceOpen, endMoment } = useDisplayView(homeView(started))
+  const hints = useHintLog(state.data?.currentStage)
   const characters = useQuery({
     queryKey: ['characters', caseId, investigationId],
     enabled: Boolean(caseId),
@@ -95,7 +96,7 @@ export default function DisplayLive() {
       }
       // A replayed event refreshed state already: no view change, no sound, no animation.
       if (event.replayed) return
-      if (event.type === 'stage.hintRevealed') setHintNumber(typeof event.payload.hintNumber === 'number' ? event.payload.hintNumber : undefined)
+      if (event.type === 'stage.hintRevealed') setHintSignal((n) => n + 1)
       if (event.type === 'stage.unlocked') {
         const before = queryClient.getQueryData<InvestigationState>(['investigation', investigationId])?.currentStage
         setUnlockFrom(before?.id)
@@ -118,7 +119,10 @@ export default function DisplayLive() {
         if (cue) whenCalm(() => sound.play(cue))
         setPhoneSignal((s) => ({ count: s.count + 1, type: event.type, numbers: typeof event.payload.number === 'number' ? [...s.numbers.slice(-19), event.payload.number] : s.numbers }))
       }
-      if (event.type.startsWith('phone.')) {
+      // A hint is a text from the Comisario: its tone waits for the tape moments like a phone message's does.
+      if (event.type === 'stage.hintRevealed') {
+        if (cue) whenCalm(() => sound.play(cue))
+      } else if (event.type.startsWith('phone.')) {
         // The new stage's calls and messages come after the stage change on screen, not before it.
         if (stageSettling.current) void stageSettling.current.then(phone)
         else phone()
@@ -131,7 +135,7 @@ export default function DisplayLive() {
   const stream = useInvestigationStream(investigationId, 'DISPLAY', hasSeat, onEvent)
   if (stream === 'open' && !wasOpen) setWasOpen(true)
 
-  // Intentional controller input (remote, keyboard, click or tap) holds takeovers back for a moment. Moving
+  // Intentional controller input (remote, keyboard, click or tap) holds the wall's reactions back for a moment. Moving
   // the mouse does not count. `1` and `2` pick a view from anywhere.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -291,7 +295,6 @@ export default function DisplayLive() {
                 <p className="stamp">{endTitle}</p>
               </div>
             )}
-            {!closing && takeover && <Takeover kind={takeover} state={data} hintNumber={hintNumber} onDismiss={dismissTakeover} />}
           </section>
         </main>
         <aside className="display__dock">
@@ -299,7 +302,9 @@ export default function DisplayLive() {
             investigationId={investigationId}
             characters={characters.data ?? []}
             signal={phoneSignal}
-            suspended={((takeover !== null || moment !== null || momentPending) && !closing) || cardOpen}
+            hints={hints}
+            hintSignal={hintSignal}
+            suspended={((moment !== null || momentPending) && !closing) || cardOpen}
             compact={compact}
           />
         </aside>
