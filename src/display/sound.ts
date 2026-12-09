@@ -3,9 +3,26 @@ import { useSyncExternalStore } from 'react'
 /**
  * One-shot cues, all synthesized with Web Audio (no asset files, nothing to license or ship).
  * `pen` scratches while a note is written, `rub` while the eraser works, `crumple` and `toss` belong to a removed note,
- * `message` is the phone's text tone. The call ringtone is a loop: see `sound.startRing`.
+ * `message` is the phone's text tone. The `tape*` cues voice the barrier tape of the stage, solution and accusation moments:
+ * pulled taut, torn, peeled off, slapped on, and the wide strip landing. The call ringtone is a loop: see `sound.startRing`.
  */
-export type Cue = 'pin' | 'paper' | 'wax' | 'stamp' | 'wrong' | 'solved' | 'message' | 'pen' | 'rub' | 'crumple' | 'toss'
+export type Cue =
+  | 'pin'
+  | 'paper'
+  | 'wax'
+  | 'stamp'
+  | 'wrong'
+  | 'solved'
+  | 'message'
+  | 'pen'
+  | 'rub'
+  | 'crumple'
+  | 'toss'
+  | 'tapeStretch'
+  | 'tapeRip'
+  | 'tapePeel'
+  | 'tapeSlap'
+  | 'tapeThud'
 export type SoundSettings = { muted: boolean }
 export type SoundSnapshot = SoundSettings & { unlocked: boolean }
 
@@ -92,6 +109,30 @@ function burst(c: AudioContext, out: AudioNode, at: number, length: number, leve
 
 type Recipe = (c: AudioContext, out: AudioNode, at: number, length: number) => void
 
+/** A pitch glide: the rubbery squeak of tape pulled taut, the drop of a thud. */
+function glide(c: AudioContext, out: AudioNode, from: number, to: number, at: number, length: number, level: number, type: OscillatorType = 'sine') {
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = type
+  osc.frequency.setValueAtTime(from, at)
+  osc.frequency.exponentialRampToValueAtTime(to, at + length)
+  gain.gain.setValueAtTime(0.0001, at)
+  gain.gain.exponentialRampToValueAtTime(level, at + 0.01)
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length)
+  osc.connect(gain).connect(out)
+  osc.start(at)
+  osc.stop(at + length + 0.02)
+}
+
+/** Adhesive letting go: many tiny clicks over `length`, thickest in the middle. */
+function crackle(c: AudioContext, out: AudioNode, at: number, length: number, count: number, level: number, freq: number) {
+  for (let i = 0; i < count; i++) {
+    const p = i / count
+    const swell = 0.4 + 0.6 * Math.sin(p * Math.PI)
+    burst(c, out, at + length * p + (Math.random() * length) / count, 0.008 + Math.random() * 0.014, level * swell * (0.5 + Math.random() * 0.5), freq * (0.8 + Math.random() * 0.5), 1.6)
+  }
+}
+
 const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
   // A pin pressed into felt: a dull tick and a tiny bright click.
   pin: { length: 0.2, make: (c, o, t) => { tone(c, o, 180, t, 0.09, 0.7, 'triangle'); tone(c, o, 2400, t, 0.03, 0.25, 'square') } },
@@ -149,6 +190,16 @@ const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
     },
   },
   toss: { length: 0.4, make: (c, o, t) => { burst(c, o, t, 0.25, 0.3, 700, 0.5, 'lowpass'); tone(c, o, 120, t + 0.28, 0.1, 0.5, 'triangle') } },
+  // Tape pulled across and snapping taut: a rising hiss and a short rubbery squeak.
+  tapeStretch: { length: 0.35, make: (c, o, t) => { burst(c, o, t, 0.32, 0.18, 1800, 1.2); glide(c, o, 340, 560, t + 0.04, 0.22, 0.06, 'triangle') } },
+  // Tape torn through: a fast dense crackle over a short tearing body.
+  tapeRip: { length: 0.3, make: (c, o, t) => { crackle(c, o, t, 0.26, 26, 0.55, 3200); burst(c, o, t, 0.24, 0.3, 1700, 0.7) } },
+  // Tape peeled off a sheet: a slower crackle for the whole `length`.
+  tapePeel: { length: 0.62, make: (c, o, t, length) => { crackle(c, o, t, length, Math.round(length * 70), 0.32, 3800); burst(c, o, t, length, 0.05, 5000, 0.5, 'highpass') } },
+  // A strip slapped onto the wall: a dull smack and a few sticky clicks.
+  tapeSlap: { length: 0.15, make: (c, o, t) => { glide(c, o, 150, 80, t, 0.13, 0.55); burst(c, o, t, 0.06, 0.4, 1400, 0.6, 'lowpass'); crackle(c, o, t + 0.01, 0.05, 5, 0.2, 3000) } },
+  // The wide accusation strip landing: heavy and low.
+  tapeThud: { length: 0.36, make: (c, o, t) => { glide(c, o, 110, 48, t, 0.34, 0.9); burst(c, o, t, 0.12, 0.55, 900, 0.6, 'lowpass'); crackle(c, o, t + 0.02, 0.09, 8, 0.25, 2800) } },
 }
 
 /** The call: a two-burst electronic ring, once per cycle. */
@@ -236,9 +287,7 @@ export function useSound(): SoundSnapshot {
 /** The in-world sound for an event, if it has one. Each cue has a visual twin on screen. The phone plays its own ring and the desk voices its own notes (pen, rub, paper, crumple) when their animation plays. */
 export function cueFor(type: string): Cue | undefined {
   switch (type) {
-    case 'stage.unlocked':
-    case 'stage.solutionRevealed':
-      return 'paper'
+    // A stage unlocked, a solution revealed and the accusation opening voice their tape when their moment plays.
     case 'stage.hintRevealed':
       return 'wax'
     case 'phone.messageReceived':

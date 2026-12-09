@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { IDLE_RETURN_MS, TAKEOVER_MS, type ViewId } from './displayModel'
+import { IDLE_RETURN_MS, MOMENT_MS, TAKEOVER_MS, type ViewId } from './displayModel'
 import { useDisplayView } from './useDisplayView'
 
 describe('useDisplayView', () => {
@@ -44,12 +44,54 @@ describe('useDisplayView', () => {
     expect(result.current.takeover).toBeNull()
   })
 
-  it('shows the evidences for 6 seconds on a new stage, then returns to the previous view', () => {
+  it('plays the unlock moment over the evidences, shows them for 6 seconds after it, then returns', () => {
     const { result } = renderHook(() => useDisplayView())
     act(() => result.current.react({ type: 'stage.unlocked', replayed: false }))
     expect(result.current.view).toBe('evidences')
-    act(() => void vi.advanceTimersByTime(TAKEOVER_MS))
+    expect(result.current.moment?.kind).toBe('unlock')
+    act(() => result.current.endMoment())
+    expect(result.current.moment).toBeNull()
+    act(() => void vi.advanceTimersByTime(TAKEOVER_MS + MOMENT_MS.unlock - 1))
+    expect(result.current.view).toBe('evidences')
+    act(() => void vi.advanceTimersByTime(1))
     expect(result.current.view).toBe('board')
+  })
+
+  it('holds a hint revealed during a moment until the moment ends', () => {
+    const { result } = renderHook(() => useDisplayView())
+    act(() => result.current.react({ type: 'stage.solutionRevealed', replayed: false }))
+    act(() => result.current.react({ type: 'stage.hintRevealed', replayed: false }))
+    expect(result.current.takeover).toBeNull()
+    act(() => result.current.endMoment())
+    expect(result.current.takeover).toBe('hint')
+  })
+
+  it('drops a held hint when someone changes the view by hand', () => {
+    const { result } = renderHook(() => useDisplayView())
+    act(() => result.current.react({ type: 'stage.solutionRevealed', replayed: false }))
+    act(() => result.current.react({ type: 'stage.hintRevealed', replayed: false }))
+    act(() => result.current.select('evidences'))
+    act(() => result.current.endMoment())
+    expect(result.current.takeover).toBeNull()
+  })
+
+  it('gives each moment its own id, so a second one of the same kind replays', () => {
+    const { result } = renderHook(() => useDisplayView())
+    act(() => result.current.react({ type: 'stage.solutionRevealed', replayed: false }))
+    const first = result.current.moment?.id
+    act(() => result.current.react({ type: 'stage.solutionRevealed', replayed: false }))
+    expect(result.current.moment?.id).not.toBe(first)
+  })
+
+  it('lets a moment replace a hint sheet, and a manual view change end the moment', () => {
+    const { result } = renderHook(() => useDisplayView())
+    act(() => result.current.react({ type: 'stage.hintRevealed', replayed: false }))
+    expect(result.current.takeover).toBe('hint')
+    act(() => result.current.react({ type: 'stage.solutionRevealed', replayed: false }))
+    expect(result.current.takeover).toBeNull()
+    expect(result.current.moment?.kind).toBe('solution')
+    act(() => result.current.select('board'))
+    expect(result.current.moment).toBeNull()
   })
 
   it('does not drag the room back if someone chose a view meanwhile', () => {
@@ -86,12 +128,13 @@ describe('useDisplayView', () => {
     expect(result.current.view).toBe('board')
   })
 
-  it('shows the solution takeover and ignores unrelated events', () => {
+  it('plays the solution moment and ignores unrelated events', () => {
     const { result } = renderHook(() => useDisplayView())
     act(() => result.current.react({ type: 'stage.solutionRevealed', replayed: false }))
-    expect(result.current.takeover).toBe('solution')
+    expect(result.current.moment?.kind).toBe('solution')
+    expect(result.current.view).toBe('board')
     act(() => result.current.react({ type: 'member.joined', replayed: false }))
-    expect(result.current.takeover).toBe('solution')
+    expect(result.current.moment?.kind).toBe('solution')
   })
 
   describe('accusation', () => {

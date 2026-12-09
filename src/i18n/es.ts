@@ -346,8 +346,15 @@ export const es = {
     announce: {
       stage: 'Nueva etapa del caso.',
       hint: 'Nueva pista revelada.',
+      solution: 'Solución revelada. Mira la pantalla.',
       wrong: 'Acusación fallida.',
       solved: 'Caso resuelto.',
+    },
+    strip: {
+      unlock: 'Etapa {{number}} desbloqueada',
+      unlockGeneric: 'Nueva etapa desbloqueada',
+      solution: 'Solución revelada',
+      lookUp: 'Mira la pantalla',
     },
     outcome: {
       wrong: 'Falso',
@@ -492,8 +499,23 @@ export const es = {
     },
     takeover: {
       hint: 'Pista {{n}}',
-      solution: 'Solución',
       dismiss: 'Cerrar',
+    },
+    moment: {
+      tapeUnlock: 'Paso restringido',
+      tapeSolution: 'Confidencial · No abrir',
+      tapeScene: 'Escena del crimen · No pasar',
+      stage: 'Etapa',
+      unlockMeta: 'de {{total}} · nuevas evidencias',
+      announceUnlock: 'Etapa {{number}} de {{total}} desbloqueada: {{title}}',
+      solutionLabel: 'Solución · Etapa {{number}} de {{total}}',
+      how: 'Cómo se llega',
+      close: 'Cerrar · OK',
+      accusationTitle: '¿Quién fue?',
+      accusationText_one: 'Empieza la acusación · {{count}} intento',
+      accusationText_other: 'Empieza la acusación · {{count}} intentos',
+      announceAccusation_one: 'Empieza la acusación. ¿Quién fue? Queda {{count}} intento.',
+      announceAccusation_other: 'Empieza la acusación. ¿Quién fue? Quedan {{count}} intentos.',
     },
     end: {
       solvedTitle: 'Caso cerrado',

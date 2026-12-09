@@ -80,6 +80,11 @@ describe('Display accusation', () => {
     expect(tab).toHaveAttribute('aria-selected', 'true')
     expect(await within(grid()).findAllByRole('listitem')).toHaveLength(3)
     expect(screen.getAllByText('Quedan 3 intentos').length).toBeGreaterThan(0)
+    // The scene is taped off, and two strips stay on the board's edges, sliding in because it happened live.
+    expect(screen.getByText('¿Quién fue?', { selector: 'strong' })).toBeInTheDocument()
+    const edges = document.querySelectorAll('.acc__tape')
+    expect(edges).toHaveLength(2)
+    expect(edges[0]).toHaveClass('is-fresh')
   })
 
   it('opens straight on the suspects after a refresh when the accusation already started', async () => {
@@ -89,6 +94,9 @@ describe('Display accusation', () => {
     const out = await screen.findByRole('listitem', { name: 'Elvira, inocente' })
     expect(out).not.toHaveClass('is-fresh') // a refresh shows the stamp, it does not replay it
     expect(within(out).getByText('Inocente')).toBeInTheDocument()
+    // The edge tape is just there, with no moment and no slide.
+    expect(document.querySelectorAll('.acc__tape:not(.is-fresh)')).toHaveLength(2)
+    expect(screen.queryByText('¿Quién fue?', { selector: 'strong' })).not.toBeInTheDocument()
   })
 
   it('greys out and stamps the accused portrait with a sound, and stays on the suspects', async () => {

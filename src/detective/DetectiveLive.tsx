@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
-import { api, ApiError } from '../api/client'
+import { api, ApiError, type InvestigationState } from '../api/client'
 import { ConnectionLamp } from '../components/ConnectionLamp'
 import { DeskPanel, DeskShell } from '../components/DeskShell'
 import { IconFolder, IconPeople } from '../components/Icons'
@@ -15,6 +15,7 @@ import { CharactersView } from './CharactersView'
 import { announcementKey, marksEvidenceAsNew, outcomeFor, type DetectiveTab, type Outcome } from './detectiveModel'
 import { EvidenceView } from './EvidenceView'
 import { OutcomeSheet } from './OutcomeSheet'
+import { TapeStrip, type StripKind } from './TapeStrip'
 
 const SIGNED_URL_REFRESH_MS = 3 * 60 * 60 * 1000 // portraits are signed for 4 hours
 
@@ -34,6 +35,9 @@ export default function DetectiveLive() {
   const [ruledOut, setRuledOut] = useState<string[]>([])
   const [terminal, setTerminal] = useState<'ended' | 'canceled' | null>(null)
   const [wasOpen, setWasOpen] = useState(false)
+  // The tape strip echoing the shared screen; `id` replays it for a second event of the same kind.
+  const [strip, setStrip] = useState<{ kind: StripKind; from?: string; id: number } | null>(null)
+  const queryClient = useQueryClient()
 
   const state = useQuery({
     queryKey: ['investigation', investigationId],
@@ -57,6 +61,10 @@ export default function DetectiveLive() {
       if (marksEvidenceAsNew(event, tab)) setEvidenceIsNew(true)
       if (event.type === 'stage.hintRevealed') setHintIsFresh(true)
       if (event.type === 'stage.unlocked') setHintIsFresh(false)
+      if (event.type === 'stage.unlocked' || event.type === 'stage.solutionRevealed') {
+        const from = queryClient.getQueryData<InvestigationState>(['investigation', investigationId])?.currentStage?.id
+        setStrip((s) => ({ kind: event.type === 'stage.unlocked' ? 'unlock' : 'solution', from, id: (s?.id ?? 0) + 1 }))
+      }
       const next = outcomeFor(event)
       if (next) setOutcome(next)
       if (next?.kind === 'wrong' && next.characterId) {
@@ -66,11 +74,12 @@ export default function DetectiveLive() {
       const key = announcementKey(event)
       if (key) setAnnouncement(t(key))
     },
-    [tab, t],
+    [tab, t, queryClient, investigationId],
   )
   const stream = useInvestigationStream(investigationId, 'DETECTIVE', hasSeat, onEvent)
   if (stream === 'open' && !wasOpen) setWasOpen(true)
   const dismissOutcome = useCallback(() => setOutcome(null), [])
+  const endStrip = useCallback(() => setStrip(null), [])
 
   if (!hasSeat) return <Navigate to="/join" replace />
 
@@ -130,6 +139,7 @@ export default function DetectiveLive() {
         {announcement}
       </div>
       {outcome && <OutcomeSheet outcome={outcome} accused={accused} onDismiss={dismissOutcome} />}
+      {strip && !finished && <TapeStrip key={strip.id} kind={strip.kind} stage={state.data?.currentStage} fromStageId={strip.from} onDone={endStrip} />}
     </>
   )
 

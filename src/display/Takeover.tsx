@@ -4,28 +4,18 @@ import type { TFunction } from 'i18next'
 import type { InvestigationState } from '../api/client'
 import { takeoverMs, type TakeoverKind } from './displayModel'
 
-type Content = { label: string; body: string; stamp: string }
+type Content = { label: string; body: string }
 
-function content(
-  kind: TakeoverKind,
-  t: TFunction,
-  hint: { number: number; text: string } | undefined,
-  solution: string | undefined,
-): Content {
-  switch (kind) {
-    case 'hint':
-      return { label: hint ? t('display.takeover.hint', { n: hint.number }) : t('hints.title'), body: hint?.text ?? '', stamp: '' }
-    case 'solution':
-      return { label: t('display.takeover.solution'), body: solution ?? '', stamp: '' }
-  }
+function content(t: TFunction, hint: { number: number; text: string } | undefined): Content {
+  return { label: hint ? t('display.takeover.hint', { n: hint.number }) : t('hints.title'), body: hint?.text ?? '' }
 }
 
 /** The event arrives before the refetch brings its text; past this the takeover is skipped. */
 export const TAKEOVER_READY_MS = 1500
 
 /**
- * For a few seconds the room's attention goes to one thing: a hint or the solution. The event only says
- * which hint (`hintNumber`), so nothing is shown until the state holds its text: never an empty sheet.
+ * For a few seconds the room's attention goes to a revealed hint (the solution has its own tape moment). The event
+ * only says which hint (`hintNumber`), so nothing is shown until the state holds its text: never an empty sheet.
  */
 export function Takeover({
   kind,
@@ -42,8 +32,7 @@ export function Takeover({
   const stage = state?.currentStage
   const revealed = (stage?.hints ?? []).filter((h) => h.revealed)
   const hint = hintNumber === undefined ? revealed.at(-1) : revealed.find((h) => h.number === hintNumber)
-  const text = kind === 'hint' ? hint?.text : stage?.solution
-  const ready = Boolean(text)
+  const ready = Boolean(hint?.text)
 
   useEffect(() => {
     if (ready) return
@@ -54,23 +43,21 @@ export function Takeover({
     return () => clearTimeout(timer)
   }, [ready, kind, onDismiss])
 
-  return ready ? <TakeoverSheet kind={kind} hint={hint} solution={stage?.solution} onDismiss={onDismiss} /> : null
+  return ready ? <TakeoverSheet kind={kind} hint={hint} onDismiss={onDismiss} /> : null
 }
 
 function TakeoverSheet({
   kind,
   hint,
-  solution,
   onDismiss,
 }: {
   kind: TakeoverKind
   hint?: { number: number; text: string }
-  solution?: string
   onDismiss: () => void
 }) {
   const { t } = useTranslation()
   const close = useRef<HTMLButtonElement>(null)
-  const { label, body, stamp } = content(kind, t, hint, solution)
+  const { label, body } = content(t, hint)
   const ms = takeoverMs(kind, body)
 
   // The takeover owns focus while it is up (OK on a remote dismisses it) and hands it back after.
@@ -103,7 +90,6 @@ function TakeoverSheet({
     <div className="takeover" role="status" aria-live="polite">
       <div className="takeover__sheet">
         {label && <p className="takeover__label">{label}</p>}
-        {stamp && <p className="stamp">{stamp}</p>}
         {body && <p className="takeover__text">{body}</p>}
         <button ref={close} type="button" className="btn btn--secondary takeover__close" onClick={onDismiss}>
           {t('display.takeover.dismiss')}

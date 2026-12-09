@@ -262,4 +262,26 @@ describe('DetectiveLive flows', () => {
       expect(await screen.findByRole('button', { name: /Descartado\s+Bruno Gil/ })).toBeInTheDocument()
     })
   })
+
+  it('echoes a new stage with a tape strip naming it, and a revealed solution with where to look', async () => {
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    serve({ state: { ...investigation, currentStage: { ...stage, id: 's2', number: 2, title: 'El andén' } } })
+    emit('stage.unlocked')
+    expect(await screen.findByText('Etapa 2 desbloqueada')).toBeInTheDocument()
+    emit('stage.solutionRevealed')
+    expect(await screen.findByText('Solución revelada')).toBeInTheDocument()
+    expect(screen.getByText('Mira la pantalla')).toBeInTheDocument()
+    expect(screen.queryByText('Etapa 2 desbloqueada')).not.toBeInTheDocument()
+    expect(screen.getByText('Solución revelada. Mira la pantalla.')).toHaveAttribute('role', 'status')
+  })
+
+  it('shows no strip for a replayed event', async () => {
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    emit('stage.solutionRevealed', { replayed: true })
+    expect(screen.queryByText('Solución revelada')).not.toBeInTheDocument()
+  })
 })

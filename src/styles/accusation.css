@@ -87,3 +87,17 @@ label.acc-card.is-accused { cursor: not-allowed; }
 
 /* The "Ir a la acusación" anchor must not land under a sticky bar */
 #accuse-title { scroll-margin-top: 5rem; }
+
+/* Tape left on the board's top and bottom edges while the accusation is on (sticky, so it stays when the board scrolls). */
+.acc__tape { position: sticky; z-index: 4; flex: none; align-self: stretch; height: 1.5rem; margin-inline: calc(-1 * var(--s-5)); overflow: clip; pointer-events: none; }
+.acc__tape--top { top: calc(-1 * var(--s-5)); margin-top: calc(-1 * var(--s-5)); }
+.acc__tape--bottom { bottom: calc(-1 * var(--s-5)); margin-bottom: calc(-1 * var(--s-5)); margin-top: auto; }
+.acc__tape .tape { --h: 1.35rem; left: -2%; width: 104%; top: 0.08rem; filter: drop-shadow(0 0.15rem 0.3rem rgb(0 0 0 / 0.5)); }
+.acc__tape--top .tape { rotate: -0.5deg; }
+.acc__tape--bottom .tape { rotate: 0.4deg; }
+@media (prefers-reduced-motion: no-preference) {
+  .acc__tape--top.is-fresh .tape { animation: acc-tape-left 420ms var(--ease-out) 120ms both; }
+  .acc__tape--bottom.is-fresh .tape { animation: acc-tape-right 420ms var(--ease-out) 200ms both; }
+}
+@keyframes acc-tape-left { from { translate: -110% 0; } }
+@keyframes acc-tape-right { from { translate: 110% 0; } }

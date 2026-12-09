@@ -3,6 +3,7 @@ import { AccusationGrid, type GridOutcome } from '../accusation/AccusationGrid'
 import { AttemptPips } from '../accusation/AttemptPips'
 import { characterById } from '../accusation/accusationModel'
 import type { Character } from '../api/client'
+import { Tape } from '../components/Tape'
 
 type Props = {
   characters: readonly Character[]
@@ -17,6 +18,8 @@ type Props = {
   walkthrough?: string
   /** The culprit could not be read after the attempts ran out. */
   culpritFailed?: boolean
+  /** Tape left on the board's edges while the accusation is on: `fresh` slides it in (it was just taped off live). */
+  tape?: 'still' | 'fresh'
   onRetry: () => void
 }
 
@@ -24,8 +27,14 @@ type Props = {
  * The wall during the accusation: the suspects pinned in a grid, the attempts left, and the verdict of each
  * accusation stamped on the board itself. The Lead is the only one who can accuse; this view only mirrors.
  */
-export function AccusationView({ characters, status, accused, freshId, attemptsLeft, outcome, culpritId, walkthrough, culpritFailed, onRetry }: Props) {
+export function AccusationView({ characters, status, accused, freshId, attemptsLeft, outcome, culpritId, walkthrough, culpritFailed, tape, onRetry }: Props) {
   const { t } = useTranslation()
+  const taped = tape && !outcome
+  const edge = (side: 'top' | 'bottom') => (
+    <div className={`acc__tape acc__tape--${side}${tape === 'fresh' ? ' is-fresh' : ''}`}>
+      <Tape text={t('display.moment.tapeScene')} />
+    </div>
+  )
   const culprit = characterById(characters, culpritId)
   const last = characterById(characters, accused.at(-1))
   const announce =
@@ -39,6 +48,7 @@ export function AccusationView({ characters, status, accused, freshId, attemptsL
 
   return (
     <div className={`acc${outcome ? ' is-end' : ''}`} tabIndex={0} data-view-entry>
+      {taped && edge('top')}
       <div className="acc__head">
         {outcome ? (
           <p className={`stamp acc__verdict${outcome === 'exhausted' ? ' acc__verdict--muted' : ''}`}>
@@ -82,6 +92,7 @@ export function AccusationView({ characters, status, accused, freshId, attemptsL
           <p>{walkthrough}</p>
         </section>
       )}
+      {taped && edge('bottom')}
       <div className="sr-only" role="status" aria-live="polite">
         {announce}
       </div>

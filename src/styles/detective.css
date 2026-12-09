@@ -94,3 +94,25 @@
 
 /* The fixed tab bar (a phone) must not cover the element that has focus: 4rem is --nav-h, which lives on .lead */
 html:has(.detective) { scroll-padding-bottom: calc(4rem + var(--safe-bottom) + var(--s-5)); }
+
+/* ---------- Tape strip (TapeStrip): the phone's echo of a stage or solution moment on the shared screen ---------- */
+.dstrip { position: fixed; z-index: 60; left: 0; right: 0; top: 0.9rem; height: 4.4rem; cursor: pointer; }
+.dstrip__tape.tape { --h: 3.4rem; left: -6vw; width: 112vw; top: 0.4rem; rotate: -1.6deg; justify-content: center; }
+.dstrip__msg { display: flex; align-items: baseline; gap: 0.5em; padding: 0 var(--s-4); white-space: nowrap; }
+.dstrip__msg strong { font: 400 1.9rem/1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.dstrip__msg small { font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+@media (max-width: 479px) {
+  .dstrip__tape.tape { --h: 4rem; }
+  .dstrip__msg { flex-direction: column; align-items: center; gap: 0.2rem; }
+  .dstrip__msg strong { font-size: 1.7rem; }
+}
+.dstrip .tape { animation: dstrip-in 340ms cubic-bezier(0.25, 1.35, 0.45, 1) both; }
+.dstrip.is-out .tape { animation: dstrip-out 320ms cubic-bezier(0.5, 0, 0.75, 0) both; }
+@keyframes dstrip-in { from { translate: -115% 0; } }
+@keyframes dstrip-out { to { translate: 115% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .dstrip .tape { animation: dstrip-fade-in 250ms ease-out both; }
+  .dstrip.is-out .tape { animation: dstrip-fade-out 250ms ease-in both; }
+}
+@keyframes dstrip-fade-in { from { opacity: 0; } }
+@keyframes dstrip-fade-out { to { opacity: 0; } }

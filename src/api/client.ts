@@ -27,7 +27,11 @@ export type BoardNotes = components['schemas']['BoardNotesResponse']
 export type BoardNote = components['schemas']['BoardNoteResponse']
 export type Character = components['schemas']['CaseCharacterResponse']
 export type PhoneEntry = components['schemas']['PhoneEntryResponse']
-export type CurrentStage = components['schemas']['CurrentStageResponse']
+/**
+ * `walkthrough` (how the room gets to the solution) is coming in the backend PR that adds it to every stage; until the
+ * schema is regenerated it is declared here, optional, so the Display can show it as soon as the API sends it.
+ */
+export type CurrentStage = components['schemas']['CurrentStageResponse'] & { walkthrough?: string }
 export type StageHint = components['schemas']['StageHintResponse']
 export type Evidence = components['schemas']['InvestigationEvidenceResponse']
 export type Culprit = components['schemas']['CulpritResponse']

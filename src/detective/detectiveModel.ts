@@ -20,6 +20,8 @@ export function announcementKey(event: { type: string; replayed: boolean }): str
       return 'detective.announce.stage'
     case 'stage.hintRevealed':
       return 'detective.announce.hint'
+    case 'stage.solutionRevealed':
+      return 'detective.announce.solution'
     case 'accusation.failed':
     case 'accusation.attemptsExhausted':
       return 'detective.announce.wrong'
