@@ -1,19 +1,14 @@
-# Plan: Detective adopts the Lead desk shell
+# Plan: Display board motion (post-its and notebook)
 
-Agreed in /grill-me on 2026-12-09. Previous plan archived at `docs/plan-lead-evidencias-sala.md`. Mockups approved on 2026-12-09 at 375×812 and 1280×720: `docs/mockups/detective/{evidencias,sospechosos}.html` (state bar at the bottom, H hides it). The Lead's Investigación needs no new mockup: it already has the masthead this plan reuses.
+Agreed on 2026-12-09 through `/impeccable shape`: the brief is `docs/design-brief-board-motion.md` and the approved mockup is `docs/mockups/display/animaciones.html`. Previous plan archived at `docs/plan-detective-desk-shell.md`.
 
 ## Decisions
-
-1. **One shared desk shell** for Lead and Detective: rail, top bar, panel frame and the big red-underlined title. Phones keep a bottom tab bar in the same style. Each role supplies its own sections.
-2. **Detective sections: Evidencias (default landing) and Sospechosos.** No Investigación section. Rail and phone tab bar have two items. "Personajes" is renamed "Sospechosos".
-3. **Stage block** (one component, `role` prop): "Etapa N de M" eyebrow, the stage title (case content, e.g. "The Arrival"), the question, then numbered hint cards. Never a hint total. The Lead's variant keeps its reveal and unlock controls, all hints (revealed ones marked) and the solution once revealed; the Lead's placement in Investigación is unchanged.
-4. **Detective placement:** the stage block is the top card of Evidencias, stacked above the documents on laptop and phone.
-5. **Hint cards** persist; the newest one is highlighted ("Nueva") and announced to screen readers. Empty state: "Todavía no se ha revelado ninguna pista."
-6. **Bug found while grilling:** `CaseView` filtered on `h.revealed`, but the API sends a detective only revealed hints and omits `revealed`, so every hint was dropped. The Detective stage block shows every hint it receives.
-7. **No case name for the Detective:** the case title comes from the Lead-only cases list, so the Detective label is just "Etapa N de M".
-8. **Documents:** the Detective uses the Lead's `files` variant (stage strips, numbered "Doc NN" tabs, zoom viewer).
-9. **Sospechosos:** same behaviour (portrait grid, 2 columns on phone, 4 on laptop, large card on tap, ruled-out marking), reskinned flat to match the shell. No notes, no accusing.
-10. **New dot** moves from the old Case tab to Evidencias (a stage unlocked or a hint revealed while Sospechosos is in front; never on laptop where the rail shows both and the stage block is on Evidencias only when it is open).
-11. **Top bar:** MYSTERY left; "Detective <name>" and the connection lamp right. No "N en la mesa", no account footer, no leave button.
-12. **Ended and outcome screens:** content unchanged. The finished screen uses the shell frame without the rail; the outcome sheet stays a modal.
-13. **Out of scope:** TV, Display, Lead panels, API.
+1. Post-it created: a pad slides in, a marker writes on it, the sheet peels off (bottom edge first) and is carried to its place and stuck down by its glue strip, then the free edge settles into a curl. No pin on post-its.
+2. Post-it at rest: glue strip, warm gradient, paper grain, a bottom edge curled about 4°, and a shadow mostly under the curl.
+3. Post-it removed: it peels from a corner, lifts, crumples into a lit ball, is tossed in an arc and drops into a two-layer wire wastebasket (about 4.6rem). Drawn on a Canvas 2D mesh, no dependency.
+4. Post-it edited (not in the brief, kept small): the marker scribbles over the old words, then writes the new ones. No glow, no pin.
+5. Notebook in graphite pencil. Edit: an eraser rubs the paragraph out (crumbs brushed off, a faint ghost stays), then the pencil writes. Remove: the eraser rubs it out, then the lines below slide up. Add: the pencil writes it.
+6. Tools are shown without hands, each with its own shadow.
+7. Timings follow the text: the writing time scales with length, and so does the rubbing time (old text). The rest is fixed and halves when more than 4 changes are waiting. Reduced motion is a 350ms fade.
+8. Sound: pen while writing, a new `rub` cue while erasing, `paper` when a post-it is stuck, crumple and toss when it is thrown.
+9. Out of scope: Lead, Detective, focus view, API.

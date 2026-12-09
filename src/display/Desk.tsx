@@ -5,16 +5,18 @@ import type { Column } from './displayModel'
 import { assignSlots, layoutDesk, type Island } from './deskLayout'
 import { IconButton } from '../components/IconButton'
 import { IconBack } from '../components/Icons'
-import { NoteText, DROP_MS } from './NoteText'
+import { DeskFxContext, fxNow, useDeskFx, type DeskFx } from './deskFx'
+import { DeskTools, Wastebasket } from './DeskTools'
+import { Ink, type InkMode } from './Ink'
+import { cleanUp, cues, rewritePostIt, stickPostIt, throwPostIt } from './noteMotion'
 import { Notebook } from './Notebook'
-import { GENERAL, toMap, type Job, type Phase } from './noteStage'
+import { GENERAL, toMap, type Job, type Phase, type Timing } from './noteStage'
 import { sound } from './sound'
 import { useMediaQuery } from './useMediaQuery'
 import { useNoteStage } from './useNoteStage'
 
 /** Shown until the board has been measured (and in tests, where nothing has a size). */
 const FALLBACK_REM = { w: 32, h: 26 }
-const BIN_MARGIN = 1.1
 
 type Size = { w: number; h: number }
 
@@ -104,19 +106,23 @@ function Photo({ column }: { column: Column }) {
   return <img className="dk-photo" src={column.imageUrl} alt="" width={400} height={500} decoding="async" onError={() => setFailed(true)} />
 }
 
-function playJob(job: Job, ms: number) {
-  const later = (fraction: number, fn: () => void) => void setTimeout(fn, ms * fraction)
-  if (job.kind === 'add') {
-    setTimeout(() => sound.play('pen', Math.min(ms * 0.65, Math.max(0.45, job.note.text.length * 0.045))), DROP_MS)
-    later(0.9, () => sound.play('pin'))
-  } else if (job.kind === 'edit') {
-    sound.play('paper')
-    later(0.4, () => sound.play('pen', Math.min(ms * 0.5, Math.max(0.45, job.note.text.length * 0.045))))
-    later(0.92, () => sound.play('pin'))
-  } else {
-    later(0.15, () => sound.play('crumple'))
-    later(0.55, () => sound.play('toss'))
+/** Schedules a job's sounds; the timers are added to `pending` so the desk can stop them when it goes away. */
+function playJob(job: Job, timing: Timing, pending: Set<number>) {
+  const phase: Phase = { kind: job.kind, ...timing }
+  for (const c of cues(phase, job.owner === GENERAL)) {
+    const id = window.setTimeout(() => {
+      pending.delete(id)
+      sound.play(c.cue, c.seconds)
+    }, c.at)
+    pending.add(id)
   }
+}
+
+/** Seeds a note's creases from its id: the same note always crumples the same way. */
+function seedOf(id: string): number {
+  let h = 0
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 9973
+  return h + 1
 }
 
 /**
@@ -152,13 +158,28 @@ export function Desk({
   const opener = useRef<HTMLElement | null>(null)
 
   const source = useMemo(() => toMap(columns, general), [columns, general])
+  const layer = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const bin = useRef<HTMLDivElement>(null)
+  const marker = useRef<HTMLDivElement>(null)
+  const pencil = useRef<HTMLDivElement>(null)
+  const eraser = useRef<HTMLDivElement>(null)
+  const fx = useMemo<DeskFx>(() => ({ layer, canvas, bin, marker, pencil, eraser }), [])
+  const [sounds] = useState(() => new Set<number>())
+  useEffect(
+    () => () => {
+      for (const id of sounds) clearTimeout(id)
+      sounds.clear()
+    },
+    [sounds],
+  )
   const onJob = useCallback(
-    (job: Job, ms: number) => {
-      playJob(job, ms)
+    (job: Job, timing: Timing) => {
+      playJob(job, timing, sounds)
       const owner = job.owner === GENERAL ? t('display.notebook.title') : (columns.find((c) => c.id === job.owner)?.name ?? '')
       setHeard(t(`display.desk.${job.kind}`, { who: owner, text: job.note.text }))
     },
-    [columns, t],
+    [columns, sounds, t],
   )
   const staged = useNoteStage({ ready: status === 'ready', source, liveSignal, reduced, onJob })
   const shown = useMemo(() => columns.map((c) => ({ ...c, notes: staged.notes[c.id] ?? c.notes })), [columns, staged.notes])
@@ -207,10 +228,8 @@ export function Desk({
     }
   }
 
-  const binX = size.w - BIN_MARGIN
-  const binY = size.h - BIN_MARGIN
-
   return (
+    <DeskFxContext value={fx}>
     <div className={`dk-desk${compact ? ' dk-desk--compact' : ''}`}>
       <div className="dk-boardwrap">
         <div className="dk-board" ref={board} role="region" aria-label={t('display.board.region')} inert={focused ? true : undefined}>
@@ -274,8 +293,6 @@ export function Desk({
                                 width: `${spot.nw}rem`,
                                 zIndex: at.z,
                                 '--rot': `${at.rot}deg`,
-                                '--tx': `${binX - at.x}rem`,
-                                '--ty': `${binY - at.y}rem`,
                               }}
                             />
                           ) : null
@@ -288,18 +305,18 @@ export function Desk({
             </ul>
           )}
         </div>
-        <svg className="dk-bin" viewBox="0 0 64 64" role="img" aria-label={t('display.desk.bin')}>
-          <circle cx="32" cy="32" r="29" fill="#141414" stroke="#6b6b6b" strokeWidth="2" />
-          <circle cx="32" cy="32" r="23" fill="#050505" stroke="#2a2a2a" strokeWidth="2" />
-          <path d="M14 32h36M32 14v36M19 19l26 26M45 19 19 45" stroke="#1d1d1d" strokeWidth="1.5" />
-        </svg>
+        <canvas className="dk-paperfx" ref={canvas} aria-hidden="true" />
+        <div className="dk-fx" ref={layer} aria-hidden="true" />
+        <Wastebasket binRef={bin} label={t('display.desk.bin')} />
         {focused && <Focused column={focused} onBack={() => setFocusId(null)} />}
       </div>
       <Notebook notes={staged.notes[GENERAL] ?? general} phases={staged.phases} status={status} reduced={reduced} />
       <p className="sr-only" role="status" aria-live="polite">
         {heard}
       </p>
+      <DeskTools marker={marker} pencil={pencil} eraser={eraser} />
     </div>
+    </DeskFxContext>
   )
 }
 
@@ -314,18 +331,47 @@ function PostIt({
   phase?: Phase
   reduced: boolean
   style: Record<string, string | number>
-  /** Width of the note in rem: the text may use about as much height. */
+  /** Width of the note in rem. */
   boxRem: number
 }) {
+  const root = useRef<HTMLLIElement>(null)
   const text = useRef<HTMLDivElement>(null)
-  useFitFont(text, note.text, boxRem)
+  const fx = useDeskFx()
+  // An edit switches from the old words to the new ones half way through: remembered for the phase it belongs to.
+  const [rewritten, setRewritten] = useState<Phase | null>(null)
+  const active = phase && !reduced ? phase : undefined
+  // The sheet is 5:4 (the layout counts on 0.8 of its width) less the glue strip and margins.
+  useFitFont(text, note.text, Math.max(1.5, boxRem * 0.8 - 1.5))
+
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!active || !el) return
+    const ctrl = new AbortController()
+    const tools = fxNow(fx)
+    if (active.kind === 'add') void stickPostIt(el, active, tools, ctrl.signal)
+    else if (active.kind === 'edit') void rewritePostIt(el, active, tools, () => setRewritten(active), ctrl.signal)
+    else void throwPostIt(el, active, tools, seedOf(note.id), ctrl.signal)
+    return () => {
+      ctrl.abort()
+      cleanUp(el, tools)
+    }
+  }, [active, fx, note.id])
+
+  const newWords = active?.kind === 'edit' && rewritten === active
+  const mode: InkMode = !active ? 'plain' : active.kind === 'add' || newWords ? 'unwritten' : active.kind === 'edit' ? 'struck' : 'letters'
+  const words = active?.kind === 'edit' && !newWords ? (active.oldText ?? note.text) : note.text
   return (
-    <li className={`dk-note${phase ? ` is-${phase.kind}` : ''}`} style={{ ...style, '--ms': `${phase?.ms ?? 0}ms` } as CSSProperties}>
+    <li
+      ref={root}
+      className={`dk-note${phase ? ` is-${phase.kind}` : ''}`}
+      style={{ ...style, '--ms': `${phase?.ms ?? 0}ms`, '--scribble': `${phase?.eraseMs ?? 0}ms` } as CSSProperties}
+    >
+      <span className="dk-note__shadow" aria-hidden="true" />
       <div className="dk-note__paper">
-        <span className="dk-pin dk-pin--small" aria-hidden="true" />
         <div className="dk-note__text" ref={text}>
-          <NoteText key={`${note.id}:${phase?.kind ?? 'idle'}`} text={note.text} phase={phase} reduced={reduced} />
+          <Ink text={words} spoken={note.text} mode={mode} />
         </div>
+        <span className="dk-note__smooth" aria-hidden="true" />
       </div>
     </li>
   )

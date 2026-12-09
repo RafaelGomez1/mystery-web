@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { BACKLOG, diffNotes, finishJob, GENERAL, jobMs, JOB_MS, sameNotes, startJob, toMap, typingMs, type Job, type Staged } from './noteStage'
+import { BACKLOG, diffNotes, erasingMs, finishJob, FIXED_MS, GENERAL, jobTiming, sameNotes, startJob, toMap, typingMs, type Job, type Staged, type Timing } from './noteStage'
 
 const note = (id: string, text = id) => ({ id, text })
+const timing = (ms: number): Timing => ({ ms, typeMs: 0, eraseMs: 0 })
 
 describe('toMap and sameNotes', () => {
   it('keys characters by id and the notebook as general', () => {
@@ -43,7 +44,7 @@ describe('startJob and finishJob', () => {
 
   it('an added note appears with a phase, and settles', () => {
     const job: Job = { kind: 'add', owner: 'c1', note: note('b', 'hello') }
-    const started = startJob(base(), job, 2000)
+    const started = startJob(base(), job, timing(2000))
     expect(started.notes.c1.map((n) => n.id)).toEqual(['a', 'b'])
     expect(started.phases.b).toMatchObject({ kind: 'add', ms: 2000 })
     const done = finishJob(started, job)
@@ -53,13 +54,13 @@ describe('startJob and finishJob', () => {
 
   it('does not add the same note twice, and adds to an owner with no notes yet', () => {
     const job: Job = { kind: 'add', owner: 'c1', note: note('a', 'old') }
-    expect(startJob(base(), job, 1).notes.c1).toHaveLength(1)
-    expect(startJob(base(), { kind: 'add', owner: 'c2', note: note('x') }, 1).notes.c2).toEqual([note('x')])
+    expect(startJob(base(), job, timing(1)).notes.c1).toHaveLength(1)
+    expect(startJob(base(), { kind: 'add', owner: 'c2', note: note('x') }, timing(1)).notes.c2).toEqual([note('x')])
   })
 
   it('an edited note takes the new text and remembers the old', () => {
     const job: Job = { kind: 'edit', owner: 'c1', note: note('a', 'new'), oldText: 'old' }
-    const started = startJob(base(), job, 2400)
+    const started = startJob(base(), job, timing(2400))
     expect(started.notes.c1[0].text).toBe('new')
     expect(started.phases.a.oldText).toBe('old')
     expect(finishJob(started, job).phases).toEqual({})
@@ -67,7 +68,7 @@ describe('startJob and finishJob', () => {
 
   it('a removed note stays on the board until it has been thrown away', () => {
     const job: Job = { kind: 'remove', owner: 'c1', note: note('a', 'old') }
-    const started = startJob(base(), job, 1500)
+    const started = startJob(base(), job, timing(1500))
     expect(started.notes.c1).toHaveLength(1)
     expect(started.phases.a.kind).toBe('remove')
     expect(finishJob(started, job).notes.c1).toEqual([])
@@ -80,18 +81,35 @@ describe('startJob and finishJob', () => {
 })
 
 describe('pacing', () => {
-  const job: Job = { kind: 'add', owner: 'c1', note: note('a', 'x'.repeat(200)) }
+  const long = 'x'.repeat(200)
+  const add: Job = { kind: 'add', owner: 'c1', note: note('a', long) }
 
-  it('plays at full length, halves a long backlog, and is quick under reduced motion', () => {
-    expect(jobMs(job, 0, false)).toBe(JOB_MS.add)
-    expect(jobMs(job, BACKLOG, false)).toBe(JOB_MS.add)
-    expect(jobMs(job, BACKLOG + 1, false)).toBe(JOB_MS.add / 2)
-    expect(jobMs(job, 9, true)).toBe(350)
+  it('writes short notes fast enough and long ones within a cap', () => {
+    expect(typingMs('hi')).toBe(450)
+    expect(typingMs('x'.repeat(20))).toBe(900)
+    expect(typingMs(long)).toBe(1500)
   })
 
-  it('types short notes fast enough, long ones within the share of the job', () => {
-    expect(typingMs({ ...job, note: note('a', 'hi') }, 2000)).toBe(450)
-    expect(typingMs(job, 2000)).toBe(1300)
-    expect(typingMs({ ...job, kind: 'edit' }, 2400)).toBe(1200)
+  it('rubs out the old words of a notebook note in proportion, and scribbles a post-it in a fixed time', () => {
+    expect(erasingMs(add)).toBe(0)
+    expect(erasingMs({ kind: 'edit', owner: 'c1', note: note('a', 'new'), oldText: 'old' })).toBe(600)
+    expect(erasingMs({ kind: 'remove', owner: 'c1', note: note('a') })).toBe(0)
+    expect(erasingMs({ kind: 'edit', owner: GENERAL, note: note('a', 'new'), oldText: 'ab' })).toBe(700)
+    expect(erasingMs({ kind: 'edit', owner: GENERAL, note: note('a', 'new') })).toBe(700)
+    expect(erasingMs({ kind: 'remove', owner: GENERAL, note: note('a', 'y'.repeat(50)) })).toBe(1100)
+    expect(erasingMs({ kind: 'remove', owner: GENERAL, note: note('a', long) })).toBe(1600)
+  })
+
+  it('adds the writing and the rubbing to the fixed part of each job', () => {
+    expect(jobTiming(add, 0, false)).toEqual({ ms: FIXED_MS.postit.add + 1500, typeMs: 1500, eraseMs: 0 })
+    expect(jobTiming({ kind: 'remove', owner: 'c1', note: note('a', long) }, 0, false)).toEqual({ ms: FIXED_MS.postit.remove, typeMs: 0, eraseMs: 0 })
+    const edit: Job = { kind: 'edit', owner: GENERAL, note: note('g', 'hi'), oldText: 'ab' }
+    expect(jobTiming(edit, 0, false)).toEqual({ ms: FIXED_MS.book.edit + 450 + 700, typeMs: 450, eraseMs: 700 })
+  })
+
+  it('halves a long backlog, and is quick under reduced motion', () => {
+    const full = jobTiming(add, BACKLOG, false)
+    expect(jobTiming(add, BACKLOG + 1, false)).toEqual({ ms: full.ms / 2, typeMs: full.typeMs / 2, eraseMs: 0 })
+    expect(jobTiming(add, 9, true)).toEqual({ ms: 350, typeMs: 0, eraseMs: 0 })
   })
 })
