@@ -1,14 +1,14 @@
-export type DetectiveTab = 'case' | 'characters'
-export const TABS: readonly DetectiveTab[] = ['case', 'characters']
+export type DetectiveTab = 'evidence' | 'suspects'
+export const TABS: readonly DetectiveTab[] = ['evidence', 'suspects']
 
 export type Outcome = { kind: 'wrong' | 'solved'; characterId?: string }
 
 /**
- * A "new" dot on the Case tab: a stage or hint changed while the Case is not in front. A replayed event
- * only refreshes state. On a wide screen both sections are visible, so there is nothing to point at.
+ * A "new" dot on the Evidencias tab: a stage or hint changed while Sospechosos is in front. A replayed event only
+ * refreshes state.
  */
-export function marksCaseAsNew(event: { type: string; replayed: boolean }, tab: DetectiveTab, sideBySide: boolean): boolean {
-  if (event.replayed || sideBySide || tab === 'case') return false
+export function marksEvidenceAsNew(event: { type: string; replayed: boolean }, tab: DetectiveTab): boolean {
+  if (event.replayed || tab === 'evidence') return false
   return event.type === 'stage.unlocked' || event.type === 'stage.hintRevealed'
 }
 

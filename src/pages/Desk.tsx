@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { accusedIds, attemptsLeftOf, characterById, verdictFor, type Verdict } from '../accusation/accusationModel'
@@ -13,8 +13,10 @@ import { Board } from '../components/Board'
 import { AbandonButton } from '../components/AbandonButton'
 import { AccusePanel } from '../components/AccusePanel'
 import { EvidenceGallery } from '../components/EvidenceGallery'
+import { StageMasthead } from '../components/StageMasthead'
 import { StageActions } from '../components/StageActions'
 import { ConnectionLamp } from '../components/ConnectionLamp'
+import { DeskPanel, DeskShell } from '../components/DeskShell'
 import { HelpTip } from '../components/HelpTip'
 import { InvitePanel } from '../components/InvitePanel'
 import { MembersList } from '../components/MembersList'
@@ -36,7 +38,6 @@ export default function Desk() {
   const { t } = useTranslation()
   const { investigationId = '' } = useParams()
   const [active, setActive] = useState<SectionId>('investigation')
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   const seat = seatStore.get(investigationId, 'LEAD')
   const displayCode = seatStore.displayCode(investigationId)
 
@@ -154,14 +155,6 @@ export default function Desk() {
   const stageText = state.isError ? t('desk.stageError') : t('desk.stageLoading')
 
   const select = (id: SectionId) => setActive(id)
-  const onTabKey = (event: KeyboardEvent, index: number) => {
-    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
-    if (!step) return
-    event.preventDefault()
-    const next = SECTIONS[(index + step + SECTIONS.length) % SECTIONS.length].id
-    select(next)
-    tabRefs.current[next]?.focus()
-  }
 
   // The accusation is open (only possible on the last stage): the investigation panel becomes the suspect board.
   const accusing = Boolean(stage?.isLastStage && state.data?.accusationStartedAt)
@@ -172,75 +165,39 @@ export default function Desk() {
   const prompt = stage ? (text ?? t('stage.finalPrompt')) : undefined
 
   return (
-    <div className="desk">
-      <header className="desk__top">
+    <DeskShell
+      label={t('desk.tabsLabel')}
+      sections={SECTIONS.map(({ id, Icon }) => ({ id, Icon, label: t(`desk.tabs.${id}`) }))}
+      active={active}
+      onSelect={select}
+      brand={
         <Link to="/lead" className="brand" translate="no">
           {APP_NAME}
         </Link>
-        <div className="desk__room">
+      }
+      status={
+        <>
           <ConnectionLamp state={streamState} />
           <button type="button" className="chip" onClick={() => select('room')}>
             <IconPeople size={18} />
             <span>{t('desk.roomCount', { count: memberCount })}</span>
           </button>
-        </div>
-      </header>
-
-      <aside className="desk__rail">
-        <div className="desk__tabs" role="tablist" aria-label={t('desk.tabsLabel')}>
-          {SECTIONS.map(({ id, Icon }, index) => (
-            <button
-              key={id}
-              ref={(el) => {
-                tabRefs.current[id] = el
-              }}
-              type="button"
-              role="tab"
-              id={`tab-${id}`}
-              className="tab"
-              aria-selected={active === id}
-              aria-controls={`panel-${id}`}
-              tabIndex={active === id ? 0 : -1}
-              onClick={() => select(id)}
-              onKeyDown={(e) => onTabKey(e, index)}
-            >
-              <Icon size={24} />
-              <span>{t(`desk.tabs.${id}`)}</span>
-            </button>
-          ))}
-        </div>
-      </aside>
-
-      <main className="desk__main" id="main">
+        </>
+      }
+    >
         {SECTIONS.map(({ id }) => (
-          <section
-            key={id}
-            id={`panel-${id}`}
-            role="tabpanel"
-            className={`panel panel--${id}${active === id ? ' is-active' : ''}${id === 'investigation' && accusing ? ' is-accusing' : ''}`}
-            aria-labelledby={`tab-${id}`}
-          >
+          <DeskPanel key={id} id={id} active={active === id} className={id === 'investigation' && accusing ? 'is-accusing' : ''}>
             {id === 'investigation' && <h2 className="panel__title">{t(`desk.tabs.${id}`)}</h2>}
 
             {id === 'investigation' && (
               <div className={`stage${accusing ? ' stage--accusing' : ''}`}>
-                <section className="section mast masthead" aria-label={t('desk.title')}>
-                  <span className="rule-red" aria-hidden="true" />
-                  <h1 className="display">{stage?.title ?? caseTitle ?? t('desk.title')}</h1>
-                  <p className="label dateline">
-                    {[caseTitle, stage ? t('desk.stage', { number: stage.number, total: stage.totalStages }) : stageText]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                  {prompt && <p className="challenge">{prompt}</p>}
-                  {stage && (
-                    <ol className="steps" aria-hidden="true">
-                      {Array.from({ length: stage.totalStages }, (_, i) => (
-                        <li key={i} className={i < stage.number ? 'is-done' : undefined} />
-                      ))}
-                    </ol>
-                  )}
-                </section>
+                <StageMasthead
+                  label={t('desk.title')}
+                  title={stage?.title ?? caseTitle ?? t('desk.title')}
+                  dateline={[caseTitle, stage ? t('desk.stage', { number: stage.number, total: stage.totalStages }) : stageText].filter(Boolean).join(' · ')}
+                  prompt={prompt}
+                  steps={stage ? { number: stage.number, total: stage.totalStages } : undefined}
+                />
                 {stage && <StageActions investigationId={investigationId} stage={stage} accusing={accusing} />}
                 {accusing && state.data && (
                   <AccusePanel
@@ -340,9 +297,8 @@ export default function Desk() {
                 </div>
               </>
             )}
-          </section>
+          </DeskPanel>
         ))}
-      </main>
-    </div>
+    </DeskShell>
   )
 }

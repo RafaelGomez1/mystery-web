@@ -158,6 +158,8 @@
 .lead .desk__tabs { position: fixed; inset: auto 0 0 0; z-index: 10; display: flex; background: var(--c-desk); border-top: 1px solid var(--c-line); padding-bottom: var(--safe-bottom); }
 .lead .tab { position: relative; flex: 1; min-height: var(--nav-h); min-width: var(--tap); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1); background: transparent; border: 0; color: var(--c-text-muted); font: 400 var(--fs-xs)/1.2 var(--font-sans); cursor: pointer; }
 .lead .tab svg { width: 1.5rem; height: 1.5rem; }
+.lead .tab__icon { position: relative; display: inline-flex; }
+.lead .tab__dot { position: absolute; top: -2px; right: -5px; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--c-string-solid); border: 2px solid var(--c-desk); }
 .lead .tab:hover { color: var(--c-text); }
 .lead .tab[aria-selected='true'] { color: var(--c-brass); font-weight: 700; box-shadow: none; }
 .lead .tab[aria-selected='true']::before { content: ''; position: absolute; top: 0; left: 50%; width: 1.75rem; height: 3px; margin-left: -0.875rem; background: var(--c-brass); }

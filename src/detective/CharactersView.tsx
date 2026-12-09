@@ -62,16 +62,22 @@ function CharacterCard({ character, onClose }: { character?: Character; onClose:
   )
 }
 
-/** The Characters section: who is involved. No notes (that is the board, Display and Lead only) and no accusation. */
+/** The Sospechosos section: who is involved. No notes (that is the board, Display and Lead only) and no accusation. */
 export function CharactersView({ characters, ruledOut = [], status, onRetry }: { characters: Character[]; ruledOut?: string[]; status: 'loading' | 'error' | 'ready'; onRetry: () => void }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState<Character>()
 
   return (
-    <section className="desk-block" aria-labelledby="characters-title">
-      <h2 className="section-title" id="characters-title">
-        {t('detective.characters.title')}
-      </h2>
+    <section aria-labelledby="characters-title">
+      <div className="masthead__row">
+        <div>
+          <span className="rule-red" aria-hidden="true" />
+          <h2 className="display" id="characters-title">
+            {t('detective.characters.title')}
+          </h2>
+        </div>
+        {status === 'ready' && characters.length > 0 && <p className="label">{t('detective.characters.count', { count: characters.length })}</p>}
+      </div>
       {status === 'loading' && <p className="panel__muted">{t('detective.characters.loading')}</p>}
       {status === 'error' && (
         <div className="notice" role="alert">
@@ -83,9 +89,9 @@ export function CharactersView({ characters, ruledOut = [], status, onRetry }: {
       )}
       {status === 'ready' && characters.length === 0 && <p className="panel__muted">{t('detective.characters.empty')}</p>}
       <ul className="gallery">
-        {characters.map((c, i) => (
+        {characters.map((c) => (
           <li key={c.id}>
-            <button type="button" className={`polaroid-d${ruledOut.includes(c.id) ? ' is-ruled-out' : ''}`} style={{ ['--tilt' as string]: `${[-1.5, 1, -0.5, 1.5][i % 4]}deg` }} onClick={() => setOpen(c)} aria-label={ruledOut.includes(c.id) ? undefined : t('detective.characters.open', { name: c.name })}>
+            <button type="button" className={`polaroid-d${ruledOut.includes(c.id) ? ' is-ruled-out' : ''}`} onClick={() => setOpen(c)} aria-label={ruledOut.includes(c.id) ? undefined : t('detective.characters.open', { name: c.name })}>
               <span className="polaroid-d__photo">
                 <Portrait character={c} />
                 {ruledOut.includes(c.id) && <span className="polaroid-d__tag">{t('detective.outcome.ruledOut')}</span>}

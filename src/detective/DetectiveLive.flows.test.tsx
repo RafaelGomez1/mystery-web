@@ -58,50 +58,50 @@ describe('DetectiveLive flows', () => {
     vi.useRealTimers()
   })
 
-  it('on a wide screen shows the case and the characters side by side with no tab bar', async () => {
+  it('lands on Evidencias with the stage above the documents, and keeps the suspects in their own section', async () => {
     serve()
     mount()
     expect(await screen.findByText('Mira la hora.')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Ver a Ana Ruiz' })).toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: 'Secciones' })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'Cuaderno de campo' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'La llamada' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Evidencias/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('Etapa 1 de 3')).toBeInTheDocument()
   })
 
-  it('on a phone switches between the sections with the tab bar and marks the current one', async () => {
+  it('switches between the two sections with the tabs and marks the current one', async () => {
     restore = viewport(375)
     serve()
     mount()
     await screen.findByText('Mira la hora.')
-    const nav = screen.getByRole('navigation', { name: 'Secciones' })
-    const caseTab = within(nav).getByRole('button', { name: /Caso/ })
-    const peopleTab = within(nav).getByRole('button', { name: /Personajes/ })
-    expect(caseTab).toHaveAttribute('aria-current', 'page')
-    expect(screen.queryByRole('button', { name: 'Ver a Ana Ruiz' })).not.toBeInTheDocument()
+    const tabs = within(screen.getByRole('tablist', { name: 'Secciones' }))
+    expect(tabs.getAllByRole('tab')).toHaveLength(2)
+    const evidenceTab = tabs.getByRole('tab', { name: /Evidencias/ })
+    const peopleTab = tabs.getByRole('tab', { name: /Sospechosos/ })
+    expect(evidenceTab).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(peopleTab)
-    expect(peopleTab).toHaveAttribute('aria-current', 'page')
-    expect(caseTab).not.toHaveAttribute('aria-current')
+    expect(peopleTab).toHaveAttribute('aria-selected', 'true')
+    expect(evidenceTab).toHaveAttribute('aria-selected', 'false')
     expect(await screen.findByRole('button', { name: 'Ver a Ana Ruiz' })).toBeInTheDocument()
-    expect(screen.queryByText('Mira la hora.')).not.toBeInTheDocument()
   })
 
-  it('a new stage also puts the dot on the Case tab', async () => {
-    restore = viewport(375)
+  it('a new stage puts the dot on the Evidencias tab', async () => {
     serve()
     mount()
     await screen.findByText('Mira la hora.')
-    await userEvent.click(screen.getByRole('button', { name: /Personajes/ }))
+    await userEvent.click(screen.getByRole('tab', { name: /Sospechosos/ }))
     emit('stage.unlocked')
-    expect(await screen.findByText('Novedades en el caso')).toBeInTheDocument()
+    expect(await screen.findByText('Novedades en las evidencias')).toBeInTheDocument()
     expect(screen.getByText('Nueva etapa del caso.')).toBeInTheDocument()
   })
 
-  it('a hint event on a wide screen announces it but shows no dot', async () => {
+  it('a hint event while Evidencias is open announces it and marks the newest card, with no dot', async () => {
     serve()
     mount()
     await screen.findByText('Mira la hora.')
     emit('stage.hintRevealed')
     expect(await screen.findByText('Nueva pista revelada.')).toBeInTheDocument()
-    expect(screen.queryByText('Novedades en el caso')).not.toBeInTheDocument()
+    expect(screen.queryByText('Novedades en las evidencias')).not.toBeInTheDocument()
+    expect(await screen.findByText(/Nueva$/)).toBeInTheDocument()
   })
 
   it('stamps a solved case, and the sheet can be closed', async () => {
@@ -148,7 +148,7 @@ describe('DetectiveLive flows', () => {
     seatStore.save({ investigationId: 'inv-1', memberId: 'm1', role: 'DETECTIVE' })
     serve()
     mount()
-    expect(await screen.findByText('Detective', { selector: '.dhead__who' })).toBeInTheDocument()
+    expect(await screen.findByText('Detective', { selector: '.who' })).toBeInTheDocument()
   })
 
   it('offers a retry when the investigation cannot be read, and recovers', async () => {

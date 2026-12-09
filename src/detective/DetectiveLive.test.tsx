@@ -105,16 +105,16 @@ describe('DetectiveLive', () => {
     expect(screen.queryByText(/de \d+ reveladas/)).not.toBeInTheDocument()
   })
 
-  it('puts a new dot on the Case tab when a hint arrives elsewhere, and clears it on visit', async () => {
+  it('puts a new dot on the Evidencias tab when a hint arrives elsewhere, and clears it on visit', async () => {
     restore = phone()
     routes()
     mount()
     await screen.findByText('Mira la hora.')
-    await userEvent.click(screen.getByRole('button', { name: /Personajes/ }))
+    await userEvent.click(screen.getByRole('tab', { name: /Sospechosos/ }))
     act(() => FakeEventSource.instances[0].emit('stage.hintRevealed'))
-    expect(await screen.findByText('Novedades en el caso')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /Caso/ }))
-    expect(screen.queryByText('Novedades en el caso')).not.toBeInTheDocument()
+    expect(await screen.findByText('Novedades en las evidencias')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: /Evidencias/ }))
+    expect(screen.queryByText('Novedades en las evidencias')).not.toBeInTheDocument()
   })
 
   it('stays silent for a replayed event: no dot, no announcement, no stamp', async () => {
@@ -122,12 +122,12 @@ describe('DetectiveLive', () => {
     routes()
     mount()
     await screen.findByText('Mira la hora.')
-    await userEvent.click(screen.getByRole('button', { name: /Personajes/ }))
+    await userEvent.click(screen.getByRole('tab', { name: /Sospechosos/ }))
     act(() => {
       FakeEventSource.instances[0].emit('stage.hintRevealed', { replayed: true })
       FakeEventSource.instances[0].emit('accusation.failed', { replayed: true, payload: { characterId: 'c1' } })
     })
-    expect(screen.queryByText('Novedades en el caso')).not.toBeInTheDocument()
+    expect(screen.queryByText('Novedades en las evidencias')).not.toBeInTheDocument()
     expect(screen.queryByText('Falso')).not.toBeInTheDocument()
     expect(screen.queryByText('Nueva pista revelada.')).not.toBeInTheDocument()
   })

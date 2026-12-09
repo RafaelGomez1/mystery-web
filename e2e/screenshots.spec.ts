@@ -172,14 +172,13 @@ for (const scheme of SCHEMES) {
           await shoot(app, 'detective-welcome')
         })
 
-        // One walk through the live phone: the case, then the characters (a tab below 768 px, side by side above).
+        // One walk through the live phone: the case, then the suspects (a tab on every size).
         test('detective-case', async ({ app }) => {
           await joinDetective(app)
           await app.waitForTimeout(400)
           await shoot(app, 'detective-case')
-          const tabs = app.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name: /Personajes/ })
-          if (await tabs.isVisible()) await tabs.click()
-          await expect(app.getByRole('heading', { name: 'Personajes' })).toBeVisible()
+          await app.getByRole('tablist', { name: 'Secciones' }).getByRole('tab', { name: /Sospechosos/ }).click()
+          await expect(app.getByRole('heading', { name: 'Sospechosos' })).toBeVisible()
           await shoot(app, 'detective-characters')
         })
 

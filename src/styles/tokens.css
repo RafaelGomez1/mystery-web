@@ -104,7 +104,6 @@
   --display-safe-y: 1rem;
 
   /* Detective */
-  --tabbar-h: 3.5rem;
 }
 @media (min-width: 1800px) {
   :root { --display-safe-x: 5vw; --display-safe-y: 5vh; }
