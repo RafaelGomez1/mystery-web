@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detective · Aviso con cinta (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../lead/desk-v3.css">
+<link rel="stylesheet" href="detective.css">
+<link rel="stylesheet" href="../shared/cinta.css">
+<script src="../shared/cast.js"></script>
+</head>
+<body data-reduced="off">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 6.5a3.2 3.2 0 0 1 0 6M18 14.3c1.8.9 3 2.7 3 5.7"/></symbol>
+</svg>
+<div class="app">
+  <header class="topbar">
+    <span class="brand">Mystery</span>
+    <div class="chips"><span class="who">Detective Sharp Wren</span><span><span class="dot"></span> En directo</span></div>
+  </header>
+  <aside class="rail">
+    <nav class="nav" aria-label="Secciones">
+      <a href="evidencias.html" aria-current="page"><svg class="icon"><use href="#i-folder"/></svg>Evidencias</a>
+      <a href="sospechosos.html"><svg class="icon"><use href="#i-people"/></svg>Sospechosos</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="page">
+      <section class="stage-block" aria-labelledby="stage-title">
+        <div class="mast">
+          <span class="rule-red" aria-hidden="true"></span>
+          <h1 class="display" id="stage-title">La llamada de madrugada</h1>
+          <p class="label dateline" id="stage-num">Etapa 2 de 3</p>
+          <p class="challenge" id="stage-q">¿Desde qué teléfono se hizo la llamada?</p>
+        </div>
+        <div class="hints-head">
+          <h2 class="title">Pistas</h2>
+          <p class="label">2 pistas reveladas</p>
+        </div>
+        <div class="hints">
+          <article class="file is-open"><span class="file__tab">Pista 1</span><div class="file__body"><p class="file__text">La llamada entró a las 3:12, tres minutos antes de que llegara el último tren.</p></div></article>
+          <article class="file is-open"><span class="file__tab">Pista 2</span><div class="file__body"><p class="file__text">Falta una página del registro de billetes de esa noche.</p></div></article>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- the echo: one strip across the top for about 3 s; a tap takes it away sooner. Never the solution text. -->
+<div class="dstrip" id="strip" hidden></div>
+<p class="sr-only" role="status" aria-live="polite" id="announce"></p>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Aviso</b>
+  <button type="button" data-echo="unlock">Etapa desbloqueada</button>
+  <button type="button" data-echo="solution">Solución revelada</button>
+  <span class="sep"></span>
+  <button type="button" data-set="reduced:off">Movimiento</button>
+  <button type="button" data-set="reduced:on">Reducido</button>
+  <span class="sep"></span><small>H oculta esta barra</small>
+</div>
+
+<script>
+  const strip = document.getElementById('strip')
+  const announce = document.getElementById('announce')
+  const ECHO = {
+    unlock: { strong: 'Etapa 3 desbloqueada', small: 'The Accusation', say: 'Etapa 3 de 3 desbloqueada: The Accusation' },
+    solution: { strong: 'Solución revelada', small: 'Mira la pantalla', say: 'Solución revelada. Mira la pantalla.' },
+  }
+  let timer, anim
+  const reduced = () => document.body.dataset.reduced === 'on' || matchMedia('(prefers-reduced-motion: reduce)').matches
+  function hide() {
+    clearTimeout(timer)
+    const tape = strip.querySelector('.tape')
+    if (!tape) return
+    const a = tape.animate(reduced() ? [{ opacity: 1 }, { opacity: 0 }] : [{ translate: '0 0' }, { translate: '115% 0' }],
+      { duration: reduced() ? 250 : 320, easing: 'cubic-bezier(0.5, 0, 0.75, 0)', fill: 'both' })
+    a.onfinish = () => { strip.hidden = true; strip.innerHTML = '' }
+  }
+  function echo(kind) {
+    const e = ECHO[kind]
+    clearTimeout(timer)
+    strip.hidden = false
+    strip.innerHTML = `<div class="tape" role="button" tabindex="-1" aria-label="Cerrar aviso"><p class="tape__msg"><strong>${e.strong}</strong><small>${e.small}</small></p></div>`
+    const tape = strip.querySelector('.tape')
+    tape.addEventListener('click', hide, { once: true })
+    announce.textContent = e.say
+    tape.animate(reduced() ? [{ opacity: 0 }, { opacity: 1 }] : [{ translate: '-115% 0' }, { translate: '0 0' }],
+      { duration: reduced() ? 250 : 340, easing: 'cubic-bezier(0.25, 1.35, 0.45, 1)', fill: 'both' })
+    if (kind === 'unlock') {
+      document.getElementById('stage-title').textContent = 'The Accusation'
+      document.getElementById('stage-num').textContent = 'Etapa 3 de 3'
+      document.getElementById('stage-q').textContent = '¿Quién fue?'
+    }
+    timer = setTimeout(hide, 3200)
+  }
+  document.querySelectorAll('[data-echo]').forEach((b) => b.addEventListener('click', () => echo(b.dataset.echo)))
+  if (location.hash.slice(1) in ECHO) setTimeout(() => echo(location.hash.slice(1)), 300)
+</script>
+</body>
+</html>

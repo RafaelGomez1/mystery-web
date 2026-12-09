@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
 import { accusedIds, attemptsLeftOf, verdictFor, type Verdict } from '../accusation/accusationModel'
-import { api, ApiError } from '../api/client'
+import { api, ApiError, type InvestigationState } from '../api/client'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StatusPanel } from '../components/StatusPanel'
 import { TERMINAL_EVENTS, useInvestigationStream, type StreamEvent } from '../live/useInvestigationStream'
@@ -17,6 +17,7 @@ import { SoundGate } from './SoundGate'
 import { cueFor, sound } from './sound'
 import { StageBand } from './StageBand'
 import { Takeover } from './Takeover'
+import { TapeMoment } from './TapeMoment'
 import { useDisplayView } from './useDisplayView'
 import { useMediaQuery } from './useMediaQuery'
 import { useWallRoot } from './useWallRoot'
@@ -47,6 +48,10 @@ export default function DisplayLive() {
   const [hintNumber, setHintNumber] = useState<number | undefined>(undefined)
   const [cardOpen, setCardOpen] = useState(false)
   const [liveWrong, setLiveWrong] = useState<string[]>([])
+  // The stage the wall showed when an unlock came in: its tape moment waits for the next one to be read.
+  const [unlockFrom, setUnlockFrom] = useState<string | undefined>(undefined)
+  // The accusation was taped off live (not found on a refresh): the edge tape slides in instead of just being there.
+  const [tapedLive, setTapedLive] = useState(false)
   const compact = useMediaQuery('(max-width: 899px)')
 
   const state = useQuery({
@@ -58,7 +63,7 @@ export default function DisplayLive() {
   const caseId = state.data?.caseId
   const started = Boolean(state.data?.accusationStartedAt) || startedSignal
   const views = viewsFor(started)
-  const { view, takeover, select, touch, react, setEvidenceOpen, dismissTakeover } = useDisplayView(homeView(started))
+  const { view, takeover, moment, select, touch, react, setEvidenceOpen, dismissTakeover, endMoment } = useDisplayView(homeView(started))
   const characters = useQuery({
     queryKey: ['characters', caseId, investigationId],
     enabled: Boolean(caseId),
@@ -89,6 +94,8 @@ export default function DisplayLive() {
       // A replayed event refreshed state already: no view change, no sound, no animation.
       if (event.replayed) return
       if (event.type === 'stage.hintRevealed') setHintNumber(typeof event.payload.hintNumber === 'number' ? event.payload.hintNumber : undefined)
+      if (event.type === 'stage.unlocked') setUnlockFrom(queryClient.getQueryData<InvestigationState>(['investigation', investigationId])?.currentStage?.id)
+      if (event.type === 'accusation.started') setTapedLive(true)
       react(event)
       if (event.type === 'stage.unlocked') {
         const settling = Promise.race([
@@ -264,6 +271,7 @@ export default function DisplayLive() {
                 culpritId={culpritId}
                 walkthrough={walkthrough}
                 culpritFailed={outcome === 'exhausted' && culprit.isError}
+                tape={tapedLive ? 'fresh' : 'still'}
                 onRetry={() => void (culprit.isError ? culprit.refetch() : characters.refetch())}
               />
             )}
@@ -280,11 +288,14 @@ export default function DisplayLive() {
             investigationId={investigationId}
             characters={characters.data ?? []}
             signal={phoneSignal}
-            suspended={(takeover !== null && !closing) || cardOpen}
+            suspended={((takeover !== null || moment !== null) && !closing) || cardOpen}
             compact={compact}
           />
         </aside>
       </div>
+      {!closing && moment && (
+        <TapeMoment key={moment.id} kind={moment.kind} stage={stage} fromStageId={unlockFrom} attemptsLeft={attemptsLeft} onDone={endMoment} />
+      )}
     </div>
   )
 }

@@ -111,6 +111,25 @@ describe('DisplayLive flows', () => {
     expect(screen.queryByText('Pista 1')).not.toBeInTheDocument()
   })
 
+  it('a revealed solution plays its tape moment with the walkthrough, which can be closed', async () => {
+    serve({ state: { ...investigation, currentStage: { ...stage, walkthrough: 'La llamada entró a las 3:12.' } } })
+    await ready()
+    emit('stage.solutionRevealed')
+    expect(await screen.findByText('Solución · Etapa 1 de 3')).toBeInTheDocument()
+    expect(screen.getByText('La llamada entró a las 3:12.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar · OK' }))
+    await waitFor(() => expect(screen.queryByText('Solución · Etapa 1 de 3')).not.toBeInTheDocument())
+  })
+
+  it('a new stage tears the tape open on it once it is read', async () => {
+    serve()
+    await ready()
+    server.use(http.get(api('/v1/api/investigations/inv-1'), () => HttpResponse.json({ ...investigation, currentStage: { ...stage, id: 's2', number: 2, title: 'Nueva etapa' } })))
+    emit('stage.unlocked')
+    expect(await screen.findByText('Etapa 2 de 3 desbloqueada: Nueva etapa')).toBeInTheDocument()
+    expect(screen.getByText('02')).toBeInTheDocument()
+  })
+
   it('a new stage moves to the evidences view', async () => {
     serve()
     await ready()
@@ -162,7 +181,6 @@ describe('DisplayLive flows', () => {
       slowState(new Promise<void>((resolve) => (release = resolve)))
       emit('stage.unlocked')
       emit('phone.messageReceived')
-      expect(play).toHaveBeenCalledWith('paper')
       expect(play).not.toHaveBeenCalledWith('message')
       release()
       await waitFor(() => expect(play).toHaveBeenCalledWith('message'))

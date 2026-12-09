@@ -1,0 +1,46 @@
+/* The polaroid: a Polaroid 600 print (88 x 107 mm card, 79 mm square photo) held by a brass thumbtack. Shared by
+   the Display board, the focused character and the accusation grid. The card is a size container so the frame is
+   measured in its own width (cqi): thin even sides and top, a fixed bottom strip, the same shape at every size.
+   Tilt and hover turn the print around the tack (6.2% down = 7.5% of the width); the tack turns back by the same
+   amount, so its highlight and shadow stay lit from the room's top-left. */
+.polaroid {
+  --tilt: 0deg;
+  --rot: var(--tilt);
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 88 / 107;
+  color: var(--c-ink);
+  text-align: center;
+  background:
+    radial-gradient(rgb(0 0 0 / 0.035) 0.5px, transparent 0.9px) 0 0 / 3px 3px,
+    linear-gradient(170deg, #e1e1de, var(--c-polaroid) 40%, #cfcfcb);
+  border-radius: 1.5px;
+  rotate: var(--rot);
+  transform-origin: 50% 6.2%;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.55)) drop-shadow(0.15rem 0.5rem 0.55rem rgb(0 0 0 / 0.5));
+  transition: rotate 420ms var(--ease-out), filter var(--t-base) var(--ease-out), scale var(--t-base) var(--ease-out);
+}
+
+/* The photo window sits a hair below the frame and keeps a faint gloss. */
+.polaroid__photo { position: relative; flex: none; display: block; aspect-ratio: 1; margin: 7.4cqi 5.1cqi 0; overflow: hidden; background: #8f8f8c; }
+.polaroid__photo::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.28), inset 0 2px 3px rgb(0 0 0 / 0.35);
+  background: linear-gradient(125deg, rgb(255 255 255 / 0.16), transparent 32%, transparent 70%, rgb(0 0 0 / 0.12)); }
+.polaroid__photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+
+/* The strip under the photo. PolaroidName sets the size; this is the first paint and the no-layout fallback. */
+.polaroid__name {
+  flex: 1 1 0; min-height: 0; display: grid; align-content: center; margin: 0 5.1cqi; padding-bottom: 1.5cqi; overflow: hidden;
+  font: 400 clamp(0.75rem, 11cqi, 2.6rem)/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.05em;
+  white-space: nowrap; overflow-wrap: normal; hyphens: none;
+}
+.polaroid__name.is-two { white-space: normal; text-wrap: balance; }
+.polaroid__name.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+.polaroid > .tack { position: absolute; z-index: 2; left: 50%; top: 7.5cqi; width: max(0.7rem, 17cqi); height: auto; aspect-ratio: 1; translate: -50% -50%; rotate: calc(var(--rot) * -1); overflow: visible; pointer-events: none; transition: rotate 420ms var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  .polaroid, .polaroid > .tack { transition: none; }
+}

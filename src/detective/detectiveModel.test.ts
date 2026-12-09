@@ -30,6 +30,7 @@ describe('announcementKey and outcomeFor', () => {
   })
   it('announces each live event type, and nothing for unrelated ones', () => {
     expect(announcementKey(live('stage.unlocked'))).toBe('detective.announce.stage')
+    expect(announcementKey(live('stage.solutionRevealed'))).toBe('detective.announce.solution')
     expect(announcementKey(live('accusation.failed'))).toBe('detective.announce.wrong')
     expect(announcementKey(live('accusation.attemptsExhausted'))).toBe('detective.announce.wrong')
     expect(announcementKey(live('accusation.succeeded'))).toBe('detective.announce.solved')

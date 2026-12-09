@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Character } from '../api/client'
+import { PolaroidName, Tack } from '../components/Polaroid'
 import '../styles/accusation.css'
 import { columnsFor, fitColumnsFor } from './accusationModel'
 
@@ -51,6 +52,7 @@ export function AccusationGrid({ characters, accused, freshId, culpritId, outcom
     const out = accused.includes(c.id)
     const culprit = Boolean(outcome) && c.id === culpritId
     const classes = [
+      'polaroid',
       'acc-card',
       out ? 'is-accused' : '',
       out && c.id === freshId ? 'is-fresh' : '',
@@ -63,14 +65,13 @@ export function AccusationGrid({ characters, accused, freshId, culpritId, outcom
     const name = culprit ? t('accusation.cardCulprit', { name: c.name }) : out ? t('accusation.cardInnocent', { name: c.name }) : c.name
     const face = (
       <>
-        <span className="acc-card__photo">
-          <img src={c.imageUrl} alt="" width={200} height={260} />
+        <span className="polaroid__photo acc-card__photo">
+          <img src={c.imageUrl} alt="" width={200} height={200} />
           {out && <span className="acc-card__stamp">{t('accusation.innocent')}</span>}
           {culprit && <span className="acc-card__stamp acc-card__stamp--culprit">{t('accusation.culprit')}</span>}
         </span>
-        <span className="acc-card__name" aria-hidden={input ? undefined : 'true'}>
-          {c.name}
-        </span>
+        <PolaroidName className="polaroid__name acc-card__name" name={c.name} hidden={!input} />
+        <Tack />
       </>
     )
     return input ? (

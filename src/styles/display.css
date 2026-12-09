@@ -103,17 +103,15 @@
 .dk-board__msg { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; max-width: 28rem; padding: var(--s-4); background: var(--c-paper); color: var(--c-ink); }
 .dk-islands, .dk-island, .dk-notes { margin: 0; padding: 0; list-style: none; }
 
-.dk-polaroid { touch-action: manipulation; position: absolute; z-index: 30; translate: -50% -50%; rotate: var(--tilt, 0deg); display: block; padding: 0.35rem 0.35rem 0; background: var(--c-polaroid); color: var(--c-ink); border: 0; border-radius: 1px; text-align: center; cursor: pointer; box-shadow: 0 6px 14px rgb(0 0 0 / 0.6); transition: rotate var(--t-base) var(--ease-out), scale var(--t-base) var(--ease-out); }
-.dk-polaroid:hover, .dk-polaroid:focus-visible { rotate: 0deg; scale: 1.05; z-index: 60; }
+/* Polaroids (the print, its photo window, name strip and tack are in polaroid.css). Hover and focus straighten
+   the print a little around its tack and let it come away from the felt; it does not grow. */
+.polaroid.dk-polaroid { touch-action: manipulation; position: absolute; z-index: 30; translate: -50% -50%; padding: 0; border: 0; cursor: pointer; }
+button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { --rot: calc(var(--tilt) * 0.25); z-index: 60; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0.3rem 0.9rem 1rem rgb(0 0 0 / 0.5)); }
 .dk-polaroid:focus-visible, .dk-note__paper:focus-visible { outline: 3px solid var(--c-brass); outline-offset: 5px; box-shadow: 0 0 0 8px #0f0f0f, 0 6px 14px rgb(0 0 0 / 0.6); }
-.dk-polaroid--static { position: relative; translate: none; rotate: -1deg; cursor: default; width: min(100%, 15rem, calc((100dvh - 16rem) * 0.8)); }
-.dk-polaroid--static:hover { rotate: -1deg; scale: 1; }
-.dk-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: #8f8f8c; }
+.dk-polaroid:focus-visible { box-shadow: none; }
+.polaroid.dk-polaroid--static { --tilt: -1deg; position: relative; translate: none; cursor: default; width: min(15rem, calc((100dvh - 16rem) * 0.82)); max-width: 100%; }
 .dk-photo--missing { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--c-ink); }
 .dk-photo--missing::after { content: attr(data-label); }
-.dk-polaroid__name { display: block; padding: 0.3em 0.1em 0.4em; font: 400 var(--name-size, 1rem)/1.1 var(--font-display); text-transform: uppercase; letter-spacing: 0.05em; overflow-wrap: break-word; text-wrap: balance; }
-.dk-polaroid--static .dk-polaroid__name { --name-size: 1.6rem; }
-.dk-pin { position: absolute; top: -0.5rem; left: 50%; width: 0.9rem; height: 0.9rem; margin-left: -0.45rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b3, var(--c-pin) 50%, var(--c-pin-shadow)); box-shadow: 0 3px 4px rgb(0 0 0 / 0.55); z-index: 1; pointer-events: none; }
 
 /* Post-it: held by its glue strip, not pinned. The strip lies flat on the felt; the free edge curls toward the room
    and throws the shadow. --curl is the curl (animated while a note is stuck down). */
@@ -381,4 +379,68 @@
   .display__dock .phone.is-held .ph-device { transform: translateY(calc(var(--ph-h) + 2rem)); visibility: hidden; transition: transform var(--t-slow) var(--ease-out), visibility 0s var(--t-slow); }
   .display__dock:has(.phone.is-held)::before { opacity: 0; }
   .display__dock .phone.is-held .phone-putaway { display: none; }
+}
+
+/* ---------- Tape moments (TapeMoment): over the whole wall, under the sound gate ----------
+   Unlock: a barrier torn open on the new stage. Solution: the sheet peeled open, 30 s. Accusation: the scene taped off.
+   Starting states are hidden here; the choreography (WAAPI, motion.ts) brings each part in. */
+.moment { position: fixed; inset: 0; z-index: 120; overflow: hidden; }
+.moment__dim { position: absolute; inset: 0; background: rgb(10 10 10 / 0.95); opacity: 0; }
+
+.moment__barrier { position: absolute; inset: 0; rotate: -4deg; }
+.moment__half { --h: 3.4rem; top: 50%; margin-top: calc(var(--h) / -2); }
+.moment__half--left { transform-origin: 0% 50%; }
+.moment__half--right { transform-origin: 100% 50%; }
+.moment__reveal { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s-3); padding: var(--s-6) var(--s-6) 8rem; text-align: center; opacity: 0; }
+.moment__num { font: 400 4.8rem/0.9 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.moment__num b { font-weight: 400; color: #f2c230; }
+.moment__title { font: 400 2.1rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; max-width: 24ch; text-wrap: balance; }
+.moment__meta { font: 400 var(--fs-sm)/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-muted); }
+
+.moment__sol { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--s-6); }
+.moment__sheet { position: relative; width: min(100%, 54rem); max-height: 100%; overflow: hidden; display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-6) var(--s-7) var(--s-6); background: var(--c-sheet); color: var(--c-ink); box-shadow: var(--shadow-lift); transform: rotate(-0.6deg); opacity: 0; }
+.moment__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-5); padding-bottom: var(--s-3); border-bottom: 2px solid var(--c-ink); }
+.moment__label { font: 700 var(--fs-sm)/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.moment__q { max-width: 46ch; color: var(--c-ink-muted); text-align: right; }
+.moment__body { display: grid; gap: var(--s-4); min-height: 0; }
+.moment__answer { font: 400 3.2rem/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; text-wrap: balance; }
+.moment__how { display: grid; gap: var(--s-2); }
+.moment__how h3 { font: 700 var(--fs-xs)/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-ink-muted); }
+.moment__walk { max-width: 68ch; font-size: 1.05rem; line-height: 1.45; text-wrap: pretty; overflow-wrap: break-word; }
+.moment__walk[data-size="sm"] { font-size: var(--fs-md); }
+.moment__walk p + p { margin-top: 0.6em; }
+.moment__answer, .moment__how h3, .moment__walk p { opacity: 0; }
+.moment__foot { display: flex; justify-content: flex-end; }
+.moment .moment__close { color: var(--c-ink); border-color: var(--c-ink-line); }
+.moment .moment__close:hover, .moment .moment__close:focus-visible { border-color: var(--c-ink); }
+.moment__timer { position: absolute; left: 0; right: 0; bottom: 0; height: 0.3rem; background: var(--c-ink); opacity: 0.55; transform-origin: left; }
+.moment__seal { position: absolute; left: -30%; width: 160%; top: 50%; height: 3rem; margin-top: -1.5rem; }
+.moment__seal--a { rotate: -21deg; }
+.moment__seal--b { rotate: 17deg; }
+.moment__seal .tape { --h: 3rem; left: 0; width: 100%; top: 0; }
+/* the tape folded back at the peel front, adhesive side up */
+.moment__curl { position: absolute; top: -8%; bottom: -8%; left: 0; width: 2.8rem; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.35), #b98e14 30%, #d7aa25 70%, rgb(255 255 255 / 0.35));
+  border-radius: 0 40% 40% 0 / 0 50% 50% 0; box-shadow: 0.5rem 0.4rem 0.9rem rgb(0 0 0 / 0.5); transform: translateX(-100%); }
+.moment__curl[data-dir="rtl"] { transform: scaleX(-1); }
+
+.moment__seal-all { position: absolute; inset: 0; }
+.moment__hero { --h: 7rem; left: -10vw; width: 120vw; top: 50%; margin-top: -3.5rem; justify-content: center; opacity: 0; }
+.moment__hero-text { display: grid; justify-items: center; gap: 0.7rem; }
+.moment__hero-text strong { font: 400 4.5rem/0.9 var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; }
+.moment__hero-text small { font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+
+@media (min-width: 900px) {
+  .moment__walk[data-cols="2"] { max-width: none; column-count: 2; column-gap: var(--s-6); }
+  .moment__walk[data-cols="2"] p { break-inside: avoid; }
+}
+@media (max-width: 699px) {
+  .moment__reveal { padding-bottom: 14rem; }
+  .moment__title { font-size: 1.75rem; }
+  .moment__sol { padding: var(--s-4); }
+  .moment__sheet { padding: var(--s-5) var(--s-4) var(--s-4); gap: var(--s-3); overflow-y: auto; }
+  .moment__q { text-align: left; }
+  .moment__answer { font-size: 2.6rem; }
+  .moment__hero { --h: 6rem; margin-top: -3rem; }
+  .moment__hero-text strong { font-size: 3.6rem; }
 }

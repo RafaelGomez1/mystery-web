@@ -224,3 +224,26 @@ dialog::backdrop { background: rgb(5 5 5 / 0.8); }
 .field__input:hover { border-color: var(--c-brass); }
 .btn--ghost { color: var(--c-text-muted); text-decoration-color: var(--c-line); }
 .btn--ghost:hover:not(:disabled) { color: var(--c-text); }
+
+/* ---------- barrier tape (Tape): the stage, solution and accusation moments on the Display, the Detective strip ----------
+   A desk object with its own object colours, like the post-it: not the brass action token. Solid yellow under the
+   print (text never sits on a texture), thin black edge bands, a soft plastic sheen. */
+.tape {
+  --tape: #f2c230;
+  --tape-under: #b98e14;
+  --h: 2.6rem;
+  position: absolute; left: -20vw; width: 140vw; height: var(--h);
+  display: flex; align-items: center; overflow: hidden;
+  color: var(--c-ink);
+  background:
+    linear-gradient(var(--c-ink) 0 0) top / 100% calc(var(--h) * 0.07) no-repeat,
+    linear-gradient(var(--c-ink) 0 0) bottom / 100% calc(var(--h) * 0.07) no-repeat,
+    linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 38%, rgb(0 0 0 / 0.06)),
+    var(--tape);
+  filter: drop-shadow(0 0.35rem 0.6rem rgb(0 0 0 / 0.55));
+  pointer-events: none;
+}
+.tape__track { display: flex; gap: 1.1em; padding-left: 0.6em; white-space: nowrap; font: 400 calc(var(--h) * 0.56)/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+.tape__track span { display: inline-flex; align-items: center; gap: 1.1em; }
+/* the separator is a small black diamond, drawn */
+.tape__track span::after { content: ""; width: 0.22em; height: 0.22em; background: currentColor; transform: rotate(45deg); }

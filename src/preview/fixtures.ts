@@ -109,9 +109,9 @@ function document_(label: string, hue: number): string {
 }
 
 const STAGES = [
-  { title: 'La llamada de madrugada', text: 'Alguien avisó a la policía a las 3:12. ¿Desde qué teléfono se hizo la llamada?', hints: ['Mira la hora del registro.', 'La cabina estaba junto al andén.', 'El número empieza por 91.'], solution: 'Desde la cabina del andén 4.' },
-  { title: 'El andén vacío', text: 'El tren llegó sin un solo pasajero a bordo, pero el billete de Elvira fue validado a las 2:58. ¿Quién pudo validarlo por ella y por qué razón querría hacerlo precisamente esa noche?', hints: ['Fíjate en la cartera encontrada.', 'El revisor no estaba de servicio.', 'Hay una segunda llave en el abrigo.'], solution: 'Fue el jefe de estación, que tenía su abono.' },
-  { title: 'Quién fue', text: '', hints: [], solution: 'Fue Elvira, con ayuda del revisor.' },
+  { title: 'La llamada de madrugada', text: 'Alguien avisó a la policía a las 3:12. ¿Desde qué teléfono se hizo la llamada?', hints: ['Mira la hora del registro.', 'La cabina estaba junto al andén.', 'El número empieza por 91.'], solution: 'Desde la cabina del andén 4.', walkthrough: 'El registro marca la llamada a las 3:12, tres minutos antes de que llegara el tren: quien llamó ya estaba en la estación.\nLa única cabina con un número que empieza por 91 es la del andén 4, junto a la taquilla.' },
+  { title: 'El andén vacío', text: 'El tren llegó sin un solo pasajero a bordo, pero el billete de Elvira fue validado a las 2:58. ¿Quién pudo validarlo por ella y por qué razón querría hacerlo precisamente esa noche?', hints: ['Fíjate en la cartera encontrada.', 'El revisor no estaba de servicio.', 'Hay una segunda llave en el abrigo.'], solution: 'Fue el jefe de estación, que tenía su abono.', walkthrough: 'El revisor no estaba de servicio esa noche, así que nadie más podía tocar la validadora.\nLa segunda llave del abrigo abre el cuarto del jefe de estación, donde estaba el abono de Elvira.' },
+  { title: 'Quién fue', text: '', hints: [], solution: 'Fue Elvira, con ayuda del revisor.', walkthrough: '' },
 ]
 const EVIDENCES: (Evidence & { stageNumber: number })[] = [
   { id: 'e1', name: 'Registro de llamadas', stageId: 's1', stageNumber: 1, documentUrl: document_('Registro de llamadas', 30) },
@@ -152,7 +152,7 @@ export const previewGame = {
         challenge: stageIndex === STAGES.length - 1 ? { type: 'culpritSelection' } : { type: 'question', text: st.text },
         hints,
         solutionRevealed,
-        ...(solutionRevealed ? { solution: st.solution } : {}),
+        ...(solutionRevealed ? { solution: st.solution, ...(st.walkthrough ? { walkthrough: st.walkthrough } : {}) } : {}),
       },
     } as InvestigationState
   },

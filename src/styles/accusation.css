@@ -4,28 +4,23 @@
 .acc-grid--wall { max-width: calc(var(--acc-cols, 4) * 15rem); gap: var(--s-5); }
 .acc-grid--lead { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); max-width: 44rem; gap: var(--s-3); }
 /* Fit: the grid is a size container and every card takes the smaller of its column width and the width its row
-   height allows (photo 200:260 plus the name strip), so all suspects stay on screen at any window size. */
-.acc-grid--fit { --acc-gap: var(--s-4); --acc-cap: 2.9rem; container-type: size; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: var(--acc-gap) calc(var(--acc-gap) * 1.5); max-width: none; height: 100%; min-height: 0; }
-.acc-grid--fit > li { flex: none; width: min(calc((100cqw - (var(--acc-cols) - 1) * var(--acc-gap) * 1.5) / var(--acc-cols)), calc(((100cqh - (var(--acc-rows) - 1) * var(--acc-gap)) / var(--acc-rows) - var(--acc-cap)) * 200 / 260)); }
-/* On the wall the list item is the card itself: it keeps its own height instead of filling the row. */
-.acc-grid--fit > li.acc-card { height: auto; }
-.acc-grid--fit .acc-card__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-wrap: nowrap; }
+   height allows (the 88:107 print), so all suspects stay on screen at any window size. */
+.acc-grid--fit { --acc-gap: var(--s-4); container-type: size; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: var(--acc-gap) calc(var(--acc-gap) * 1.5); max-width: none; height: 100%; min-height: 0; }
+.acc-grid--fit > li { flex: none; width: min(calc((100cqw - (var(--acc-cols) - 1) * var(--acc-gap) * 1.5) / var(--acc-cols)), calc((100cqh - (var(--acc-rows) - 1) * var(--acc-gap) - 0.5rem) / var(--acc-rows) * 88 / 107)); }
 .acc-note { color: var(--c-text-muted); font-size: var(--fs-md, 1rem); text-align: center; padding: var(--s-6) 0; }
 
-.acc-card { position: relative; display: flex; flex-direction: column; height: 100%; padding: 0.4rem 0.4rem 0; background: var(--c-polaroid, #d8d8d5); color: var(--c-ink, #0f0f0f); border-radius: 1px; box-shadow: 0 6px 14px rgb(0 0 0 / 0.55); transition: opacity var(--t-slow, 300ms) var(--ease-out, ease-out), scale var(--t-slow, 300ms) var(--ease-out, ease-out); }
-li.acc-card:nth-child(odd), li:nth-child(odd) > .acc-card { rotate: -1.2deg; }
-li.acc-card:nth-child(even), li:nth-child(even) > .acc-card { rotate: 1deg; }
+/* The print itself (frame, photo window, name strip, tack) is the shared .polaroid (polaroid.css). */
+.acc-card { transition: rotate 420ms var(--ease-out, ease-out), filter var(--t-base, 200ms) var(--ease-out, ease-out), opacity var(--t-slow, 300ms) var(--ease-out, ease-out), scale var(--t-slow, 300ms) var(--ease-out, ease-out); }
+li.acc-card:nth-child(odd), li:nth-child(odd) > .acc-card { --tilt: -1.2deg; }
+li.acc-card:nth-child(even), li:nth-child(even) > .acc-card { --tilt: 1deg; }
 label.acc-card { cursor: pointer; min-height: var(--tap, 44px); touch-action: manipulation; }
-label.acc-card:hover:not(.is-accused) { rotate: 0deg; scale: 1.03; }
-label.acc-card input { position: absolute; z-index: 1; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: inherit; }
+label.acc-card:hover:not(.is-accused) { --rot: calc(var(--tilt) * 0.25); filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0.3rem 0.9rem 1rem rgb(0 0 0 / 0.5)); }
+label.acc-card input { position: absolute; z-index: 3; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: inherit; }
 label.acc-card:focus-within { outline: 3px solid var(--c-focus); outline-offset: 4px; }
-label.acc-card.is-picked { outline: 3px solid var(--c-brass); outline-offset: 3px; scale: 1.04; rotate: 0deg; }
+label.acc-card.is-picked { --rot: 0deg; outline: 3px solid var(--c-brass); outline-offset: 3px; scale: 1.04; }
 label.acc-card.is-accused { cursor: not-allowed; }
 
-.acc-card__photo { container-type: inline-size; position: relative; display: block; aspect-ratio: 200 / 260; background: #9a9a97; overflow: hidden; }
-.acc-card__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.acc-card__name { font: 400 var(--fs-lg, 1.25rem)/1.1 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; padding: 0.35em 0.1em 0.5em; text-align: center; text-wrap: balance; }
-.acc-grid--wall .acc-card__name { font-size: var(--fs-xl, 1.5rem); }
+.acc-card__photo { container-type: inline-size; }
 
 /* Wrong: greyscale under an INOCENTE stamp. Static unless the accusation just happened. */
 .acc-card.is-accused { opacity: 0.78; }
@@ -40,10 +35,10 @@ label.acc-card.is-accused { cursor: not-allowed; }
 
 /* The end: everyone else steps back, the culprit is lit. */
 .acc-grid.is-solved .acc-card.is-dim { opacity: 0.28; scale: 0.92; }
-.acc-grid.is-solved .acc-card.is-culprit { scale: 1.1; rotate: 0deg; z-index: 1; outline: 0.2rem solid var(--c-brass); outline-offset: 0.3rem; box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.7); animation: acc-lift 700ms var(--ease-out, ease-out) both; }
+.acc-grid.is-solved .acc-card.is-culprit { scale: 1.1; --rot: 0deg; z-index: 1; outline: 0.2rem solid var(--c-brass); outline-offset: 0.3rem; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0.4rem 1.5rem 2rem rgb(0 0 0 / 0.65)); animation: acc-lift 700ms var(--ease-out, ease-out) both; }
 .acc-grid.is-exhausted .acc-card.is-dim { opacity: 0.4; }
 .acc-grid.is-exhausted .acc-card.is-dim .acc-card__photo img { filter: grayscale(1) brightness(0.7); }
-.acc-grid.is-exhausted .acc-card.is-culprit { rotate: 0deg; z-index: 1; outline: 0.2rem solid var(--c-string, #ff6a6a); outline-offset: 0.3rem; }
+.acc-grid.is-exhausted .acc-card.is-culprit { --rot: 0deg; z-index: 1; outline: 0.2rem solid var(--c-string, #ff6a6a); outline-offset: 0.3rem; }
 @keyframes acc-lift { from { scale: 1; } to { scale: 1.1; } }
 
 /* Attempts */
@@ -64,11 +59,10 @@ label.acc-card.is-accused { cursor: not-allowed; }
 .acc:focus-visible { outline: 3px solid var(--c-focus); outline-offset: -6px; }
 .acc > .acc-grid { margin-block: auto; }
 /* Until the verdict, every suspect fits on the wall at once: the grid takes the board's height and sizes the cards from it. */
-.acc > .acc-grid--fit { flex: 1 1 0; margin-block: 0; --acc-gap: var(--s-5); --acc-cap: 3.6rem; }
+.acc > .acc-grid--fit { flex: 1 1 0; margin-block: 0; --acc-gap: var(--s-5); }
 .acc.is-end { gap: var(--s-4); }
 .acc.is-end > .acc-grid--wall { max-width: calc(var(--acc-cols, 4) * 10rem); padding-top: var(--s-3); }
 .acc.is-end .acc__verdict { font-size: var(--fs-2xl); }
-.acc.is-end .acc-card__name { font-size: var(--fs-lg); }
 .acc__head { min-height: 3rem; display: flex; align-items: center; justify-content: center; }
 .acc__verdict { font-size: calc(var(--fs-2xl) * 1.3); color: var(--c-brass); }
 .acc__verdict--muted { color: var(--c-text-muted); }
@@ -93,3 +87,17 @@ label.acc-card.is-accused { cursor: not-allowed; }
 
 /* The "Ir a la acusación" anchor must not land under a sticky bar */
 #accuse-title { scroll-margin-top: 5rem; }
+
+/* Tape left on the board's top and bottom edges while the accusation is on (sticky, so it stays when the board scrolls). */
+.acc__tape { position: sticky; z-index: 4; flex: none; align-self: stretch; height: 1.5rem; margin-inline: calc(-1 * var(--s-5)); overflow: clip; pointer-events: none; }
+.acc__tape--top { top: calc(-1 * var(--s-5)); margin-top: calc(-1 * var(--s-5)); }
+.acc__tape--bottom { bottom: calc(-1 * var(--s-5)); margin-bottom: calc(-1 * var(--s-5)); margin-top: auto; }
+.acc__tape .tape { --h: 1.35rem; left: -2%; width: 104%; top: 0.08rem; filter: drop-shadow(0 0.15rem 0.3rem rgb(0 0 0 / 0.5)); }
+.acc__tape--top .tape { rotate: -0.5deg; }
+.acc__tape--bottom .tape { rotate: 0.4deg; }
+@media (prefers-reduced-motion: no-preference) {
+  .acc__tape--top.is-fresh .tape { animation: acc-tape-left 420ms var(--ease-out) 120ms both; }
+  .acc__tape--bottom.is-fresh .tape { animation: acc-tape-right 420ms var(--ease-out) 200ms both; }
+}
+@keyframes acc-tape-left { from { translate: -110% 0; } }
+@keyframes acc-tape-right { from { translate: 110% 0; } }

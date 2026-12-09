@@ -6,6 +6,7 @@ import {
   INPUT_GRACE_MS,
   reactionFor,
   promptSize,
+  paragraphs,
   takeoverMs,
   viewsFor,
 } from './displayModel'
@@ -22,13 +23,14 @@ const board = (order: string[]): BoardNotes => ({
 
 describe('reactionFor', () => {
   const idle = -Infinity
-  it('takes over for hint and solution', () => {
+  it('takes over for a hint and plays the tape moment for a solution', () => {
     expect(reactionFor({ type: 'stage.hintRevealed', replayed: false }, 0, idle)).toEqual({ takeover: 'hint' })
-    expect(reactionFor({ type: 'stage.solutionRevealed', replayed: false }, 0, idle)).toEqual({ takeover: 'solution' })
+    expect(reactionFor({ type: 'stage.solutionRevealed', replayed: false }, 0, idle)).toEqual({ moment: 'solution' })
   })
   it('moves the wall onto the accusation view for every accusation event, even while someone uses the controller', () => {
     const now = 100_000
-    for (const type of ['accusation.started', 'accusation.failed', 'accusation.attemptsExhausted', 'accusation.succeeded']) {
+    expect(reactionFor({ type: 'accusation.started', replayed: false }, now, now - 1)).toEqual({ view: 'accusation', stay: true, moment: 'accusation' })
+    for (const type of ['accusation.failed', 'accusation.attemptsExhausted', 'accusation.succeeded']) {
       expect(reactionFor({ type, replayed: false }, now, now - 1)).toEqual({ view: 'accusation', stay: true })
     }
     expect(reactionFor({ type: 'accusation.failed', replayed: true }, now, idle)).toBeNull()
@@ -39,8 +41,8 @@ describe('reactionFor', () => {
     expect(homeView(false)).toBe('board')
     expect(homeView(true)).toBe('accusation')
   })
-  it('shows the evidences when a stage unlocks', () => {
-    expect(reactionFor({ type: 'stage.unlocked', replayed: false }, 0, idle)).toEqual({ view: 'evidences' })
+  it('tears the tape open and shows the evidences when a stage unlocks', () => {
+    expect(reactionFor({ type: 'stage.unlocked', replayed: false }, 0, idle)).toEqual({ view: 'evidences', moment: 'unlock' })
   })
   it('stays put for board, phone and member events', () => {
     for (const type of ['board.noteAdded', 'phone.callReceived', 'member.joined']) {
@@ -90,6 +92,14 @@ describe('takeoverMs', () => {
   it('keeps short messages at 6 s and gives long hints more time, capped at 20 s', () => {
     expect(takeoverMs('hint', 'Mira la hora.')).toBe(6000)
     expect(takeoverMs('hint', 'x'.repeat(100))).toBe(10_000)
-    expect(takeoverMs('solution', 'x'.repeat(5000))).toBe(20_000)
+    expect(takeoverMs('hint', 'x'.repeat(5000))).toBe(20_000)
+  })
+})
+
+describe('paragraphs', () => {
+  it('splits the walkthrough by line and drops blank lines', () => {
+    expect(paragraphs('Uno.\n\n  Dos. \nTres.')).toEqual(['Uno.', 'Dos.', 'Tres.'])
+    expect(paragraphs()).toEqual([])
+    expect(paragraphs('  \n ')).toEqual([])
   })
 })

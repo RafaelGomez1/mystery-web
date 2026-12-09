@@ -51,7 +51,7 @@ describe('sound.play', () => {
     expect(started).toBe(0)
   })
 
-  it.each(['pin', 'paper', 'wax', 'stamp', 'wrong', 'solved', 'message', 'pen', 'crumple', 'toss'] as const)('synthesizes %s once unlocked', (cue) => {
+  it.each(['pin', 'paper', 'wax', 'stamp', 'wrong', 'solved', 'message', 'pen', 'crumple', 'toss', 'tapeStretch', 'tapeRip', 'tapePeel', 'tapeSlap', 'tapeThud'] as const)('synthesizes %s once unlocked', (cue) => {
     sound.unlock()
     sound.play(cue)
     expect(started).toBeGreaterThan(0)
@@ -210,8 +210,9 @@ describe('cueFor', () => {
   it.each([
     ['board.noteAdded', undefined],
     ['board.noteEdited', undefined],
-    ['stage.unlocked', 'paper'],
-    ['stage.solutionRevealed', 'paper'],
+    ['stage.unlocked', undefined],
+    ['stage.solutionRevealed', undefined],
+    ['accusation.started', undefined],
     ['stage.hintRevealed', 'wax'],
     ['phone.messageReceived', 'message'],
     ['phone.callReceived', undefined],
