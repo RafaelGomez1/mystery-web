@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
 import { accusedIds, attemptsLeftOf, verdictFor, type Verdict } from '../accusation/accusationModel'
-import { api, ApiError, type InvestigationState } from '../api/client'
+import { api, ApiError, type CurrentStage, type InvestigationState } from '../api/client'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StatusPanel } from '../components/StatusPanel'
 import { TERMINAL_EVENTS, useInvestigationStream, type StreamEvent } from '../live/useInvestigationStream'
@@ -52,6 +52,8 @@ export default function DisplayLive() {
   const [unlockFrom, setUnlockFrom] = useState<string | undefined>(undefined)
   // The accusation was taped off live (not found on a refresh): the edge tape slides in instead of just being there.
   const [tapedLive, setTapedLive] = useState(false)
+  // The stage the wall keeps showing from the unlock event until its tape moment tears open on the new one.
+  const [heldStage, setHeldStage] = useState<CurrentStage | undefined>(undefined)
   const compact = useMediaQuery('(max-width: 899px)')
 
   const state = useQuery({
@@ -94,7 +96,11 @@ export default function DisplayLive() {
       // A replayed event refreshed state already: no view change, no sound, no animation.
       if (event.replayed) return
       if (event.type === 'stage.hintRevealed') setHintNumber(typeof event.payload.hintNumber === 'number' ? event.payload.hintNumber : undefined)
-      if (event.type === 'stage.unlocked') setUnlockFrom(queryClient.getQueryData<InvestigationState>(['investigation', investigationId])?.currentStage?.id)
+      if (event.type === 'stage.unlocked') {
+        const before = queryClient.getQueryData<InvestigationState>(['investigation', investigationId])?.currentStage
+        setUnlockFrom(before?.id)
+        setHeldStage(before)
+      }
       if (event.type === 'accusation.started') setTapedLive(true)
       react(event)
       if (event.type === 'stage.unlocked') {
@@ -121,6 +127,7 @@ export default function DisplayLive() {
     },
     [react, whenCalm, queryClient, investigationId],
   )
+  const revealStage = useCallback(() => setHeldStage(undefined), [])
   const stream = useInvestigationStream(investigationId, 'DISPLAY', hasSeat, onEvent)
   if (stream === 'open' && !wasOpen) setWasOpen(true)
 
@@ -199,7 +206,10 @@ export default function DisplayLive() {
   }
 
   const data = state.data
-  const stage = data?.currentStage
+  // Nothing else to wait for (the moment was skipped, or taken over by a hand-picked view): let go of the old stage.
+  if (heldStage && !moment && !momentPending) setHeldStage(undefined)
+  const liveStage = data?.currentStage
+  const stage = heldStage ?? liveStage
   const finished = data?.status === 'FINISHED' || terminal === 'ended'
   const exhausted = verdict?.kind === 'exhausted' || data?.accusationAttemptsLeft === 0
   const outcome = finished ? (exhausted && verdict?.kind !== 'solved' ? 'exhausted' : 'solved') : null
@@ -295,7 +305,15 @@ export default function DisplayLive() {
         </aside>
       </div>
       {!closing && moment && (
-        <TapeMoment key={moment.id} kind={moment.kind} stage={stage} fromStageId={unlockFrom} attemptsLeft={attemptsLeft} onDone={endMoment} />
+        <TapeMoment
+          key={moment.id}
+          kind={moment.kind}
+          stage={moment.kind === 'unlock' ? liveStage : stage}
+          fromStageId={unlockFrom}
+          attemptsLeft={attemptsLeft}
+          onReveal={revealStage}
+          onDone={endMoment}
+        />
       )}
     </div>
   )

@@ -131,6 +131,18 @@ describe('DisplayLive flows', () => {
     expect(screen.getByText('02')).toBeInTheDocument()
   })
 
+  it('keeps showing the old stage while the new one waits for its tape moment', async () => {
+    serve()
+    await ready()
+    // Someone just used the controller: the moment is held back for a while, the new stage is already read.
+    fireEvent.keyDown(window, { key: 'x' })
+    server.use(http.get(api('/v1/api/investigations/inv-1'), () => HttpResponse.json({ ...investigation, currentStage: { ...stage, id: 's2', number: 2, title: 'Nueva etapa' } })))
+    emit('stage.unlocked')
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(document.querySelector('.band__title')).toHaveTextContent('La llamada')
+    expect(screen.queryByText('Etapa 2 de 3 desbloqueada: Nueva etapa')).not.toBeInTheDocument()
+  })
+
   it('a new stage moves to the evidences view', async () => {
     serve()
     await ready()

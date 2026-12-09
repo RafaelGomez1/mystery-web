@@ -37,6 +37,8 @@ type Props = {
   fromStageId?: string
   /** Shown on the accusation strip. */
   attemptsLeft: number
+  /** For an unlock: the new stage is about to be seen, so the wall may show it behind the moment from here on. */
+  onReveal?: () => void
   onDone: () => void
 }
 
@@ -45,7 +47,7 @@ type Props = {
  * open (30 s, with its walkthrough), and the scene taped off when the accusation begins. Like the hint takeover,
  * nothing shows until the state holds what the moment says; past `MOMENT_READY_MS` it is skipped.
  */
-export function TapeMoment({ kind, stage, fromStageId, attemptsLeft, onDone }: Props) {
+export function TapeMoment({ kind, stage, fromStageId, attemptsLeft, onReveal, onDone }: Props) {
   const ready = kind === 'accusation' || (kind === 'solution' ? Boolean(stage?.solution) : Boolean(stage && stage.id !== fromStageId))
 
   useEffect(() => {
@@ -61,7 +63,7 @@ export function TapeMoment({ kind, stage, fromStageId, attemptsLeft, onDone }: P
   if (kind === 'accusation') return <AccusationMoment attemptsLeft={attemptsLeft} onDone={onDone} />
   // `ready` guarantees the stage for the other two.
   const current = stage as CurrentStage
-  return kind === 'unlock' ? <UnlockMoment stage={current} onDone={onDone} /> : <SolutionMoment stage={current} onDone={onDone} />
+  return kind === 'unlock' ? <UnlockMoment stage={current} onReveal={onReveal} onDone={onDone} /> : <SolutionMoment stage={current} onDone={onDone} />
 }
 
 /** Runs one choreography from the first layout (no flash of its end state), cancelled on unmount. */
@@ -79,7 +81,7 @@ function useChoreography(run: (signal: AbortSignal, reduced: boolean) => Promise
 
 /* ---------- stage unlocked: a barrier pulled taut, then torn open on the new stage ---------- */
 
-function UnlockMoment({ stage, onDone }: { stage: CurrentStage; onDone: () => void }) {
+function UnlockMoment({ stage, onReveal, onDone }: { stage: CurrentStage; onReveal?: () => void; onDone: () => void }) {
   const { t } = useTranslation()
   const root = useRef<HTMLDivElement>(null)
   const dim = useRef<HTMLDivElement>(null)
@@ -91,6 +93,7 @@ function UnlockMoment({ stage, onDone }: { stage: CurrentStage; onDone: () => vo
 
   useChoreography(async (signal, reduced) => {
     if (reduced) {
+      onReveal?.()
       // Already torn and hanging at the sides; the new stage fades in.
       left.current?.style.setProperty('transform', 'translateX(-15%) rotate(9deg)')
       right.current?.style.setProperty('transform', 'translateX(15%) rotate(-9deg)')
@@ -103,6 +106,7 @@ function UnlockMoment({ stage, onDone }: { stage: CurrentStage; onDone: () => vo
       // It hums under tension, then tears at the middle: both halves recoil and fall from their anchors.
       await play(barrier.current, [{ translate: '0 0' }, { translate: '0 -0.18rem' }, { translate: '0 0.14rem' }, { translate: '0 -0.06rem' }, { translate: '0 0' }], { duration: 300, easing: 'linear' }, signal)
       cue('tapeRip', signal)
+      onReveal?.()
       const fall = { duration: 760, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }
       void play(left.current, [{ transform: 'none' }, { transform: 'translateX(-16%) rotate(11deg)', offset: 0.55 }, { transform: 'translateX(-15%) rotate(9deg)' }], fall, signal)
       void play(right.current, [{ transform: 'none' }, { transform: 'translateX(16%) rotate(-11deg)', offset: 0.55 }, { transform: 'translateX(15%) rotate(-9deg)' }], fall, signal)
