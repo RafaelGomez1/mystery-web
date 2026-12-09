@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acceso v3 · Laptop y móvil</title>
+<style>
+  body { margin: 0; padding: 24px; background: #070707; color: #d4d4d4; font: 400 14px/1.4 ui-monospace, monospace; }
+  h1 { margin: 0 0 4px; font-size: 16px; letter-spacing: .06em; text-transform: uppercase; }
+  p { margin: 0 0 16px; color: #a3a3a3; }
+  .controls { display: flex; gap: 8px; margin-bottom: 24px; }
+  .controls button { padding: 8px 12px; border: 1px solid #6b6b6b; background: #151515; color: #d4d4d4; font: inherit; cursor: pointer; }
+  .row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { margin-top: 6px; color: #a3a3a3; font-size: 12px; }
+  .frame { overflow: hidden; border: 1px solid #333; }
+  .frame iframe { border: 0; transform-origin: 0 0; display: block; }
+  .laptop { width: 864px; height: 540px; } .laptop iframe { width: 1440px; height: 900px; transform: scale(.6); }
+  .phone { width: 273px; height: 591px; }  .phone iframe { width: 390px; height: 844px; transform: scale(.7); }
+</style>
+</head>
+<body>
+<h1>Acceso v3 · Expediente manila</h1>
+<p>Two columns: sign-in on the desk, the case file beside it. Each frame is live.</p>
+<div class="controls">
+  <button type="button" onclick="all('replay')">Repetir llegada</button>
+  <button type="button" onclick="all('signIn')">Simular inicio de sesión</button>
+  <button type="button" onclick="all('fail')">Simular error</button>
+</div>
+<div class="row">
+  <figure><div class="frame laptop"><iframe src="acceso-v3.html?embed=1" title="Laptop"></iframe></div><figcaption>Laptop 1440×900</figcaption></figure>
+  <figure><div class="frame phone"><iframe src="acceso-v3.html?embed=1" title="Móvil"></iframe></div><figcaption>Phone 390×844</figcaption></figure>
+</div>
+<script>
+  function all(action) {
+    for (const f of document.querySelectorAll('iframe')) f.contentWindow.mock?.[action]()
+  }
+</script>
+</body>
+</html>

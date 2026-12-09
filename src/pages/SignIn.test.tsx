@@ -73,18 +73,23 @@ describe('SignIn', () => {
     expect(googleButton()).toBeDisabled()
   })
 
-  it('explains the three roles in a disclosure', async () => {
+  it('leaves joining as a detective to /join: no join link or role explainer here', () => {
     renderSignIn()
-    const summary = screen.getByText('¿Cómo funciona?')
-    await userEvent.click(summary)
-    expect(screen.getByText('Tú diriges la investigación desde tu móvil.')).toBeVisible()
-    expect(screen.getByText('La pantalla de la sala enseña el caso a todos.')).toBeVisible()
-    expect(screen.getByText('Tus amigos se unen con un código desde el suyo.')).toBeVisible()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByText('¿Cómo funciona?')).not.toBeInTheDocument()
   })
 
-  it('points a friend with an invite code to the detective join page', () => {
-    renderSignIn()
-    expect(screen.getByRole('link', { name: 'Soy detective: unirme con un código' })).toHaveAttribute('href', '/join')
+  it('opens the case file while redirecting and closes it again when sign in fails', async () => {
+    let reject: (e: Error) => void = () => undefined
+    signIn.mockReturnValue(new Promise((_, r) => (reject = r)))
+    const { container } = renderSignIn()
+    const dossier = container.querySelector('.dossier')
+    expect(dossier?.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(dossier).not.toHaveClass('is-open')
+    await userEvent.click(googleButton())
+    expect(dossier).toHaveClass('is-open')
+    await act(async () => reject(new Error('boom')))
+    expect(dossier).not.toHaveClass('is-open')
   })
 
   it('re-enables sign in with an error when the redirect never leaves', async () => {
