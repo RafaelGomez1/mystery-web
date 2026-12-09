@@ -3,6 +3,13 @@
 .acc-grid { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(var(--acc-cols, 4), minmax(0, 1fr)); gap: var(--s-4); width: 100%; }
 .acc-grid--wall { max-width: calc(var(--acc-cols, 4) * 15rem); gap: var(--s-5); }
 .acc-grid--lead { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); max-width: 44rem; gap: var(--s-3); }
+/* Fit: the grid is a size container and every card takes the smaller of its column width and the width its row
+   height allows (photo 200:260 plus the name strip), so all suspects stay on screen at any window size. */
+.acc-grid--fit { --acc-gap: var(--s-4); --acc-cap: 2.9rem; container-type: size; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: var(--acc-gap) calc(var(--acc-gap) * 1.5); max-width: none; height: 100%; min-height: 0; }
+.acc-grid--fit > li { flex: none; width: min(calc((100cqw - (var(--acc-cols) - 1) * var(--acc-gap) * 1.5) / var(--acc-cols)), calc(((100cqh - (var(--acc-rows) - 1) * var(--acc-gap)) / var(--acc-rows) - var(--acc-cap)) * 200 / 260)); }
+/* On the wall the list item is the card itself: it keeps its own height instead of filling the row. */
+.acc-grid--fit > li.acc-card { height: auto; }
+.acc-grid--fit .acc-card__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-wrap: nowrap; }
 .acc-note { color: var(--c-text-muted); font-size: var(--fs-md, 1rem); text-align: center; padding: var(--s-6) 0; }
 
 .acc-card { position: relative; display: flex; flex-direction: column; height: 100%; padding: 0.4rem 0.4rem 0; background: var(--c-polaroid, #d8d8d5); color: var(--c-ink, #0f0f0f); border-radius: 1px; box-shadow: 0 6px 14px rgb(0 0 0 / 0.55); transition: opacity var(--t-slow, 300ms) var(--ease-out, ease-out), scale var(--t-slow, 300ms) var(--ease-out, ease-out); }
@@ -56,6 +63,8 @@ label.acc-card.is-accused { cursor: not-allowed; }
 .acc { height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; gap: var(--s-5); padding: var(--s-5); border: 1px solid var(--c-board-edge); border-radius: var(--r-md); background: var(--c-board); box-shadow: inset 0 0 4rem rgb(0 0 0 / 0.5), 0 18px 40px rgb(0 0 0 / 0.6); scrollbar-width: thin; scrollbar-color: var(--c-brass) transparent; }
 .acc:focus-visible { outline: 3px solid var(--c-focus); outline-offset: -6px; }
 .acc > .acc-grid { margin-block: auto; }
+/* Until the verdict, every suspect fits on the wall at once: the grid takes the board's height and sizes the cards from it. */
+.acc > .acc-grid--fit { flex: 1 1 0; margin-block: 0; --acc-gap: var(--s-5); --acc-cap: 3.6rem; }
 .acc.is-end { gap: var(--s-4); }
 .acc.is-end > .acc-grid--wall { max-width: calc(var(--acc-cols, 4) * 10rem); padding-top: var(--s-3); }
 .acc.is-end .acc__verdict { font-size: var(--fs-2xl); }

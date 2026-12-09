@@ -9,6 +9,7 @@ import { StageActions } from './StageActions'
 const revealHint = vi.fn()
 const revealSolution = vi.fn()
 const unlockNextStage = vi.fn()
+const startAccusation = vi.fn()
 let scopes: string[] = []
 
 vi.mock('../api/client', async (orig) => {
@@ -20,6 +21,7 @@ vi.mock('../api/client', async (orig) => {
       revealHint: (...a: unknown[]) => revealHint(...a),
       revealSolution: (...a: unknown[]) => revealSolution(...a),
       unlockNextStage: (...a: unknown[]) => unlockNextStage(...a),
+      startAccusation: (...a: unknown[]) => startAccusation(...a),
     },
   }
 })
@@ -31,7 +33,7 @@ vi.mock('../auth/useScopes', async (orig) => {
   return { ...mod, useScopes: () => ({ can: (s: string) => scopes.includes(s) }) }
 })
 
-const ALL = ['investigations:reveal-hint', 'investigations:reveal-solution', 'investigations:unlock-next-stage']
+const ALL = ['investigations:reveal-hint', 'investigations:reveal-solution', 'investigations:unlock-next-stage', 'investigations:start-accusation']
 
 function stage(over: Partial<CurrentStage> = {}): CurrentStage {
   return {
@@ -66,22 +68,26 @@ describe('StageActions during the accusation', () => {
       </QueryClientProvider>,
     )
 
-  it('offers no reveal at all and keeps only what the room saw, collapsed', () => {
+  it('offers no reveal at all and keeps only what the room saw, collapsed until asked', async () => {
     scopes = ALL
     const { container } = accusing(stage({ solutionRevealed: true, solution: 'Fue el jardinero' }))
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /revelar|desbloquear|iniciar/i })).not.toBeInTheDocument()
     expect(screen.queryByText('Sin revelar')).not.toBeInTheDocument()
     expect(screen.queryByText('Segunda')).not.toBeInTheDocument()
-    expect(screen.getByText('Lo revelado')).toBeInTheDocument()
-    const details = container.querySelector('details') as HTMLDetailsElement
-    expect(details.open).toBe(false)
-    expect(within(details).getByText('Primera')).toBeInTheDocument()
-    expect(within(details).getByText('Fue el jardinero')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Lo revelado' })).toBeInTheDocument()
+    const list = screen.getByRole('list')
+    expect(within(list).getByText(/Primera/)).toBeInTheDocument()
+    expect(within(list).getByText(/Fue el jardinero/)).toBeInTheDocument()
+    const toggle = screen.getByRole('button', { name: 'Ver todo' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(toggle)
+    expect(screen.getByRole('button', { name: 'Ver menos' })).toHaveAttribute('aria-expanded', 'true')
+    expect(container.querySelector('.revealed')).toHaveClass('is-open')
   })
 
-  it('says so when nothing was revealed', () => {
-    accusing(stage({ hints: [{ id: 'h1', number: 1, text: 'x', revealed: false }] } as never))
-    expect(screen.getByText('Todavía no se ha revelado nada en esta etapa.')).toBeInTheDocument()
+  it('renders nothing when nothing was revealed', () => {
+    const { container } = accusing(stage({ hints: [{ id: 'h1', number: 1, text: 'x', revealed: false }] } as never))
+    expect(container).toBeEmptyDOMElement()
   })
 })
 
@@ -90,6 +96,7 @@ describe('StageActions', () => {
     revealHint.mockReset().mockResolvedValue(undefined)
     revealSolution.mockReset().mockResolvedValue(undefined)
     unlockNextStage.mockReset().mockResolvedValue(undefined)
+    startAccusation.mockReset().mockResolvedValue(undefined)
     scopes = ALL
   })
 
@@ -116,23 +123,81 @@ describe('StageActions', () => {
     expect(revealSolution).toHaveBeenCalledWith('access', 'inv', 's2')
   })
 
-  it('offers the solution once the hints are done, and unlock only after the solution is revealed', () => {
+  it('keeps unlock disabled while the stage is live, and enables it once the solution is revealed', () => {
     const revealedHints = [{ id: 'h1', number: 1, text: 'Primera', revealed: true }]
     const { unmount } = setup(stage({ hints: revealedHints }))
-    expect(screen.getByRole('heading', { name: /hora de la solución/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '¿Lo tiene la sala?' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Revelar la solución' })).toBeEnabled()
-    expect(screen.queryByRole('button', { name: /desbloquear la siguiente etapa/i })).not.toBeInTheDocument()
+    const locked = screen.getByRole('button', { name: /desbloquear la siguiente etapa/i })
+    expect(locked).toBeDisabled()
+    expect(locked).toHaveAccessibleDescription('Revela antes la solución para desbloquear la siguiente etapa.')
+    expect(screen.getByText('1 de 1 pistas reveladas · solución sellada')).toBeInTheDocument()
     unmount()
     setup(stage({ hints: revealedHints, solutionRevealed: true, solution: 'Fue el jefe' }))
+    expect(screen.getByRole('heading', { name: 'Etapa resuelta' })).toBeInTheDocument()
     expect(screen.getByText('Fue el jefe')).toBeInTheDocument()
+    expect(screen.getByText('La solución ya está en la pantalla. Pasa a la etapa 3 cuando la mesa esté lista.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /desbloquear la siguiente etapa/i })).toBeEnabled()
   })
 
-  it('on the last stage points to the accusation instead of unlocking', () => {
-    setup(stage({ number: 7, isLastStage: true, solutionRevealed: true, hints: [] }))
-    expect(screen.queryByRole('button', { name: /desbloquear la siguiente etapa/i })).not.toBeInTheDocument()
-    expect(screen.getByText(/última etapa/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /ir a la acusación/i })).toHaveAttribute('href', '#accuse-title')
+  it('marks hints after the next one as waiting their turn', () => {
+    setup(stage())
+    expect(screen.getByText('Después de la pista 2')).toBeInTheDocument()
+    expect(screen.getAllByText('Visible en la pantalla').length).toBe(1)
+  })
+
+  it('says there are no hints when the stage has none', () => {
+    setup(stage({ hints: [] }))
+    expect(screen.getByText('Sin pistas · solución sellada')).toBeInTheDocument()
+  })
+
+  describe('on the last stage', () => {
+    const last = () => stage({ number: 7, isLastStage: true, solutionRevealed: true, hints: [] })
+
+    it('offers to start the accusation instead of unlocking', () => {
+      setup(last())
+      expect(screen.queryByRole('button', { name: /desbloquear la siguiente etapa/i })).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Hora de acusar' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Iniciar acusación' })).toBeEnabled()
+    })
+
+    it('starts the accusation with the Lead token and reads the state again', async () => {
+      const client = new QueryClient()
+      const spy = vi.spyOn(client, 'invalidateQueries')
+      render(
+        <QueryClientProvider client={client}>
+          <StageActions investigationId="inv" stage={last()} />
+        </QueryClientProvider>,
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Iniciar acusación' }))
+      await vi.waitFor(() => expect(startAccusation).toHaveBeenCalledWith('access', 'inv'))
+      await vi.waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['investigation', 'inv'] }))
+      expect(spy).not.toHaveBeenCalledWith({ queryKey: ['evidences', 'inv'] })
+    })
+
+    it('shows the pending label while the call is in flight', async () => {
+      startAccusation.mockReturnValue(new Promise(() => undefined))
+      setup(last())
+      await userEvent.click(screen.getByRole('button', { name: 'Iniciar acusación' }))
+      expect(await screen.findByRole('button', { name: 'Abriendo la acusación…' })).toBeDisabled()
+    })
+
+    it('names the problem when the start is rejected', async () => {
+      const { ApiError } = await import('../api/client')
+      startAccusation.mockRejectedValue(new ApiError(409, 'STAGE_NOT_FINAL'))
+      setup(last())
+      await userEvent.click(screen.getByRole('button', { name: 'Iniciar acusación' }))
+      expect(await screen.findByText('No se ha podido iniciar la acusación')).toBeInTheDocument()
+      expect(screen.getByRole('alert')).toHaveTextContent('Aún no estáis en la última etapa')
+    })
+
+    it('is disabled with its reason when the token cannot start the accusation', () => {
+      scopes = ALL.filter((s) => s !== 'investigations:start-accusation')
+      setup(last())
+      const button = screen.getByRole('button', { name: 'Iniciar acusación' })
+      expect(button).toBeDisabled()
+      expect(button).toHaveAccessibleDescription('Tu cuenta no puede iniciar la acusación.')
+    })
   })
 
   it('disables actions the token has no scope for and says why', () => {

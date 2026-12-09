@@ -7,16 +7,35 @@ import { useScopes } from '../auth/useScopes'
 import { errorMessage } from '../i18n'
 import { ConfirmDialog } from './ConfirmDialog'
 import { IconButton } from './IconButton'
-import { IconPencil, IconTrash } from './Icons'
+import { IconPencil, IconPin, IconTrash } from './Icons'
 
 const MAX_NOTES = 50
 const MAX_TEXT = 500
 
 type Group = { key: string; title: string; notes: BoardNote[]; character?: Character }
 
-export function Board({ investigationId, caseId }: { investigationId: string; caseId: string }) {
+/** A suspect's face, or their initials when there is no portrait or it fails to load (signed URLs expire). */
+function Mugshot({ character, size }: { character: Character; size: number }) {
+  const [failed, setFailed] = useState(false)
+  if (!character.imageUrl || failed) {
+    const initials = character.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase())
+      .join('')
+    return (
+      <span className="mug__initials" aria-hidden="true">
+        {initials}
+      </span>
+    )
+  }
+  return <img src={character.imageUrl} alt="" width={size} height={size} loading="lazy" onError={() => setFailed(true)} />
+}
+
+export function Board({ investigationId, caseId, caseTitle }: { investigationId: string; caseId: string; /** Typed on the report slip. */ caseTitle?: string }) {
   const { t } = useTranslation()
-  const { getTokens } = useLeadAuth()
+  const { getTokens, userName } = useLeadAuth()
   const { can } = useScopes()
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
@@ -94,43 +113,73 @@ export function Board({ investigationId, caseId }: { investigationId: string; ca
   const canRemove = can('board:remove-note')
   const busy = write.isPending
 
+  const about = charList.find((c) => c.id === characterId)
+  const pickAbout = (id: string) => {
+    draftId.current = null
+    setCharacterId(id)
+  }
+
   return (
     <div className="board">
       <form className="board__form" onSubmit={submit}>
-        <label className="field">
-          <span className="field__label">{t('board.textLabel')}</span>
-          <textarea
-            className="field__input"
-            name="note"
-            rows={3}
-            maxLength={MAX_TEXT}
-            value={text}
-            placeholder={t('board.textPlaceholder')}
-            autoComplete="off"
-            onChange={(e) => {
-              draftId.current = null
-              setText(e.target.value)
-            }}
-          />
-        </label>
-        <p className="field__hint">{t('board.left', { count: MAX_TEXT - text.length })}</p>
-        <label className="field">
-          <span className="field__label">{t('board.characterLabel')}</span>
-          <select className="field__input" value={characterId} onChange={(e) => {
-              draftId.current = null
-              setCharacterId(e.target.value)
-            }}>
-            <option value="">{t('board.general')}</option>
+        {/* A police report slip: a paper desk object, typed. */}
+        <div className="slip">
+          <div className="slip__head">
+            <h3 className="slip__title">{t('board.slipTitle')}</h3>
+            <span className="slip__no">{t('board.slipNumber', { n: String(total + 1).padStart(3, '0') })}</span>
+          </div>
+          {caseTitle && (
+            <p className="slip__row">
+              <span>{t('board.slipCase')}</span>
+              <b>{caseTitle}</b>
+            </p>
+          )}
+          <p className="slip__row">
+            <span>{t('board.slipAbout')}</span>
+            <b>{about?.name ?? t('board.general')}</b>
+          </p>
+          <label className="slip__field">
+            <span className="sr-only">{t('board.textLabel')}</span>
+            <textarea
+              name="note"
+              rows={3}
+              maxLength={MAX_TEXT}
+              value={text}
+              placeholder={t('board.textPlaceholder')}
+              autoComplete="off"
+              aria-describedby="slip-left"
+              onChange={(e) => {
+                draftId.current = null
+                setText(e.target.value)
+              }}
+            />
+          </label>
+          <p className="slip__foot">
+            <span translate="no">{t('board.slipAgent', { name: userName ?? t('header.defaultName') })}</span>
+            <span id="slip-left">{t('board.left', { count: MAX_TEXT - text.length })}</span>
+          </p>
+        </div>
+
+        <fieldset className="mugs">
+          <legend className="label">{t('board.characterLabel')}</legend>
+          <div className="mugs__grid">
+            <label className="mug mug--general">
+              <input type="radio" name="about" value="" checked={characterId === ''} onChange={() => pickAbout('')} />
+              <span>{t('board.general')}</span>
+            </label>
             {charList.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
+              <label className="mug" key={c.id} title={c.name}>
+                <input type="radio" name="about" value={c.id} checked={characterId === c.id} onChange={() => pickAbout(c.id)} aria-label={c.name} />
+                <Mugshot character={c} size={64} />
+              </label>
             ))}
-          </select>
-        </label>
+          </div>
+        </fieldset>
+
         <div className="board__submit">
           <button type="submit" className="btn btn--primary" disabled={!trimmed || full || busy || !canAdd}>
-            {write.isPending && write.variables.kind === 'add' ? t('board.adding') : t('board.add')}
+            <IconPin size={18} />
+            <span>{write.isPending && write.variables.kind === 'add' ? t('board.adding') : t('board.add')}</span>
           </button>
           <p className="board__count" aria-live="polite">
             {t('board.count', { count: total, max: MAX_NOTES })}
@@ -146,69 +195,74 @@ export function Board({ investigationId, caseId }: { investigationId: string; ca
         )}
       </form>
 
-      <div className="board__groups">
       {groups.length === 0 ? (
-        <p className="panel__muted">{t('board.empty')}</p>
+        <div className="board__empty">
+          <IconPin size={40} />
+          <h3>{t('board.emptyTitle')}</h3>
+          <p>{t('board.emptyText')}</p>
+        </div>
       ) : (
-        groups.map((g) => (
-          <section className="board__group" key={g.key} aria-label={g.title}>
-            <div className="group__head">
-              {g.character && <img src={g.character.imageUrl} alt="" width={40} height={52} />}
-              <h3 className="title">{g.title}</h3>
-            </div>
-            <ul className="board__notes">
-              {g.notes.map((n) => (
-                <li className="note" key={n.id}>
-                  {editing?.id === n.id ? (
-                    <form onSubmit={saveEdit} className="note__edit">
-                      <label className="field">
-                        <span className="sr-only">{t('board.editTextLabel')}</span>
-                        <textarea
-                          className="field__input"
-                          rows={3}
-                          maxLength={MAX_TEXT}
-                          value={editing.text}
-                          autoComplete="off"
-                          onChange={(e) => setEditing({ id: n.id, text: e.target.value })}
-                        />
-                      </label>
-                      <div className="note__actions">
-                        <button type="submit" className="btn btn--primary" disabled={busy || !editing.text.trim()}>
-                          {write.isPending && write.variables.kind === 'edit' ? t('board.saving') : t('board.save')}
-                        </button>
-                        <button type="button" className="btn btn--secondary" onClick={() => setEditing(null)}>
-                          {t('common.cancel')}
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <>
-                      <p className="note__text">{n.text}</p>
-                      <div className="note__actions">
-                        <IconButton
-                          icon={IconPencil}
-                          label={t('board.editLabel', { text: n.text })}
-                          tip={t('board.edit')}
-                          disabled={busy || !canEdit}
-                          onClick={() => setEditing({ id: n.id, text: n.text })}
-                        />
-                        <IconButton
-                          icon={IconTrash}
-                          label={t('board.removeLabel', { text: n.text })}
-                          tip={t('board.remove')}
-                          disabled={busy || !canRemove}
-                          onClick={() => setRemoving(n)}
-                        />
-                      </div>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
+        <div className="board__groups">
+          {groups.map((g) => (
+            <section className={`board__group${g.character ? '' : ' board__group--general'}`} key={g.key} aria-label={g.title}>
+              <h3 className="group__head">
+                {g.character && <Mugshot character={g.character} size={28} />}
+                <span className="group__name">{g.title}</span>
+                <span className="group__n"> · {t('board.notesCount', { count: g.notes.length })}</span>
+              </h3>
+              <ul className="board__notes">
+                {g.notes.map((n) => (
+                  <li className="note" key={n.id}>
+                    {editing?.id === n.id ? (
+                      <form onSubmit={saveEdit} className="note__edit">
+                        <label className="field">
+                          <span className="sr-only">{t('board.editTextLabel')}</span>
+                          <textarea
+                            className="field__input"
+                            rows={3}
+                            maxLength={MAX_TEXT}
+                            value={editing.text}
+                            autoComplete="off"
+                            onChange={(e) => setEditing({ id: n.id, text: e.target.value })}
+                          />
+                        </label>
+                        <div className="note__actions">
+                          <button type="submit" className="btn btn--primary" disabled={busy || !editing.text.trim()}>
+                            {write.isPending && write.variables.kind === 'edit' ? t('board.saving') : t('board.save')}
+                          </button>
+                          <button type="button" className="btn btn--secondary" onClick={() => setEditing(null)}>
+                            {t('common.cancel')}
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <p className="note__text">{n.text}</p>
+                        <div className="note__actions">
+                          <IconButton
+                            icon={IconPencil}
+                            label={t('board.editLabel', { text: n.text })}
+                            tip={t('board.edit')}
+                            disabled={busy || !canEdit}
+                            onClick={() => setEditing({ id: n.id, text: n.text })}
+                          />
+                          <IconButton
+                            icon={IconTrash}
+                            label={t('board.removeLabel', { text: n.text })}
+                            tip={t('board.remove')}
+                            disabled={busy || !canRemove}
+                            onClick={() => setRemoving(n)}
+                          />
+                        </div>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
-      </div>
 
       <ConfirmDialog
         open={removing !== null}

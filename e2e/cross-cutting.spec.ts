@@ -15,10 +15,10 @@ test.describe('routing', () => {
     await expect(app.getByText('Esa página no existe.')).toBeVisible()
     await expectHealthyLayout(app)
 
-    // Signed out, "home" is /lead, which sends the visitor on to the sign-in page.
+    // Signed out, "home" is /lead, which goes straight through SSO (see lead-auth.spec) and lands on the cases.
     await app.getByRole('link', { name: 'Volver al inicio' }).click()
-    await expect(app).toHaveURL(/\/signin$/)
-    await expect(app.getByRole('heading', { name: 'Abre el expediente' })).toBeVisible()
+    await expect(app).toHaveURL(/\/lead$/)
+    await expect(app.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
   })
 
   test('signed in, the way back from the 404 page is the case list', async ({ leadApp }) => {
@@ -62,7 +62,7 @@ test.describe('language', () => {
   test('the lead screens are in Spanish too', async ({ leadApp }) => {
     await expect(leadApp.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
     await expect(leadApp.getByRole('button', { name: 'Abrir expediente: El último tren a Chamartín' })).toBeVisible()
-    await expect(leadApp.getByText(/Comprado el .*noviembre.*2026/)).toBeVisible()
+    await expect(leadApp.getByText(/21 de noviembre de 2026/)).toBeVisible()
   })
 })
 

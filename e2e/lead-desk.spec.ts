@@ -108,30 +108,33 @@ test.describe('invite panel', () => {
 test.describe('stage controls', () => {
   test('reveals hints in order, one next step at a time', async ({ app, backend }) => {
     await openDesk(app)
-    await expect(app.getByRole('heading', { level: 2, name: 'Pista 1 lista' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 2, name: '¿Lo tiene la sala?' })).toBeVisible()
     await expect(app.getByRole('button', { name: 'Revelar pista 1' })).toBeEnabled()
     await expect(app.getByRole('button', { name: 'Revelar pista 2' })).toHaveCount(0)
-    // Every hint and the solution start sealed.
-    await expect(app.getByText('Sin revelar', { exact: true })).toHaveCount(3)
+    // Every hint starts sealed; the solution file is stamped "Confidencial".
+    await expect(app.getByText('Sin revelar', { exact: true })).toHaveCount(2)
+    await expect(app.getByText('Confidencial', { exact: true })).toHaveCount(1)
 
     await app.getByRole('button', { name: 'Revelar pista 1' }).click()
-    await expect(app.getByText('Sin revelar', { exact: true })).toHaveCount(2)
+    await expect(app.getByText('Sin revelar', { exact: true })).toHaveCount(1)
     await expect(app.getByRole('button', { name: 'Revelar pista 1' })).toHaveCount(0)
     await expect(app.getByRole('button', { name: 'Revelar pista 2' })).toBeEnabled()
     expect(callsTo(backend, 'POST', /\/stages\/s1\/hints\/h0-1\/reveal$/)).toHaveLength(1)
     expect(callsTo(backend, 'POST', /\/stages\/s1\/hints\/h0-1\/reveal$/)[0].auth).toMatch(/^Bearer /)
 
     await app.getByRole('button', { name: 'Revelar pista 2' }).click()
-    await expect(app.getByText('Sin revelar', { exact: true })).toHaveCount(1)
+    await expect(app.getByText('Sin revelar', { exact: true })).toHaveCount(0)
     await expect(app.getByRole('button', { name: /Revelar pista/ })).toHaveCount(0)
-    await expect(app.getByRole('heading', { level: 2, name: 'Hora de la solución' })).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Revelar la solución' })).toBeEnabled()
     expect(callsTo(backend, 'POST', /\/stages\/s1\/hints\/h0-2\/reveal$/)).toHaveLength(1)
   })
 
   test('reveals the solution behind a confirmation, then unlocks the next stage', async ({ app, backend }) => {
     await openDesk(app)
-    // The unlock only exists once the solution is out.
-    await expect(app.getByRole('button', { name: 'Desbloquear la siguiente etapa' })).toHaveCount(0)
+    // The unlock waits, disabled with its reason, until the solution is out.
+    const unlock = app.getByRole('button', { name: 'Desbloquear la siguiente etapa' })
+    await expect(unlock).toBeDisabled()
+    await expect(app.getByText('Revela antes la solución para desbloquear la siguiente etapa.')).toBeVisible()
 
     await app.getByRole('button', { name: 'Revelar la solución' }).click()
     const confirm = dialog(app, '¿Revelar la solución?')
@@ -142,7 +145,6 @@ test.describe('stage controls', () => {
 
     await expect(app.getByText('Desde la cabina del andén 4.')).toBeVisible()
     expect(callsTo(backend, 'POST', /\/stages\/s1\/reveal$/)).toHaveLength(1)
-    const unlock = app.getByRole('button', { name: 'Desbloquear la siguiente etapa' })
     await expect(unlock).toBeEnabled()
 
     await unlock.click()
@@ -150,8 +152,8 @@ test.describe('stage controls', () => {
     await expect(app.getByRole('heading', { level: 1, name: 'El andén vacío' })).toBeVisible()
     await expect(app.getByText('¿Quién validó el billete de Elvira?')).toBeVisible()
     expect(callsTo(backend, 'POST', /\/stages\/s1\/unlock$/)).toHaveLength(1)
-    // New stage: solution sealed again, unlock gone again.
-    await expect(app.getByRole('button', { name: 'Desbloquear la siguiente etapa' })).toHaveCount(0)
+    // New stage: solution sealed again, unlock disabled again.
+    await expect(unlock).toBeDisabled()
     await expect(app.getByRole('button', { name: 'Revelar pista 1' })).toBeEnabled()
   })
 
@@ -173,25 +175,25 @@ test.describe('stage controls', () => {
     await expect(alert).toContainText('La investigación ya ha cambiado de etapa.')
   })
 
-  test('the last stage links to the accusation panel instead of unlocking', async ({ app, backend }) => {
+  test('the last stage offers to start the accusation instead of unlocking', async ({ app, backend }) => {
     await signInAsLead(app)
     backend.stage = 2
     backend.solutionRevealed = true
     await openCase(app)
     await expect(app.getByText('Etapa 3 de 3')).toBeVisible()
     await expect(app.getByRole('button', { name: 'Desbloquear la siguiente etapa' })).toHaveCount(0)
-    await expect(app.getByText('Es la última etapa: aquí se señalará al culpable.')).toBeVisible()
-    await expect(app.getByRole('link', { name: 'Ir a la acusación' })).toBeVisible()
-    await expect(app.getByRole('heading', { name: '¿Quién fue?' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Hora de acusar' })).toBeVisible()
     // Nobody can be picked until the Lead opens the accusation.
-    await expect(app.getByRole('radio')).toHaveCount(0)
+    const suspects = app.getByRole('list', { name: 'Sospechosos' })
+    await expect(suspects).toHaveCount(0)
     await app.getByRole('button', { name: 'Iniciar acusación' }).click()
-    await expect(app.getByRole('radio')).toHaveCount(3)
+    await expect(app.getByRole('heading', { name: '¿Quién fue?' })).toBeAttached()
+    await expect(suspects.getByRole('radio')).toHaveCount(3)
   })
 
   test('the accusation panel is absent before the last stage', async ({ app }) => {
     await openDesk(app)
-    await expect(app.getByRole('heading', { level: 2, name: 'Pistas de esta etapa' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 2, name: 'Fichas de esta etapa' })).toBeVisible()
     await expect(app.getByRole('heading', { name: '¿Quién fue?' })).toHaveCount(0)
   })
 
@@ -209,7 +211,7 @@ test.describe('stage controls', () => {
     await expect(app.getByText('En directo')).toBeVisible()
     backend.revealedHints = 1
     await backend.emit('stage.hintRevealed', { hint: 'h0-1' })
-    await expect(app.getByText('Sin revelar', { exact: true })).toHaveCount(2)
+    await expect(app.getByText('Sin revelar', { exact: true })).toHaveCount(1)
   })
 
   test('losing the stream shows the lamp as reconnecting, then live again', async ({ app }) => {
@@ -293,21 +295,21 @@ test.describe('board notes', () => {
   test('adds a general note and a character note', async ({ app, backend }) => {
     await openDesk(app)
     await openSection(app, 'Tablero')
-    await expect(app.getByText('Aún no hay notas.')).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Aún no hay notas' })).toBeVisible()
     await expect(app.getByText('0 de 50 notas', { exact: true })).toBeVisible()
-    await expect(app.getByRole('button', { name: 'Pegar nota' })).toBeDisabled()
+    await expect(app.getByRole('button', { name: 'Archivar en el tablero' })).toBeDisabled()
     await expectHealthyLayout(app)
 
     await app.getByLabel('Nueva nota').fill('La llamada fue a las 3:12')
-    await app.getByRole('button', { name: 'Pegar nota' }).click()
+    await app.getByRole('button', { name: 'Archivar en el tablero' }).click()
     const general = app.getByRole('region', { name: 'Generales' })
     await expect(general.getByText('La llamada fue a las 3:12')).toBeVisible()
     await expect(app.getByLabel('Nueva nota')).toHaveValue('')
     await expect(app.getByText('1 de 50 notas', { exact: true })).toBeVisible()
 
     await app.getByLabel('Nueva nota').fill('Tenía el billete en la mano')
-    await app.getByLabel('Sobre quién va').selectOption({ label: 'Elvira Montes' })
-    await app.getByRole('button', { name: 'Pegar nota' }).click()
+    await app.getByRole('radio', { name: 'Elvira Montes' }).check()
+    await app.getByRole('button', { name: 'Archivar en el tablero' }).click()
     await expect(app.getByRole('region', { name: 'Elvira Montes' }).getByText('Tenía el billete en la mano')).toBeVisible()
     await expect(app.getByText('2 de 50 notas', { exact: true })).toBeVisible()
 
@@ -354,7 +356,7 @@ test.describe('board notes', () => {
     await expect(confirm).toContainText('Pista vieja')
     await confirm.getByRole('button', { name: 'Quitar nota' }).click()
 
-    await expect(app.getByText('Aún no hay notas.')).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Aún no hay notas' })).toBeVisible()
     expect(callsTo(backend, 'DELETE', /\/board\/notes\/n1$/)).toHaveLength(1)
   })
 
@@ -375,13 +377,13 @@ test.describe('board notes', () => {
     await expect(app.getByText('50 de 50 notas', { exact: true })).toBeVisible()
     await expect(app.getByText('El tablero está lleno. Quita una nota para añadir otra.')).toBeVisible()
     await app.getByLabel('Nueva nota').fill('Una más')
-    await expect(app.getByRole('button', { name: 'Pegar nota' })).toBeDisabled()
+    await expect(app.getByRole('button', { name: 'Archivar en el tablero' })).toBeDisabled()
   })
 
   test('the board.noteAdded event refreshes the notes', async ({ app, backend }) => {
     await openDesk(app)
     await openSection(app, 'Tablero')
-    await expect(app.getByText('Aún no hay notas.')).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Aún no hay notas' })).toBeVisible()
     await expect(app.getByText('En directo')).toBeVisible()
     backend.notes.push({ id: 'n9', text: 'Nota de otro lado' })
     await backend.emit('board.noteAdded', { noteId: 'n9' })

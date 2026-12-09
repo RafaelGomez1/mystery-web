@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla · Acusación v3 (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="wall.css">
+<script src="../shared/cast.js"></script>
+</head>
+<body data-msg="off">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3zM12 14.5V21"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-gavel" viewBox="0 0 24 24"><path d="m14 4 6 6M11 7l6 6M12.5 5.5l-5 5 4 4 5-5M9.5 12.5 3 19l2 2 6.5-6.5"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+</svg>
+
+<div class="wall">
+  <header class="wall-head">
+    <div>
+      <div class="row"><span class="tag tag--brass">Etapa 3 de 3</span><span class="wall-title">The Accusation</span><span class="tag">Pistas: 2 de 2</span></div>
+      <p class="wall-q">¿Quién fue?</p>
+    </div>
+    <div class="live"><span><span class="dot"></span> En directo</span><span>4 detectives dentro</span><span class="icon-btn" aria-hidden="true"><svg class="icon"><use href="#i-sound"/></svg></span></div>
+  </header>
+
+  <!-- no phone and no notebook: the suspects take the whole board -->
+  <div class="area area--full">
+    <section class="boardwrap" aria-label="Acusación">
+      <div class="ftabs" role="tablist">
+        <span class="ftab" role="tab" aria-selected="false"><svg class="icon"><use href="#i-pin"/></svg>Tablero <kbd>1</kbd></span>
+        <span class="ftab" role="tab" aria-selected="false"><svg class="icon"><use href="#i-folder"/></svg>Evidencias <kbd>2</kbd></span>
+        <span class="ftab" role="tab" aria-selected="true"><svg class="icon"><use href="#i-gavel"/></svg>Acusación <kbd>3</kbd></span>
+      </div>
+      <div class="board acc-board">
+        <p class="acc-top"><span class="attempts" role="img" aria-label="Quedan 2 de 3 intentos"><i></i><i></i><i class="is-spent"></i></span>&nbsp; Quedan 2 intentos</p>
+        <div class="acc-grid" id="grid"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- a message that arrives during the accusation peeks in, then drops back -->
+<div class="peek" aria-live="polite">
+  <div class="phone__screen">
+    <div class="phone__bar"><span>0:42</span><span>●●● ▮</span></div>
+    <div class="notif"><img data-portrait="eleanor" alt=""><span><b>Eleanor Voss</b>Pensadlo bien antes de señalar…</span></div>
+  </div>
+</div>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Acusación</b>
+  <button type="button" data-set="msg:off">Sin teléfono</button>
+  <button type="button" data-set="msg:on">Llega un mensaje</button>
+  <span class="sep"></span><small>H oculta esta barra</small>
+</div>
+
+<script>
+  const out = new Set(['bob'])
+  const tilts = [-1.5, 1, -0.5, 1.5, -1, 1, -1.5, 0.5, -1]
+  const grid = document.getElementById('grid')
+  grid.style.setProperty('--cols', Math.ceil(CAST.length / 2))
+  grid.innerHTML = CAST.map((c, i) => `
+    <div class="cell">
+      <figure class="polaroid ${out.has(c.id) ? 'is-out' : ''}" style="margin:0;--r:${tilts[i]}deg"><img data-portrait="${c.id}" alt=""><figcaption>${c.name}</figcaption></figure>
+      ${out.has(c.id) ? '<span class="stamp">Inocente</span>' : ''}
+    </div>`).join('')
+</script>
+</body>
+</html>

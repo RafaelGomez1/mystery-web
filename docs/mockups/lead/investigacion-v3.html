@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investigación v3 · Mystery (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="desk-v3.css">
+<script src="../shared/cast.js"></script>
+</head>
+<body data-stage="live">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3zM12 14.5V21"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 6.5a3.2 3.2 0 0 1 0 6M18 14.3c1.8.9 3 2.7 3 5.7"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="1"/><path d="M8 20h8"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <span class="brand">Mystery</span>
+    <div class="chips"><span><span class="dot"></span> En directo</span><span class="chip">1 en la mesa</span></div>
+  </header>
+  <aside class="rail">
+    <nav class="nav" aria-label="Investigación">
+      <a href="investigacion-v3.html" aria-current="page"><svg class="icon"><use href="#i-search"/></svg>Investigación</a>
+      <a href="#"><svg class="icon"><use href="#i-folder"/></svg>Evidencias</a>
+      <a href="tablero-v3.html"><svg class="icon"><use href="#i-pin"/></svg>Tablero</a>
+      <a href="#"><svg class="icon"><use href="#i-room"/></svg>Sala</a>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="page">
+      <div class="inv-head">
+        <section class="mast" aria-labelledby="stage-title">
+          <span class="rule-red" aria-hidden="true"></span>
+          <h1 class="display" id="stage-title"><span class="only-live only-solved">The Arrival</span><span class="only-last">The Confession</span></h1>
+          <p class="label dateline">Murder at Blackwood Manor · Etapa <span class="only-live only-solved">1</span><span class="only-last">2</span> de 3</p>
+          <p class="challenge"><span class="only-live only-solved">Who rang the bell at midnight?</span><span class="only-last">What was hidden in the study?</span></p>
+          <div class="steps" role="img" aria-label="Etapa 1 de 3">
+            <i class="is-done"></i><i class="only-live only-solved"></i><i class="is-done only-last"></i><i></i>
+          </div>
+        </section>
+
+        <!-- the yellow next-step card keeps only stage-level actions -->
+        <section class="next" aria-labelledby="next-title">
+          <div class="only-live">
+            <p class="label">Siguiente paso</p>
+            <h2 class="display" id="next-title">¿Lo tiene la sala?</h2>
+            <p>Cuando la mesa dé con la respuesta, desbloquea la siguiente etapa. Las pistas se revelan en su ficha.</p>
+            <button class="btn btn--ink btn--block" type="button">Desbloquear la siguiente etapa</button>
+          </div>
+          <div class="only-solved">
+            <p class="label">Siguiente paso</p>
+            <h2 class="display">Etapa resuelta</h2>
+            <p>La solución ya está en la pantalla. Pasa a la etapa 2 cuando la mesa esté lista.</p>
+            <button class="btn btn--ink btn--block" type="button">Desbloquear la siguiente etapa</button>
+          </div>
+          <div class="only-last">
+            <p class="label">Última etapa resuelta</p>
+            <h2 class="display">Hora de acusar</h2>
+            <p>Abre la acusación: la pantalla mostrará a todos los sospechosos.</p>
+            <a class="btn btn--ink btn--block" href="acusacion-v3.html">Iniciar acusación</a>
+          </div>
+        </section>
+      </div>
+
+      <div class="files-head">
+        <h2 class="title">Fichas de esta etapa</h2>
+        <p class="label"><span class="only-live">1 de 2 pistas reveladas · solución sellada</span><span class="only-solved only-last">Todo revelado</span></p>
+      </div>
+
+      <div class="files">
+        <!-- hint 1: always open in these states -->
+        <article class="file is-open">
+          <span class="file__tab">Pista 1 <span class="state">· Revelada</span></span>
+          <div class="file__body">
+            <p class="file__text">The bell rope in the hall was still swinging when the butler arrived; someone pulled it from the servants' passage.</p>
+            <div class="file__foot"><span class="label"><svg class="icon" style="vertical-align:-4px"><use href="#i-tv"/></svg> En pantalla desde 21:14</span></div>
+          </div>
+        </article>
+
+        <!-- hint 2: sealed (live) / open (solved) -->
+        <article class="file only-live">
+          <span class="file__tab">Pista 2 <span class="state">· Sellada</span></span>
+          <div class="file__body">
+            <span class="seal-stamp" aria-hidden="true">Sin revelar</span>
+            <div class="bars" aria-hidden="true"><i></i><i></i><i></i></div>
+            <p class="sr-only">Pista sin revelar</p>
+            <div class="file__foot">
+              <button class="btn" type="button"><svg class="icon"><use href="#i-eye"/></svg>Revelar pista 2</button>
+            </div>
+          </div>
+        </article>
+        <article class="file is-open only-solved only-last">
+          <span class="file__tab">Pista 2 <span class="state">· Revelada</span></span>
+          <div class="file__body">
+            <p class="file__text">Mud on the passage floor matches the gardener's boots, but the boots were drying by the stove all evening.</p>
+            <div class="file__foot"><span class="label">En pantalla desde 21:31</span></div>
+          </div>
+        </article>
+
+        <!-- solution: a sealed envelope -->
+        <article class="file file--solution only-live">
+          <span class="file__tab">Solución <span class="state">· Sellada</span></span>
+          <span class="flap" aria-hidden="true"></span>
+          <div class="file__body">
+            <span class="seal-stamp" aria-hidden="true">Confidencial</span>
+            <div class="bars" aria-hidden="true" style="margin-top: var(--s-7)"><i></i><i></i></div>
+            <p class="sr-only">Solución sin revelar</p>
+            <div class="file__foot">
+              <span class="label">Cuando acierten o se rindan</span>
+              <button class="btn" type="button">Revelar solución</button>
+            </div>
+          </div>
+        </article>
+        <article class="file file--solution is-open only-solved only-last">
+          <span class="file__tab">Solución <span class="state">· Revelada</span></span>
+          <div class="file__body">
+            <p class="label">La respuesta</p>
+            <p class="answer">The butler</p>
+            <p class="muted">He rang it himself to fake an arrival and buy an alibi.</p>
+            <div class="file__foot"><span class="label">En pantalla desde 21:40</span></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Investigación</b>
+  <button type="button" data-set="stage:live">Etapa en curso</button>
+  <button type="button" data-set="stage:solved">Etapa resuelta</button>
+  <button type="button" data-set="stage:last">Última etapa resuelta</button>
+  <span class="sep"></span><small>H oculta esta barra</small>
+</div>
+</body>
+</html>

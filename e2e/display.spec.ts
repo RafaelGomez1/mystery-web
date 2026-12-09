@@ -114,7 +114,8 @@ test.describe('display sound gate', () => {
 
   test('"Seguir sin sonido" carries on silently', async ({ app }) => {
     await joinDisplay(app, 'skip')
-    await expect(app.getByRole('button', { name: /^Sin sonido/ })).toBeVisible()
+    // One switch: off, waiting for the press browsers need before they can play anything.
+    await expect(app.getByRole('button', { name: 'Sonido Sonido sin activar', pressed: false })).toBeVisible()
     await expect(app.getByRole('tab', { selected: true })).toBeFocused()
   })
 
@@ -126,14 +127,13 @@ test.describe('display sound gate', () => {
     await expect(app.getByRole('button', { name: 'Sonido', exact: true })).toBeVisible()
   })
 
-  test('the sound panel mutes everything', async ({ app }) => {
+  test('the sound switch mutes everything and turns it back on', async ({ app }) => {
     await joinDisplay(app, 'on')
-    await app.getByRole('button', { name: 'Sonido', exact: true }).click()
-    const panel = app.getByRole('group', { name: 'Ajustes de sonido' })
-    await expect(panel).toBeVisible()
-    await panel.getByRole('switch', { name: 'Silenciar todo' }).check()
-    await expect(app.getByRole('button', { name: /^Sin sonido/ })).toBeVisible()
-    await expect(panel.getByRole('slider', { name: 'Efectos' })).toBeVisible()
+    const on = app.getByRole('button', { name: 'Sonido', exact: true, pressed: true })
+    await on.click()
+    await expect(app.getByRole('button', { name: 'Sonido Sonido apagado', pressed: false })).toBeVisible()
+    await app.getByRole('button', { name: 'Sonido Sonido apagado' }).click()
+    await expect(on).toBeVisible()
   })
 })
 

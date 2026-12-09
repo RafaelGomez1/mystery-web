@@ -153,7 +153,7 @@ test.describe('detective characters view', () => {
   test('has no notes and no accusation controls', async ({ app }) => {
     await joinDetective(app)
     await showCharacters(app)
-    await expect(app.getByText('Pegar nota')).toHaveCount(0)
+    await expect(app.getByText('Archivar en el tablero')).toHaveCount(0)
     await expect(app.getByText('Acusar')).toHaveCount(0)
   })
 

@@ -1,0 +1,126 @@
+/* v3 layout mockups (Lead + Display): shared tokens, type, controls and the mockup state bar.
+   Static review artifact, not shipped code. Values mirror src/styles/tokens.css and docs/noir-theme.md. */
+@font-face { font-family: "League Gothic"; font-weight: 400; font-display: swap;
+  src: url("../../../node_modules/@fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; font-display: swap;
+  src: url("../../../node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 700; font-display: swap;
+  src: url("../../../node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap;
+  src: url("../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 700; font-display: swap;
+  src: url("../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Caveat"; font-weight: 400; font-display: swap;
+  src: url("../../../node_modules/@fontsource/caveat/files/caveat-latin-400-normal.woff2") format("woff2"); }
+
+:root {
+  color-scheme: dark;
+  --c-desk: #0f0f0f;
+  --c-surface: #171717;
+  --c-raised: #202020;
+  --c-rule: #333333;
+  --c-line: #6b6b6b;
+  --c-text: #d4d4d4;
+  --c-text-muted: #a3a3a3;
+  --c-brass: #e8c547;
+  --c-on-brass: #0f0f0f;
+  --c-string: #ff6a6a;
+  --c-string-solid: #ff2d2d;
+  --c-wine: #5c0a0a;
+  --c-wine-bg: #1d0b0b;
+  /* desk objects */
+  --felt: #1d1e1c; --felt-edge: #2b2c2a;
+  --postit: #f1d964; --ink: #0f0f0f;
+  --polaroid: #d8d8d5; --sheet: #d4d4d4; --metal: #2a2b2d;
+
+  --font-display: "League Gothic", "Arial Narrow", sans-serif;
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-hand: "Caveat", cursive;
+
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem;
+  --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem;
+  --r-sm: 2px; --r-md: 4px;
+  --shadow-lift: 0 16px 40px rgb(0 0 0 / 0.6);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --tap: 2.75rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--c-desk); color: var(--c-text);
+  font: 400 1rem/1.5 var(--font-sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 3px solid var(--c-brass); outline-offset: 2px; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.display { font: 400 3.5rem/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.title { font: 700 1.25rem/1.2 var(--font-sans); }
+.label { font: 400 0.8125rem/1.4 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }
+.muted { color: var(--c-text-muted); }
+.rule-red { display: block; width: 3rem; height: 3px; background: var(--c-string-solid); }
+.dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--c-brass); flex: none; display: inline-block; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: var(--tap); padding: var(--s-2) var(--s-5); border-radius: var(--r-md);
+  border: 2px solid var(--c-line); background: transparent; color: var(--c-text);
+  font: 700 1rem/1.2 var(--font-sans); cursor: pointer; text-decoration: none;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease), transform 140ms var(--ease);
+}
+.btn:hover { border-color: var(--c-brass); }
+.btn:active { transform: translateY(1px); }
+.btn--primary { background: var(--c-brass); border-color: var(--c-brass); color: var(--c-on-brass); }
+.btn--ink { background: var(--c-on-brass); border-color: var(--c-on-brass); color: var(--c-brass); }
+.btn--danger { border-color: var(--c-string-solid); color: var(--c-string); }
+.btn[aria-disabled="true"] { border-style: dashed; color: var(--c-text-muted); cursor: not-allowed; }
+.btn[aria-disabled="true"]:hover { border-color: var(--c-line); }
+.btn--block { width: 100%; }
+.icon { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: var(--r-md);
+  border: 1px solid transparent; background: transparent; color: var(--c-text-muted); cursor: pointer;
+}
+.icon-btn:hover { border-color: var(--c-line); color: var(--c-text); }
+
+/* attempts: filled brass dot = left, crossed ring = spent */
+.attempts { display: inline-flex; align-items: center; gap: var(--s-2); }
+.attempts i { width: 1.125rem; height: 1.125rem; border-radius: 50%; background: var(--c-brass); }
+.attempts i.is-spent { background: none; border: 2px solid var(--c-line); position: relative; }
+.attempts i.is-spent::after { content: ""; position: absolute; left: 50%; top: -1px; bottom: -1px; width: 2px; background: var(--c-string-solid); transform: rotate(45deg); }
+
+/* polaroid (shared by Lead accusation and Display) */
+.polaroid { background: var(--polaroid); padding: 0.4em 0.4em 0; display: flex; flex-direction: column; color: var(--ink); box-shadow: var(--shadow-lift); }
+.polaroid img { display: block; width: 100%; flex: 1; min-height: 0; object-fit: cover; object-position: 50% 20%; background: #444; }
+.polaroid figcaption, .polaroid .cap { font: 400 1.35em/1 var(--font-display); text-transform: uppercase; text-align: center; padding: 0.35em 0.2em 0.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.polaroid.is-out img { filter: grayscale(1) contrast(0.9) brightness(0.85); }
+.stamp {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-9deg);
+  font: 400 1.6em/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-string-solid);
+  border: 3px solid var(--c-string-solid); padding: 0.12em 0.4em; background: rgb(216 216 213 / 0.85); white-space: nowrap;
+}
+
+/* mockup-only state bar (press H to hide it for screenshots) */
+.mock-bar {
+  position: fixed; z-index: 100; left: 50%; bottom: 0.75rem; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; max-width: calc(100vw - 1.5rem);
+  padding: 0.4rem 0.6rem; background: #fff; color: #111; border-radius: 6px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+  font: 400 12px/1.2 system-ui, sans-serif;
+}
+.mock-bar b { font-weight: 700; margin-right: 0.15rem; }
+.mock-bar .sep { width: 1px; align-self: stretch; background: #ccc; margin: 0 0.25rem; }
+.mock-bar button { border: 1px solid #bbb; background: #f4f4f4; color: #111; border-radius: 4px; padding: 0.3rem 0.55rem; cursor: pointer; font: inherit; }
+.mock-bar button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
+.mock-bar small { color: #666; }
+body.hide-mock .mock-bar { display: none; }
+
+/* phones: one scrollable row at the top so it never covers the page's own bottom controls */
+@media (max-width: 900px) {
+  .mock-bar { top: 0.35rem; bottom: auto; left: 0.5rem; right: 0.5rem; transform: none; max-width: none; flex-wrap: nowrap; overflow-x: auto; padding: 0.3rem 0.4rem; font-size: 11px; opacity: 0.95; }
+  .mock-bar button { white-space: nowrap; padding: 0.25rem 0.45rem; }
+  .mock-bar small { white-space: nowrap; }
+}

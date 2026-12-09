@@ -23,9 +23,12 @@ const ALL = [
 const jwt = (permissions: string[]) => `h.${btoa(JSON.stringify({ permissions }))}.s`
 let permissions = ALL
 
+const signOut = vi.fn()
 vi.mock('../auth/useLeadAuth', () => ({
   useLeadAuth: () => ({
     userKey: 'u',
+    userName: 'Lucía',
+    signOut,
     getTokens: async () => ({ accessToken: jwt(permissions), idToken: 'id' }),
   }),
 }))
@@ -175,6 +178,17 @@ describe('Desk', () => {
     expect(await screen.findByText('En directo')).toBeInTheDocument()
   })
 
+  it('keeps the account (name and sign-out) in the Sala tab, apart from the members', async () => {
+    seat()
+    serve(() => state())
+    renderDesk()
+    await userEvent.click((await screen.findAllByRole('tab'))[3])
+    const account = screen.getByRole('region', { name: 'Tu cuenta' })
+    expect(within(account).getByText('Lucía')).toBeInTheDocument()
+    await userEvent.click(within(account).getByRole('button', { name: 'Cerrar sesión' }))
+    expect(signOut).toHaveBeenCalledTimes(1)
+  })
+
   it('hides the display code after a reload (sessionStorage only) ', async () => {
     seat()
     serve(() => state())
@@ -225,9 +239,9 @@ describe('Desk', () => {
     )
     renderDesk()
     await userEvent.click(await screen.findByRole('button', { name: 'Revelar pista 2' }))
-    // Hint 2 is sealed (still readable to the Lead) until revealed; afterwards only the solution stays sealed.
-    expect(screen.getAllByText('Sin revelar')).toHaveLength(2)
-    await waitFor(() => expect(screen.getAllByText('Sin revelar')).toHaveLength(1))
+    // Hint 2 and the solution are sealed until revealed; afterwards only the solution stays sealed.
+    expect(screen.getAllByText(/Sellada/)).toHaveLength(2)
+    await waitFor(() => expect(screen.getAllByText(/Sellada/)).toHaveLength(1))
     expect(path).toContain('/hints/h2/reveal')
   })
 
@@ -340,8 +354,10 @@ describe('Desk', () => {
         },
         { number: 3, totalStages: 3, isLastStage: true, hints: [], challenge: { type: 'culpritSelection' } },
       )
+    // The board's mugshot picker uses radios too: scope suspect queries to the accusation grid.
+    const suspects = async () => within(await screen.findByRole('list', { name: 'Sospechosos' }))
     const confirm = async (name: string) => {
-      await userEvent.click(await screen.findByRole('radio', { name: new RegExp(name) }))
+      await userEvent.click(await (await suspects()).findByRole('radio', { name: new RegExp(name) }))
       await userEvent.click(screen.getByRole('button', { name: `Acusar a ${name}` }))
       await userEvent.click(within(screen.getByRole('dialog', { name: `¿Acusar a ${name}?` })).getByRole('button', { name: 'Sí, acusar' }))
     }
@@ -369,9 +385,9 @@ describe('Desk', () => {
       )
       renderDesk()
       const start = await screen.findByRole('button', { name: 'Iniciar acusación' })
-      expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+      expect(screen.queryByRole('list', { name: 'Sospechosos' })).not.toBeInTheDocument()
       await userEvent.click(start)
-      expect(await screen.findByRole('radio', { name: /Elvira Montes/ })).toBeInTheDocument()
+      expect(await (await suspects()).findByRole('radio', { name: /Elvira Montes/ })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Iniciar acusación' })).not.toBeInTheDocument()
     })
 
@@ -398,7 +414,7 @@ describe('Desk', () => {
       await confirm('Elvira Montes')
       FakeEventSource.last.open()
       emitEvent('accusation.failed', { characterId: 'c1', attemptsLeft: 2 })
-      expect(await screen.findByRole('radio', { name: 'Elvira Montes, inocente' })).toBeDisabled()
+      expect(await (await suspects()).findByRole('radio', { name: 'Elvira Montes, inocente' })).toBeDisabled()
       expect(screen.getAllByText('Quedan 2 intentos').length).toBeGreaterThan(0)
 
       await confirm('Don Aurelio')
@@ -415,9 +431,10 @@ describe('Desk', () => {
       seat()
       serve(() => finalState({ left: 1, accused: ['c1', 'c2'] }))
       renderDesk()
-      expect(await screen.findByRole('radio', { name: 'Elvira Montes, inocente' })).toBeDisabled()
-      expect(screen.getByRole('radio', { name: 'Ramón el revisor, inocente' })).toBeDisabled()
-      expect(screen.getByRole('radio', { name: 'Don Aurelio' })).toBeEnabled()
+      const grid = await suspects()
+      expect(await grid.findByRole('radio', { name: 'Elvira Montes, inocente' })).toBeDisabled()
+      expect(grid.getByRole('radio', { name: 'Ramón el revisor, inocente' })).toBeDisabled()
+      expect(grid.getByRole('radio', { name: 'Don Aurelio' })).toBeEnabled()
       expect(screen.getAllByText('Queda 1 intento').length).toBeGreaterThan(0)
     })
 

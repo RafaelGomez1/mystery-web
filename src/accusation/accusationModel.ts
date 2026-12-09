@@ -43,6 +43,11 @@ export function columnsFor(count: number): number {
   return 5
 }
 
+/** Fit mode: one row up to five suspects, then two rows. */
+export function fitColumnsFor(count: number): number {
+  return count <= 5 ? Math.max(count, 1) : Math.ceil(count / 2)
+}
+
 export function characterById(characters: readonly Character[], id: string | undefined): Character | undefined {
   return id ? characters.find((c) => c.id === id) : undefined
 }

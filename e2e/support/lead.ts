@@ -59,7 +59,8 @@ export function dialog(page: Page, title: string): Locator {
  * Serves the CANCELED state so the desk shows its end screen.
  */
 export async function serveCanceledState(page: Page, backend: FakeBackend) {
-  await page.route(`**/v1/api/investigations/${INVESTIGATION_ID}`, async (route) => {
+  // The Lead reads `…/investigations/:id?seat=lead`: match the path with or without a query.
+  await page.route(new RegExp(`/v1/api/investigations/${INVESTIGATION_ID}(\\?|$)`), async (route) => {
     if (route.request().method() === 'GET' && backend.status === 'CANCELED') {
       await route.fulfill({ json: { ...backend.state(), status: 'CANCELED' } })
       return

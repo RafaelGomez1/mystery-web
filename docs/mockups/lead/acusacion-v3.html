@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acusación v3 · Mystery (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="desk-v3.css">
+<script src="../shared/cast.js"></script>
+</head>
+<body data-pick="clara" data-revealed="some">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3zM12 14.5V21"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 6.5a3.2 3.2 0 0 1 0 6M18 14.3c1.8.9 3 2.7 3 5.7"/></symbol>
+  <symbol id="i-gavel" viewBox="0 0 24 24"><path d="m14 4 6 6M11 7l6 6M12.5 5.5l-5 5 4 4 5-5M9.5 12.5 3 19l2 2 6.5-6.5"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <span class="brand">Mystery</span>
+    <div class="chips"><span><span class="dot"></span> En directo</span><span class="chip">1 en la mesa</span></div>
+  </header>
+  <aside class="rail">
+    <nav class="nav" aria-label="Investigación">
+      <a href="investigacion-v3.html" aria-current="page"><svg class="icon"><use href="#i-search"/></svg>Investigación</a>
+      <a href="#"><svg class="icon"><use href="#i-folder"/></svg>Evidencias</a>
+      <a href="tablero-v3.html"><svg class="icon"><use href="#i-pin"/></svg>Tablero</a>
+      <a href="#"><svg class="icon"><use href="#i-room"/></svg>Sala</a>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="page">
+      <header class="acc-head">
+        <div class="mast">
+          <span class="rule-red" aria-hidden="true"></span>
+          <h1 class="display">The Accusation</h1>
+          <p class="label dateline">Murder at Blackwood Manor · Etapa 3 de 3 · ¿Quién fue?</p>
+        </div>
+        <div class="acc-rules">
+          <p class="label"><span class="attempts" role="img" aria-label="Quedan 2 de 3 intentos"><i></i><i></i><i class="is-spent"></i></span>&nbsp; Quedan 2 intentos</p>
+          <p>Señala al culpable. Si gastáis los 3 intentos, el caso termina sin resolver.</p>
+        </div>
+      </header>
+
+      <!-- only when something was revealed in this stage -->
+      <section class="revealed" aria-label="Lo revelado en esta etapa">
+        <span class="label">Lo revelado</span>
+        <ol>
+          <li><b>P1</b>The study key was found in a coat that is not the butler's.</li>
+          <li><b>P2</b>Only two guests knew about the will.</li>
+        </ol>
+        <button class="btn" type="button" style="min-height:2.25rem;padding-inline:var(--s-3)">Ver todo</button>
+      </section>
+
+      <div class="suspects" id="suspects" role="group" aria-label="Sospechosos"></div>
+
+      <div class="accuse-bar">
+        <p class="on-none muted">Toca un retrato para señalarlo. La pantalla lo mostrará en cuanto acuses.</p>
+        <p class="on-pick"><span class="label">Señalado</span><br><span class="who">Clara Finch</span></p>
+        <div class="on-pick accuse-acts">
+          <button class="btn" type="button">Cambiar</button>
+          <button class="btn btn--primary" type="button"><svg class="icon"><use href="#i-gavel"/></svg>Acusar a Clara Finch</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Acusación</b>
+  <button type="button" data-set="pick:none">Sin señalar</button>
+  <button type="button" data-set="pick:clara">Clara señalada</button>
+  <span class="sep"></span>
+  <button type="button" data-set="revealed:some">Con pistas reveladas</button>
+  <button type="button" data-set="revealed:none">Nada revelado</button>
+  <span class="sep"></span><small>H oculta esta barra</small>
+</div>
+
+<script>
+  const ruledOut = new Set(['bob'])
+  const grid = document.getElementById('suspects')
+  grid.style.setProperty('--cols', Math.ceil(CAST.length / 2))
+  grid.innerHTML = CAST.map((c) => `
+    <button class="suspect" type="button" data-id="${c.id}" ${ruledOut.has(c.id) ? 'aria-disabled="true"' : ''}>
+      <figure class="polaroid ${ruledOut.has(c.id) ? 'is-out' : ''}" style="margin:0">
+        <img data-portrait="${c.id}" alt="">
+        <figcaption>${c.name}</figcaption>
+      </figure>
+      ${ruledOut.has(c.id) ? '<span class="stamp">Inocente</span>' : ''}
+    </button>`).join('')
+  const syncPick = () => grid.querySelectorAll('.suspect').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === document.body.dataset.pick)))
+  new MutationObserver(syncPick).observe(document.body, { attributes: true, attributeFilter: ['data-pick'] })
+  syncPick()
+</script>
+</body>
+</html>

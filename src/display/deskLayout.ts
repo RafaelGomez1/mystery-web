@@ -109,7 +109,10 @@ export function layoutDesk(width: number, height: number, islands: Island[], slo
   const n = islands.length
   if (n === 0 || width <= 0 || height <= 0) return { islands: [], scale: 1 }
 
-  const cols = clamp(Math.round(Math.sqrt((n * width) / height)), 1, n)
+  // The grid whose cells hold the largest polaroids: a wide board gets more columns, a short one fewer rows.
+  const cellSize = (c: number) => Math.min((0.36 * width) / c, (0.44 * height) / Math.ceil(n / c))
+  let cols = 1
+  for (let c = 2; c <= n; c++) if (cellSize(c) > cellSize(cols) + 1e-9) cols = c
   const rows = Math.ceil(n / cols)
   const cw = width / cols
   const ch = height / rows
@@ -128,11 +131,12 @@ export function layoutDesk(width: number, height: number, islands: Island[], slo
     const jitterY = unit(island.id, 'y') * 0.2 * ch
     const stagger = inRow > 1 ? (row % 2 === 0 ? -1 : 1) * 0.1 * cellW : 0
     const x = clamp((col + 0.5) * cellW + jitterX + stagger, cellW * 0.32, width - cellW * 0.32)
-    const y = clamp((row + 0.5) * ch + jitterY, ch * 0.34, height - ch * 0.34)
-
     const size = 1 + unit(island.id, 'size') * 0.1
     const pw = clamp(Math.min(0.36 * cw, 0.44 * ch) * size, MIN_POLAROID_REM, MAX_POLAROID_REM)
     const ph = pw * POLAROID_RATIO
+    // The whole polaroid stays on the felt, pin included (it sticks out about half a rem above).
+    const edge = Math.min(ph / 2 + 0.7, height / 2)
+    const y = clamp(clamp((row + 0.5) * ch + jitterY, ch * 0.34, height - ch * 0.34), edge, height - edge)
     const nw = clamp(pw * 1.12, NOTE_MIN_REM, NOTE_MAX_REM)
 
     // Fan compression: far slots are pulled in so the island stays roughly inside its own cell. It depends only

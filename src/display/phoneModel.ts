@@ -8,6 +8,8 @@ export type PhoneCall = Extract<PhoneEntry, { type: 'call' }>
 export const RING_MS = 20_000
 export const AUTO_OPEN_MS = 2_000
 export const IDLE_RETURN_MS = 30_000
+/** Docked on the wall, an untouched phone lies back down sooner: the notebook needs its column back. */
+export const WALL_IDLE_MS = 10_000
 export const BANNER_MS = 6_000
 export const SHAKE_MS = 700
 /** How long a live event waits for its entry to arrive before the credit lapses. */
@@ -224,6 +226,13 @@ export function backFrom(screen: Screen): Screen | null {
 /** Idle return: from an app (not a call in progress) the phone goes back to the home screen. */
 export const idleScreen = (screen: Screen): Screen =>
   screen.name === 'messages' || screen.name === 'calls' || (screen.name === 'call' && screen.mode === 'replay') ? { name: 'home' } : screen
+
+/**
+ * On the wall the phone lies docked, so an idle phone goes all the way back to the lock screen and lies down
+ * again. Only a call that is ringing or being played keeps it up.
+ */
+export const wallIdleScreen = (screen: Screen): Screen =>
+  screen.name === 'call' && screen.mode !== 'replay' ? screen : screen.name === 'lock' ? screen : { name: 'lock' }
 
 export function formatClock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds))

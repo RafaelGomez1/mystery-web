@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Board } from './Board'
@@ -18,7 +18,10 @@ vi.mock('../api/client', async (orig) => {
     api: {
       ...mod.api,
       searchBoard: async () => ({ generalNotes: notes, characterNotes: [] }),
-      searchCharacters: async () => [{ id: 'c1', name: 'Elvira', imageUrl: 'x' }],
+      searchCharacters: async () => [
+        { id: 'c1', name: 'Elvira', imageUrl: 'x' },
+        { id: 'c2', name: 'Ramón el revisor' },
+      ],
       searchMembers: async () => [
         { id: 'm1', role: 'LEAD', registeredAt: '2026-01-01T10:00:00Z' },
         { id: 'm2', role: 'DETECTIVE', name: 'Lucía', registeredAt: '2026-01-01T10:05:00Z' },
@@ -48,10 +51,19 @@ beforeEach(() => {
 })
 
 describe('Board', () => {
+  it('shows initials for a suspect without a portrait, and for one whose portrait fails', async () => {
+    const { container } = wrap(<Board investigationId="inv" caseId="case" />)
+    expect(await screen.findByRole('radio', { name: 'Ramón el revisor' })).toBeInTheDocument()
+    expect(screen.getByText('RE')).toHaveClass('mug__initials')
+    const img = container.querySelector('.mug img') as HTMLImageElement
+    fireEvent.error(img)
+    expect(screen.getByText('E')).toHaveClass('mug__initials')
+  })
+
   it('adds a trimmed note with a client-generated id', async () => {
     wrap(<Board investigationId="inv" caseId="case" />)
     await userEvent.type(await screen.findByLabelText('Nueva nota'), '  Nueva pista  ')
-    await userEvent.click(screen.getByRole('button', { name: 'Pegar nota' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Archivar en el tablero' }))
     await waitFor(() => expect(addNote).toHaveBeenCalled())
     const note = addNote.mock.calls[0][2]
     expect(note.text).toBe('Nueva pista')
@@ -62,7 +74,7 @@ describe('Board', () => {
     scopes = []
     wrap(<Board investigationId="inv" caseId="case" />)
     await screen.findByLabelText('Nueva nota')
-    expect(screen.getByRole('button', { name: 'Pegar nota' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Archivar en el tablero' })).toBeDisabled()
   })
 
   it('confirms before removing a note', async () => {

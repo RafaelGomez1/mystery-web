@@ -6,6 +6,12 @@
       "runtimeExecutable": "sh",
       "runtimeArgs": ["-c", "VITE_PREVIEW_MOCK=true npm run dev -- --port 5175 --bypass-lock"],
       "port": 5175
+    },
+    {
+      "name": "mockups",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "5190", "--bind", "127.0.0.1"],
+      "port": 5190
     }
   ]
 }

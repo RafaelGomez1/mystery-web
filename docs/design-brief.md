@@ -1,47 +1,59 @@
-# Design brief: culprit selection (Lead and Display)
+# Design brief: wide Lead desk and roomier Display board (v3)
 
-Source of truth: `docs/plan.md` (agreed in /grill-me). Previous briefs: `docs/design-brief-icon-first-actions.md`, `docs/design-brief-display-desk.md`.
+Source of truth: `docs/plan.md` (agreed in /grill-me on 2026-12-09, mockups approved). Visual authority: `docs/mockups/lead/{investigacion,acusacion,tablero}-v3.html`, `docs/mockups/display/{tablero,acusacion}.html`, translated to the noir tokens in `docs/noir-theme.md`. Previous briefs: `docs/design-brief-lead-casos-v2.md`, `docs/design-brief-culprit-selection.md`, `docs/design-brief-display-desk.md`, `docs/design-brief-icon-first-actions.md`.
 
 ## 1. Job and audience
-- **Surfaces:** wall Display (`/display/:id`, Experience mode with Operate controls), Lead desk (`/lead`, Operate), Detective phones (outcome only, legacy look).
-- **Moment:** the last stage ("¿Quién fue?"). The room has gathered evidence for an hour and now has to commit to one name, up to three times. The Display must make that choice feel like a verdict, the Lead must make it deliberately.
-- **Job:** the Lead decides when the room is ready (Start), the room reads the grid from across the room, the Lead picks and confirms, everyone sees the verdict at the same moment.
+- **Lead (Operate):** the game master. On a laptop they run the stage loop, the accusation and the board without wasted width or page scroll. On a phone (the first device) the same tasks work in one column with the bottom tab bar.
+- **Display (Experience, Operate controls):** the room reads it from the sofa. The board and the notebook carry the investigation, and the phone appears only when it has something to say.
 
 ## 2. Outcome and proof
-- Primary action: accuse one character. Success: a wrong guess is understood in under two seconds from the couch (who, "Inocente", attempts left); a right guess is unmistakable on every device.
-- Truth only this product has: three screens, one event stream. The verdict lands on the wall, the Lead's tablet and every phone from the same event.
+- **Lead Investigación:** the Lead sees at a glance what is open and what is sealed, and the single next step. Success: the next reveal button sits on the thing it opens, and the yellow card is the only primary action.
+- **Lead Acusación:** every suspect is visible together at 1280×720, and the pick plus "Acusar" sit in one bar.
+- **Lead Tablero:** writing a note feels like filing a police report on a suspect, not filling in a contact form. Notes read as one folder per suspect across the width.
+- **Display:** the notebook is a third of the wall and readable from the sofa. The phone peeks in its corner and rises for a call or message. During the accusation, every portrait is on screen with no phone.
 
-## 3. Direction (inside the established noir "Evidence Board" world)
-- **No new world.** Same tokens (`desk`, `paper`, `brass`, `string`, `ok`), same Special Elite display face, same stamp device (`stamp`, `dstamp`). No new colour, radius or shadow.
-- **Thesis:** the suspects become a row of polaroids pinned under the lamp; a verdict is a rubber stamp, not a modal. The grid never leaves the screen: wrong portraits go to greyscale under an "INOCENTE" stamp, so the board itself records the case.
-- **Focal moment (Display, solved):** the culprit's polaroid lifts to centre, the rest fall to 25% and shrink, a brass spotlight ring, "CASO RESUELTO" stamp, walkthrough beneath. Persistent.
-- **Exhausted:** same grid, everyone dimmed, the true culprit lit with a muted string-red ring and the walkthrough. No celebration, no fanfare.
-- **Motion budget:** one stamp-in (existing `stamp-in` keyframes, rotate and scale), one grey-out transition, one lift. Under `prefers-reduced-motion` every end state is already in place with a 300ms fade; state is carried by greyscale + stamp text + `aria-label`, never by motion alone.
-- **Implementation consequence:** one shared `AccusationGrid` (Display mirror and Lead input) plus thin `AccusationView` (Display) and `AccusePanel` (Lead) wrappers; one `AttemptPips`; one `VerdictSheet` for Lead and Detective phones.
+## 3. Selected direction (inside the established noir world, no new world)
+- **Same tokens and type** (`tokens.css`, `docs/noir-theme.md`). No new colour except mockup values that already exist as desk-object tokens (sheet, post-it, polaroid, metal).
+- **Desk objects carry the theme:** case-file cards with a mono tab (like the case-list folder), a sealed envelope for the solution, a typed report slip with a brass clip, and manila folder tabs on the Display board. Panels stay flat.
+- **Implementation consequences:**
+  - `StageActions` renders the card row and a stage-level yellow card.
+  - `AccusePanel` gets a bar layout.
+  - `AccusationGrid` gains a fit-to-height mode (container query) shared by the Lead (from 1024px) and the Display.
+  - `Board` gets a slip composer with a mugshot radio group and a folder grid.
+  - `ViewNav` moves onto the board's edge.
+  - `PhoneDevice` exposes a raised state, and the dock overlays the notebook column.
 
 ## 4. Scope and boundaries
-- **Build:** Display `accusation` view and nav tab; Lead Start button and portrait grid; verdict animation and sound; phones' solved/culprit sheets with vibration; client + mocks for `startAccusation`, `findCulprit`, `accusedCharacters`, `isLastStage`.
-- **Untouched:** board, evidences, phone dock, stage loop, other copy, detective layout, header chips, route table.
-- **Anti-goals:** no confetti, no particle systems, no full-screen takeover for a wrong guess, no attempt count for detectives, no accusation controls on the Display.
+- **Build:** Lead Investigación (stage cards, yellow card, revealed strip during the accusation), Lead Acusación layout, Lead Tablero (slip and folders), Display board (notebook column of 1/3, docked phone), Display accusation (phone hidden, fit grid), Display folder tabs.
+- **Untouched:** Lead Evidencias and Sala layouts, the Display Evidencias content, the phone's apps and screens, the deskLayout scatter algorithm, the API and the event flow, routes, and the Detective surface.
+- **Anti-goals:** no second yellow action in a panel, no tilt on panels, no hint or solution text in the DOM before it is revealed, no new features.
 
 ## 5. States and ranges
-- **Characters:** 4 in the sample, plausibly 5 to 10 in real cases. Grid is auto-fit; at 10 on the wall, cards stay readable from 3 m (name at least 1.25rem on the wall root).
-- **Phase:** not started (Lead: explanation + one brass primary "Iniciar acusación"; Display: unchanged) -> started (grids, pips) -> wrong x1 or x2 (greyed portraits, fewer pips) -> solved or exhausted (end state, persistent).
-- **Loading/error:** characters loading = skeleton polaroids; characters error = existing retry notice; culprit read failing on exhausted = grid dims, culprit unnamed, retry link, never blocks.
-- **Reload mid-game:** state comes from `accusedCharacters` (Lead and Display); detectives rebuild markers from live events only. Replayed events never animate.
-- **Scope missing:** Start and Acusar disabled with the reason in `title`/`reason` text, as today.
-- **Multi-wrong in quick succession:** each stamp animates once; the pip loss and stamp are the only motion.
+- **Hints:** 0 to 4 per stage. Show the cards first, then the solution envelope; with 0 hints, only the envelope.
+- **Characters:** 4 to 12. The grid uses 1 row up to 5 characters, then 2 rows (`ceil(n/2)` columns).
+- **Notes:** 0 to 50, in "Generales" plus one folder per character with notes, with an empty state.
+- **Yellow card states:**
+  - Stage live: unlock disabled, with the reason "reveal the solution first".
+  - Stage solved: unlock enabled.
+  - Last stage, accusation not started: "Iniciar acusación".
+  - Accusing: the card is gone, replaced by the revealed strip and the accusation.
+- **Missing permission (scope):** every button stays disabled with its reason, as today.
 
 ## 6. Interaction and layout
-- **Display:** third nav tab (key `3`, icon + label on the active tab like the others) visible only once started; default and idle-return target. The band keeps the stage question. Panel: pips row top-right, grid centred with a max width, 3840 scales with the wall root. Focus ring and d-pad order unchanged.
-- **Display transitions:** `accusation.started`, `.failed`, `.succeeded`, `.attemptsExhausted` all pull the wall onto the accusation view immediately (no input hold-back); it stays until someone switches. Switching away to board or evidences is one tap; the view returns by idle timer.
-- **Lead:** before start, the cierre section holds the explanation and the brass primary. After start the same section holds the grid as a radiogroup of polaroids (tap = select, 44px+ targets, 8px apart), pips, "Acusar a ..." brass primary, existing confirm dialog. Wrong portraits are `aria-disabled`, greyscale and stamped. After the verdict, a `VerdictSheet` (solved: portrait, name, vibration; exhausted: true culprit) then the existing closed-case panel with corrected copy.
-- **Detective:** unchanged layout; `OutcomeSheet` stays for wrong; solved gets the shared `VerdictSheet`; characters tab marks wrongly accused characters (live events only).
-- **Sound (Display only):** two new synthesized cues, `wrong` (low dull thud and short falling tone, stamp family) and `solved` (a short ascending brass-like arpeggio, under 2 s). The old shared `stamp` cue for accusations is replaced. Mute and volume sliders apply; replayed events are silent.
+- **Lead from 1024px:** the app fills the viewport height and the main area scrolls on its own.
+  - The Acusación fills the height (grid fits).
+  - The Tablero is a 21rem composer column plus an auto-fill folder grid.
+  - The Investigación is the masthead plus the yellow card, then the card row.
+- **Lead under 1024px:** one column, as in the approved phone mockups. Portraits go 3 per row (2 under 400px wide), and the accuse bar sticks above the tab bar with "Cambiar" hidden.
+- **Display from 900px:**
+  - The body is one column. The board view is `dk-desk` with the board (2fr) and the notebook (1fr).
+  - The dock is absolutely positioned over the right third. A docked phone peeks from the bottom of the notebook column; a raised phone (ringing, banner, any screen but the lock screen, or focus inside it) sits centred over a dimmed column.
+  - In the Evidencias and Acusación views, a docked phone hides below the edge and rises the same way.
+- **Display under 900px:** unchanged (floating phone button).
+- **Motion:** transform and opacity only, 640ms rise, collapsed under reduced motion.
 
 ## 7. Constraints and open decisions
-- Spanish only, copy in `src/i18n/es.ts` ("Inocente", "Caso resuelto", "Iniciar acusación", attempt phrasing).
-- 44px targets and 8px gaps on Lead and phones, 3rem+ on the wall; nothing under 13px; body 16px; 3px focus ring; reduced motion honoured; contrast per DESIGN.md.
-- Lead has no sound by design; phones vibrate via `navigator.vibrate` where available and ignore it silently otherwise.
-- `npm run lint`, `npm run build`, coverage gate (90% lines/statements, 85% branches) stay green; tests find controls by role and name.
-- Not invented here: backend names beyond `docs/plan.md`; a suspect flag; any detective-visible attempt data.
+- **Unlock rule:** unlock requires the solution (`SOLUTION_NOT_REVEALED`), so the live yellow card shows unlock disabled with a reason. This is a deviation from the mockup, which showed it enabled.
+- **Wall root scaling:** stays as it is in `tokens.css` (20px at 1280, 28px at 1080p, 56px at 4K). It replaces the mockup's formula with the same intent.
+- **Copy:** all copy in `src/i18n/es.ts`.
+- **Accessibility:** a 44px tap floor, 12px minimum text, and visible focus that a TV remote can reach (the folder tabs are still a `tablist` with arrow keys and 1 to 3).

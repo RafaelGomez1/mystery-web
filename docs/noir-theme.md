@@ -70,6 +70,8 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 **Dossier (sign in).** A closed case file as a desk object: raised back and tab, a paper sheet, a brass clip, a surface front with redaction bars and a red `CONFIDENCIAL` stamp, tilted 2.5deg. Decorative (`aria-hidden`). Tilt, clip and stamp belong to desk objects like this and the Display objects, never to panels.
 
+**Case folder (Lead case list).** One folder per case: a flat `--c-surface` panel with a 1px `--c-raised` border, square top-left corner and a `--c-raised` mono tab ("Caso Nº 001", the list position). Only the cover is a desk object: tilted -2deg, `--c-text` frame, `--shadow-lift`, brass pin. The meta block is a `<dl>` with mono labels on dashed rules. The whole folder opens the case (the button's `::after` overlay); hover and keyboard focus (`:focus-visible` on the button) light the folder border. Header counter: zero-padded brass number plus a plural mono label.
+
 **Panel / card.** `--c-surface`, 1px `--c-line`, `--r-md`, no shadow. The status panel (loading, error, empty) is the template: centred, 2rem uppercase League Gothic title, muted text, brass icon (alarm colour for errors), **no flicker animation**. On the Lead the loading panel adds four black redaction bars with a brass scan line sweeping across them. Lead gets it from `.lead .status-panel`; the wall from `:root.is-wall .status-panel`.
 
 **Dialog.** A panel plus `--shadow-lift`. Used by the Lead confirm dialog (`.confirm__title` is uppercase League Gothic) and by the Display sound gate: a small mono uppercase label, a League Gothic title, muted explanation, one yellow primary button and a bordered secondary button. No tilt, no paper fill.
@@ -91,13 +93,27 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 **Seal (redaction).** Unrevealed hints and the solution render as black bars with a mono uppercase "Sin revelar". The hint text is never in the DOM.
 
+**Next step card (Lead Investigación).** The one yellow panel of the stage: what to do now and its button ("Revelar la pista N", "Desbloquear la siguiente etapa", "Iniciar acusación"). No eyebrow above its title. While the room is still working the unlock button is disabled with its reason (the API wants the solution revealed first).
+
+**Hint files (Lead Investigación).** One file per hint and one for the solution, in a row that wraps (`.files`): a mono tab ("Pista 1 · Sellada"), then either the revealed text with "Visible en la pantalla" or, sealed, a "Sin revelar" stamp over redaction bars and the reveal button of the next hint. The solution file has a flap and a `Confidencial` stamp. While accusing, the files collapse into one "Lo revelado" strip with a Ver todo toggle.
+
+**Accuse bar (Lead).** Under the suspects: the picked name (League Gothic) with "Cambiar" and the yellow "Acusar a X"; nothing picked shows the hint text. Sticky above the tab bar on phones (where "Cambiar" is hidden: tapping another portrait changes the pick), static from 1024px where the suspects fit the height (`AccusationGrid fit`).
+
+**Report slip (Lead Tablero).** The new-note form is a police observation slip, a desk object: `--c-sheet` paper, ink text, a brass clip, tilted -0.6deg, ruled textarea, a heading row "Parte de observación · Nº 005", Caso/Sobre rows on dashed rules and an "Agente" footer with the characters left. Under it the mugshot picker: one radio tile per suspect plus a two-column "Nota general" tile; the checked one gets a brass border and check. The yellow submit reads "Archivar en el tablero".
+
+**Suspect folders (Lead Tablero).** Notes are grouped in folders on a grid: a mono tab with the mugshot, name and count, the notes on a flat surface. The empty board is a pin icon with a title and one line.
+
+**Folder tabs (Display).** The view switcher sits on the board's top edge as folder tabs (League Gothic word, icon, key number); the active tab takes the board colour and joins it. Still a tablist: arrows switch, `1`–`3` from anywhere. Under 900px it stays a pill row.
+
+**Docked phone (Display, from 900px).** Board two thirds, notebook one third; the phone lies in the notebook column with only its top showing (the notebook keeps that strip clear) and a red count of unread messages and missed calls. It rises, centred over a dimmed column, while it rings, shows a banner or is in use, and goes back after 30s idle. In the evidences and accusation views it is put away entirely until something happens.
+
 **Lamp (connection).** Mono `--fs-xs`, a 0.625rem brass dot; hollow while connecting, hollow red when closed.
 
 **Red rule.** A 3rem by 3px `--c-string-solid` bar under mastheads (`.rule-red`).
 
 **Detective (phone).** A flat `--c-desk` page: no gradient, stripes or lamp (those are Lead-only). The case file is a panel (`.notebook`) with a mono label, an uppercase League Gothic title and a `.rule-red`-style bar under it; hints are separated by `--c-rule`. Characters are flat cards (surface, 1px line, League Gothic name, photo in `--c-raised`); a ruled-out character is greyscale with a black mono tag. The bottom tab bar marks the active tab with a 3px brass top rule. A character opens as a bottom sheet (a dialog with `--shadow-lift` from 768px). The outcome is a full-screen stamp (`INOCENTE` in alarm red, success in yellow), a desk object, over a `rgb(15 15 15 / 0.96)` cover. Join follows the Display join pattern: mono label, League Gothic title, one yellow button. Accuse is the single yellow action on the case view.
 
-**Display objects.** Polaroid (frame `#d8d8d5`, League Gothic caption, brass pin), post-it (yellow, handwriting, font fitted to the note), notebook (grey ruled sheet), phone (metal body). Tilt, pins and stamps belong to these objects only, never to panels or dialogs.
+**Display objects.** Polaroid (frame `#d8d8d5`, League Gothic caption, brass pin), post-it (yellow, handwriting, font fitted to the note), notebook (grey ruled sheet), phone (metal body). Tilt, pins and stamps belong to these objects only, never to panels or dialogs. The phone's call screen uses round icon-only buttons: alarm red to decline or hang up, and a phone-local accept green (`--ph-accept`, `#2fb457`) to answer; that green exists nowhere else in the app.
 
 ## Rules
 

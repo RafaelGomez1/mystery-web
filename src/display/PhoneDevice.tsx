@@ -10,6 +10,7 @@ import {
   AUTO_OPEN_MS,
   BANNER_MS,
   IDLE_RETURN_MS,
+  WALL_IDLE_MS,
   LIVE_CREDIT_MS,
   SHAKE_MS,
   backFrom,
@@ -19,6 +20,7 @@ import {
   freshEntries,
   idleRing,
   idleScreen,
+  wallIdleScreen,
   loadStore,
   markThreadRead,
   missedUnseen,
@@ -32,6 +34,7 @@ import {
   type Screen,
 } from './phoneModel'
 import { sound } from './sound'
+import { phoneAudioPlaying } from './usePhoneAudio'
 
 const PAGE = 100
 const RING_TICK_MS = 500
@@ -166,9 +169,47 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
   const at = useCallback((iso: string) => time.format(new Date(iso)), [time])
 
   /* ---------- live events ---------- */
+  // What a new entry does to the phone: announce it, ring for a call, or banner a message and open it shortly.
+  const arrive = useCallback(
+    (entries: PhoneEntry[]) => {
+      setOpen(true)
+      for (const entry of entries) {
+        const b = bannerOf(entry, unknownName)
+        setAnnounce(
+          b.kind === 'call'
+            ? t('display.phone.announceCall', { name: b.who.name })
+            : b.kind === 'text'
+              ? t('display.phone.announceMessage', { name: b.who.name, text: b.text })
+              : b.kind === 'voiceNote'
+                ? t('display.phone.announceVoice', { name: b.who.name })
+                : t('display.phone.announceImage', { name: b.who.name }),
+        )
+        if (entry.type === 'call') {
+          dispatchRing({ type: 'incoming', number: entry.number, now: Date.now() })
+          continue
+        }
+        setBanner(b)
+        shake()
+        vibrate(200)
+        window.clearTimeout(autoOpen.current)
+        autoOpen.current = window.setTimeout(() => {
+          const current = screenRef.current
+          if (current.name === 'call' && current.mode !== 'replay') return // a call comes first
+          autoGo({ name: 'messages', thread: b.who.key })
+          setBanner(null)
+        }, AUTO_OPEN_MS)
+      }
+    },
+    [unknownName, t, dispatchRing, shake, autoGo],
+  )
+
   // The stream announces an entry before the refetch delivers it, so a live event is a credit that the next
   // new entry spends. A credit nobody spends within a moment lapses: a later replay is not live.
   const seen = useRef<{ max: number | null; signal: number; credit: number; since: number }>({ max: null, signal: 0, credit: 0, since: 0 })
+  // Entries that arrived while the wall belonged to something else (a takeover, a character opened full size).
+  const held = useRef<PhoneEntry[]>([])
+  const suspendedRef = useRef(suspended)
+  suspendedRef.current = suspended
   useEffect(() => {
     if (!data) return
     const state = seen.current
@@ -186,35 +227,17 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
     state.max = max
     state.credit = Math.max(0, state.credit - fresh.length)
     if (fresh.length === 0) return
-
-    setOpen(true)
-    for (const entry of fresh) {
-      const b = bannerOf(entry, unknownName)
-      setAnnounce(
-        b.kind === 'call'
-          ? t('display.phone.announceCall', { name: b.who.name })
-          : b.kind === 'text'
-            ? t('display.phone.announceMessage', { name: b.who.name, text: b.text })
-            : b.kind === 'voiceNote'
-              ? t('display.phone.announceVoice', { name: b.who.name })
-              : t('display.phone.announceImage', { name: b.who.name }),
-      )
-      if (entry.type === 'call') {
-        dispatchRing({ type: 'incoming', number: entry.number, now: Date.now() })
-        continue
-      }
-      setBanner(b)
-      shake()
-      vibrate(200)
-      window.clearTimeout(autoOpen.current)
-      autoOpen.current = window.setTimeout(() => {
-        const current = screenRef.current
-        if (current.name === 'call' && current.mode !== 'replay') return // a call comes first
-        autoGo({ name: 'messages', thread: b.who.key })
-        setBanner(null)
-      }, AUTO_OPEN_MS)
-    }
-  }, [data, signal.count, signal.numbers, unknownName, t, updateStore, dispatchRing, shake, autoGo])
+    // The phone waits for the hint or the stage change to finish: no banner, no ring, no rise on top of it.
+    if (suspendedRef.current) held.current.push(...fresh)
+    else arrive(fresh)
+  }, [data, signal.count, signal.numbers, updateStore, arrive])
+  // When the wall is free again, what arrived meanwhile comes in, in order.
+  useEffect(() => {
+    if (suspended || held.current.length === 0) return
+    const waiting = held.current
+    held.current = []
+    arrive(waiting)
+  }, [suspended, arrive])
   useEffect(() => () => window.clearTimeout(autoOpen.current), [])
 
   useEffect(() => {
@@ -269,10 +292,31 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
   }, [inCalls, calls, updateStore])
 
   /* ---------- idle, clock, focus ---------- */
+  // Docked on the wall, the phone hands the d-pad back to the view tabs when it lies down.
+  const lieDown = useCallback(() => {
+    if (rootRef.current?.closest('.phone')?.contains(document.activeElement)) {
+      document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true })
+    }
+  }, [])
   useEffect(() => {
-    const id = window.setTimeout(() => autoGo(idleScreen), IDLE_RETURN_MS)
+    const id = window.setTimeout(() => {
+      if (compact) {
+        autoGo(idleScreen)
+        return
+      }
+      // A recording still playing keeps the phone up: the wait starts again.
+      if (phoneAudioPlaying()) {
+        setActivity((n) => n + 1)
+        return
+      }
+      // On the wall an idle phone goes back to the lock screen and lies down in its column again.
+      const next = wallIdleScreen(screenRef.current)
+      if (next === screenRef.current) return
+      setScreen(next)
+      lieDown()
+    }, compact ? IDLE_RETURN_MS : WALL_IDLE_MS)
     return () => window.clearTimeout(id)
-  }, [screen, activity, autoGo])
+  }, [screen, activity, autoGo, setScreen, compact, lieDown])
   useEffect(() => {
     const id = window.setInterval(() => setClock(Date.now()), 15_000)
     return () => window.clearInterval(id)
@@ -281,7 +325,8 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
   const focusFirst = useCallback(() => {
     const root = rootRef.current
     const target = root?.querySelector<HTMLElement>('[data-ph-first]') ?? root?.querySelector<HTMLElement>('button')
-    target?.focus()
+    // The wall phone may still be sliding up from below its clipped dock: focusing must not scroll it.
+    target?.focus({ preventScroll: true })
   }, [])
   useEffect(() => {
     if (!refocus.current) return
@@ -402,6 +447,24 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
 
   const showBanner = banner && !(screen.name === 'messages' && screen.thread === banner.who.key) && screen.name !== 'call'
   const awake = ringingNow || banner !== null
+  // On the wall the phone lies low in the notebook column and rises while something happens on it.
+  const raised = awake || screen.name !== 'lock'
+  const inCall = screen.name === 'call' && screen.mode !== 'replay'
+  // Docked on the wall, a tap on the phone picks it up (the remote uses P). A tap on one of the
+  // lock screen's own buttons keeps its action: opening that screen raises the phone anyway.
+  const raiseOnTap = (e: React.MouseEvent) => {
+    if (compact || raised || rootRef.current?.contains(document.activeElement)) return
+    if ((e.target as Element).closest('button, a')) return
+    e.preventDefault()
+    e.stopPropagation()
+    go({ name: 'home' })
+  }
+  const putAway = () => {
+    setBanner(null)
+    setScreen({ name: 'lock' })
+    lieDown()
+  }
+  const waiting = unread + missed
   const classes = ['ph-device', awake ? 'is-awake' : '', shaking ? 'is-shake' : '', ringingNow ? 'is-ringing' : ''].filter(Boolean).join(' ')
 
   const device = (
@@ -412,9 +475,15 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
       aria-label={t('display.phone.device')}
       onKeyDown={onKeyDown}
       onPointerDown={() => setActivity((n) => n + 1)}
+      onClickCapture={raiseOnTap}
     >
       <span className="ph-side ph-side--power" aria-hidden="true" />
       <span className="ph-side ph-side--vol" aria-hidden="true" />
+      {!compact && waiting > 0 && (
+        <span className="ph-peek-badge" aria-hidden="true">
+          {waiting}
+        </span>
+      )}
       <div className="ph-frame">
         <div className="ph-screen">
           <PhoneStatusBar time={time.format(clock)} />
@@ -461,16 +530,16 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
   )
 
   return (
-    <section className={`phone${compact ? ' phone--compact' : ''}`} aria-label={t('display.phone.region')}>
+    <section className={`phone${compact ? ' phone--compact' : ''}${raised ? ' is-raised' : ''}${suspended && !compact ? ' is-held' : ''}`} aria-label={t('display.phone.region')}>
       <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>
       {compact && !open && (
         <button type="button" className={`phone-fab${ringingNow ? ' is-ringing' : ''}`} onClick={() => setOpen(true)} aria-label={t('display.phone.open')}>
           <PhIconChat size="1.6em" />
-          {unread + missed > 0 && (
+          {waiting > 0 && (
             <span className="phone-fab__badge" aria-hidden="true">
-              {unread + missed}
+              {waiting}
             </span>
           )}
         </button>
@@ -481,6 +550,15 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
             <button type="button" className="phone-close" onClick={() => setOpen(false)} aria-label={t('display.phone.close')}>
               <PhIconClose size="1.4em" />
             </button>
+          )}
+          {!compact && raised && !inCall && (
+            <>
+              {/* Tapping the dimmed column puts the phone away too; the labelled button is the way for the remote. */}
+              <button type="button" className="phone-backdrop" tabIndex={-1} aria-hidden="true" onClick={putAway} />
+              <button type="button" className="phone-putaway" onClick={putAway} aria-label={t('display.phone.putAway')}>
+                <PhIconClose size="1.4em" />
+              </button>
+            </>
           )}
           {device}
         </div>

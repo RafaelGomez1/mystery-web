@@ -225,11 +225,11 @@ export default function DisplayLive() {
         stream={stream}
         detectives={detectives}
         closing={closing}
-        nav={closing ? undefined : <ViewNav views={views} view={activeView} onSelect={select} legend={!touched} />}
       />
 
-      <div className="display__body">
+      <div className="display__body" data-view={closing ? 'end' : activeView}>
         <main className="display__main" id="main">
+          {!closing && <ViewNav views={views} view={activeView} onSelect={select} legend={!touched} />}
           <section
             className="display__panel"
             role={closing ? 'region' : 'tabpanel'}

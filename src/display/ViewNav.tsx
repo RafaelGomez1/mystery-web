@@ -8,6 +8,7 @@ const ICONS = { board: IconPin, evidences: IconFolder, accusation: IconAccuse } 
 /**
  * Two views (three once the accusation has started), switched by the controller: left and right on the d-pad
  * (or the arrow keys) while the bar has focus, `1` to `3` from anywhere, click or touch. Down moves into the view.
+ * Drawn as folder tabs on the board's top edge: the active one is joined to the board.
  */
 export function ViewNav({ views = viewsFor(false), view, onSelect, legend }: { views?: readonly ViewId[]; view: ViewId; onSelect: (view: ViewId) => void; legend: boolean }) {
   const { t } = useTranslation()
@@ -49,8 +50,7 @@ export function ViewNav({ views = viewsFor(false), view, onSelect, legend }: { v
             onKeyDown={(e) => onKeyDown(e, index)}
           >
             <Icon size={24} />
-            {/* The word shows only on the active view; the others keep it for assistive tech. */}
-            <span className={view === id ? undefined : 'sr-only'}>{t(`display.nav.${id}`)}</span>
+            <span>{t(`display.nav.${id}`)}</span>
             <kbd className="vnav__key" aria-hidden="true">
               {index + 1}
             </kbd>
