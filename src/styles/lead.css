@@ -28,17 +28,13 @@
 .lead .form-note { color: var(--c-string); }
 
 /* ---------- sign in ---------- */
-.lead.signin { min-height: 100dvh; display: flex; flex-direction: column; }
+.lead.signin { min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; } /* the dossier's papers and under-file reach past its box */
 .lead .signin__bar { display: flex; justify-content: space-between; align-items: center; padding: var(--s-2) max(var(--s-4), calc((100% - 72rem) / 2 + var(--s-4))); border-bottom: 1px solid var(--c-rule); }
 .lead .signin__grid { flex: 1; width: 100%; max-width: 72rem; margin: 0 auto; padding: var(--s-6) var(--s-4); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: var(--s-7); }
 .lead .signin__inner { position: relative; z-index: 1; width: 100%; max-width: 40rem; }
 .lead.signin .display { font-size: clamp(3.5rem, 16vw, 6.5rem); margin-top: var(--s-4); }
 .lead .signin__lede { margin-top: var(--s-4); font-size: 1.125rem; max-width: 34ch; }
-.lead .signin__or { font: 400 var(--fs-sm)/1 var(--font-sans); color: var(--c-text-muted); text-align: center; }
 .lead .signin__actions { margin-top: var(--s-5); display: grid; gap: var(--s-3); max-width: 22rem; }
-.lead .signin__how { margin-top: var(--s-4); max-width: 34ch; color: var(--c-text-muted); }
-.lead .signin__how summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: 0.25em; }
-.lead .signin__how ul { margin: 0 0 var(--s-2); padding-left: var(--s-5); display: grid; gap: var(--s-1); }
 .lead.signin .btn { width: 100%; justify-content: center; }
 .lead.signin .form-note { margin-top: var(--s-3); }
 @media (min-width: 760px) {
@@ -46,35 +42,127 @@
   .lead .signin__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; padding-inline: var(--s-6); }
 }
 
-/* Closed case file: a desk object (tilt, clip and stamp live here, never on panels) */
-.lead .dossier { position: relative; width: min(70%, 16rem); aspect-ratio: 1 / 1.1; margin-inline: auto; transform: rotate(2.5deg); }
-@media (min-width: 760px) { .lead .dossier { width: min(100%, 30rem); } }
-.lead .dossier__back { position: absolute; inset: 2.25rem 0 0 0; background: var(--c-raised); border-radius: 0 var(--r-md) var(--r-md) var(--r-md); }
-.lead .dossier__tab { position: absolute; top: 0; left: 0; width: 46%; height: 2.5rem; display: flex; align-items: center; padding-left: var(--s-4); background: var(--c-raised); border-radius: var(--r-md) var(--r-md) 0 0; }
-.lead .dossier__tab span, .lead .dossier__status { font: 400 var(--fs-xs)/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-muted); }
-.lead .dossier__sheet { position: absolute; left: 1rem; right: 1rem; top: 2.75rem; height: 60%; background: var(--c-text); border-radius: var(--r-sm); transform: rotate(-2deg); }
-.lead .dossier__sheet::before { content: ''; position: absolute; left: 1rem; right: 4.5rem; top: 0.6rem; height: 2.4rem; background: repeating-linear-gradient(180deg, var(--c-redact) 0 0.5rem, transparent 0.5rem 0.9rem); }
-.lead .dossier__front { position: absolute; overflow: hidden; inset: 5.5rem 0 0 0; display: flex; flex-direction: column; justify-content: flex-start; gap: var(--s-3); padding: var(--s-5); background: var(--c-surface); border: 1px solid var(--c-raised); border-radius: var(--r-md); box-shadow: var(--shadow-lift); }
-.lead .dossier__name { font: 400 clamp(2rem, 5vw, 2.75rem)/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
-.lead .dossier__bars { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
-.lead .dossier__bars i { display: block; height: 0.875rem; background: var(--c-redact); border-radius: 1px; }
-.lead .dossier__bars i:nth-child(1) { width: 92%; }
-.lead .dossier__bars i:nth-child(2) { width: 74%; }
-.lead .dossier__bars i:nth-child(3) { width: 58%; }
-.lead .dossier__bars i:nth-child(4) { width: 82%; }
-.lead .dossier__bars i:nth-child(5) { width: 46%; }
-.lead .dossier__clip { position: absolute; z-index: 2; top: 2.6rem; right: 3rem; width: 1.6rem; height: 4.4rem; border: 3px solid var(--c-brass); border-radius: 0.9rem; }
-.lead .dossier__clip::after { content: ''; position: absolute; inset: 0.5rem 0.2rem 0.9rem; border: 3px solid var(--c-brass); border-radius: 0.6rem; }
-.lead .dossier__stamp { position: absolute; z-index: 3; right: -1rem; bottom: 1.25rem; transform: rotate(-9deg); padding: var(--s-2) var(--s-4); background: rgb(15 15 15 / 0.85); border: 3px solid var(--c-string-solid); border-radius: var(--r-sm); color: var(--c-string-solid); font: 400 2rem/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
-.lead .dossier__stamp small { display: block; margin-top: 2px; font: 400 0.75rem/1.2 var(--font-mono); letter-spacing: 0.06em; }
+/* Case file on the desk (sign in): a manila folder, the one object in the app made of kraft stock. A desk object,
+   so it may tilt, carry a clip and wear a stamp; it lands once on mount and its cover swings open while the Google
+   redirect starts. Decorative only (aria-hidden). */
+.lead .dossier-spot { display: grid; place-items: center; perspective: 2200px; }
+.lead .dossier {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.35' intercept='.68'/%3E%3CfeFuncG type='linear' slope='.35' intercept='.68'/%3E%3CfeFuncB type='linear' slope='.35' intercept='.68'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.3' intercept='.75'/%3E%3CfeFuncG type='linear' slope='.3' intercept='.75'/%3E%3CfeFuncB type='linear' slope='.3' intercept='.75'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  --wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3 2.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+  --tilt: 2deg;
+  position: relative;
+  width: min(calc(100% - 2rem), 26rem);
+  margin-top: 2.25rem; /* room for the tab */
+  container-type: inline-size;
+  transform: rotate(var(--tilt));
+}
+.lead .dossier__stock { background-color: var(--fill, var(--c-manila)); background-image: var(--grain), var(--mottle); background-blend-mode: multiply, multiply; }
+.lead .dossier__under { position: absolute; inset: -0.5rem -1.5rem 1.25rem 1.25rem; --fill: var(--c-manila-deep); border-radius: 3px; transform: rotate(-6deg); filter: brightness(0.5); box-shadow: 0 14px 30px rgb(0 0 0 / 0.5); }
+.lead .dossier__back { position: absolute; inset: 0; --fill: var(--c-manila-deep); border-radius: 0 var(--r-md) var(--r-md) var(--r-md); box-shadow: 0 24px 48px rgb(0 0 0 / 0.55), 0 3px 6px rgb(0 0 0 / 0.4); }
+.lead .dossier__tab {
+  position: absolute; left: 0; bottom: 100%; min-width: 60%; height: 2.25rem;
+  display: flex; align-items: center; gap: 0.6rem; padding: 0 var(--s-6) 0 var(--s-4); white-space: nowrap;
+  --fill: var(--c-manila-deep);
+  border-radius: 6px 10px 0 0; clip-path: polygon(0 0, 92% 0, 100% 100%, 0 100%);
+  font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-manila-ink);
+}
+.lead .dossier__sheet { position: absolute; top: -0.6rem; right: -0.9rem; bottom: 1.2rem; width: 92%; background: var(--c-file-paper) var(--grain); background-blend-mode: multiply; border-radius: 1px; transform: rotate(1.6deg); box-shadow: 0 2px 4px rgb(0 0 0 / 0.25); }
+.lead .dossier__sheet::before { content: ''; position: absolute; right: 0.25rem; top: 2.5rem; width: 0.9rem; height: 60%; background: repeating-linear-gradient(180deg, rgb(20 20 20 / 0.45) 0 2px, transparent 2px 14px); }
+.lead .dossier__print { position: absolute; top: -2.6rem; right: 2.4rem; width: 8.5rem; height: 6rem; padding: 0.35rem 0.35rem 0; background: var(--c-polaroid); transform: rotate(-6deg); box-shadow: 0 3px 8px rgb(0 0 0 / 0.35); transition: opacity 200ms; }
+.lead .dossier__print::before { content: ''; display: block; height: 100%; background: var(--grain), linear-gradient(160deg, #6e6e6c 0%, #3a3a39 45%, #1d1d1c 100%); background-blend-mode: multiply; }
+
+/* Revealed when the cover swings open. */
+.lead .dossier__inside { position: absolute; inset: 0.9rem; display: grid; align-content: start; gap: var(--s-3); padding: var(--s-6) 1.75rem; background: var(--c-file-paper) var(--grain); background-blend-mode: multiply; color: var(--c-ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+.lead .dossier__inside p { margin: 0; color: var(--c-ink-muted); }
+.lead .dossier__inside .dossier__typed { font: 400 var(--fs-xs)/1.6 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.lead .dossier__inside .dossier__inside-title { margin-top: var(--s-1); font: 400 clamp(2rem, 11cqi, 3rem)/0.95 var(--font-display); text-transform: uppercase; color: var(--c-ink); }
+.lead .dossier__scan { display: block; height: 2px; background: var(--c-redact); transform-origin: left; transform: scaleX(0); }
+.lead .dossier__bars { display: grid; gap: var(--s-2); margin-top: var(--s-3); }
+.lead .dossier__bars i { display: block; height: 0.8rem; background: var(--c-redact); }
+.lead .dossier__bars i:nth-child(1) { width: 88%; }
+.lead .dossier__bars i:nth-child(2) { width: 64%; }
+.lead .dossier__bars i:nth-child(3) { width: 76%; }
+
+.lead .dossier__cover { position: relative; z-index: 2; transform-origin: left center; transform-style: preserve-3d; transition: transform 1100ms var(--ease-out); }
+.lead .dossier__face {
+  position: relative; aspect-ratio: 8.5 / 11;
+  border-radius: 0 var(--r-md) var(--r-md) var(--r-md);
+  backface-visibility: hidden;
+  box-shadow: inset 0 0 0 1px var(--c-manila-edge), inset 0 -40px 50px -40px rgb(40 25 5 / 0.35), 0 1px 2px rgb(0 0 0 / 0.35);
+}
+.lead .dossier__face::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(ellipse 80% 60% at 70% 10%, rgb(255 236 190 / 0.22), transparent 70%); mix-blend-mode: soft-light; }
+.lead .dossier__face::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0.7rem; height: 0.45rem; pointer-events: none; border-top: 1px solid rgb(0 0 0 / 0.14); border-bottom: 1px solid rgb(0 0 0 / 0.14); }
+.lead .dossier__inner { position: absolute; inset: 0; --fill: var(--c-manila-inner); border-radius: var(--r-md) 0 var(--r-md) var(--r-md); transform: rotateY(180deg); backface-visibility: hidden; box-shadow: inset 0 0 0 1px var(--c-manila-edge), inset -30px 0 40px -30px rgb(0 0 0 / 0.35); }
+
+/* Typed filing label glued to the cover. */
+.lead .dossier__label { position: absolute; left: 9%; top: 9%; width: 62%; margin: 0; padding: 0.7rem 0.9rem 0.8rem; background: var(--c-file-paper) var(--grain); background-blend-mode: multiply; box-shadow: 0 1px 1px rgb(60 40 10 / 0.35); transform: rotate(-0.8deg); font: 400 0.75rem/1.25 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-ink-muted); }
+.lead .dossier__label div { display: flex; gap: var(--s-2); align-items: baseline; padding: 0.3rem 0; border-bottom: 1px solid rgb(40 40 40 / 0.25); }
+.lead .dossier__label div:last-child { border-bottom: 0; }
+.lead .dossier__label dt { font-weight: 700; color: var(--c-ink); }
+.lead .dossier__label dd { margin: 0; }
+.lead .dossier__label .dossier__redacted { flex: 1; height: 0.65rem; background: var(--c-redact); }
+
+/* The stamp: one big word, worn ink soaked into the kraft. Sized to the folder (cqi), not the viewport. */
+.lead .dossier__stamp {
+  position: absolute; left: 50%; top: 58%; margin: 0;
+  padding: 0.5rem 1.1rem 0.4rem;
+  border: 5px solid var(--c-stamp-ink); border-radius: var(--r-md);
+  color: var(--c-stamp-ink);
+  font: 400 12cqi/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  mix-blend-mode: multiply;
+  mask-image: var(--wear); mask-size: 300px 120px;
+}
+.lead .dossier__clip { position: absolute; z-index: 3; top: -3.4rem; right: 4.6rem; width: 1.6rem; height: 5.2rem; filter: drop-shadow(1px 3px 2px rgb(0 0 0 / 0.45)); transform: rotate(-4deg); transition: opacity 200ms; }
+.lead .dossier__clip svg { display: block; width: 100%; height: 100%; }
+.lead .dossier__wire-edge { stop-color: var(--c-pin-shadow); }
+.lead .dossier__wire-hi { stop-color: var(--c-brass); }
+
+/* Open while the redirect starts: the cover swings to about 105deg, not flat, so it never covers the sign-in column. */
+.lead .dossier.is-open .dossier__cover { transform: rotateY(-105deg); }
+.lead .dossier.is-open .dossier__clip, .lead .dossier.is-open .dossier__print { opacity: 0; }
+
+/* Arrival: one authored moment. The file lands, papers slip out, the clip goes on, the stamp comes down. */
+@media (prefers-reduced-motion: no-preference) {
+  .lead .dossier { animation: dossier-land 760ms var(--ease-out) backwards; }
+  .lead .dossier__under { animation: dossier-settle 900ms var(--ease-out) 80ms backwards; }
+  .lead .dossier__sheet { animation: dossier-sheet 700ms var(--ease-out) 320ms backwards; }
+  .lead .dossier__print { animation: dossier-print 700ms var(--ease-out) 420ms backwards; }
+  .lead .dossier__clip { animation: dossier-clip 380ms var(--ease-out) 640ms backwards; }
+  .lead .dossier__stamp { animation: dossier-stamp 520ms cubic-bezier(0.5, 0, 0.75, 0) 980ms backwards; }
+  .lead .dossier__cover { animation: dossier-thud 260ms var(--ease-out) 1180ms backwards; }
+  .lead .dossier.is-open .dossier__scan { animation: dossier-scan 2.4s var(--ease-out) 700ms both; }
+}
+@keyframes dossier-land { from { transform: translate(60px, 50px) rotate(9deg); opacity: 0; } 40% { opacity: 1; } to { transform: rotate(var(--tilt)); } }
+@keyframes dossier-settle { from { transform: rotate(-12deg) translate(-40px, 30px); opacity: 0; } to { transform: rotate(-6deg); opacity: 1; } }
+@keyframes dossier-sheet { from { transform: translateX(-28px) rotate(0deg); } to { transform: rotate(1.6deg); } }
+@keyframes dossier-print { from { transform: translateY(40px) rotate(0deg); } to { transform: rotate(-6deg); } }
+@keyframes dossier-clip { from { transform: translateY(-14px) rotate(-4deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }
+@keyframes dossier-stamp { 0% { transform: translate(-50%, -50%) rotate(-20deg) scale(1.9); opacity: 0; } 60% { opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(-12deg) scale(1); opacity: 1; } }
+@keyframes dossier-thud { 35% { transform: translateY(2px) scale(0.997); } }
+@keyframes dossier-scan { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .lead .dossier__cover { transition: opacity 200ms; }
+  .lead .dossier.is-open .dossier__cover { transform: none; opacity: 0; }
+  .lead .dossier.is-open .dossier__scan { transform: scaleX(1); }
+}
+
+/* Phone: the file is the hero above the sign-in, so the button stays in reach without scrolling. */
 @media (max-width: 759px) {
-  .lead .signin__grid { align-content: start; }
-  .lead .dossier { width: min(60%, 13rem); aspect-ratio: 1 / 1.05; margin-top: var(--s-2); }
-  .lead .dossier__front { overflow: hidden; padding: var(--s-4); }
-  .lead .dossier__name { font-size: 1.5rem; }
-  .lead .dossier__bars i:nth-child(n + 4) { display: none; }
-  .lead .dossier__stamp { font-size: 1.125rem; right: -0.75rem; bottom: -0.75rem; }
-  .lead .dossier__clip { right: 1.5rem; }
+  .lead .signin__grid { align-content: start; gap: var(--s-5); padding-top: var(--s-6); }
+  .lead .dossier-spot { order: -1; }
+  .lead .dossier { --tilt: 2.5deg; width: min(64vw, 17rem); margin-top: 1.9rem; }
+  .lead .dossier__under { display: none; }
+  .lead .dossier__print { width: 5.6rem; height: 4rem; right: 1.4rem; top: -2rem; }
+  .lead .dossier__clip { right: 2.8rem; top: -2.8rem; width: 1.3rem; height: 4.2rem; }
+  .lead .dossier__tab { height: 1.9rem; padding: 0 var(--s-5) 0 0.7rem; font-size: 0.6875rem; }
+  .lead .dossier__label { font-size: 0.5625rem; padding: 0.45rem 0.6rem 0.5rem; }
+  .lead .dossier__label div { padding: 0.2rem 0; }
+  .lead .dossier__stamp { border-width: 4px; }
+  .lead .dossier__inside { padding: 1.25rem var(--s-4); gap: var(--s-2); }
+  .lead .dossier__inside .dossier__typed { font-size: 0.625rem; }
+  .lead .dossier__inside p { font-size: var(--fs-xs); }
 }
 
 /* Desk backdrop (case list, status screens): the sign-in stripes plus a lamp spot top right.
@@ -107,7 +195,7 @@
 .lead .case-index { margin: 0; display: flex; align-items: baseline; gap: var(--s-3); }
 .lead .case-index strong { font: 400 3rem/0.9 var(--font-display); color: var(--c-brass); }
 .lead .cases { list-style: none; margin: var(--s-8) 0 0; padding: 0; display: grid; gap: var(--s-7); }
-/* A case folder: flat and level like every panel. The tab is the same raised device as the sign-in dossier;
+/* A case folder: flat and level like every panel. The tab is a raised device like a folder tab;
    only the cover is a desk object (tilt, lift and pin). The whole folder opens the case: the button stretches
    its hit area over it (see .case .btn::after). */
 .lead .case { position: relative; display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--s-4); align-items: center; padding: var(--s-5) var(--s-4); background: var(--c-surface); border: 1px solid var(--c-raised); border-radius: 0 var(--r-md) var(--r-md) var(--r-md); }
@@ -158,6 +246,8 @@
 .lead .desk__tabs { position: fixed; inset: auto 0 0 0; z-index: 10; display: flex; background: var(--c-desk); border-top: 1px solid var(--c-line); padding-bottom: var(--safe-bottom); }
 .lead .tab { position: relative; flex: 1; min-height: var(--nav-h); min-width: var(--tap); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1); background: transparent; border: 0; color: var(--c-text-muted); font: 400 var(--fs-xs)/1.2 var(--font-sans); cursor: pointer; }
 .lead .tab svg { width: 1.5rem; height: 1.5rem; }
+.lead .tab__icon { position: relative; display: inline-flex; }
+.lead .tab__dot { position: absolute; top: -2px; right: -5px; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--c-string-solid); border: 2px solid var(--c-desk); }
 .lead .tab:hover { color: var(--c-text); }
 .lead .tab[aria-selected='true'] { color: var(--c-brass); font-weight: 700; box-shadow: none; }
 .lead .tab[aria-selected='true']::before { content: ''; position: absolute; top: 0; left: 50%; width: 1.75rem; height: 3px; margin-left: -0.875rem; background: var(--c-brass); }

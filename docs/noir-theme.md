@@ -41,6 +41,8 @@ The noir values are the global defaults for the token names (`--c-*`, `--font-*`
 | `--c-string` / `--c-string-solid` | `#ff6a6a` / `#ff2d2d` | alarm text / alarm fills and borders |
 | `--c-wine`, `--c-wine-bg` | `#5c0a0a`, `#1d0b0b` | wrong or rejected states (Lead) |
 
+Sign-in dossier only, manila stock: cover `--c-manila` `#d3b47c`, back and tab `--c-manila-deep` `#b8955a`, inside of the cover `--c-manila-inner` `#c7a76d`, edge `--c-manila-edge`, ink `--c-manila-ink` `#1d160c`, label and sheet paper `--c-file-paper` `#ece6d6`, stamp ink `--c-stamp-ink` `#a3221b`. Nothing else uses kraft.
+
 Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-it `#f1d964` with ink `#0f0f0f`, polaroid frame `#d8d8d5`, notebook sheet `#d4d4d4`, phone metal `#2a2b2d`. Caveat is the handwriting font and is used only on post-its and the notebook.
 
 ## Type
@@ -68,7 +70,7 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 **Desk backdrop (`.lead-room`).** Sign in, the case list and every Lead `StatusPanel` sit on the same static backdrop: the faint brass stripes plus one lamp spot at the top right, both fixed and behind the content (`z-index: -1`). Text never sits on it directly. A nested `.lead-room` draws nothing, so a status panel inside the case list does not double it.
 
-**Dossier (sign in).** A closed case file as a desk object: raised back and tab, a paper sheet, a brass clip, a surface front with redaction bars and a red `CONFIDENCIAL` stamp, tilted 2.5deg. Decorative (`aria-hidden`). Tilt, clip and stamp belong to desk objects like this and the Display objects, never to panels.
+**Dossier (sign in).** The one object made of manila kraft stock: a folder on the desk beside the sign-in column (above it on phone, so the Google button stays in reach), tilted 2deg, with an older case under it on wider screens. Back, tab ("Expediente") and cover are `--c-manila*` with paper grain and mottling; a typed filing label (`--c-file-paper`, mono, Caso redacted / Estado / Archivo), a typed sheet and a print peek out, a brass clip holds the print, and one big worn `CONFIDENCIAL` stamp in `--c-stamp-ink` (sized to the folder with `cqi`, multiplied into the kraft). Motion is its own: on mount the file lands, the papers slip out, the clip goes on and the stamp comes down (about 1.4s, once); while the Google redirect starts the cover swings open to about 105deg (never flat, so it never covers the sign-in column) on a sheet reading "Abriendo el expediente…", and swings shut if sign-in fails or stalls. Reduced motion: no arrival, the cover fades instead of swinging. Decorative (`aria-hidden`); the button carries the state. Tilt, clip and stamp belong to desk objects like this and the Display objects, never to panels.
 
 **Case folder (Lead case list).** One folder per case: a flat `--c-surface` panel with a 1px `--c-raised` border, square top-left corner and a `--c-raised` mono tab ("Caso Nº 001", the list position). Only the cover is a desk object: tilted -2deg, `--c-text` frame, `--shadow-lift`, brass pin. The meta block is a `<dl>` with mono labels on dashed rules. The whole folder opens the case (the button's `::after` overlay); hover and keyboard focus (`:focus-visible` on the button) light the folder border. Header counter: zero-padded brass number plus a plural mono label.
 
@@ -78,7 +80,6 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 **Buttons.** 2px border, `--r-md`.
 - Primary: `--c-brass` fill, `--c-on-brass` text. One per panel. On the case list only a sole case gets it; with several cases every button stays secondary until the API says which one is in progress.
-- Detective join: on sign-in a full-width secondary button under the Google button ("Soy detective: unirme con un código"), 44px, so a friend who lands here finds it.
 - Google sign-in: the one allowed exception to the single yellow action. A white button with the Google glyph on the sign-in screen, kept recognisable for brand reasons.
 - Secondary: transparent, `--c-text`, border `--c-line`; border goes brass on hover and focus.
 - Ink: dark fill with yellow text, for the single "next step" panel on the Lead desk.

@@ -4,16 +4,16 @@ import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { ConnectionLamp } from '../components/ConnectionLamp'
-import { IconFolder, IconKey, IconPeople } from '../components/Icons'
+import { DeskPanel, DeskShell } from '../components/DeskShell'
+import { IconFolder, IconPeople } from '../components/Icons'
 import { StatusPanel } from '../components/StatusPanel'
 import { APP_NAME } from '../config'
 import { TERMINAL_EVENTS, useInvestigationStream, type StreamEvent } from '../live/useInvestigationStream'
 import { seatStore } from '../seat/seatStore'
-import { useMediaQuery } from '../display/useMediaQuery'
 import '../styles/detective.css'
-import { CaseView } from './CaseView'
 import { CharactersView } from './CharactersView'
-import { announcementKey, marksCaseAsNew, outcomeFor, TABS, type DetectiveTab, type Outcome } from './detectiveModel'
+import { announcementKey, marksEvidenceAsNew, outcomeFor, type DetectiveTab, type Outcome } from './detectiveModel'
+import { EvidenceView } from './EvidenceView'
 import { OutcomeSheet } from './OutcomeSheet'
 
 const SIGNED_URL_REFRESH_MS = 3 * 60 * 60 * 1000 // portraits are signed for 4 hours
@@ -23,10 +23,11 @@ export default function DetectiveLive() {
   const { investigationId = '' } = useParams()
   const seat = seatStore.get(investigationId, 'DETECTIVE')
   const hasSeat = seat?.role === 'DETECTIVE'
-  const sideBySide = useMediaQuery('(min-width: 768px)')
 
-  const [tab, setTab] = useState<DetectiveTab>('case')
-  const [caseIsNew, setCaseIsNew] = useState(false)
+  const [tab, setTab] = useState<DetectiveTab>('evidence')
+  const [evidenceIsNew, setEvidenceIsNew] = useState(false)
+  // A hint revealed while the detectives are looking: the newest card is marked until the stage changes or they leave.
+  const [hintIsFresh, setHintIsFresh] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [announcement, setAnnouncement] = useState('')
   // Who the room has ruled out. Built from live events only: the API does not tell a detective (yet).
@@ -53,7 +54,9 @@ export default function DetectiveLive() {
       if (TERMINAL_EVENTS.has(event.type)) setTerminal(event.type === 'investigation.canceled' ? 'canceled' : 'ended')
       // A replayed event refreshed state already: no dot, no stamp, no announcement.
       if (event.replayed) return
-      if (marksCaseAsNew(event, tab, sideBySide)) setCaseIsNew(true)
+      if (marksEvidenceAsNew(event, tab)) setEvidenceIsNew(true)
+      if (event.type === 'stage.hintRevealed') setHintIsFresh(true)
+      if (event.type === 'stage.unlocked') setHintIsFresh(false)
       const next = outcomeFor(event)
       if (next) setOutcome(next)
       if (next?.kind === 'wrong' && next.characterId) {
@@ -63,7 +66,7 @@ export default function DetectiveLive() {
       const key = announcementKey(event)
       if (key) setAnnouncement(t(key))
     },
-    [tab, sideBySide, t],
+    [tab, t],
   )
   const stream = useInvestigationStream(investigationId, 'DETECTIVE', hasSeat, onEvent)
   if (stream === 'open' && !wasOpen) setWasOpen(true)
@@ -105,75 +108,82 @@ export default function DetectiveLive() {
   const charStatus = characters.isError ? 'error' : characters.isSuccess ? 'ready' : 'loading'
   const select = (next: DetectiveTab) => {
     setTab(next)
-    if (next === 'case') setCaseIsNew(false)
+    if (next === 'evidence') setEvidenceIsNew(false)
+    else setHintIsFresh(false)
   }
+  const hints = state.data?.currentStage?.hints ?? []
+  const freshHint = hintIsFresh && hints.length > 0 ? Math.max(...hints.map((h) => h.number)) : undefined
+  const sections = [
+    { id: 'evidence', Icon: IconFolder, label: t('detective.tabs.evidence'), newLabel: evidenceIsNew ? t('detective.tabs.new') : undefined },
+    { id: 'suspects', Icon: IconPeople, label: t('detective.tabs.suspects') },
+  ] as const
+  const who = <p className="who" translate="no">{seat?.name ? t('detective.header.you', { name: seat.name }) : t('detective.header.anon')}</p>
+  const brand = (
+    <p className="brand" translate="no">
+      {APP_NAME}
+    </p>
+  )
 
-  return (
-    <div className="detective">
-      <a className="skip-link" href="#main">
-        {t('common.skipToContent')}
-      </a>
-      <header className="dhead">
-        <span className="dhead__brand">
-          <IconKey size={22} /> <span className="dhead__brand-name" translate="no">{APP_NAME}</span>
-        </span>
-        <p className="dhead__who" translate="no">{seat?.name ? t('detective.header.you', { name: seat.name }) : t('detective.header.anon')}</p>
-        {!finished && <ConnectionLamp state={stream} />}
-      </header>
-
-      <main className="dbody" id="main">
-        {!finished && <h1 className="sr-only">{t('detective.title')}</h1>}
-        {finished ? (
-          <section className="notebook nb nb--end" aria-labelledby="end-title">
-            <p className="dstamp dstamp--ok">{t('detective.end.stamp')}</p>
-            <h1 className="nb__title" id="end-title">
-              {t('detective.end.title')}
-            </h1>
-            <p className="nb__text">{t('detective.end.text')}</p>
-          </section>
-        ) : (
-          <>
-            {(sideBySide || tab === 'case') && (
-              <div className="dcol" id="panel-case">
-                <CaseView investigationId={investigationId} state={state.data} failed={state.isError} onRetry={() => void state.refetch()} />
-              </div>
-            )}
-            {(sideBySide || tab === 'characters') && (
-              <div className="dcol" id="panel-characters">
-                <CharactersView characters={characters.data ?? []} ruledOut={[...new Set([...(state.data?.accusedCharacters ?? []), ...ruledOut])]} status={charStatus} onRetry={() => void characters.refetch()} />
-              </div>
-            )}
-          </>
-        )}
-      </main>
-
-      {!sideBySide && !finished && (
-        <nav className="tabbar" aria-label={t('detective.tabs.label')}>
-          {TABS.map((id) => {
-            const active = tab === id
-            const Icon = id === 'case' ? IconFolder : IconPeople
-            return (
-              <button key={id} type="button" className={`tabbar__tab${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined} aria-controls={active ? `panel-${id}` : undefined} onClick={() => select(id)}>
-                <span className="tabbar__icon">
-                  <Icon size={24} />
-                  {id === 'case' && caseIsNew && (
-                    <>
-                      <span className="tabbar__dot" aria-hidden="true" />
-                      <span className="sr-only">{t('detective.tabs.new')}</span>
-                    </>
-                  )}
-                </span>
-                {t(`detective.tabs.${id}`)}
-              </button>
-            )
-          })}
-        </nav>
-      )}
-
+  const live = (
+    <>
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
       {outcome && <OutcomeSheet outcome={outcome} accused={accused} onDismiss={dismissOutcome} />}
+    </>
+  )
+
+  if (finished) {
+    return (
+      <div className="shell lead detective">
+        <a className="skip-link" href="#main">
+          {t('common.skipToContent')}
+        </a>
+        <header className="dend__top">
+          {brand}
+          {who}
+        </header>
+        <main className="dend" id="main">
+          <section className="masthead" aria-labelledby="end-title">
+            <span className="rule-red" aria-hidden="true" />
+            <p className="dstamp dstamp--ok">{t('detective.end.stamp')}</p>
+            <h1 className="display" id="end-title">
+              {t('detective.end.title')}
+            </h1>
+            <p className="challenge">{t('detective.end.text')}</p>
+          </section>
+        </main>
+        {live}
+      </div>
+    )
+  }
+
+  return (
+    <div className="shell lead detective">
+      <a className="skip-link" href="#main">
+        {t('common.skipToContent')}
+      </a>
+      <DeskShell
+        label={t('detective.tabs.label')}
+        sections={sections}
+        active={tab}
+        onSelect={select}
+        brand={brand}
+        status={
+          <>
+            {who}
+            <ConnectionLamp state={stream} />
+          </>
+        }
+      >
+        <DeskPanel id="evidence" active={tab === 'evidence'}>
+          <EvidenceView investigationId={investigationId} state={state.data} failed={state.isError} onRetry={() => void state.refetch()} freshHint={freshHint} />
+        </DeskPanel>
+        <DeskPanel id="suspects" active={tab === 'suspects'}>
+          <CharactersView characters={characters.data ?? []} ruledOut={[...new Set([...(state.data?.accusedCharacters ?? []), ...ruledOut])]} status={charStatus} onRetry={() => void characters.refetch()} />
+        </DeskPanel>
+      </DeskShell>
+      {live}
     </div>
   )
 }

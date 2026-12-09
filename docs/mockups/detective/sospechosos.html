@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detective · Sospechosos (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../lead/desk-v3.css">
+<link rel="stylesheet" href="detective.css">
+<script src="../shared/cast.js"></script>
+</head>
+<body data-out="one">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 6.5a3.2 3.2 0 0 1 0 6M18 14.3c1.8.9 3 2.7 3 5.7"/></symbol>
+</svg>
+<div class="app">
+  <header class="topbar">
+    <span class="brand">Mystery</span>
+    <div class="chips"><span class="who">Detective Sharp Wren</span><span><span class="dot"></span> En directo</span></div>
+  </header>
+  <aside class="rail">
+    <nav class="nav" aria-label="Secciones">
+      <a href="evidencias.html"><svg class="icon"><use href="#i-folder"/></svg>Evidencias</a>
+      <a href="sospechosos.html" aria-current="page"><svg class="icon"><use href="#i-people"/></svg>Sospechosos</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="page">
+      <header class="mast mast-row">
+        <div>
+          <span class="rule-red" aria-hidden="true"></span>
+          <h1 class="display">Sospechosos</h1>
+        </div>
+        <p class="label">9 personajes · toca uno para verlo en grande</p>
+      </header>
+      <ul class="suspects-grid" id="grid"></ul>
+    </div>
+  </main>
+</div>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Descartados</b>
+  <button type="button" data-set="out:none">Ninguno</button>
+  <button type="button" data-set="out:one">1 descartado</button>
+  <span class="sep"></span><small>H oculta esta barra</small>
+</div>
+<script>
+  document.getElementById('grid').innerHTML = CAST.map((c) => '<li><button class="scard' + (c.id === 'bob' ? ' is-out" data-maybe="1' : '') + '" type="button" aria-label="Ver a ' + c.name + '"><span class="scard__photo"><img data-portrait="' + c.id + '" alt=""><span class="scard__tag">Descartado</span></span><span class="scard__name">' + c.name + '</span></button></li>').join('')
+  document.head.insertAdjacentHTML('beforeend', '<style>[data-out="none"] .scard.is-out img{filter:none}[data-out="none"] .scard.is-out .scard__tag{display:none}</style>')
+</script>
+</body>
+</html>

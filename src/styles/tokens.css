@@ -95,6 +95,15 @@
   --c-lamp: rgb(255 244 214 / 0.07);
   --c-string-board: #d6453a;
 
+  /* Manila case file (sign-in dossier only): kraft stock, its ink and the stamp ink. */
+  --c-manila: #d3b47c;
+  --c-manila-deep: #b8955a;
+  --c-manila-inner: #c7a76d;
+  --c-manila-edge: rgb(70 45 10 / 0.35);
+  --c-manila-ink: #1d160c;
+  --c-file-paper: #ece6d6;
+  --c-stamp-ink: #a3221b;
+
   --board-scale: 1;
   --fs-note: calc(var(--fs-lg) * var(--board-scale));
   --fs-name: calc(var(--fs-md) * 1.05 * var(--board-scale));
@@ -104,7 +113,6 @@
   --display-safe-y: 1rem;
 
   /* Detective */
-  --tabbar-h: 3.5rem;
 }
 @media (min-width: 1800px) {
   :root { --display-safe-x: 5vw; --display-safe-y: 5vh; }

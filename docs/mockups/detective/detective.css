@@ -1,0 +1,43 @@
+/* Detective desk (mockup). Same shell as the Lead (../lead/desk-v3.css); only two sections and no account footer. */
+.who { font: 400 0.8125rem/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }
+.stage-block { display: grid; gap: 0; }
+.stage-block .mast .display { font-size: 3.5rem; }
+.hints-head { display: flex; align-items: baseline; justify-content: space-between; margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--c-rule); }
+.hints { margin-top: var(--s-2); display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: calc(var(--s-5) + 1.75rem) var(--s-5); padding-top: 1.75rem; }
+.hints .file { margin-top: 0; min-height: 0; }
+.hints .file__body { min-height: 0; }
+.hints .file.is-new { border-color: var(--c-brass); }
+.hints .file.is-new .file__tab { background: var(--c-brass); color: var(--c-on-brass); }
+.hints .file.is-new .file__tab .state { color: var(--c-on-brass); }
+.hints-empty { margin-top: var(--s-3); }
+
+[data-hints="none"] :is(.h-one, .h-two) { display: none; }
+[data-hints="one"] :is(.h-none, .h-two) { display: none; }
+[data-hints="two"] :is(.h-none) { display: none; }
+[data-hints="one"] .h-one .file, [data-hints="one"] .h-one { }
+[data-hints="two"] .h-one .file { border-color: var(--c-line); }
+[data-hints="two"] .h-one .file__tab { background: var(--c-raised); color: var(--c-text); }
+[data-hints="two"] .h-one .file__tab .state { color: var(--c-brass); }
+
+/* Sospechosos: flat cards, photo on raised, League Gothic name */
+.suspects-grid { margin-top: var(--s-5); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-5); max-width: 62rem; }
+.scard { all: unset; box-sizing: border-box; display: flex; flex-direction: column; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); cursor: pointer; transition: border-color 140ms var(--ease); }
+.scard:hover { border-color: var(--c-brass); }
+.scard:focus-visible { outline: 3px solid var(--c-brass); outline-offset: 3px; }
+.scard__photo { position: relative; margin: var(--s-2) var(--s-2) 0; aspect-ratio: 0.8; background: var(--c-raised); overflow: hidden; }
+.scard__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
+.scard__name { padding: var(--s-2) var(--s-2) var(--s-3); text-align: center; font: 400 1.5rem/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--c-text); }
+.scard.is-out .scard__photo img { filter: grayscale(1) contrast(0.9) brightness(0.8); }
+.scard__tag { position: absolute; left: var(--s-2); bottom: var(--s-2); padding: 0.3rem 0.5rem; background: #000; color: var(--c-text); font: 700 0.75rem/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; border-radius: var(--r-sm); display: none; }
+.scard.is-out .scard__tag { display: block; }
+[data-out="none"] .scard.is-out { }
+[data-out="none"] .scard[data-maybe] { }
+
+@media (max-width: 900px) {
+  .nav { grid-template-columns: repeat(2, 1fr); }
+  .stage-block .mast .display { font-size: 3rem; }
+  .hints { grid-template-columns: minmax(0, 1fr); }
+  main { padding-bottom: 6rem; }
+  .suspects-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4) var(--s-3); max-width: none; }
+  .scard__name { font-size: 1.25rem; }
+}

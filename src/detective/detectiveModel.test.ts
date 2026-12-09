@@ -1,20 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { announcementKey, codeFromHash, marksCaseAsNew, outcomeFor } from './detectiveModel'
+import { announcementKey, codeFromHash, marksEvidenceAsNew, outcomeFor } from './detectiveModel'
 
 const live = (type: string) => ({ type, replayed: false })
 
-describe('marksCaseAsNew', () => {
-  it('marks the Case tab when a stage or hint changes while another tab is open', () => {
-    expect(marksCaseAsNew(live('stage.hintRevealed'), 'characters', false)).toBe(true)
-    expect(marksCaseAsNew(live('stage.unlocked'), 'characters', false)).toBe(true)
+describe('marksEvidenceAsNew', () => {
+  it('marks the Evidencias tab when a stage or hint changes while Sospechosos is open', () => {
+    expect(marksEvidenceAsNew(live('stage.hintRevealed'), 'suspects')).toBe(true)
+    expect(marksEvidenceAsNew(live('stage.unlocked'), 'suspects')).toBe(true)
   })
-  it('stays quiet when the Case is open, both sections are visible, or the event was replayed', () => {
-    expect(marksCaseAsNew(live('stage.hintRevealed'), 'case', false)).toBe(false)
-    expect(marksCaseAsNew(live('stage.hintRevealed'), 'characters', true)).toBe(false)
-    expect(marksCaseAsNew({ type: 'stage.hintRevealed', replayed: true }, 'characters', false)).toBe(false)
+  it('stays quiet when Evidencias is open or the event was replayed', () => {
+    expect(marksEvidenceAsNew(live('stage.hintRevealed'), 'evidence')).toBe(false)
+    expect(marksEvidenceAsNew({ type: 'stage.hintRevealed', replayed: true }, 'suspects')).toBe(false)
   })
-  it('ignores events that are not about the case', () => {
-    expect(marksCaseAsNew(live('member.joined'), 'characters', false)).toBe(false)
+  it('ignores events that are not about the stage', () => {
+    expect(marksEvidenceAsNew(live('member.joined'), 'suspects')).toBe(false)
   })
 })
 

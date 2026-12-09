@@ -1,16 +1,13 @@
 import type { Page } from '@playwright/test'
 import { CHARACTERS, INVESTIGATION_ID, INVITE_CODE } from './support/backend'
-import { expectHealthyLayout, viewportKind } from './support/checks'
+import { expectHealthyLayout } from './support/checks'
 import { expect, test } from './support/fixtures'
 import { dropStream, joinDetective, QUERY_RETRY_TIMEOUT, stateReads, streamUrls } from './support/seats'
 
-// The detective is a phone view: under 768 px a tab bar switches Caso / Personajes, from 768 px both sit side by side.
-const narrow = () => viewportKind() === 'phone'
-
-/** Makes the Personajes section visible (a tab on a phone, already there otherwise). */
+/** Makes the Sospechosos section visible. */
 async function showCharacters(page: Page) {
-  if (narrow()) await page.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name: /Personajes/ }).click()
-  await expect(page.getByRole('heading', { name: 'Personajes' })).toBeVisible()
+  await page.getByRole('tablist', { name: 'Secciones' }).getByRole('tab', { name: /Sospechosos/ }).click()
+  await expect(page.getByRole('heading', { name: 'Sospechosos' })).toBeVisible()
 }
 
 test.describe('detective join', () => {
@@ -169,26 +166,18 @@ test.describe('detective characters view', () => {
     await expect(app.getByRole('button', { name: 'Ver a Elvira Montes' })).toBeVisible()
   })
 
-  test('on a phone the tab bar switches sections', async ({ app }) => {
-    test.skip(!narrow(), 'the tab bar only exists under 768 px')
+  test('the tabs switch between Evidencias (the landing) and Sospechosos', async ({ app }) => {
     await joinDetective(app)
-    const tabs = app.getByRole('navigation', { name: 'Secciones' })
-    await expect(tabs.getByRole('button', { name: /Caso/ })).toHaveAttribute('aria-current', 'page')
-    await expect(app.getByRole('heading', { name: 'Personajes' })).toHaveCount(0)
-
-    await tabs.getByRole('button', { name: /Personajes/ }).click()
-    await expect(tabs.getByRole('button', { name: /Personajes/ })).toHaveAttribute('aria-current', 'page')
-    await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toHaveCount(0)
-    await tabs.getByRole('button', { name: /Caso/ }).click()
+    const tabs = app.getByRole('tablist', { name: 'Secciones' })
+    await expect(tabs.getByRole('tab', { name: /Evidencias/ })).toHaveAttribute('aria-selected', 'true')
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
-  })
+    await expect(app.getByRole('heading', { name: 'Sospechosos' })).toBeHidden()
 
-  test('on tablet and wider both sections are on screen and there is no tab bar', async ({ app }) => {
-    test.skip(narrow(), 'phone layout is covered above')
-    await joinDetective(app)
-    await expect(app.getByRole('navigation', { name: 'Secciones' })).toHaveCount(0)
+    await tabs.getByRole('tab', { name: /Sospechosos/ }).click()
+    await expect(tabs.getByRole('tab', { name: /Sospechosos/ })).toHaveAttribute('aria-selected', 'true')
+    await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeHidden()
+    await tabs.getByRole('tab', { name: /Evidencias/ }).click()
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
-    await expect(app.getByRole('heading', { name: 'Personajes' })).toBeVisible()
   })
 })
 
@@ -230,24 +219,23 @@ test.describe('detective live events', () => {
     await expect(app.getByText('¿Quién fue?')).toBeVisible()
   })
 
-  test('a phone shows a "new" mark on the Caso tab when the case changes behind it', async ({ app, backend }) => {
-    test.skip(!narrow(), 'the tab bar only exists under 768 px')
+  test('the Evidencias tab shows a "new" mark when the stage changes behind it', async ({ app, backend }) => {
     await joinDetective(app)
     await showCharacters(app)
-    await expect(app.getByText('Novedades en el caso')).toHaveCount(0)
+    await expect(app.getByText('Novedades en las evidencias')).toHaveCount(0)
 
     backend.revealedHints = 1
     await backend.emit('stage.hintRevealed', { stageId: 's1', hintId: 'h0-1' })
-    await expect(app.getByText('Novedades en el caso')).toHaveCount(1)
+    await expect(app.getByText('Novedades en las evidencias')).toHaveCount(1)
 
-    await app.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name: /Caso/ }).click()
+    await app.getByRole('tablist', { name: 'Secciones' }).getByRole('tab', { name: /Evidencias/ }).click()
     await expect(app.getByText('Mira la hora del registro.')).toBeVisible()
-    await expect(app.getByText('Novedades en el caso')).toHaveCount(0)
+    await expect(app.getByText('Novedades en las evidencias')).toHaveCount(0)
   })
 
   test('replayed events refresh the state but do not mark, announce or stamp anything', async ({ app, backend }) => {
     await joinDetective(app)
-    if (narrow()) await showCharacters(app)
+    await showCharacters(app)
     const before = stateReads(backend)
 
     backend.revealedHints = 1
@@ -258,9 +246,9 @@ test.describe('detective live events', () => {
     await expect(app.getByText('Nueva pista revelada.')).toHaveCount(0)
     await expect(app.getByText('Acusación fallida.')).toHaveCount(0)
     await expect(app.getByText('Falso', { exact: true })).toHaveCount(0)
-    await expect(app.getByText('Novedades en el caso')).toHaveCount(0)
+    await expect(app.getByText('Novedades en las evidencias')).toHaveCount(0)
 
-    if (narrow()) await app.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name: /Caso/ }).click()
+    await app.getByRole('tablist', { name: 'Secciones' }).getByRole('tab', { name: /Evidencias/ }).click()
     await expect(app.getByText('Mira la hora del registro.')).toBeVisible()
   })
 
