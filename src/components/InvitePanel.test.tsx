@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { InvitePanel } from './InvitePanel'
-import { formatCountdown, joinLink } from './inviteUtils'
+import { joinLink } from './inviteUtils'
 
 const issueInviteCode = vi.fn()
 // A plain function: vi.fn tracks returned promises and flags a rejection as unhandled.
@@ -27,9 +27,7 @@ function setup() {
 }
 
 describe('inviteUtils', () => {
-  it('formats the countdown and keeps the code in the URL fragment', () => {
-    expect(formatCountdown(600)).toBe('10:00')
-    expect(formatCountdown(65)).toBe('1:05')
+  it('keeps the code in the URL fragment', () => {
     const link = joinLink('abc/def')
     expect(link).toContain('/join#code=abc%2Fdef')
     expect(link).not.toContain('?')
@@ -43,32 +41,67 @@ describe('InvitePanel', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('issues a code, shows the QR (code not shown), and counts down', async () => {
+  it('issues a code and opens the QR dialog, with no countdown and the code not shown', async () => {
     issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
     const user = userEvent.setup()
     setup()
     await user.click(screen.getByRole('button', { name: /generar código de invitación/i }))
-    expect(await screen.findByAltText(/código qr/i)).toBeInTheDocument()
-    expect(screen.getByText(/caduca en 10:00|caduca en 9:5\d/i)).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'Únete a la mesa' })
+    expect(await within(dialog).findByAltText(/código qr/i)).toBeInTheDocument()
+    expect(within(dialog).getByText('Escanéalo con el móvil. Vale durante 10 minutos.')).toBeInTheDocument()
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+    expect(screen.queryByText(/caduca en/i)).not.toBeInTheDocument()
     expect(screen.queryByText('secret-code')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Copiar código' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Código copiado')
+    await user.click(within(dialog).getByRole('button', { name: 'Copiar código' }))
+    expect(await within(dialog).findByRole('status')).toHaveTextContent('Código copiado')
     expect(await navigator.clipboard.readText()).toBe('secret-code')
     expect(issueInviteCode).toHaveBeenCalledWith('access', 'inv-1')
-    expect(screen.getByRole('button', { name: /código nuevo/i })).toBeInTheDocument()
+    expect(screen.getByText('Invitación activa')).toBeInTheDocument()
   })
 
-  it('shows the expired state when the countdown ends', async () => {
+  it('closes with the X and reopens from "Mostrar QR"', async () => {
+    issueInviteCode.mockResolvedValue({ code: 'c', expiresAt: new Date(Date.now() + 600_000).toISOString() })
+    const user = userEvent.setup()
+    setup()
+    await user.click(screen.getByRole('button', { name: /generar código de invitación/i }))
+    const dialog = await screen.findByRole('dialog', { name: 'Únete a la mesa' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cerrar' }))
+    expect(dialog).not.toHaveAttribute('open')
+    await user.click(screen.getByRole('button', { name: 'Mostrar QR' }))
+    expect(dialog).toHaveAttribute('open')
+    expect(issueInviteCode).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes on a click outside the box, but not on one inside it', async () => {
+    issueInviteCode.mockResolvedValue({ code: 'c', expiresAt: new Date(Date.now() + 600_000).toISOString() })
+    setup()
+    await userEvent.click(screen.getByRole('button', { name: /generar código de invitación/i }))
+    const dialog = await screen.findByRole('dialog', { name: 'Únete a la mesa' })
+    vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue({ left: 100, right: 400, top: 100, bottom: 500 } as DOMRect)
+    fireEvent.click(dialog, { clientX: 200, clientY: 200 })
+    expect(dialog).toHaveAttribute('open')
+    fireEvent.click(within(dialog).getByText('Escanéalo con el móvil. Vale durante 10 minutos.'))
+    expect(dialog).toHaveAttribute('open')
+    fireEvent.click(dialog, { clientX: 20, clientY: 20 })
+    expect(dialog).not.toHaveAttribute('open')
+  })
+
+  it('shows the expired state and closes the dialog when the code runs out, then renews', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     issueInviteCode.mockResolvedValue({ code: 'c', expiresAt: new Date(Date.now() + 3_000).toISOString() })
     setup()
     await userEvent.click(screen.getByRole('button', { name: /generar código de invitación/i }))
-    await screen.findByAltText(/código qr/i)
+    const dialog = await screen.findByRole('dialog', { name: 'Únete a la mesa' })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(4_000)
     })
     expect(screen.getByText(/ha caducado/i)).toBeInTheDocument()
-    expect(screen.queryByAltText(/código qr/i)).not.toBeInTheDocument()
+    expect(dialog).not.toHaveAttribute('open')
+    expect(screen.queryByRole('button', { name: 'Mostrar QR' })).not.toBeInTheDocument()
+    issueInviteCode.mockResolvedValue({ code: 'd', expiresAt: new Date(Date.now() + 600_000).toISOString() })
+    await userEvent.click(screen.getByRole('button', { name: 'Generar un código nuevo' }))
+    expect(issueInviteCode).toHaveBeenCalledTimes(2)
+    expect(await screen.findByText('Invitación activa')).toBeInTheDocument()
   })
 
   it('shows an in-voice error when the code cannot be issued', async () => {
@@ -83,19 +116,10 @@ describe('InvitePanel', () => {
     issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
     setup()
     await userEvent.click(screen.getByRole('button', { name: /generar código de invitación/i }))
-    await screen.findByAltText(/código qr/i)
+    const dialog = await screen.findByRole('dialog', { name: 'Únete a la mesa' })
     const user = userEvent.setup()
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'))
-    await user.click(screen.getByRole('button', { name: 'Copiar código' }))
-    expect(await screen.findByRole('textbox', { name: 'Código de invitación' })).toHaveValue('secret-code')
-  })
-
-  it('regenerates the code from the icon button', async () => {
-    issueInviteCode.mockResolvedValue({ code: 'a', expiresAt: new Date(Date.now() + 600_000).toISOString() })
-    setup()
-    await userEvent.click(screen.getByRole('button', { name: /generar código de invitación/i }))
-    await screen.findByAltText(/código qr/i)
-    await userEvent.click(screen.getByRole('button', { name: 'Generar un código nuevo' }))
-    expect(issueInviteCode).toHaveBeenCalledTimes(2)
+    await user.click(within(dialog).getByRole('button', { name: 'Copiar código' }))
+    expect(await within(dialog).findByRole('textbox', { name: 'Código de invitación' })).toHaveValue('secret-code')
   })
 })

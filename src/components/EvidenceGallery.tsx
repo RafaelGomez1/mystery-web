@@ -69,7 +69,7 @@ function EvidenceViewer({ evidence, onClose }: { evidence?: Evidence; onClose: (
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** Lead desk: one strip per unlocked stage (newest first) with document cards numbered across the whole case. */
+/** Lead desk: one strip per stage that has documents, plus the current one (newest first), with document cards numbered across the whole case. */
 function EvidenceFiles({
   evidences,
   stages,
@@ -109,7 +109,7 @@ function EvidenceFiles({
         {items.length === 0 ? (
           <div className="docs-empty">
             <IconFolder size={32} />
-            <p>{t(n === currentStage ? 'evidences.empty' : 'evidences.emptyStage')}</p>
+            <p>{t('evidences.empty')}</p>
           </div>
         ) : (
           <ul className="docs">
@@ -118,7 +118,7 @@ function EvidenceFiles({
                 <button type="button" className="doc" onClick={() => onOpen(e)}>
                   <span className="doc__tab">
                     {t('evidences.docTab', { n: pad(numbers.get(e.id) ?? 0) })}
-                  </span>
+                  </span>{' '}
                   <span className="doc__frame">
                     {broken.has(e.id) ? (
                       <span className="doc__broken">

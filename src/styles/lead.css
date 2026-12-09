@@ -248,6 +248,7 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
 .lead .count { font: 400 var(--fs-xs)/1.4 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }
 
 /* evidencias: document cards (the case-file card) in stage strips; the image always shows whole in a 3:4 frame */
+.lead .evidences--files { display: block; }
 .lead .strip { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-6); }
 .lead .strip:first-child, .lead .docs-stage:first-child .strip { margin-top: 0; }
 .lead .strip h3 { margin: 0; font: 700 0.875rem/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text); white-space: nowrap; }

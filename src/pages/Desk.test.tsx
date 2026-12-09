@@ -294,8 +294,9 @@ describe('Desk', () => {
     serve(() => state())
     renderDesk()
     await userEvent.click(await screen.findByRole('button', { name: 'Generar código de invitación' }))
-    expect(await screen.findByRole('timer')).toHaveTextContent('Caduca en')
-    expect(screen.getByRole('button', { name: 'Generar un código nuevo' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Únete a la mesa' })).toHaveAttribute('open')
+    expect(screen.getByRole('button', { name: 'Mostrar QR' })).toBeInTheDocument()
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
   })
 
   it('shows the invite error when issuing fails', async () => {

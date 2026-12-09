@@ -300,7 +300,7 @@ export default function Desk() {
                               <p>{t('desk.otherDevice')}</p>
                             </HelpTip>
                           </div>
-                          <p className="code">
+                          <p className="code" translate="no">
                             <span className="sr-only">{displayCode.split('').join(' ')}</span>
                             <span aria-hidden="true">{displayCode.slice(0, 4)}</span>
                             <span aria-hidden="true">{displayCode.slice(4)}</span>

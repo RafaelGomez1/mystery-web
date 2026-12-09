@@ -75,24 +75,38 @@ test.describe('desk layout and tabs', () => {
 })
 
 test.describe('invite panel', () => {
-  test('issues a code with its QR, countdown and link, and can renew it', async ({ app, backend }) => {
+  test('issues a code into a small QR dialog with no countdown, closes and reopens it', async ({ app, backend }) => {
     await openDesk(app)
     await openSection(app, 'Sala')
     await expect(app.getByRole('heading', { name: 'Invitar a los detectives' })).toBeVisible()
     await app.getByRole('button', { name: 'Generar código de invitación' }).click()
 
-    await expect(app.getByRole('img', { name: /Código QR para unirse/ })).toBeVisible()
-    await expect(app.getByRole('timer')).toContainText('Caduca en')
-    await expect(app.getByRole('button', { name: 'Copiar código' })).toBeVisible()
+    const qr = app.getByRole('dialog', { name: 'Únete a la mesa' })
+    await expect(qr).toBeVisible()
+    await expect(qr.getByRole('img', { name: /Código QR para unirse/ })).toBeVisible()
+    await expect(qr.getByRole('button', { name: 'Copiar código' })).toBeVisible()
+    await expect(qr.getByText('Escanéalo con el móvil. Vale durante 10 minutos.')).toBeVisible()
+    await expect(app.getByRole('timer')).toHaveCount(0)
     await expect(app.getByText(/join#code=/)).toHaveCount(0)
+    // Small, never full-screen: the desk stays visible around it.
+    const box = await qr.boundingBox()
+    const viewport = app.viewportSize()
+    expect(box && viewport && box.width < viewport.width).toBe(true)
     const issued = callsTo(backend, 'POST', /\/invite-code$/)
     expect(issued).toHaveLength(1)
     expect(issued[0].auth).toMatch(/^Bearer /)
+
+    await qr.getByRole('button', { name: 'Cerrar' }).click()
+    await expect(qr).toBeHidden()
+    await expect(app.getByText('Invitación activa')).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Mostrar QR' })).toBeFocused()
     await expectHealthyLayout(app)
 
-    await app.getByRole('button', { name: 'Generar un código nuevo' }).click()
-    await expect.poll(() => callsTo(backend, 'POST', /\/invite-code$/).length).toBe(2)
-    await expect(app.getByRole('img', { name: /Código QR para unirse/ })).toBeVisible()
+    await app.getByRole('button', { name: 'Mostrar QR' }).click()
+    await expect(qr).toBeVisible()
+    await app.keyboard.press('Escape')
+    await expect(qr).toBeHidden()
+    expect(callsTo(backend, 'POST', /\/invite-code$/)).toHaveLength(1)
   })
 
   test('an invite error shows the mapped message', async ({ app, backend }) => {
@@ -391,9 +405,26 @@ test.describe('board notes', () => {
   })
 })
 
-test('Evidencias renders its masthead and the evidence list', async ({ app }) => {
+test('Evidencias shows numbered document cards in stage strips, each image whole', async ({ app, backend }) => {
+  const doc = (id: string, name: string, w: number, h: number) => ({
+    id,
+    name,
+    stageId: 's1',
+    stageNumber: 1,
+    documentUrl: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#ccc"/></svg>`)}`,
+  })
+  backend.evidences = [doc('e1', 'Ticket del café', 200, 620), doc('e2', 'Plano de la estación', 960, 540)]
   await openDesk(app)
   await openSection(app, 'Evidencias')
   await expect(app.getByRole('heading', { level: 2, name: 'Evidencias', exact: true })).toBeVisible()
-  await expect(app.getByRole('heading', { level: 3, name: 'Pruebas' })).toBeVisible()
+  await expect(app.getByRole('heading', { level: 3, name: /Etapa 01/ })).toBeVisible()
+  await expect(app.getByRole('heading', { name: 'Pruebas' })).toHaveCount(0)
+  await expect(app.getByRole('button', { name: /Doc 01.*Ticket del café/ })).toBeVisible()
+  const map = app.getByRole('button', { name: /Doc 02.*Plano de la estación/ })
+  await expect(map).toBeVisible()
+  // contain, never cover: the image is never cropped by its frame
+  expect(await map.locator('img').evaluate((img) => getComputedStyle(img).objectFit)).toBe('contain')
+  await expectHealthyLayout(app)
+  await map.click()
+  await expect(app.getByRole('dialog', { name: 'Plano de la estación' })).toBeVisible()
 })

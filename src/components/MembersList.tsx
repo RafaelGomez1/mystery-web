@@ -71,9 +71,9 @@ export function MembersList({ investigationId }: { investigationId: string }) {
       {heading(count)}
       <ul className="roster">
         {members.data.map((m) => {
-          const label =
-            m.role === 'LEAD' ? t('members.lead') : m.role === 'DISPLAY' ? t('members.display') : (m.name ?? t('members.detective'))
-          const Icon = m.role === 'LEAD' ? IconBadge : m.role === 'DISPLAY' ? IconMagnifier : m.name ? null : IconPeople
+          const name = m.name || undefined
+          const label = m.role === 'LEAD' ? t('members.lead') : m.role === 'DISPLAY' ? t('members.display') : (name ?? t('members.detective'))
+          const Icon = m.role === 'LEAD' ? IconBadge : m.role === 'DISPLAY' ? IconMagnifier : name ? null : IconPeople
           return (
             <li className={`badge${m.role === 'LEAD' ? ' badge--me' : ''}`} key={m.id}>
               <span className="badge__av" aria-hidden="true">

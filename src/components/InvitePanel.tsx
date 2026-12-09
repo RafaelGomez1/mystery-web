@@ -18,6 +18,7 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
   const [open, setOpen] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const showRef = useRef<HTMLButtonElement>(null)
+  const issueRef = useRef<HTMLButtonElement>(null)
 
   const issue = useMutation({
     mutationFn: async () => api.issueInviteCode((await getTokens()).accessToken, investigationId),
@@ -81,8 +82,8 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
 
   const close = () => {
     setOpen(false)
-    // The "Generar" button the dialog opened from is gone by now: hand focus to the one that reopens it.
-    requestAnimationFrame(() => showRef.current?.focus())
+    // The button the dialog opened from is gone by now: focus "Mostrar QR", or "Generar un código nuevo" after an expiry.
+    requestAnimationFrame(() => (showRef.current ?? issueRef.current)?.focus())
   }
 
   const isCopied = Boolean(code) && copied === code
@@ -112,7 +113,7 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
         </p>
       )}
       {!active && (
-        <button type="button" className="btn btn--primary invite__issue" onClick={() => issue.mutate()} disabled={issue.isPending}>
+        <button ref={issueRef} type="button" className="btn btn--primary invite__issue" onClick={() => issue.mutate()} disabled={issue.isPending}>
           {issue.isPending ? t('invite.issuing') : expired ? t('invite.renew') : t('invite.issue')}
         </button>
       )}

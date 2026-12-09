@@ -103,6 +103,14 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 **Suspect folders (Lead Tablero).** Notes are grouped in folders on a grid: a mono tab with the mugshot, name and count, the notes on a flat surface. The empty board is a pin icon with a title and one line.
 
+**Document cards (Lead Evidencias).** Each evidence image is a hint-file card: a mono tab "Doc 05" (one running number for the whole case), then the image in a 3:4 frame on `--c-desk` with `object-fit: contain` (never cropped), then the name. Grouped under stage strips: mono "Etapa 03 · actual" (the "actual" in brass), a 1px `--c-rule` line and a mono count. An empty current stage is a dashed `--c-rule` slot with a brass folder icon. Flat: no tilt or polaroid frame. Only the Lead uses this (`EvidenceGallery variant="files"`); Detective and Display keep the plain gallery.
+
+**Ticket stub (Lead Sala).** The display code sits on a flat surface stub: a vertical mono "Pantalla" column behind a dashed perforation with notches cut top and bottom (a CSS mask), the help tip and label, the code in brass mono split 4 + 4, and the hint line. Without a stored code it is a dashed slot with the security line.
+
+**Invite card and QR dialog (Lead Sala).** The card holds the title, the hint ("caduca a los 10 minutos") and one button: yellow "Generar código de invitación" (or "Generar un código nuevo" after expiry), or, while a code is valid, the "Invitación activa" label with a secondary "Mostrar QR". The QR opens in a small `--c-sheet` dialog (max 22rem, never full-screen), with a League Gothic title "Únete a la mesa", the QR, the 10-minute line, a copy icon button and an X. A backdrop click or Esc closes it. No countdown anywhere.
+
+**ID badges (Lead Sala).** The table is a grid of flat badges (surface, 1px `--c-raised`): round avatar (initial, or the badge/magnifier icon for the Lead and the room screen), bold name (ellipsis with the full name in `title`), muted "Desde las HH:MM", and the remove icon button. The Lead's own badge has a `--c-line` border and a brass avatar ring, and no remove button. The account is a slim row at the panel foot, under a 1px rule.
+
 **Folder tabs (Display).** The view switcher sits on the board's top edge as folder tabs (League Gothic word, icon, key number); the active tab takes the board colour and joins it. Still a tablist: arrows switch, `1`–`3` from anywhere. Under 900px it stays a pill row.
 
 **Docked phone (Display, from 900px).** Board two thirds, notebook one third; the phone lies in the notebook column with only its top showing (the notebook keeps that strip clear) and a red count of unread messages and missed calls. It rises, centred over a dimmed column, while it rings, shows a banner or is in use, and goes back after 30s idle. In the evidences and accusation views it is put away entirely until something happens.
