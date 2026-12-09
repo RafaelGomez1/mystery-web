@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidencias v3 · Mystery (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="desk-v3.css">
+<script src="../shared/cast.js"></script>
+</head>
+<body data-ev="full">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3zM12 14.5V21"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 6.5a3.2 3.2 0 0 1 0 6M18 14.3c1.8.9 3 2.7 3 5.7"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <span class="brand">Mystery</span>
+    <div class="chips"><span><span class="dot"></span> En directo</span><span class="chip">6 en la mesa</span></div>
+  </header>
+  <aside class="rail">
+    <nav class="nav" aria-label="Investigación">
+      <a href="investigacion-v3.html"><svg class="icon"><use href="#i-search"/></svg>Investigación</a>
+      <a href="evidencias-v3.html" aria-current="page"><svg class="icon"><use href="#i-folder"/></svg>Evidencias</a>
+      <a href="tablero-v3.html"><svg class="icon"><use href="#i-pin"/></svg>Tablero</a>
+      <a href="sala-v3.html"><svg class="icon"><use href="#i-room"/></svg>Sala</a>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="page">
+      <header class="mast mast-row">
+        <div>
+          <span class="rule-red" aria-hidden="true"></span>
+          <h1 class="display">Evidencias</h1>
+        </div>
+        <p class="label"><span class="only-full">6</span><span class="only-empty">6</span> documentos · toca uno para verlo en grande</p>
+      </header>
+      <div id="groups"></div>
+    </div>
+  </main>
+</div>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Etapa actual</b>
+  <button type="button" data-set="ev:full">Con documentos</button>
+  <button type="button" data-set="ev:empty">Sin documentos nuevos</button>
+  <span class="sep"></span><small>H oculta esta barra</small>
+</div>
+
+<script>
+  /* Synthetic evidence images of very different shapes, to test the 3:4 contain frame. */
+  const svg = (w, h, body) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${body}</svg>`)
+  const lines = (x, y, n, w, gap, c = '#555') => Array.from({ length: n }, (_, i) => `<rect x="${x}" y="${y + i * gap}" width="${w * (0.6 + ((i * 37) % 40) / 100)}" height="5" fill="${c}"/>`).join('')
+  const IMG = {
+    receipt: svg(200, 620, `<rect width="200" height="620" fill="#efece4"/><text x="100" y="40" font-family="monospace" font-size="16" text-anchor="middle" fill="#222">CAFÉ CHAMARTÍN</text>${lines(20, 70, 26, 160, 18)}<rect x="20" y="560" width="160" height="2" fill="#222"/><text x="20" y="590" font-family="monospace" font-size="16" fill="#222">TOTAL  14,60</text>`),
+    map: svg(960, 540, `<rect width="960" height="540" fill="#dfe3d6"/><path d="M0 300 C200 260 400 340 960 280" stroke="#6b7f9a" stroke-width="28" fill="none"/><g stroke="#888" stroke-width="6">${Array.from({ length: 9 }, (_, i) => `<line x1="${60 + i * 110}" y1="0" x2="${30 + i * 110}" y2="540"/>`).join('')}</g><rect x="420" y="180" width="160" height="90" fill="#b44" opacity="0.8"/><text x="500" y="232" font-family="sans-serif" font-size="22" text-anchor="middle" fill="#fff">ANDÉN 4</text>`),
+    letter: svg(420, 594, `<rect width="420" height="594" fill="#f2efe6"/><text x="40" y="70" font-family="serif" font-size="22" fill="#333">Querida Elvira:</text>${lines(40, 100, 20, 340, 22, '#666')}<text x="250" y="560" font-family="serif" font-style="italic" font-size="22" fill="#333">— M.</text>`),
+    photo: svg(600, 600, `<rect width="600" height="600" fill="#59544c"/><rect x="120" y="140" width="360" height="300" rx="10" fill="#7d6a52"/><rect x="160" y="190" width="280" height="40" fill="#3a3127"/><circle cx="300" cy="350" r="40" fill="#c2a46a"/>`),
+    ticket: svg(640, 260, `<rect width="640" height="260" fill="#e8d9b0"/><rect x="480" y="0" width="2" height="260" fill="#9c8a5c"/><text x="30" y="70" font-family="monospace" font-size="30" fill="#333">RENFE · CERCANÍAS</text><text x="30" y="140" font-family="monospace" font-size="44" font-weight="700" fill="#222">23:12</text><text x="30" y="200" font-family="monospace" font-size="22" fill="#444">CHAMARTÍN → ATOCHA</text>`),
+  }
+  /* stage, name, image (null = broken) */
+  const DOCS = [
+    [1, 'Registro de llamadas', IMG.letter],
+    [1, 'Ticket del café', IMG.receipt],
+    [2, 'Billete validado', IMG.ticket],
+    [2, 'Cartera de Elvira', IMG.photo],
+    [3, 'Plano de la estación', IMG.map],
+    [3, 'Nota en la cabina', null],
+  ]
+  const card = ([, name, src], i) => `
+    <li><button class="doc" type="button" aria-label="Ver ${name} en grande">
+      <span class="doc__tab">Doc ${String(i + 1).padStart(2, '0')}</span>
+      <span class="doc__frame">${src ? `<img src="${src}" alt="">` : `<span class="doc__broken"><svg class="icon"><use href="#i-folder"/></svg>No se puede mostrar</span>`}</span>
+      <span class="doc__name">${name}</span>
+    </button></li>`
+  const numbered = DOCS.map((d, i) => ({ d, i }))
+  const group = (n, current, mode) => {
+    const items = mode === 'empty' && current ? [] : numbered.filter(({ d }) => d[0] === n)
+    const count = items.length === 1 ? '1 documento' : `${items.length} documentos`
+    return `<section aria-labelledby="st-${mode}-${n}">
+      <div class="strip"><h2 id="st-${mode}-${n}">Etapa ${String(n).padStart(2, '0')}${current ? '<span class="now"> · actual</span>' : ''}</h2><span class="line"></span><span class="label">${count}</span></div>
+      ${items.length ? `<ul class="docs">${items.map(({ d, i }) => card(d, i)).join('')}</ul>` : `<div class="doc-empty"><svg class="icon"><use href="#i-folder"/></svg><p>Esta etapa no tiene pruebas nuevas.</p></div>`}
+    </section>`
+  }
+  /* full: current stage 3 has documents; empty: stage 4 just unlocked with none */
+  document.getElementById('groups').innerHTML =
+    `<div class="only-full">${[3, 2, 1].map((n) => group(n, n === 3, 'full')).join('')}</div>` +
+    `<div class="only-empty">${group(4, true, 'empty')}${[3, 2, 1].map((n) => group(n, false, 'empty-old')).join('')}</div>`
+</script>
+</body>
+</html>

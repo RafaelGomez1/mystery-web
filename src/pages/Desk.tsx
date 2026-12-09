@@ -16,7 +16,6 @@ import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StageActions } from '../components/StageActions'
 import { ConnectionLamp } from '../components/ConnectionLamp'
 import { HelpTip } from '../components/HelpTip'
-import { IconButton } from '../components/IconButton'
 import { InvitePanel } from '../components/InvitePanel'
 import { MembersList } from '../components/MembersList'
 import { StatusPanel } from '../components/StatusPanel'
@@ -164,6 +163,10 @@ export default function Desk() {
     tabRefs.current[next]?.focus()
   }
 
+  // The accusation is open (only possible on the last stage): the investigation panel becomes the suspect board.
+  const accusing = Boolean(stage?.isLastStage && state.data?.accusationStartedAt)
+  const accused = accusedIds([...(state.data?.accusedCharacters ?? []), ...liveWrong], verdict)
+
   const challenge = stage?.challenge
   const text = challenge && 'text' in challenge ? (challenge.text as string) : undefined
   const prompt = stage ? (text ?? t('stage.finalPrompt')) : undefined
@@ -206,10 +209,6 @@ export default function Desk() {
             </button>
           ))}
         </div>
-        <p className="desk__user">
-          <span>{userName ?? t('header.defaultName')}</span>
-          <IconButton icon={IconLogOut} label={t('common.signOut')} tipAlign="start" onClick={() => void signOut()} />
-        </p>
       </aside>
 
       <main className="desk__main" id="main">
@@ -218,13 +217,13 @@ export default function Desk() {
             key={id}
             id={`panel-${id}`}
             role="tabpanel"
-            className={`panel panel--${id}${active === id ? ' is-active' : ''}`}
+            className={`panel panel--${id}${active === id ? ' is-active' : ''}${id === 'investigation' && accusing ? ' is-accusing' : ''}`}
             aria-labelledby={`tab-${id}`}
           >
             {id === 'investigation' && <h2 className="panel__title">{t(`desk.tabs.${id}`)}</h2>}
 
             {id === 'investigation' && (
-              <div className="stage">
+              <div className={`stage${accusing ? ' stage--accusing' : ''}`}>
                 <section className="section mast masthead" aria-label={t('desk.title')}>
                   <span className="rule-red" aria-hidden="true" />
                   <h1 className="display">{stage?.title ?? caseTitle ?? t('desk.title')}</h1>
@@ -242,18 +241,15 @@ export default function Desk() {
                     </ol>
                   )}
                 </section>
-                {stage && <StageActions investigationId={investigationId} stage={stage} accusing={Boolean(state.data?.accusationStartedAt)} />}
-                {stage && state.data && stage.isLastStage && (
-                  <section className="section cierre">
-                    <AccusePanel
-                      investigationId={investigationId}
-                      caseId={state.data.caseId}
-                      started={Boolean(state.data.accusationStartedAt)}
-                      accused={accusedIds([...(state.data.accusedCharacters ?? []), ...liveWrong], verdict)}
-                      attemptsLeft={attemptsLeftOf(state.data.accusationAttemptsLeft, accusedIds([...(state.data.accusedCharacters ?? []), ...liveWrong], verdict))}
-                      freshId={verdict?.kind === 'wrong' ? verdict.characterId : undefined}
-                    />
-                  </section>
+                {stage && <StageActions investigationId={investigationId} stage={stage} accusing={accusing} />}
+                {accusing && state.data && (
+                  <AccusePanel
+                    investigationId={investigationId}
+                    caseId={state.data.caseId}
+                    accused={accused}
+                    attemptsLeft={attemptsLeftOf(state.data.accusationAttemptsLeft, accused)}
+                    freshId={verdict?.kind === 'wrong' ? verdict.characterId : undefined}
+                  />
                 )}
               </div>
             )}
@@ -264,7 +260,7 @@ export default function Desk() {
                   <span className="rule-red" aria-hidden="true" />
                   <h2 className="display">{t('desk.tabs.evidence')}</h2>
                 </section>
-                <EvidenceGallery investigationId={investigationId} role="LEAD" currentStage={stage.number} />
+                <EvidenceGallery investigationId={investigationId} role="LEAD" currentStage={stage.number} variant="files" />
               </>
             )}
 
@@ -274,7 +270,7 @@ export default function Desk() {
                   <span className="rule-red" aria-hidden="true" />
                   <h2 className="display">{t('desk.tabs.board')}</h2>
                 </section>
-                <Board investigationId={investigationId} caseId={state.data.caseId} />
+                <Board investigationId={investigationId} caseId={state.data.caseId} caseTitle={caseTitle} />
               </>
             )}
 
@@ -288,35 +284,58 @@ export default function Desk() {
                   </div>
                 </section>
                 <div className="room">
-                  <section className="section" aria-labelledby="display-title">
-                    <h3 className="title" id="display-title">
-                      {t('desk.displayTitle')}
-                    </h3>
-                    <div className="label-row">
-                      <p className="label">{t('desk.displayCode')}</p>
-                      <HelpTip label={t('desk.displayHelpLabel')}>
-                        <p>{t('desk.displayCodeHint')}</p>
-                        <p>{t('desk.otherDevice')}</p>
-                      </HelpTip>
-                    </div>
+                  <div className="room__top">
                     {displayCode ? (
-                      <>
-                        <p className="code">
-                          <span className="sr-only">{displayCode.split('').join(' ')}</span>
-                          <span aria-hidden="true">{displayCode.slice(0, 4)}</span>
-                          <span aria-hidden="true">{displayCode.slice(4)}</span>
-                        </p>
-                      </>
+                      <section className="stub" aria-labelledby="display-title">
+                        <span className="stub__side" aria-hidden="true">
+                          <span>{t('desk.displayStub')}</span>
+                        </span>
+                        <div className="stub__body">
+                          <div className="label-row">
+                            <h3 className="label" id="display-title">
+                              {t('desk.displayCode')}
+                            </h3>
+                            <HelpTip label={t('desk.displayHelpLabel')}>
+                              <p>{t('desk.displayCodeHint')}</p>
+                              <p>{t('desk.otherDevice')}</p>
+                            </HelpTip>
+                          </div>
+                          <p className="code" translate="no">
+                            <span className="sr-only">{displayCode.split('').join(' ')}</span>
+                            <span aria-hidden="true">{displayCode.slice(0, 4)}</span>
+                            <span aria-hidden="true">{displayCode.slice(4)}</span>
+                          </p>
+                          <p className="stub__hint">{t('desk.displayCodeHint')}</p>
+                        </div>
+                      </section>
                     ) : (
-                      <p className="panel__muted">{t('desk.displayCodeHidden')}</p>
+                      <section className="stub-hidden" aria-labelledby="display-title">
+                        <h3 className="title" id="display-title">
+                          {t('desk.displayTitle')}
+                        </h3>
+                        <p>{t('desk.displayCodeHidden')}</p>
+                      </section>
                     )}
-                  </section>
-                  <InvitePanel investigationId={investigationId} />
-                  <section className="section wide" aria-labelledby="members-title">
-                    <h3 className="title" id="members-title">
-                      {t('desk.membersTitle')}
+                    <InvitePanel investigationId={investigationId} />
+                  </div>
+                  <MembersList investigationId={investigationId} />
+                  <section className="account" aria-labelledby="account-title">
+                    <h3 className="sr-only" id="account-title">
+                      {t('desk.accountTitle')}
                     </h3>
-                    <MembersList investigationId={investigationId} />
+                    <span className="account__avatar" aria-hidden="true">
+                      {(userName ?? t('header.defaultName')).charAt(0).toUpperCase()}
+                    </span>
+                    <div className="account__who">
+                      <span className="account__name" translate="no">
+                        {userName ?? t('header.defaultName')}
+                      </span>
+                      <span className="label">{t('desk.accountSignedIn')}</span>
+                    </div>
+                    <button type="button" className="btn btn--secondary account__out" onClick={() => void signOut()}>
+                      <IconLogOut size={18} />
+                      <span>{t('common.signOut')}</span>
+                    </button>
                   </section>
                 </div>
               </>

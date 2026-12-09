@@ -45,8 +45,26 @@ describe('CaseList', () => {
     const items = screen.getAllByRole('listitem')
     expect(items).toHaveLength(previewCases.length)
     expect(within(items[0]).getByRole('heading', { name: previewCases[0].title })).toBeInTheDocument()
-    expect(within(items[0]).getByText(/Comprado el 21 de noviembre de 2026/)).toBeInTheDocument()
+    expect(within(items[0]).getByText('Comprado')).toBeInTheDocument()
+    expect(within(items[0]).getByText('21 de noviembre de 2026')).toBeInTheDocument()
     expect(within(items[0]).getByRole('img', { name: `Portada de ${previewCases[0].title}` })).toBeInTheDocument()
+  })
+
+  it('numbers the folders and counts them in the header', async () => {
+    renderList()
+    await screen.findByRole('heading', { name: 'Tus casos' })
+    const items = screen.getAllByRole('listitem')
+    expect(within(items[0]).getByText('Caso Nº 001')).toBeInTheDocument()
+    expect(within(items[1]).getByText('Caso Nº 002')).toBeInTheDocument()
+    expect(screen.getByText('03')).toBeInTheDocument()
+    expect(screen.getByText('Expedientes en el archivo')).toBeInTheDocument()
+  })
+
+  it('uses the singular counter label for a sole case', async () => {
+    server.use(http.get(api('/v1/api/cases'), () => HttpResponse.json([previewCases[0]])))
+    renderList()
+    expect(await screen.findByText('Expediente en el archivo')).toBeInTheDocument()
+    expect(screen.getByText('01')).toBeInTheDocument()
   })
 
   it('makes the open button the primary action only when there is a single case', async () => {

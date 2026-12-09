@@ -1,47 +1,33 @@
-# Design brief: culprit selection (Lead and Display)
+# Design brief: Lead Evidencias and Sala adopt the v3 desk
 
-Source of truth: `docs/plan.md` (agreed in /grill-me). Previous briefs: `docs/design-brief-icon-first-actions.md`, `docs/design-brief-display-desk.md`.
+Source of truth: `docs/plan.md` (agreed in /grill-me on 2026-12-09, mockups approved). Visual authority: `docs/mockups/lead/{evidencias,sala}-v3.html` + `desk-v3.css`, translated to the noir tokens in `docs/noir-theme.md`. Previous brief: `docs/design-brief-lead-desk-v3.md`.
 
 ## 1. Job and audience
-- **Surfaces:** wall Display (`/display/:id`, Experience mode with Operate controls), Lead desk (`/lead`, Operate), Detective phones (outcome only, legacy look).
-- **Moment:** the last stage ("¿Quién fue?"). The room has gathered evidence for an hour and now has to commit to one name, up to three times. The Display must make that choice feel like a verdict, the Lead must make it deliberately.
-- **Job:** the Lead decides when the room is ready (Start), the room reads the grid from across the room, the Lead picks and confirms, everyone sees the verdict at the same moment.
+- **Lead (Operate)**, mid-game. **Evidencias:** find a document fast ("look at doc 5"), tell a receipt from a map at a glance, open it big. **Sala:** put the room screen on, invite friends, see who is at the table, sign out or abandon. Phone first, then laptop.
 
 ## 2. Outcome and proof
-- Primary action: accuse one character. Success: a wrong guess is understood in under two seconds from the couch (who, "Inocente", attempts left); a right guess is unmistakable on every device.
-- Truth only this product has: three screens, one event stream. The verdict lands on the wall, the Lead's tablet and every phone from the same event.
+- Evidencias: every image is fully visible in its card (no crop), numbered across the whole case, grouped by stage with the current stage first.
+- Sala: on a 1280×720 laptop the whole panel (code, invite, 6 detectives + the room screen, account) is on screen without scrolling. The QR opens in a small dialog the Lead can hold up to the table.
+- Product truth: evidence files are always images (`documentUrl`, signed, 4 h); members come from `searchMembers` (LEAD, DETECTIVE, DISPLAY, no presence); invites expire (API `expiresAt`) but no countdown is shown.
 
-## 3. Direction (inside the established noir "Evidence Board" world)
-- **No new world.** Same tokens (`desk`, `paper`, `brass`, `string`, `ok`), same Special Elite display face, same stamp device (`stamp`, `dstamp`). No new colour, radius or shadow.
-- **Thesis:** the suspects become a row of polaroids pinned under the lamp; a verdict is a rubber stamp, not a modal. The grid never leaves the screen: wrong portraits go to greyscale under an "INOCENTE" stamp, so the board itself records the case.
-- **Focal moment (Display, solved):** the culprit's polaroid lifts to centre, the rest fall to 25% and shrink, a brass spotlight ring, "CASO RESUELTO" stamp, walkthrough beneath. Persistent.
-- **Exhausted:** same grid, everyone dimmed, the true culprit lit with a muted string-red ring and the walkthrough. No celebration, no fanfare.
-- **Motion budget:** one stamp-in (existing `stamp-in` keyframes, rotate and scale), one grey-out transition, one lift. Under `prefers-reduced-motion` every end state is already in place with a 300ms fade; state is carried by greyscale + stamp text + `aria-label`, never by motion alone.
-- **Implementation consequence:** one shared `AccusationGrid` (Display mirror and Lead input) plus thin `AccusationView` (Display) and `AccusePanel` (Lead) wrappers; one `AttemptPips`; one `VerdictSheet` for Lead and Detective phones.
+## 3. Selected direction (established noir world, no new world, no new colour)
+- **Evidencias:** the Investigación case-file card (mono tab on a flat surface) as a document card: tab "DOC NN", a 3:4 frame with `object-fit: contain` on the desk colour, name below. Stage section strips (mono label, rule, count). Implemented as a Lead-only `variant="files"` of `EvidenceGallery`, so the Detective and Display galleries do not change.
+- **Sala:** a top row with a **ticket stub** (flat surface, dashed perforation, notches, vertical "PANTALLA") holding the brass code, and the **invite card**; then a strip and a roster of flat **ID badges**; then a slim **account row** pinned to the panel foot. The 2-column `.room` grid is removed.
+- **Invite:** yellow "Generar código de invitación" is the one yellow action. A small native `<dialog>` (≈22rem, light sheet) with title "Únete a la mesa", the QR, "Escanéalo con el móvil. Vale durante 10 minutos.", a copy icon button and an X. Backdrop click and Esc close it. No timer, no renew icon, no manual-code field (the manual fallback stays only when the clipboard fails). Active card: "Invitación activa" + "Mostrar QR". Expired card: the existing message + "Generar un código nuevo".
 
 ## 4. Scope and boundaries
-- **Build:** Display `accusation` view and nav tab; Lead Start button and portrait grid; verdict animation and sound; phones' solved/culprit sheets with vibration; client + mocks for `startAccusation`, `findCulprit`, `accusedCharacters`, `isLastStage`.
-- **Untouched:** board, evidences, phone dock, stage loop, other copy, detective layout, header chips, route table.
-- **Anti-goals:** no confetti, no particle systems, no full-screen takeover for a wrong guess, no attempt count for detectives, no accusation controls on the Display.
+- Build: `Desk.tsx` Evidencias/Sala markup, `EvidenceGallery` (files variant), `InvitePanel`, `MembersList`, `lead.css`, `es.ts`, tests, e2e, screenshots.
+- Untouched: Investigación, Tablero, Display and Detective surfaces, the evidence viewer behaviour, the remove-member confirmation, `AbandonButton`, `docs/mockups/`.
+- Anti-goals: no polaroids or tilt on documents, stub or badges; no countdown; no full-screen QR on phones; no second yellow button.
 
 ## 5. States and ranges
-- **Characters:** 4 in the sample, plausibly 5 to 10 in real cases. Grid is auto-fit; at 10 on the wall, cards stay readable from 3 m (name at least 1.25rem on the wall root).
-- **Phase:** not started (Lead: explanation + one brass primary "Iniciar acusación"; Display: unchanged) -> started (grids, pips) -> wrong x1 or x2 (greyed portraits, fewer pips) -> solved or exhausted (end state, persistent).
-- **Loading/error:** characters loading = skeleton polaroids; characters error = existing retry notice; culprit read failing on exhausted = grid dims, culprit unnamed, retry link, never blocks.
-- **Reload mid-game:** state comes from `accusedCharacters` (Lead and Display); detectives rebuild markers from live events only. Replayed events never animate.
-- **Scope missing:** Start and Acusar disabled with the reason in `title`/`reason` text, as today.
-- **Multi-wrong in quick succession:** each stamp animates once; the pip loss and stamp are the only motion.
+- Evidencias: 0–30 images of any aspect; loading / error (unchanged notices); empty current stage (dashed slot); broken image (icon + "No se puede mostrar" in the frame); long names wrap.
+- Sala: code stored / not stored (dashed "Por seguridad…" slot); invite idle / issuing / active (dialog open or closed) / expired / error; 1–8 members incl. a DISPLAY; remove disabled without scope; long detective names ellipsize with the full name available.
 
 ## 6. Interaction and layout
-- **Display:** third nav tab (key `3`, icon + label on the active tab like the others) visible only once started; default and idle-return target. The band keeps the stage question. Panel: pips row top-right, grid centred with a max width, 3840 scales with the wall root. Focus ring and d-pad order unchanged.
-- **Display transitions:** `accusation.started`, `.failed`, `.succeeded`, `.attemptsExhausted` all pull the wall onto the accusation view immediately (no input hold-back); it stays until someone switches. Switching away to board or evidences is one tap; the view returns by idle timer.
-- **Lead:** before start, the cierre section holds the explanation and the brass primary. After start the same section holds the grid as a radiogroup of polaroids (tap = select, 44px+ targets, 8px apart), pips, "Acusar a ..." brass primary, existing confirm dialog. Wrong portraits are `aria-disabled`, greyscale and stamped. After the verdict, a `VerdictSheet` (solved: portrait, name, vibration; exhausted: true culprit) then the existing closed-case panel with corrected copy.
-- **Detective:** unchanged layout; `OutcomeSheet` stays for wrong; solved gets the shared `VerdictSheet`; characters tab marks wrongly accused characters (live events only).
-- **Sound (Display only):** two new synthesized cues, `wrong` (low dull thud and short falling tone, stamp family) and `solved` (a short ascending brass-like arpeggio, under 2 s). The old shared `stamp` cue for accusations is replaced. Mute and volume sliders apply; replayed events are silent.
+- Laptop (≥1024px): Evidencias auto-fill cards ≥13rem, scrolls inside main. Sala: stub | invite row, roster 3 per row (auto-fill ≥18rem), account at the foot.
+- Phone: one column, bottom tab bar; Evidencias 2 cards per row; Sala order masthead, stub, invite, roster (1 per row), account. The QR dialog stays small and centred over the dimmed app.
+- Focus: 3px brass ring; dialog returns focus to its opener on close.
 
-## 7. Constraints and open decisions
-- Spanish only, copy in `src/i18n/es.ts` ("Inocente", "Caso resuelto", "Iniciar acusación", attempt phrasing).
-- 44px targets and 8px gaps on Lead and phones, 3rem+ on the wall; nothing under 13px; body 16px; 3px focus ring; reduced motion honoured; contrast per DESIGN.md.
-- Lead has no sound by design; phones vibrate via `navigator.vibrate` where available and ignore it silently otherwise.
-- `npm run lint`, `npm run build`, coverage gate (90% lines/statements, 85% branches) stay green; tests find controls by role and name.
-- Not invented here: backend names beyond `docs/plan.md`; a suspect flag; any detective-visible attempt data.
+## 7. Constraints
+- Spanish only (`es.ts`), informal "tú". Dark only. Body ≥16px, nothing <12px, taps ≥44px. `prefers-reduced-motion` respected. React 19 client rules from `react-review`.

@@ -45,11 +45,10 @@ describe('StageBand', () => {
     expect(screen.queryByText(/Pistas:/)).not.toBeInTheDocument()
   })
 
-  it('replaces the stage with the closing text, and drops hints but keeps the nav', () => {
-    renderRoute(<StageBand stage={stage()} stageFailed={false} stream="open" closing={{ text: 'Habéis resuelto el caso.' }} nav={<span>nav</span>} />)
+  it('replaces the stage with the closing text, and drops the hints', () => {
+    renderRoute(<StageBand stage={stage()} stageFailed={false} stream="open" closing={{ text: 'Habéis resuelto el caso.' }} />)
     expect(screen.getByText('Habéis resuelto el caso.')).toHaveClass('band__prompt--closing')
     expect(screen.queryByText('Etapa 2 de 4')).not.toBeInTheDocument()
     expect(screen.queryByText(/Pistas:/)).not.toBeInTheDocument()
-    expect(screen.getByText('nav')).toBeInTheDocument()
   })
 })

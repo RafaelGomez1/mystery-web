@@ -104,13 +104,11 @@ export function PhoneCallScreen({
       </div>
       {incoming ? (
         <div className="ph-call__actions">
-          <button type="button" className="ph-call__btn ph-call__btn--no" onClick={onDecline}>
+          <button type="button" className="ph-call__btn ph-call__btn--no" onClick={onDecline} aria-label={t('display.phone.decline')}>
             <PhIconHangUp size="1.5em" />
-            <span>{t('display.phone.decline')}</span>
           </button>
-          <button type="button" className="ph-call__btn ph-call__btn--yes" ref={answerRef} onClick={onAnswer} data-ph-first>
+          <button type="button" className="ph-call__btn ph-call__btn--yes" ref={answerRef} onClick={onAnswer} aria-label={t('display.phone.answer')} data-ph-first>
             <PhIconHandset size="1.5em" />
-            <span>{t('display.phone.answer')}</span>
           </button>
         </div>
       ) : (
@@ -151,9 +149,8 @@ function Playback({ call, mode, onEnd }: { call: PhoneCall; mode: 'playing' | 'r
         </p>
       )}
       <div className="ph-call__actions">
-        <button type="button" className="ph-call__btn ph-call__btn--no" onClick={onEnd} data-ph-first>
+        <button type="button" className="ph-call__btn ph-call__btn--no" onClick={onEnd} aria-label={t(mode === 'replay' ? 'display.phone.back' : 'display.phone.hangUp')} data-ph-first>
           {mode === 'replay' ? <PhIconBack size="1.5em" /> : <PhIconHangUp size="1.5em" />}
-          <span>{t(mode === 'replay' ? 'display.phone.back' : 'display.phone.hangUp')}</span>
         </button>
       </div>
     </div>

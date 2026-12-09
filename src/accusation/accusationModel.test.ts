@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accusedIds, attemptsLeftOf, characterById, columnsFor, verdictFor } from './accusationModel'
+import { accusedIds, attemptsLeftOf, characterById, columnsFor, fitColumnsFor, verdictFor } from './accusationModel'
 
 const ev = (type: string, payload: Record<string, unknown> = { characterId: 'c1' }, replayed = false) => ({ type, replayed, payload })
 
@@ -36,6 +36,12 @@ describe('attemptsLeftOf', () => {
     expect(attemptsLeftOf(undefined, [])).toBe(3)
     expect(attemptsLeftOf(9, [])).toBe(3)
     expect(attemptsLeftOf(undefined, ['a', 'b', 'c', 'd'])).toBe(0)
+  })
+})
+
+describe('fitColumnsFor', () => {
+  it('keeps up to five suspects on one row, then splits them over two', () => {
+    expect([0, 1, 4, 5, 6, 9, 10, 12].map(fitColumnsFor)).toEqual([1, 1, 4, 5, 3, 5, 5, 6])
   })
 })
 

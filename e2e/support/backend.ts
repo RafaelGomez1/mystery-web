@@ -34,6 +34,7 @@ export class FakeBackend {
   accusationStartedAt: string | undefined
   accused: string[] = []
   notes: Note[] = []
+  evidences: { id: string; name: string; stageId: string; stageNumber: number; documentUrl: string }[] = []
   members: Member[] = [{ id: 'm-lead', investigationId: INVESTIGATION_ID, role: 'LEAD', registeredAt: '2026-12-06T18:00:00Z' }]
   /** Per-path overrides: `failures['POST /v1/api/investigations'] = { status: 500, code: 'BOOM' }`. */
   failures: Record<string, { status: number; code: string } | undefined> = {}
@@ -147,7 +148,7 @@ export class FakeBackend {
       if (this.status === 'CANCELED') return err(404, 'INVESTIGATION_NOT_FOUND')
       return this.json(route, seat === 'detective' ? this.detectiveState() : this.state())
     }
-    if (method === 'GET' && path.endsWith('/evidences')) return this.json(route, [])
+    if (method === 'GET' && path.endsWith('/evidences')) return this.json(route, this.evidences)
     if (method === 'GET' && path.endsWith('/phone')) return this.json(route, { entries: [] })
     if (method === 'GET' && path.endsWith('/characters')) return this.json(route, CHARACTERS)
     if (method === 'GET' && path.endsWith('/board')) {

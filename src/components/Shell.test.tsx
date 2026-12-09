@@ -7,7 +7,7 @@ import { ConnectionLamp } from './ConnectionLamp'
 import { LeadLayout } from './LeadLayout'
 import { StatusPanel } from './StatusPanel'
 import * as Icons from './Icons'
-import { formatCountdown, joinLink } from './inviteUtils'
+import { joinLink } from './inviteUtils'
 
 const signOut = vi.fn()
 let userName: string | undefined = 'Marta'
@@ -134,11 +134,6 @@ describe('Icons', () => {
 })
 
 describe('inviteUtils', () => {
-  it('formats countdowns', () => {
-    expect(formatCountdown(0)).toBe('0:00')
-    expect(formatCountdown(65)).toBe('1:05')
-    expect(formatCountdown(600)).toBe('10:00')
-  })
   it('builds an encoded join link with the code in the fragment', () => {
     const link = joinLink('A B&1')
     expect(link).toMatch(/\/join#code=A%20B%261$/)

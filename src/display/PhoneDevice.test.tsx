@@ -124,6 +124,17 @@ describe('PhoneDevice: lock screen and loading', () => {
     expect(vibrate).not.toHaveBeenCalled()
   })
 
+  it('lies docked while locked, rises while in use and shows a count of what waits on the wall', async () => {
+    serve([text(1, 'viejo'), call(2)])
+    const { container } = renderRoute(<Harness />)
+    const unlock = await screen.findByRole('button', { name: 'Desbloquear' })
+    const region = container.querySelector('section.phone')
+    expect(region).not.toHaveClass('is-raised')
+    expect(container.querySelector('.ph-peek-badge')).toBeNull()
+    act(() => unlock.click())
+    expect(region).toHaveClass('is-raised')
+  })
+
   it('shows the clock, the date and the status bar', async () => {
     serve([])
     const { container } = renderRoute(<Harness />)
@@ -497,6 +508,73 @@ describe('PhoneDevice: a live call', () => {
     expect(sound.startRing).toHaveBeenCalledTimes(2)
   })
 
+  it('holds a message and a call that arrive during a takeover, and brings them in once it ends', async () => {
+    serve([])
+    const view = renderRoute(<Harness />)
+    await screen.findByRole('button', { name: 'Desbloquear' })
+    await vi.waitFor(() => expect(view.client.getQueryData(['phone', 'inv-1'])).toBeDefined())
+    await settle()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    act(() => suspend(true))
+    act(() => bump('phone.messageReceived'))
+    deliver(view, [text(1, 'Te espero en el andén')])
+    act(() => bump('phone.callReceived'))
+    deliver(view, [text(1, 'Te espero en el andén'), call(2)])
+    tick(5_000)
+    const region = view.container.querySelector('section.phone')
+    // Nothing pops up: no banner, no ring, no rise (the lock screen list is data, and the held phone is out of sight).
+    expect(view.container.querySelector('.ph-banner')).toBeNull()
+    expect(screen.queryByText('Llamada entrante')).not.toBeInTheDocument()
+    expect(sound.startRing).not.toHaveBeenCalled()
+    expect(region).toHaveClass('is-held')
+    expect(region).not.toHaveClass('is-raised')
+
+    act(() => suspend(false))
+    expect(region).not.toHaveClass('is-held')
+    expect(screen.getByText('Llamada entrante')).toBeInTheDocument()
+    expect(region).toHaveClass('is-raised')
+    expect(sound.startRing).toHaveBeenCalledTimes(1)
+  })
+
+  it('on the wall, a tap on the docked phone picks it up and a tap on the dimmed column puts it down', async () => {
+    serve([])
+    const { container } = renderRoute(<Harness />)
+    await screen.findByRole('button', { name: 'Desbloquear' })
+    const region = container.querySelector('section.phone')
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    await userEvent.click(container.querySelector('.ph-lock__time') as HTMLElement)
+    expect(region).toHaveClass('is-raised')
+    // Focusing a control of a phone still sliding up must not scroll its clipped dock.
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+    focus.mockRestore()
+    expect(screen.getByRole('button', { name: 'Llamadas' })).toBeInTheDocument()
+    // Raised, taps go to the phone's own controls.
+    await userEvent.click(screen.getByRole('button', { name: 'Mensajes' }))
+    expect(screen.getByRole('heading', { name: 'Mensajes' })).toBeInTheDocument()
+    await userEvent.click(container.querySelector('.phone-backdrop') as HTMLElement)
+    expect(region).not.toHaveClass('is-raised')
+    expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeInTheDocument()
+  })
+
+  it('compact: a tap on the phone does not jump to the home screen', async () => {
+    serve([])
+    const { container } = renderRoute(<Harness compact />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Abrir el teléfono' }))
+    await userEvent.click(container.querySelector('.ph-lock__time') as HTMLElement)
+    expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeInTheDocument()
+    expect(container.querySelector('.phone-backdrop')).toBeNull()
+  })
+
+  it('can be put away while raised, but not in the middle of a call', async () => {
+    serve([])
+    const { container } = renderRoute(<Harness />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Desbloquear' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar el teléfono' }))
+    expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeInTheDocument()
+    expect(container.querySelector('section.phone')).not.toHaveClass('is-raised')
+    expect(screen.queryByRole('button', { name: 'Guardar el teléfono' })).not.toBeInTheDocument()
+  })
+
   it('keeps vibrating while it rings', async () => {
     await liveArrival([], [call(1)])
     const before = vibrate.mock.calls.length
@@ -573,9 +651,24 @@ describe('PhoneDevice: remote and keyboard', () => {
     expect(screen.getByRole('button', { name: 'Atrás' })).toHaveFocus()
   })
 
-  it('returns to the home screen after 30 seconds without a touch, but a touch restarts the wait', async () => {
+  it('on the wall goes back to the lock screen and lies down after 10 seconds without a touch', async () => {
     serve([])
-    renderRoute(<Harness />)
+    const { container } = renderRoute(<Harness />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Desbloquear' }))
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Mensajes' }), { advanceTimers: vi.advanceTimersByTime })
+    expect(container.querySelector('section.phone')).toHaveClass('is-raised')
+    tick(9_000)
+    expect(screen.getByRole('heading', { name: 'Mensajes' })).toBeInTheDocument()
+    tick(1_500)
+    expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeInTheDocument()
+    expect(container.querySelector('section.phone')).not.toHaveClass('is-raised')
+  })
+
+  it('compact: returns to the home screen after 30 seconds without a touch, but a touch restarts the wait', async () => {
+    serve([])
+    renderRoute(<Harness compact />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Abrir el teléfono' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Desbloquear' }))
     vi.useFakeTimers({ shouldAdvanceTime: true })
     await userEvent.click(screen.getByRole('button', { name: 'Mensajes' }), { advanceTimers: vi.advanceTimersByTime })

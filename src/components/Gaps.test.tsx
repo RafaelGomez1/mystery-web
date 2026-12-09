@@ -32,7 +32,7 @@ vi.mock('../api/client', async (orig) => {
   return { ...mod, api: { ...mod.api, ...m } }
 })
 vi.mock('../auth/useLeadAuth', () => ({
-  useLeadAuth: () => ({ getTokens: async () => ({ accessToken: 'access', idToken: 'id' }), userKey: 'u' }),
+  useLeadAuth: () => ({ getTokens: async () => ({ accessToken: 'access', idToken: 'id' }), userKey: 'u', userName: 'Lucía' }),
 }))
 vi.mock('../auth/useScopes', () => ({ useScopes: () => ({ can: (s: string) => scopes.includes(s) }) }))
 
@@ -95,7 +95,8 @@ describe('Board', () => {
     wrap(<Board investigationId="inv" caseId="case" />)
     expect(await screen.findByRole('alert')).toHaveTextContent(generic)
     await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
-    expect(await screen.findByText('Aún no hay notas. Escribe la primera pista que no quieras olvidar.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Aún no hay notas' })).toBeInTheDocument()
+    expect(screen.getByText('Escribe la primera pista que no quieras olvidar. Cada sospechoso tendrá aquí su propia ficha.')).toBeInTheDocument()
   })
 
   it('groups general and character notes and shows the character photo in its group', async () => {
@@ -114,14 +115,17 @@ describe('Board', () => {
     m.addNote.mockRejectedValueOnce(apiErr())
     wrap(<Board investigationId="inv" caseId="case" />)
     await screen.findByText('0 de 50 notas')
-    const submit = screen.getByRole('button', { name: 'Pegar nota' })
+    const submit = screen.getByRole('button', { name: 'Archivar en el tablero' })
     expect(submit).toBeDisabled()
-    await userEvent.selectOptions(screen.getByLabelText('Sobre quién va'), 'c1')
+    expect(screen.getByRole('radio', { name: 'Nota general' })).toBeChecked()
+    await userEvent.click(await screen.findByRole('radio', { name: 'Elvira' }))
+    expect(screen.getByRole('radio', { name: 'Elvira' })).toBeChecked()
+    expect(screen.getByText('Agente: Lucía')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Nueva nota'), '  hola  ')
     expect(screen.getByText('492 caracteres restantes')).toBeInTheDocument()
     await userEvent.click(submit)
     expect(await screen.findByText('No se ha podido guardar el tablero')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Pegar nota' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Archivar en el tablero' }))
     await waitFor(() => expect(m.addNote).toHaveBeenCalledTimes(2))
     const [t1, i1, n1] = m.addNote.mock.calls[0]
     const [, , n2] = m.addNote.mock.calls[1]
@@ -135,7 +139,7 @@ describe('Board', () => {
     wrap(<Board investigationId="inv" caseId="case" />)
     await screen.findByText('0 de 50 notas')
     await userEvent.type(screen.getByLabelText('Nueva nota'), '   ')
-    expect(screen.getByRole('button', { name: 'Pegar nota' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Archivar en el tablero' })).toBeDisabled()
     fireEvent.submit(screen.getByLabelText('Nueva nota').closest('form')!)
     expect(m.addNote).not.toHaveBeenCalled()
   })
@@ -148,7 +152,7 @@ describe('Board', () => {
     wrap(<Board investigationId="inv" caseId="case" />)
     expect(await screen.findByText('El tablero está lleno. Quita una nota para añadir otra.')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Nueva nota'), 'x')
-    expect(screen.getByRole('button', { name: 'Pegar nota' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Archivar en el tablero' })).toBeDisabled()
     fireEvent.submit(screen.getByLabelText('Nueva nota').closest('form')!)
     expect(m.addNote).not.toHaveBeenCalled()
   })

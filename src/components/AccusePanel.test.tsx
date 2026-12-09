@@ -6,7 +6,7 @@ import { ApiError } from '../api/client'
 import { es } from '../i18n/es'
 import { AccusePanel } from './AccusePanel'
 
-const m = vi.hoisted(() => ({ searchCharacters: vi.fn(), solve: vi.fn(), startAccusation: vi.fn() }))
+const m = vi.hoisted(() => ({ searchCharacters: vi.fn(), solve: vi.fn() }))
 let scopes: string[] = []
 
 vi.mock('../api/client', async (orig) => {
@@ -25,57 +25,16 @@ const wrap = (ui: React.ReactNode) => {
   return { invalidate, ...render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>) }
 }
 const panel = (over: Partial<React.ComponentProps<typeof AccusePanel>> = {}) =>
-  wrap(<AccusePanel investigationId="inv" caseId="case" started attemptsLeft={3} accused={[]} {...over} />)
+  wrap(<AccusePanel investigationId="inv" caseId="case" attemptsLeft={3} accused={[]} {...over} />)
 
 beforeEach(() => {
   for (const fn of Object.values(m)) fn.mockReset()
-  scopes = ['investigations:solve', 'investigations:start-accusation']
+  scopes = ['investigations:solve']
   m.solve.mockResolvedValue(undefined)
-  m.startAccusation.mockResolvedValue(undefined)
   m.searchCharacters.mockResolvedValue([
     { id: 'c1', name: 'Elvira', imageUrl: 'http://img/e.png' },
     { id: 'c2', name: 'Ramón', imageUrl: 'http://img/r.png' },
   ])
-})
-
-describe('AccusePanel before the accusation starts', () => {
-  it('offers only the start button: no portraits and no accuse action', () => {
-    panel({ started: false })
-    expect(screen.getByRole('button', { name: 'Iniciar acusación' })).toBeEnabled()
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /acusar a|elige a un sospechoso/i })).not.toBeInTheDocument()
-    expect(m.searchCharacters).not.toHaveBeenCalled()
-  })
-
-  it('starts the accusation with the Lead token and reads the state again', async () => {
-    const { invalidate } = panel({ started: false })
-    await userEvent.click(screen.getByRole('button', { name: 'Iniciar acusación' }))
-    await waitFor(() => expect(m.startAccusation).toHaveBeenCalledWith('access', 'inv'))
-    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['investigation', 'inv'] }))
-  })
-
-  it('shows the pending label while the call is in flight', async () => {
-    m.startAccusation.mockReturnValue(new Promise(() => undefined))
-    panel({ started: false })
-    await userEvent.click(screen.getByRole('button', { name: 'Iniciar acusación' }))
-    expect(await screen.findByRole('button', { name: 'Abriendo la acusación…' })).toBeDisabled()
-  })
-
-  it('names the problem when the start is rejected', async () => {
-    m.startAccusation.mockRejectedValue(new ApiError(409, 'STAGE_NOT_FINAL'))
-    panel({ started: false })
-    await userEvent.click(screen.getByRole('button', { name: 'Iniciar acusación' }))
-    expect(await screen.findByText('No se ha podido iniciar la acusación')).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('Aún no estáis en la última etapa')
-  })
-
-  it('is disabled with its reason when the token cannot start the accusation', () => {
-    scopes = ['investigations:solve']
-    panel({ started: false })
-    const button = screen.getByRole('button', { name: 'Iniciar acusación' })
-    expect(button).toBeDisabled()
-    expect(button).toHaveAccessibleDescription('Tu cuenta no puede iniciar la acusación.')
-  })
 })
 
 describe('AccusePanel once started', () => {
@@ -85,6 +44,16 @@ describe('AccusePanel once started', () => {
     expect(screen.getByRole('radio', { name: 'Ramón' })).toBeInTheDocument()
     expect(screen.getAllByText('Quedan 2 intentos').length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: 'Iniciar acusación' })).not.toBeInTheDocument()
+    expect(screen.getByText('Toca un retrato para señalarlo. La pantalla lo mostrará en cuanto acuses.')).toBeInTheDocument()
+  })
+
+  it('names the pick and lets the Lead change their mind', async () => {
+    panel()
+    await userEvent.click(await screen.findByRole('radio', { name: 'Elvira' }))
+    expect(screen.getByText('Señalado')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
+    expect(screen.getByRole('radio', { name: 'Elvira' })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Elige a un sospechoso' })).toBeDisabled()
   })
 
   it('locks a character as soon as it is sent, before the state lists it, and never sends it twice', async () => {
@@ -104,7 +73,7 @@ describe('AccusePanel once started', () => {
     expect(screen.getByRole('button', { name: 'Acusar a Ramón' })).toBeEnabled()
     view.rerender(
       <QueryClientProvider client={new QueryClient()}>
-        <AccusePanel investigationId="inv" caseId="case" started attemptsLeft={2} accused={['c2']} />
+        <AccusePanel investigationId="inv" caseId="case" attemptsLeft={2} accused={['c2']} />
       </QueryClientProvider>,
     )
     expect(await screen.findByRole('button', { name: 'Elige a un sospechoso' })).toBeDisabled()

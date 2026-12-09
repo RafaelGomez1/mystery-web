@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla · Tablero v3 (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="wall.css">
+<script src="../shared/cast.js"></script>
+</head>
+<body data-phone="docked">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3zM12 14.5V21"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-hang" viewBox="0 0 24 24"><path d="M3 14c5-5 13-5 18 0l-2 3-4-1.5v-2.5a10 10 0 0 0-6 0v2.5L5 17z"/></symbol>
+</svg>
+
+<div class="wall">
+  <header class="wall-head">
+    <div>
+      <div class="row"><span class="tag tag--brass">Etapa 2 de 3</span><span class="wall-title">The Confession</span><span class="tag">Pistas: 1 de 2</span></div>
+      <p class="wall-q">What was hidden in the study?</p>
+    </div>
+    <div class="live"><span><span class="dot"></span> En directo</span><span>4 detectives dentro</span><span class="icon-btn" aria-hidden="true"><svg class="icon"><use href="#i-sound"/></svg></span></div>
+  </header>
+
+  <div class="area">
+    <section class="boardwrap" aria-label="Tablero">
+      <div class="ftabs" role="tablist">
+        <span class="ftab" role="tab" aria-selected="true"><svg class="icon"><use href="#i-pin"/></svg>Tablero <kbd>1</kbd></span>
+        <span class="ftab" role="tab" aria-selected="false"><svg class="icon"><use href="#i-folder"/></svg>Evidencias <kbd>2</kbd></span>
+      </div>
+      <div class="board" id="board"></div>
+    </section>
+
+    <aside class="side" aria-label="Cuaderno">
+      <div class="notebook">
+        <h2>Cuaderno</h2>
+        <span class="count">3 notas generales</span>
+        <ol>
+          <li>The clock in the hall stopped at 12:07.</li>
+          <li>Nobody heard the dogs bark.</li>
+          <li>Two sets of footprints by the study window.</li>
+        </ol>
+      </div>
+      <div class="phone" aria-label="Teléfono del caso">
+        <span class="badge">1</span>
+        <div class="phone__screen">
+          <div class="phone__bar"><span>0:20</span><span>●●● ▮</span></div>
+          <div class="lock">
+            <p class="phone__clock">0:20</p>
+            <p class="phone__date">Miércoles, 9 de diciembre</p>
+            <div class="notif"><img data-portrait="eleanor" alt=""><span><b>Eleanor Voss</b>Te he dejado algo en el estudio…</span></div>
+          </div>
+          <div class="call">
+            <img data-portrait="eleanor" alt="">
+            <h3>Eleanor Voss</h3>
+            <p>Llamada entrante</p>
+            <div class="btns">
+              <span><i class="no"><svg class="icon"><use href="#i-hang"/></svg></i>Rechazar</span>
+              <span><i class="yes"><svg class="icon"><use href="#i-phone"/></svg></i>Responder</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Teléfono</b>
+  <button type="button" data-set="phone:docked">Guardado (asoma con aviso)</button>
+  <button type="button" data-set="phone:call">Llamada entrante (crece)</button>
+  <span class="sep"></span><small>H oculta esta barra</small>
+</div>
+
+<script>
+  // centre of each polaroid, % of the board; tilt in deg
+  // centre of each polaroid / post-it, % of the board; tilt in deg
+  const spots = [
+    ['desmond', 10, 24, -3], ['eleanor', 30, 22, 2], ['felix', 62, 23, -1.5], ['grace', 87, 25, 3],
+    ['ada', 9, 73, 2.5], ['bob', 29, 72, -2], ['clara', 50, 75, 1.5], ['henry', 70, 71, -3], ['iris', 90, 74, 2],
+  ]
+  const postits = [
+    ['Lawyer letter, last week', 46, 17, -4], ['Same gloves!', 46, 37, 5], ['Shoes dry. Cellar?', 27, 47, 3], ['Ticket 11:40', 72, 46, -3],
+  ]
+  document.getElementById('board').innerHTML =
+    spots.map(([id, x, y, r]) => `
+    <figure class="polaroid" style="left:${x}%;top:${y}%;--r:${r}deg;margin:0"><span class="pin"></span><img data-portrait="${id}" alt=""><figcaption class="cap">${BY_ID[id].name}</figcaption></figure>`).join('') +
+    postits.map(([text, x, y, r]) => `<p class="postit" style="left:${x}%;top:${y}%;--r:${r}deg">${text}</p>`).join('')
+</script>
+</head>
+<body data-phone="docked">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3zM12 14.5V21"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-hang" viewBox="0 0 24 24"><path d="M3 14c5-5 13-5 18 0l-2 3-4-1.5v-2.5a10 10 0 0 0-6 0v2.5L5 17z"/></symbol>
+</svg>
+
+<div class="wall">
+  <header class="wall-head">
+    <div>
+      <div class="row"><span class="tag tag--brass">Etapa 2 de 3</span><span class="wall-title">The Confession</span><span class="tag">Pistas: 1 de 2</span></div>
+      <p class="wall-q">What was hidden in the study?</p>
+    </div>
+    <div class="live"><span><span class="dot"></span> En directo</span><span>4 detectives dentro</span><span class="icon-btn" aria-hidden="true"><svg class="icon"><use href="#i-sound"/></svg></span></div>
+  </header>
+
+  <div class="area">
+    <section class="boardwrap" aria-label="Tablero">
+      <div class="ftabs" role="tablist">
+        <span class="ftab" role="tab" aria-selected="true"><svg class="icon"><use href="#i-pin"/></svg>Tablero <kbd>1</kbd></span>
+        <span class="ftab" role="tab" aria-selected="false"><svg class="icon"><use href="#i-folder"/></svg>Evidencias <kbd>2</kbd></span>
+      </div>
+      <div class="board" id="board"></div>
+    </section>
+
+    <aside class="side" aria-label="Cuaderno">
+      <div class="notebook">
+        <h2>Cuaderno</h2>
+        <span class="count">3 notas generales</span>
+        <ol>
+          <li>The clock in the hall stopped at 12:07.</li>
+          <li>Nobody heard the dogs bark.</li>
+          <li>Two sets of footprints by the study window.</li>
+        </ol>
+      </div>
+      <div class="phone" aria-label="Teléfono del caso">
+        <span class="badge">1</span>
+        <div class="phone__screen">
+          <div class="phone__bar"><span>0:20</span><span>●●● ▮</span></div>
+          <div class="lock">
+            <p class="phone__clock">0:20</p>
+            <p class="phone__date">Miércoles, 9 de diciembre</p>
+            <div class="notif"><img data-portrait="eleanor" alt=""><span><b>Eleanor Voss</b>Te he dejado algo en el estudio…</span></div>
+          </div>
+          <div class="call">
+            <img data-portrait="eleanor" alt="">
+            <h3>Eleanor Voss</h3>
+            <p>Llamada entrante</p>
+            <div class="btns">
+              <span><i class="no"><svg class="icon"><use href="#i-hang"/></svg></i>Rechazar</span>
+              <span><i class="yes"><svg class="icon"><use href="#i-phone"/></svg></i>Responder</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Teléfono</b>
+  <button type="button" data-set="phone:docked">Guardado (asoma con aviso)</button>
+  <button type="button" data-set="phone:call">Llamada entrante (crece)</button>
+  <span class="sep"></span><small>H oculta esta barra</small>
+</div>
+
+<script>
+  // centre of each polaroid, % of the board; tilt in deg
+  const spots = [
+    ['desmond', 10, 24, -3], ['eleanor', 33, 20, 2], ['felix', 58, 26, -1.5], ['grace', 85, 22, 3],
+    ['ada', 18, 70, 2.5], ['bob', 42, 66, -2], ['clara', 66, 74, 1.5], ['henry', 88, 66, -3], ['iris', 54, 86, 2],
+  ]
+  const postits = [
+    ['bob', 'Shoes dry. Cellar?', 9, 2], ['eleanor', 'Lawyer letter last week', 9, -4], ['eleanor', 'Same gloves!', 11, 5],
+    ['henry', 'Ticket 11:40', -8, -3],
+  ]
+  const board = document.getElementById('board')
+  const fan = {}
+  board.innerHTML = spots.map(([id, x, y, r]) => `
+    <figure class="polaroid" style="left:${x}%;top:${y}%;--r:${r}deg;margin:0"><span class="pin"></span><img data-portrait="${id}" alt=""><figcaption class="cap">${BY_ID[id].name}</figcaption></figure>`).join('') +
+    postits.map(([id, text, dx, r]) => {
+      const [, x, y] = spots.find((s) => s[0] === id)
+      const n = (fan[id] = (fan[id] || 0) + 1)
+      const side = dx > 0 ? 1 : -1
+      return `<p class="postit" style="left:calc(${x}% + ${side * 6.6}rem);top:calc(${y}% + ${(n - 1) * 3.6 - 1.6}rem);--r:${r}deg">${text}</p>`
+    }).join('')
+</script>
+</body>
+</html>

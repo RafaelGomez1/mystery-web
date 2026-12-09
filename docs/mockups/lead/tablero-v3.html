@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero v3 · Mystery (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="desk-v3.css">
+<script src="../shared/cast.js"></script>
+</head>
+<body data-variant="slip" data-notes="full">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3zM12 14.5V21"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 6.5a3.2 3.2 0 0 1 0 6M18 14.3c1.8.9 3 2.7 3 5.7"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <span class="brand">Mystery</span>
+    <div class="chips"><span><span class="dot"></span> En directo</span><span class="chip">1 en la mesa</span></div>
+  </header>
+  <aside class="rail">
+    <nav class="nav" aria-label="Investigación">
+      <a href="investigacion-v3.html"><svg class="icon"><use href="#i-search"/></svg>Investigación</a>
+      <a href="#"><svg class="icon"><use href="#i-folder"/></svg>Evidencias</a>
+      <a href="tablero-v3.html" aria-current="page"><svg class="icon"><use href="#i-pin"/></svg>Tablero</a>
+      <a href="#"><svg class="icon"><use href="#i-room"/></svg>Sala</a>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="page board-page">
+      <header class="mast">
+        <div>
+          <span class="rule-red" aria-hidden="true"></span>
+          <h1 class="display">Tablero</h1>
+        </div>
+        <p class="label"><span class="n-full">6</span><span class="n-empty">0</span> de 50 notas · se ven en la pantalla al momento</p>
+      </header>
+
+      <!-- composer -->
+      <form class="composer" onsubmit="return false">
+        <!-- A: post-it pad -->
+        <div class="v-pad">
+          <div class="pad">
+            <div class="pad__sheet">
+              <div class="pad__head"><span>Nueva nota</span><span>500</span></div>
+              <label class="sr-only" for="pad-text">Nueva nota</label>
+              <textarea id="pad-text" placeholder="La llamada fue a las 3:12…"></textarea>
+              <p class="pad__about">sobre: Henry Ashby</p>
+            </div>
+          </div>
+        </div>
+        <!-- B: report slip -->
+        <div class="v-slip">
+          <div class="slip">
+            <div class="slip__head"><h2>Parte de observación</h2><span class="slip__no">Nº 007</span></div>
+            <div class="slip__row"><span>Caso</span><b>Murder at Blackwood Manor</b></div>
+            <div class="slip__row"><span>Sobre</span><b>Henry Ashby</b></div>
+            <label class="sr-only" for="slip-text">Observación</label>
+            <textarea id="slip-text" placeholder="La llamada fue a las 3:12…"></textarea>
+            <div class="slip__foot"><span>Agente: Lucía</span><span>500 caracteres</span></div>
+          </div>
+        </div>
+
+        <p class="label field-label"><span>Sobre quién va</span><span>Henry Ashby</span></p>
+        <div class="mugs" id="mugs" role="group" aria-label="Sobre quién va"></div>
+        <div class="composer-foot">
+          <button class="btn btn--primary v-pad" type="submit"><svg class="icon"><use href="#i-pin"/></svg>Pegar nota</button>
+          <button class="btn btn--primary v-slip" type="submit"><svg class="icon"><use href="#i-pin"/></svg>Archivar en el tablero</button>
+        </div>
+      </form>
+
+      <!-- board -->
+      <section class="files-board" id="board" aria-label="Notas por sospechoso"></section>
+      <section class="empty-board" aria-label="Tablero vacío">
+        <svg class="icon"><use href="#i-pin"/></svg>
+        <h2>Aún no hay notas</h2>
+        <p>Escribe la primera pista que no quieras olvidar.<br>Cada sospechoso tendrá aquí su propia ficha.</p>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Formulario</b>
+  <button type="button" data-set="variant:pad">A · Bloc de post-its (descartado)</button>
+  <button type="button" data-set="variant:slip">B · Parte policial (elegido)</button>
+  <span class="sep"></span>
+  <b>Tablero</b>
+  <button type="button" data-set="notes:full">Con notas</button>
+  <button type="button" data-set="notes:empty">Vacío</button>
+  <span class="sep"></span><small>H oculta esta barra</small>
+</div>
+
+<script>
+  const notes = {
+    general: ['The clock in the hall stopped at 12:07.', 'Nobody heard the dogs bark.'],
+    bob: ['Says he was in the cellar, but his shoes were dry.'],
+    eleanor: ['Wrote to the lawyer the week before.', 'Wears the same gloves found in the study.'],
+    henry: ['Arrived by the late train; ticket stub says 11:40.'],
+  }
+  const mugs = document.getElementById('mugs')
+  mugs.innerHTML = `<button class="mug mug--general" type="button" aria-pressed="false">Nota<br>general</button>` +
+    CAST.map((c) => `<button class="mug" type="button" aria-pressed="${c.id === 'henry'}" aria-label="${c.name}" title="${c.name}"><img data-portrait="${c.id}" alt=""></button>`).join('')
+  const note = (t) => `<li><p>${t}</p><span class="acts"><button class="icon-btn" type="button" aria-label="Editar"><svg class="icon"><use href="#i-edit"/></svg></button><button class="icon-btn" type="button" aria-label="Borrar"><svg class="icon"><use href="#i-trash"/></svg></button></span></li>`
+  const board = document.getElementById('board')
+  board.innerHTML =
+    `<article class="sfile sfile--general"><h3 class="sfile__tab">Generales <span class="n">· ${notes.general.length}</span></h3><ul>${notes.general.map(note).join('')}</ul></article>` +
+    Object.keys(notes).filter((k) => k !== 'general').map((id) => `
+      <article class="sfile"><h3 class="sfile__tab"><img data-portrait="${id}" alt="">${BY_ID[id].name} <span class="n">· ${notes[id].length}</span></h3><ul>${notes[id].map(note).join('')}</ul></article>`).join('')
+  const style = document.createElement('style')
+  style.textContent = '[data-notes="full"] .n-empty, [data-notes="empty"] .n-full { display: none; }'
+  document.head.append(style)
+</script>
+</body>
+</html>

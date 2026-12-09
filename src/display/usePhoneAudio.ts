@@ -16,6 +16,11 @@ export type PhoneAudio = {
 // One recording at a time: starting another silences the one that was playing.
 let active: HTMLAudioElement | null = null
 
+/** A voice note or a call recording is playing right now (the phone must not lie down under it). */
+export function phoneAudioPlaying(): boolean {
+  return Boolean(active && !active.paused && !active.ended)
+}
+
 /** Silences whatever was playing, sets the voice volume and starts this recording. */
 function start(audio: HTMLAudioElement): Promise<void> | void {
   if (active && active !== audio) active.pause()

@@ -50,6 +50,7 @@ export function AccusationView({ characters, status, accused, freshId, attemptsL
       </div>
       <AccusationGrid
         scale="wall"
+        fit={!outcome}
         characters={characters}
         status={status}
         accused={accused}

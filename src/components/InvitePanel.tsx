@@ -1,39 +1,41 @@
 import { useMutation } from '@tanstack/react-query'
 import QRCode from 'qrcode'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type InviteCode } from '../api/client'
 import { useLeadAuth } from '../auth/useLeadAuth'
 import { errorMessage } from '../i18n'
-import { HelpTip } from './HelpTip'
 import { IconButton } from './IconButton'
-import { IconCheck, IconCopy, IconRotate } from './Icons'
-import { formatCountdown, joinLink } from './inviteUtils'
+import { IconCheck, IconClose, IconCopy } from './Icons'
+import { joinLink } from './inviteUtils'
 
 export function InvitePanel({ investigationId }: { investigationId: string }) {
   const { t } = useTranslation()
   const { getTokens } = useLeadAuth()
   const [invite, setInvite] = useState<InviteCode>()
-  const [now, setNow] = useState(() => Date.now())
+  const [expiredCode, setExpiredCode] = useState<string>()
   const [qr, setQr] = useState<{ link: string; url: string }>()
+  const [open, setOpen] = useState(false)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const showRef = useRef<HTMLButtonElement>(null)
+  const issueRef = useRef<HTMLButtonElement>(null)
 
   const issue = useMutation({
     mutationFn: async () => api.issueInviteCode((await getTokens()).accessToken, investigationId),
     onSuccess: (issued) => {
-      // Reset the clock together with the code so the first frame never shows a stale countdown.
-      setNow(Date.now())
       setInvite(issued)
+      setOpen(true)
     },
   })
 
-  const expiresAt = invite?.expiresAt
+  // No countdown on screen: one timer flips the card to "expired" when the code runs out.
   useEffect(() => {
-    if (!expiresAt) return
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [expiresAt])
-  const secondsLeft = expiresAt ? Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now) / 1000)) : 0
-  const expired = Boolean(invite) && secondsLeft === 0
+    if (!invite) return
+    const id = setTimeout(() => setExpiredCode(invite.code), Math.max(0, new Date(invite.expiresAt).getTime() - Date.now()))
+    return () => clearTimeout(id)
+  }, [invite])
+  const expired = Boolean(invite) && expiredCode === invite?.code
+  const active = Boolean(invite) && !expired
   const link = invite ? joinLink(invite.code) : undefined
 
   useEffect(() => {
@@ -47,6 +49,15 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
       cancelled = true
     }
   }, [link])
+
+  // The dialog is open only while the code is valid; an expiry closes it.
+  const showDialog = open && active
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (showDialog && !dialog.open) dialog.showModal()
+    if (!showDialog && dialog.open) dialog.close()
+  }, [showDialog])
 
   const [copied, setCopied] = useState<string>()
   const [manual, setManual] = useState<string>()
@@ -69,54 +80,26 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
     }
   }
 
-  const active = Boolean(invite) && !expired
+  const close = () => {
+    setOpen(false)
+    // The button the dialog opened from is gone by now: focus "Mostrar QR", or "Generar un código nuevo" after an expiry.
+    requestAnimationFrame(() => (showRef.current ?? issueRef.current)?.focus())
+  }
+
   const isCopied = Boolean(code) && copied === code
   return (
     <section className="invite" aria-labelledby="invite-title">
-      <div className="invite__head">
-        <h3 className="invite__title" id="invite-title">
-          {t('invite.title')}
-        </h3>
-        <HelpTip label={t('invite.helpLabel')}>
-          <p>{t('invite.hint')}</p>
-        </HelpTip>
-      </div>
+      <h3 className="invite__title" id="invite-title">
+        {t('invite.title')}
+      </h3>
+      <p className="invite__hint">{t('invite.hint')}</p>
 
       {active && (
-        <div className="invite__card">
-          {qr && qr.link === link && <img className="invite__qr" src={qr.url} width={280} height={280} alt={t('invite.qrAlt')} />}
-          <div className="invite__bar">
-            <p className="invite__timer" role="timer" aria-live="off">
-              {t('invite.expiresIn', { time: formatCountdown(secondsLeft) })}
-            </p>
-            <IconButton
-              icon={isCopied ? IconCheck : IconCopy}
-              variant="ghost"
-              label={t('invite.copy')}
-              onClick={() => void copyCode()}
-            />
-            <IconButton
-              icon={IconRotate}
-              variant="ghost"
-              label={issue.isPending ? t('invite.issuing') : t('invite.renew')}
-              disabled={issue.isPending}
-              onClick={() => issue.mutate()}
-            />
-          </div>
-          <span className="sr-only" role="status">
-            {isCopied ? t('invite.copied') : ''}
-          </span>
-          {manual === code && (
-            <input
-              className="invite__manual"
-              readOnly
-              autoFocus
-              value={code}
-              aria-label={t('invite.codeLabel')}
-              translate="no"
-              onFocus={(e) => e.currentTarget.select()}
-            />
-          )}
+        <div className="invite__live">
+          <p className="label">{t('invite.active')}</p>
+          <button ref={showRef} type="button" className="btn btn--secondary" onClick={() => setOpen(true)}>
+            {t('invite.show')}
+          </button>
         </div>
       )}
       {expired && (
@@ -130,10 +113,50 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
         </p>
       )}
       {!active && (
-        <button type="button" className="btn btn--primary" onClick={() => issue.mutate()} disabled={issue.isPending}>
+        <button ref={issueRef} type="button" className="btn btn--primary invite__issue" onClick={() => issue.mutate()} disabled={issue.isPending}>
           {issue.isPending ? t('invite.issuing') : expired ? t('invite.renew') : t('invite.issue')}
         </button>
       )}
+
+      <dialog
+        ref={dialogRef}
+        className="qr-dialog"
+        aria-labelledby="qr-dialog-title"
+        onClose={close}
+        onClick={(e) => {
+          // A click on the backdrop lands on the dialog itself, outside its box.
+          if (e.target !== e.currentTarget) return
+          const box = e.currentTarget.getBoundingClientRect()
+          const outside = e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom
+          if (outside) e.currentTarget.close()
+        }}
+      >
+        <div className="qr-dialog__head">
+          <h2 className="qr-dialog__title" id="qr-dialog-title">
+            {t('invite.dialogTitle')}
+          </h2>
+          <IconButton icon={IconClose} variant="ghost" label={t('common.close')} onClick={() => dialogRef.current?.close()} />
+        </div>
+        {qr && qr.link === link && <img className="qr-dialog__qr" src={qr.url} width={280} height={280} alt={t('invite.qrAlt')} />}
+        <div className="qr-dialog__bar">
+          <p>{t('invite.dialogHint')}</p>
+          <IconButton icon={isCopied ? IconCheck : IconCopy} variant="ghost" label={t('invite.copy')} onClick={() => void copyCode()} />
+        </div>
+        <span className="sr-only" role="status">
+          {isCopied ? t('invite.copied') : ''}
+        </span>
+        {manual === code && (
+          <input
+            className="invite__manual"
+            readOnly
+            autoFocus
+            value={code}
+            aria-label={t('invite.codeLabel')}
+            translate="no"
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        )}
+      </dialog>
     </section>
   )
 }

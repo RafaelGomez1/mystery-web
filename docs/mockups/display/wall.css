@@ -1,0 +1,91 @@
+/* Display (wall) v3. Mockup only. rem scales with the screen: 16px at 1280x720, 24px at 1920x1080, 48px at 4K. */
+html { font-size: max(16px, min(100vw / 80, 100vh / 45)); }
+body { overflow: hidden; }
+.wall { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--s-5) var(--s-6) var(--s-5); gap: var(--s-4); }
+
+/* header */
+.wall-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-5); }
+.wall-head .row { display: flex; align-items: center; gap: var(--s-3); }
+.tag { display: inline-flex; align-items: center; height: 1.9rem; padding: 0 var(--s-3); border: 1px solid var(--c-line); border-radius: var(--r-md); font: 400 0.875rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text-muted); }
+.tag--brass { border-color: var(--c-brass); color: var(--c-brass); }
+.wall-title { font: 400 1.9rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; }
+.wall-q { margin-top: var(--s-2); font-size: 1.6rem; line-height: 1.2; }
+.live { display: flex; align-items: center; gap: var(--s-4); font: 400 0.9375rem/1 var(--font-mono); }
+.live .icon-btn { border-color: var(--c-line); color: var(--c-text); }
+
+/* stage area: board (2/3) + notebook column (1/3) */
+.area { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--s-5); min-height: 0; }
+.area--full { grid-template-columns: minmax(0, 1fr); }
+.boardwrap { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+
+/* manila folder tabs on the board's top edge; the active one is joined to the board */
+.ftabs { display: flex; gap: var(--s-1); padding-left: var(--s-4); position: relative; z-index: 1; }
+.ftab { display: flex; align-items: center; gap: var(--s-2); height: 2.6rem; padding: 0 var(--s-5) 0 var(--s-4); margin-bottom: -1px;
+  background: #151614; border: 1px solid var(--felt-edge); border-bottom-color: transparent; border-radius: 0.6rem 0.6rem 0 0;
+  font: 400 1.35rem/1 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--c-text-muted);
+  clip-path: polygon(0 100%, 0.5rem 0, calc(100% - 0.5rem) 0, 100% 100%); padding-inline: 1.25rem 1.5rem; }
+.ftab .icon { width: 1.15rem; height: 1.15rem; }
+.ftab kbd { font: 700 0.75rem/1 var(--font-mono); border: 1px solid currentColor; border-radius: var(--r-sm); padding: 0.15rem 0.3rem; opacity: 0.8; }
+.ftab[aria-selected="true"] { background: var(--felt); color: var(--c-text); border-color: var(--felt-edge); border-bottom-color: var(--felt); height: 2.85rem; align-self: flex-end; }
+.ftab[aria-selected="true"] .icon { color: var(--c-brass); }
+.board { position: relative; min-height: 0; background: radial-gradient(120% 90% at 30% 20%, #232421, var(--felt) 60%); border: 1px solid var(--felt-edge); border-radius: 0 var(--r-md) var(--r-md) var(--r-md); overflow: hidden; }
+
+/* desk objects on the board */
+.pin { position: absolute; left: 50%; top: -0.45rem; width: 0.9rem; height: 0.9rem; margin-left: -0.45rem; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff3b0, var(--c-brass) 55%, #9c8222); box-shadow: 0 2px 3px rgb(0 0 0 / 0.5); z-index: 2; }
+.board .polaroid { position: absolute; width: 6.6rem; height: 8.8rem; font-size: 0.78rem; transform: translate(-50%, -50%) rotate(var(--r, 0deg)); }
+.board .polaroid .cap { font-size: 1.15rem; line-height: 0.95; white-space: normal; height: 2.3rem; display: grid; place-items: center; }
+.postit { position: absolute; width: 5.6rem; min-height: 5.2rem; padding: 0.45rem 0.5rem; background: var(--postit); color: var(--ink); font: 400 1.1rem/1.05 var(--font-hand); box-shadow: 0 8px 16px rgb(0 0 0 / 0.45); transform: translate(-50%, -50%) rotate(var(--r, 0deg)); }
+
+/* notebook column with the docked phone */
+.side { position: relative; min-height: 0; overflow: hidden; padding-top: 2.6rem; }
+.notebook { height: 100%; background: var(--sheet); color: var(--ink); border-radius: var(--r-sm); position: relative; padding: var(--s-5) var(--s-5) var(--s-5) 3.25rem;
+  background-image: linear-gradient(var(--sheet) 0 0), repeating-linear-gradient(transparent 0 2.1rem, #a9a9a9 2.1rem calc(2.1rem + 1px)); background-size: 100% 4.6rem, 100% 100%; background-repeat: no-repeat, repeat; background-position: 0 0, 0 0.35rem; }
+.notebook::before { content: ""; position: absolute; left: 1.1rem; top: 1.2rem; bottom: 1.2rem; width: 0.85rem; background: radial-gradient(circle, var(--c-desk) 0.32rem, transparent 0.34rem) 0 0 / 0.85rem 2.6rem repeat-y; }
+.notebook::after { content: ""; position: absolute; left: 2.6rem; top: 0; bottom: 0; width: 1px; background: #d98a8a; opacity: 0.7; }
+.notebook h2 { font: 400 2.1rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; border-bottom: 2px solid var(--ink); padding-bottom: 0.35rem; }
+.notebook ol { margin-top: 0.5rem; }
+.notebook li { font: 400 1.5rem/2.1rem var(--font-hand); }
+.notebook li::before { content: "— "; }
+.notebook .count { position: absolute; right: var(--s-5); top: 1.95rem; font: 700 0.75rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em; color: #555; }
+.side::after { content: ""; position: absolute; inset: 2.6rem 0 0 0; background: rgb(5 5 5 / 0.72); opacity: 0; transition: opacity 260ms var(--ease); pointer-events: none; }
+[data-phone="call"] .side::after { opacity: 1; }
+
+/* phone: docked = only its top peeks out of the column's bottom edge; call = full size over the notebook */
+.phone { --pw: 13.5rem; position: absolute; z-index: 3; right: 1.25rem; bottom: 0; width: var(--pw); height: calc(var(--pw) * 2.05);
+  background: var(--metal); border-radius: 2rem; padding: 0.55rem; box-shadow: var(--shadow-lift), inset 0 0 0 1px #46474a;
+  transform: translateY(calc(100% - 10.5rem)) rotate(-5deg); transform-origin: 50% 100%; transition: transform 640ms var(--ease); }
+[data-phone="call"] .phone { right: 50%; transform: translate(50%, -0.75rem); }
+.phone__screen { height: 100%; border-radius: 1.55rem; background: #0b0b0c; color: #f2f2f2; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 0.7rem 0.9rem; position: relative; }
+.phone__bar { width: 100%; display: flex; justify-content: space-between; font: 700 0.75rem/1 var(--font-mono); }
+.phone__clock { margin-top: 0.6rem; font: 400 3.2rem/1 var(--font-display); }
+.phone__date { font-size: 0.75rem; color: #bdbdbd; }
+.notif { margin-top: 0.7rem; width: 100%; display: grid; grid-template-columns: 2rem 1fr; gap: 0.5rem; align-items: center; padding: 0.5rem; border-radius: 0.8rem; background: #222326; font-size: 0.75rem; line-height: 1.25; }
+.notif img { width: 2rem; height: 2rem; border-radius: 50%; object-fit: cover; }
+.notif b { display: block; font-size: 0.8125rem; }
+.badge { position: absolute; z-index: 4; right: 0.6rem; top: -0.55rem; background: var(--c-string-solid); color: #fff; font: 700 0.75rem/1 var(--font-mono); padding: 0.3rem 0.45rem; border-radius: var(--r-sm); }
+.call { display: none; flex: 1; width: 100%; flex-direction: column; align-items: center; }
+.call img { margin-top: 1.4rem; width: 9rem; height: 9rem; border-radius: 50%; object-fit: cover; }
+.call h3 { margin-top: 0.9rem; font: 400 2rem/1 var(--font-display); text-transform: uppercase; }
+.call p { font: 400 0.8125rem/1 var(--font-mono); color: #bdbdbd; margin-top: 0.3rem; }
+.call .btns { margin-top: auto; margin-bottom: 1.6rem; display: flex; gap: 2.6rem; }
+.call .btns span { display: grid; justify-items: center; gap: 0.35rem; font-size: 0.75rem; }
+.call .btns i { width: 3.4rem; height: 3.4rem; border-radius: 50%; display: grid; place-items: center; }
+.call .btns i.no { background: var(--c-string-solid); } .call .btns i.yes { background: #2fb457; }
+.call .btns .icon { width: 1.5rem; height: 1.5rem; color: #fff; }
+.lock { display: contents; }
+[data-phone="call"] .lock, [data-phone="call"] .badge { display: none; }
+[data-phone="call"] .call { display: flex; }
+
+/* accusation: full board, portraits fit */
+.acc-board { display: flex; flex-direction: column; padding: var(--s-4) var(--s-6) var(--s-5); }
+.acc-top { display: flex; justify-content: center; align-items: center; gap: var(--s-3); font: 400 1rem/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+/* two centred rows; each card is sized by the row height so every suspect fits on screen */
+.acc-grid { --gap: var(--s-5); flex: 1; min-height: 0; margin-top: var(--s-4); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: var(--s-4) var(--gap); }
+.acc-grid .cell { position: relative; height: calc((100% - var(--s-4)) / 2); aspect-ratio: 0.9; max-width: calc((100% - (var(--cols, 5) - 1) * var(--gap)) / var(--cols, 5)); }
+.acc-grid .polaroid { position: relative; width: 100%; height: 100%; font-size: 1rem; transform: rotate(var(--r, 0deg)); }
+.acc-grid .stamp { font-size: 2rem; }
+/* message during the accusation: a phone peeks from the bottom-right corner, then drops back */
+.peek { position: fixed; right: 3rem; bottom: 0; z-index: 5; width: 15rem; padding: 0.55rem 0.55rem 0; background: var(--metal); border-radius: 2rem 2rem 0 0; box-shadow: var(--shadow-lift);
+  transform: translateY(110%) rotate(-3deg); transition: transform 640ms var(--ease); }
+.peek .phone__screen { border-radius: 1.55rem 1.55rem 0 0; height: auto; padding-bottom: 1rem; }
+[data-msg="on"] .peek { transform: translateY(0) rotate(-3deg); }

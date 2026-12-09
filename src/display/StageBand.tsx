@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CurrentStage } from '../api/client'
 import { ConnectionLamp } from '../components/ConnectionLamp'
@@ -15,12 +14,10 @@ type Props = {
   detectives?: number
   /** Replaces the stage question once the investigation has ended. */
   closing?: { text: string }
-  /** The view switcher: it lives in the band so the board keeps the height. */
-  nav?: ReactNode
 }
 
 /** The stage question: one slim strip across the top of the desk, always on screen. */
-export function StageBand({ stage, stageFailed, stream, detectives, closing, nav }: Props) {
+export function StageBand({ stage, stageFailed, stream, detectives, closing }: Props) {
   const { t } = useTranslation()
   const challenge = stage?.challenge
   const text = challenge && 'text' in challenge ? (challenge.text as string) : undefined
@@ -71,7 +68,6 @@ export function StageBand({ stage, stageFailed, stream, detectives, closing, nav
           </p>
         )}
         <SoundControl />
-        {nav}
       </div>
     </header>
   )

@@ -53,6 +53,18 @@ describe('slots', () => {
 })
 
 describe('layoutDesk', () => {
+  it('picks the grid that gives the biggest polaroids, and keeps every pin on the felt', () => {
+    // A wide, short board (the wall board beside the notebook): four suspects in two rows of two, not three columns.
+    const list = islands(4)
+    const { islands: placed } = layoutDesk(40, 24, list, slotsFor(list))
+    expect(placed.filter((p) => p.y < 12)).toHaveLength(2)
+    expect(placed.filter((p) => p.y >= 12)).toHaveLength(2)
+    for (const p of placed) {
+      expect(p.y - p.ph / 2).toBeGreaterThanOrEqual(0.69)
+      expect(p.y + p.ph / 2).toBeLessThanOrEqual(24 - 0.69)
+    }
+  })
+
   it('has nothing to place without characters or room', () => {
     expect(layoutDesk(30, 26, [], new Map()).islands).toEqual([])
     expect(layoutDesk(0, 26, islands(2), new Map()).islands).toEqual([])

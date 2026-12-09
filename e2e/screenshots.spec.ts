@@ -1,9 +1,25 @@
 import { mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { DISPLAY_CODE, INVITE_CODE } from './support/backend'
+import { DISPLAY_CODE, INVESTIGATION_ID, INVITE_CODE } from './support/backend'
 import { expect, test } from './support/fixtures'
 import { openCase, signInAsLead } from './support/lead'
 import { joinDetective } from './support/seats'
+
+// Synthetic evidence images (no real case data): a tall receipt, a wide map and a square photo.
+const svg = (w: number, h: number, fill: string, body = '') =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${fill}"/>${body}</svg>`)}`
+const rows = (n: number, w: number) => Array.from({ length: n }, (_, i) => `<rect x="20" y="${60 + i * 18}" width="${w - (i % 3) * 30}" height="5" fill="#555"/>`).join('')
+const SAMPLE_EVIDENCES = [
+  { id: 'e1', name: 'Ticket del café', stageId: 's1', stageNumber: 1, documentUrl: svg(200, 620, '#efece4', rows(28, 160)) },
+  { id: 'e2', name: 'Plano de la estación', stageId: 's1', stageNumber: 1, documentUrl: svg(960, 540, '#dfe3d6', '<path d="M0 300 C200 260 400 340 960 280" stroke="#6b7f9a" stroke-width="28" fill="none"/>') },
+  { id: 'e3', name: 'Cartera de Elvira', stageId: 's1', stageNumber: 1, documentUrl: svg(600, 600, '#59544c', '<rect x="120" y="140" width="360" height="300" rx="10" fill="#7d6a52"/>') },
+]
+const SAMPLE_MEMBERS = [
+  { id: 'm-d1', investigationId: INVESTIGATION_ID, role: 'DETECTIVE' as const, name: 'Marcos', registeredAt: '2026-12-06T18:04:00Z' },
+  { id: 'm-d2', investigationId: INVESTIGATION_ID, role: 'DETECTIVE' as const, name: 'Inés', registeredAt: '2026-12-06T18:05:00Z' },
+  { id: 'm-d3', investigationId: INVESTIGATION_ID, role: 'DETECTIVE' as const, name: 'Rodrigo', registeredAt: '2026-12-06T18:11:00Z' },
+  { id: 'm-disp', investigationId: INVESTIGATION_ID, role: 'DISPLAY' as const, registeredAt: '2026-12-06T18:02:00Z' },
+]
 
 // Multi-device screenshot pass (`npm run screenshots`). Writes docs/screenshots/<device>-<WxH>/<screen>-<scheme>.png
 // for every screen x viewport, then asserts the folder holds exactly that set (no gaps, no
@@ -75,7 +91,10 @@ for (const scheme of SCHEMES) {
         })
 
         // One test walks the four desk sections (the desk is expensive to reach); each is its own screenshot.
-        test('desk', async ({ app: leadApp }) => {
+        test('desk', async ({ app: leadApp, backend }) => {
+          // Documents of very different shapes (the 3:4 frame must show each whole) and a full table in Sala.
+          backend.evidences = SAMPLE_EVIDENCES
+          backend.members.push(...SAMPLE_MEMBERS)
           // A Lead holding every scope, so the shots show live controls rather than the disabled no-scope state.
           await signInAsLead(leadApp)
           await openCase(leadApp)

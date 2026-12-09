@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sala v3 · Mystery (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="desk-v3.css">
+<script src="../shared/cast.js"></script>
+</head>
+<body data-code="shown" data-invite="live" data-qr="closed">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3zM12 14.5V21"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 6.5a3.2 3.2 0 0 1 0 6M18 14.3c1.8.9 3 2.7 3 5.7"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.6v.1"/></symbol>
+  <symbol id="i-abandon" viewBox="0 0 24 24"><path d="M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2z"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 20h8"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M15 8l4 4-4 4M19 12H9"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <span class="brand">Mystery</span>
+    <div class="chips"><span><span class="dot"></span> En directo</span><span class="chip">6 en la mesa</span></div>
+  </header>
+  <aside class="rail">
+    <nav class="nav" aria-label="Investigación">
+      <a href="investigacion-v3.html"><svg class="icon"><use href="#i-search"/></svg>Investigación</a>
+      <a href="evidencias-v3.html"><svg class="icon"><use href="#i-folder"/></svg>Evidencias</a>
+      <a href="tablero-v3.html"><svg class="icon"><use href="#i-pin"/></svg>Tablero</a>
+      <a href="sala-v3.html" aria-current="page"><svg class="icon"><use href="#i-room"/></svg>Sala</a>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="page sala-page">
+      <header class="mast mast-row mast-row--keep">
+        <div>
+          <span class="rule-red" aria-hidden="true"></span>
+          <h1 class="display">Sala</h1>
+        </div>
+        <button class="icon-btn icon-btn--danger" type="button" aria-label="Abandonar la investigación" title="Abandonar la investigación"><svg class="icon"><use href="#i-abandon"/></svg></button>
+      </header>
+
+      <div class="sala-top">
+        <!-- display code: ticket stub -->
+        <section class="stub" aria-labelledby="stub-title">
+          <div class="stub__side" aria-hidden="true"><span>Pantalla</span></div>
+          <div class="stub__body">
+            <div class="stub__head">
+              <h2 class="label" id="stub-title">Código de la pantalla</h2>
+              <button class="icon-btn" type="button" aria-label="Cómo abrir la pantalla"><svg class="icon"><use href="#i-help"/></svg></button>
+            </div>
+            <p class="code"><span class="sr-only">0 4 8 1 7 3 5 2</span><span aria-hidden="true">0481</span><span aria-hidden="true">7352</span></p>
+            <p class="stub__hint">Escríbelo en la pantalla de la sala (un televisor o un portátil) para mostrar el caso.</p>
+          </div>
+        </section>
+        <section class="stub-hidden" aria-labelledby="stub-hidden-title">
+          <h2 class="title" id="stub-hidden-title">Pantalla de la sala</h2>
+          <p>Por seguridad, el código solo se muestra al abrir el caso.</p>
+        </section>
+
+        <!-- invite -->
+        <section class="invite" aria-labelledby="inv-title">
+          <div class="invite__head">
+            <h2 class="title" id="inv-title">Invitar a los detectives</h2>
+            <button class="icon-btn" type="button" aria-label="Cómo invitar"><svg class="icon"><use href="#i-help"/></svg></button>
+          </div>
+          <p class="invite__hint">Pide a tus amigos que escaneen el código con el móvil. Cada código caduca a los 10 minutos.</p>
+          <button class="btn btn--primary inv-idle" type="button" data-set="qr:open">Generar código de invitación</button>
+          <div class="invite__live inv-live">
+            <p class="label">Invitación activa</p>
+            <button class="btn" type="button" data-set="qr:open"><svg class="icon"><use href="#i-qr"/></svg>Mostrar QR</button>
+          </div>
+          <p class="invite__expired inv-expired">El código ha caducado. Genera uno nuevo para seguir invitando.</p>
+          <button class="btn btn--primary inv-expired" type="button" data-set="qr:open">Generar un código nuevo</button>
+        </section>
+      </div>
+
+      <section class="roster-wrap" aria-labelledby="roster-title">
+        <div class="strip"><h2 id="roster-title">En la sala</h2><span class="line"></span><span class="label">6 detectives en la investigación, contándote a ti</span></div>
+        <ul class="roster" id="roster"></ul>
+      </section>
+
+      <section class="account-row" aria-labelledby="acc-title">
+        <h2 class="sr-only" id="acc-title">Tu cuenta</h2>
+        <span class="badge__av" aria-hidden="true">L</span>
+        <div class="who"><span class="badge__name">Lucía</span><span class="label">Sesión iniciada</span></div>
+        <button class="btn" type="button"><svg class="icon"><use href="#i-out"/></svg>Cerrar sesión</button>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- QR dialog (in the app: a real <dialog> with showModal; a click on the backdrop closes it) -->
+<div class="qr-dialog" role="dialog" aria-modal="true" aria-labelledby="qr-title" data-backdrop>
+  <div class="qr-dialog__box">
+    <div class="qr-dialog__head">
+      <h2 id="qr-title">Únete a la mesa</h2>
+      <button class="icon-btn" type="button" aria-label="Cerrar" data-set="qr:closed"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <img id="qr" alt="Código QR para unirse a la investigación como detective">
+    <div class="qr-dialog__bar">
+      <p class="small">Escanéalo con el móvil. Vale durante 10 minutos.</p>
+      <button class="icon-btn" type="button" aria-label="Copiar código"><svg class="icon"><use href="#i-copy"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Pantalla</b>
+  <button type="button" data-set="code:shown">Con código</button>
+  <button type="button" data-set="code:hidden">Otro dispositivo</button>
+  <span class="sep"></span>
+  <b>Invitación</b>
+  <button type="button" data-set="invite:idle">Sin generar</button>
+  <button type="button" data-set="invite:live">Activa</button>
+  <button type="button" data-set="invite:expired">Caducada</button>
+  <span class="sep"></span>
+  <b>QR</b>
+  <button type="button" data-set="qr:open">Abierto</button>
+  <button type="button" data-set="qr:closed">Cerrado</button>
+  <span class="sep"></span><small>H oculta esta barra</small>
+</div>
+
+<script>
+  /* roster: the Lead, 5 detectives (6 in total) and the room screen */
+  const people = [
+    { name: 'Lucía', meta: 'Líder (tú) · desde las 19:00', me: true },
+    { name: 'Marcos', meta: 'Detective · desde las 19:04' },
+    { name: 'Inés', meta: 'Detective · desde las 19:05' },
+    { name: 'Rodrigo Fernández-Villaverde', meta: 'Detective · desde las 19:05' },
+    { name: 'Ana', meta: 'Detective · desde las 19:11' },
+    { name: 'Teo', meta: 'Detective · desde las 19:20' },
+    { name: 'Pantalla de la sala', meta: 'Televisor · desde las 19:02', screen: true },
+  ]
+  document.getElementById('roster').innerHTML = people.map((p) => `
+    <li class="badge${p.me ? ' badge--me' : ''}">
+      <span class="badge__av" aria-hidden="true">${p.screen ? '<svg class="icon"><use href="#i-tv"/></svg>' : p.name[0]}</span>
+      <span class="badge__who"><span class="badge__name">${p.name}</span><span class="badge__meta">${p.meta}</span></span>
+      ${p.me ? '' : `<button class="icon-btn" type="button" aria-label="Quitar a ${p.name}"><svg class="icon"><use href="#i-trash"/></svg></button>`}
+    </li>`).join('')
+
+  /* fake QR: finder squares + a deterministic pattern (not scannable) */
+  const N = 29, cells = []
+  const finder = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#0f0f0f"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#d4d4d4"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#0f0f0f"/>`
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const inFinder = (x < 8 && y < 8) || (x > N - 9 && y < 8) || (x < 8 && y > N - 9)
+    if (!inFinder && ((x * 7 + y * 13 + x * y) % 5 < 2)) cells.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="#0f0f0f"/>`)
+  }
+  document.getElementById('qr').src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ${N + 4} ${N + 4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${N + 4}" height="${N + 4}" fill="#d4d4d4"/>${cells.join('')}${finder(0, 0)}${finder(N - 7, 0)}${finder(0, N - 7)}</svg>`)
+
+  /* a click on the backdrop (outside the box) closes the dialog */
+  document.querySelector('.qr-dialog').addEventListener('click', (e) => {
+    if (e.target !== e.currentTarget) return
+    document.body.dataset.qr = 'closed'
+    document.querySelectorAll('.mock-bar [data-set]').forEach((m) => { const [mk, mv] = m.dataset.set.split(':'); m.setAttribute('aria-pressed', String(document.body.dataset[mk] === mv)) })
+  })
+  /* in-page buttons that open/close the dialog reuse the state bar's data-set */
+  document.querySelectorAll('main [data-set], .qr-dialog [data-set]').forEach((b) => b.addEventListener('click', () => {
+    const [k, v] = b.dataset.set.split(':')
+    document.body.dataset[k] = v
+    if (k === 'qr' && v === 'open') document.body.dataset.invite = 'live'
+    document.querySelectorAll('.mock-bar [data-set]').forEach((m) => { const [mk, mv] = m.dataset.set.split(':'); m.setAttribute('aria-pressed', String(document.body.dataset[mk] === mv)) })
+  }))
+</script>
+</body>
+</html>
