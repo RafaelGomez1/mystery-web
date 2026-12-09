@@ -330,7 +330,6 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
 @media (max-width: 1023.98px) {
   .lead .acc-grid--fit { container-type: normal; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); height: auto; gap: var(--s-4) var(--s-3); }
   .lead .acc-grid--fit > li { width: auto; }
-  .lead .acc-grid--fit .acc-card__name { font-size: 1rem; }
 }
 @media (max-width: 399.98px) { .lead .acc-grid--fit { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* On a phone, tapping another portrait changes the pick: the bar keeps one button. */

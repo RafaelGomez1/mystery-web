@@ -22,12 +22,13 @@ export function unit(id: string, salt: string | number): number {
   return (hash(`${id}:${salt}`) % 20001) / 10000 - 1
 }
 
-export const MIN_POLAROID_REM = 3.4
+/** Below 4.5rem a name no longer fits the strip on one line at the 12px floor. */
+export const MIN_POLAROID_REM = 4.5
 export const MAX_POLAROID_REM = 9
 /** Post-it width as a share of the polaroid width, clamped in rem. */
 export const NOTE_MIN_REM = 5.2
 export const NOTE_MAX_REM = 10.5
-export const POLAROID_RATIO = 1.38 // photo 4:5 plus the name strip
+export const POLAROID_RATIO = 107 / 88 // a Polaroid 600 print: square photo, fixed name strip
 
 /** Fan slots around a polaroid, as multiples of its width: first ones hug it, later ones go further out. */
 export const FAN: readonly (readonly [number, number])[] = [
@@ -134,8 +135,10 @@ export function layoutDesk(width: number, height: number, islands: Island[], slo
     const size = 1 + unit(island.id, 'size') * 0.1
     const pw = clamp(Math.min(0.36 * cw, 0.44 * ch) * size, MIN_POLAROID_REM, MAX_POLAROID_REM)
     const ph = pw * POLAROID_RATIO
-    // The whole polaroid stays on the felt, pin included (it sticks out about half a rem above).
-    const edge = Math.min(ph / 2 + 0.7, height / 2)
+    // The whole polaroid stays on the felt, tack included: its head (17% of the width, at least 0.7rem) is
+    // centred 7.5% of the width below the top edge, so it reaches a little above it. Plus a hair of felt.
+    const tackReach = Math.max(0, Math.max(0.7, pw * 0.17) / 2 - pw * 0.075)
+    const edge = Math.min(ph / 2 + tackReach + 0.35, height / 2)
     const y = clamp(clamp((row + 0.5) * ch + jitterY, ch * 0.34, height - ch * 0.34), edge, height - edge)
     const nw = clamp(pw * 1.12, NOTE_MIN_REM, NOTE_MAX_REM)
 

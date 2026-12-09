@@ -5,6 +5,7 @@ import type { Column } from './displayModel'
 import { assignSlots, layoutDesk, type Island } from './deskLayout'
 import { IconButton } from '../components/IconButton'
 import { IconBack } from '../components/Icons'
+import { PolaroidName, Tack } from '../components/Polaroid'
 import { DeskFxContext, fxNow, useDeskFx, type DeskFx } from './deskFx'
 import { DeskTools, Wastebasket } from './DeskTools'
 import { Ink, type InkMode } from './Ink'
@@ -101,9 +102,13 @@ function Photo({ column }: { column: Column }) {
   const [failed, setFailed] = useState(false)
   if (!column.imageUrl || failed) {
     // The words come from data-label (CSS) so the polaroid button's aria-label holds every word a person sees on it.
-    return <span className="dk-photo dk-photo--missing" aria-hidden="true" data-label={t('display.board.photoMissing')} />
+    return <span className="polaroid__photo dk-photo dk-photo--missing" aria-hidden="true" data-label={t('display.board.photoMissing')} />
   }
-  return <img className="dk-photo" src={column.imageUrl} alt="" width={400} height={500} decoding="async" onError={() => setFailed(true)} />
+  return (
+    <span className="polaroid__photo">
+      <img className="dk-photo" src={column.imageUrl} alt="" width={400} height={400} decoding="async" onError={() => setFailed(true)} />
+    </span>
+  )
 }
 
 /** Schedules a job's sounds; the timers are added to `pending` so the desk can stop them when it goes away. */
@@ -258,7 +263,7 @@ export function Desk({
                   <li key={c.id} className="dk-island">
                     <button
                       type="button"
-                      className="dk-polaroid"
+                      className="polaroid dk-polaroid"
                       data-view-entry={i === 0 ? '' : undefined}
                       aria-label={t('display.board.open', { name: c.name })}
                       style={
@@ -267,14 +272,13 @@ export function Desk({
                           top: `${spot.y}rem`,
                           width: `${spot.pw}rem`,
                           '--tilt': `${spot.tilt}deg`,
-                          '--name-size': `${Math.max(0.85, spot.pw * 0.17)}rem`,
                         } as CSSProperties
                       }
                       onClick={(e) => open(c, e.currentTarget)}
                     >
-                      <span className="dk-pin" aria-hidden="true" />
                       <Photo column={c} />
-                      <span className="dk-polaroid__name">{c.name}</span>
+                      <PolaroidName className="polaroid__name" name={c.name} />
+                      <Tack />
                     </button>
                     {c.notes.length > 0 && (
                       <ul className="dk-notes" aria-label={t('display.board.opened', { name: c.name })}>
@@ -396,10 +400,10 @@ function Focused({ column, onBack }: { column: Column; onBack: () => void }) {
   return (
     <div className="dk-focus" role="dialog" aria-modal="true" aria-label={t('display.board.opened', { name: column.name })}>
       <div className="dk-focus__card">
-        <div className="dk-polaroid dk-polaroid--static">
-          <span className="dk-pin" aria-hidden="true" />
+        <div className="polaroid dk-polaroid dk-polaroid--static">
           <Photo column={column} />
-          <span className="dk-polaroid__name">{column.name}</span>
+          <PolaroidName className="polaroid__name" name={column.name} />
+          <Tack />
         </div>
         <div className="dk-focus__notes">
           {column.notes.length === 0 ? (

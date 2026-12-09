@@ -103,17 +103,15 @@
 .dk-board__msg { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; max-width: 28rem; padding: var(--s-4); background: var(--c-paper); color: var(--c-ink); }
 .dk-islands, .dk-island, .dk-notes { margin: 0; padding: 0; list-style: none; }
 
-.dk-polaroid { touch-action: manipulation; position: absolute; z-index: 30; translate: -50% -50%; rotate: var(--tilt, 0deg); display: block; padding: 0.35rem 0.35rem 0; background: var(--c-polaroid); color: var(--c-ink); border: 0; border-radius: 1px; text-align: center; cursor: pointer; box-shadow: 0 6px 14px rgb(0 0 0 / 0.6); transition: rotate var(--t-base) var(--ease-out), scale var(--t-base) var(--ease-out); }
-.dk-polaroid:hover, .dk-polaroid:focus-visible { rotate: 0deg; scale: 1.05; z-index: 60; }
+/* Polaroids (the print, its photo window, name strip and tack are in polaroid.css). Hover and focus straighten
+   the print a little around its tack and let it come away from the felt; it does not grow. */
+.polaroid.dk-polaroid { touch-action: manipulation; position: absolute; z-index: 30; translate: -50% -50%; padding: 0; border: 0; cursor: pointer; }
+button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { --rot: calc(var(--tilt) * 0.25); z-index: 60; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0.3rem 0.9rem 1rem rgb(0 0 0 / 0.5)); }
 .dk-polaroid:focus-visible, .dk-note__paper:focus-visible { outline: 3px solid var(--c-brass); outline-offset: 5px; box-shadow: 0 0 0 8px #0f0f0f, 0 6px 14px rgb(0 0 0 / 0.6); }
-.dk-polaroid--static { position: relative; translate: none; rotate: -1deg; cursor: default; width: min(100%, 15rem, calc((100dvh - 16rem) * 0.8)); }
-.dk-polaroid--static:hover { rotate: -1deg; scale: 1; }
-.dk-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: #8f8f8c; }
+.dk-polaroid:focus-visible { box-shadow: none; }
+.polaroid.dk-polaroid--static { --tilt: -1deg; position: relative; translate: none; cursor: default; width: min(15rem, calc((100dvh - 16rem) * 0.82)); max-width: 100%; }
 .dk-photo--missing { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--c-ink); }
 .dk-photo--missing::after { content: attr(data-label); }
-.dk-polaroid__name { display: block; padding: 0.3em 0.1em 0.4em; font: 400 var(--name-size, 1rem)/1.1 var(--font-display); text-transform: uppercase; letter-spacing: 0.05em; overflow-wrap: break-word; text-wrap: balance; }
-.dk-polaroid--static .dk-polaroid__name { --name-size: 1.6rem; }
-.dk-pin { position: absolute; top: -0.5rem; left: 50%; width: 0.9rem; height: 0.9rem; margin-left: -0.45rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b3, var(--c-pin) 50%, var(--c-pin-shadow)); box-shadow: 0 3px 4px rgb(0 0 0 / 0.55); z-index: 1; pointer-events: none; }
 
 /* Post-it: held by its glue strip, not pinned. The strip lies flat on the felt; the free edge curls toward the room
    and throws the shadow. --curl is the curl (animated while a note is stuck down). */
