@@ -21,11 +21,20 @@ const DisplayLive = lazy(() => import('./display/DisplayLive'))
 const DetectiveJoin = lazy(() => import('./detective/DetectiveJoin'))
 const DetectiveLive = lazy(() => import('./detective/DetectiveLive'))
 
-/** Shown while a lazy route loads. Always the noir panel; only the Lead gets the desk stripes and lamp behind it. */
+/** What a route is opening, for its loading title. */
+function opening(pathname: string) {
+  const path = pathname.replace(/\/+$/, '')
+  if (path === '/join' || path.startsWith('/detective')) return 'detective'
+  if (path.startsWith('/display')) return 'display'
+  if (path.startsWith('/lead/')) return 'desk'
+  return 'lead'
+}
+
+/** Shown while a lazy route loads: the fingerprint loader. Only the Lead gets the desk stripes and lamp behind it. */
 function RouteFallback() {
   const { pathname } = useLocation()
-  const detective = pathname === '/join' || pathname.startsWith('/detective')
-  return <StatusPanel lead={!detective} tone="loading" title={i18n.t('common.loading')} />
+  const what = opening(pathname)
+  return <StatusPanel lead={what !== 'detective'} tone="loading" title={i18n.t(`routeLoading.${what}`)} />
 }
 
 const queryClient = new QueryClient({

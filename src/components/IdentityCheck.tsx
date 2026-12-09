@@ -1,6 +1,6 @@
-import { useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { buildPrint, FINGER } from './fingerprint'
+import { PrintBox, type PrintMode } from './PrintBox'
 
 /**
  * - `print`: Auth0 is finishing the sign-in (callback, session restore): the print is taken.
@@ -12,11 +12,8 @@ export type IdentityPhase = 'print' | 'match' | 'enter' | 'stalled'
 
 type Props = { phase: IdentityPhase; children?: ReactNode }
 
-const PRINT = buildPrint()
 const STEPS = ['print', 'match', 'enter'] as const
-/** A remount within this window (callback -> session gate) continues the animation instead of restarting it. */
-const CONTINUE_MS = 1500
-const clock = { start: 0, leftAt: -Infinity }
+const MODE: Record<IdentityPhase, PrintMode> = { print: 'draw', match: 'match', enter: 'identified', stalled: 'frozen' }
 
 /**
  * The sign-in handoff, from the callback to the case list: one fingerprint check that follows the real states.
@@ -24,58 +21,17 @@ const clock = { start: 0, leftAt: -Infinity }
  */
 export function IdentityCheck({ phase, children }: Props) {
   const { t } = useTranslation()
-  const ref = useRef<HTMLElement>(null)
-  const clipId = useId()
-
-  // Callback and session gate are separate routes, so this remounts between them. Offset the animations by the time
-  // already spent so the print keeps drawing where it left off.
-  useLayoutEffect(() => {
-    const now = performance.now()
-    if (now - clock.leftAt > CONTINUE_MS) clock.start = now
-    ref.current?.style.setProperty('--elapsed', `${Math.round(now - clock.start)}ms`)
-    return () => {
-      clock.leftAt = performance.now()
-    }
-  }, [])
-
   const stalled = phase === 'stalled'
   const current = stalled ? 1 : STEPS.indexOf(phase)
   return (
     <main className="status-screen lead lead-room" id="main">
       <section
-        ref={ref}
         className="idcheck"
         data-phase={phase}
         role={stalled ? 'alert' : 'status'}
         aria-live={stalled ? 'assertive' : 'polite'}
       >
-        <div className="idcheck__box" aria-hidden="true">
-          <svg className="idcheck__print" viewBox="0 0 200 240" preserveAspectRatio="xMidYMid meet">
-            <defs>
-              <clipPath id={clipId}>
-                <ellipse cx={FINGER.cx} cy={FINGER.cy} rx={FINGER.rx} ry={FINGER.ry} />
-              </clipPath>
-            </defs>
-            <g clipPath={`url(#${clipId})`}>
-              {PRINT.ridges.map((r, i) => (
-                <path key={i} className="idcheck__ridge" d={r.d} pathLength={1} style={{ '--d': `${r.delay}ms` } as CSSProperties} />
-              ))}
-            </g>
-            {PRINT.marks.map((m) => (
-              <g key={`${m.x},${m.y}`} className="idcheck__mark" style={{ '--d': `${m.delay}ms` } as CSSProperties}>
-                <circle cx={m.x} cy={m.y} r={5} />
-                <line x1={m.x + 4} y1={m.y - 4} x2={m.x + 10} y2={m.y - 10} />
-              </g>
-            ))}
-          </svg>
-          <span className="idcheck__scan" />
-          <span className="idcheck__ticks" />
-          <span className="idcheck__stamp">{t('identity.stamp')}</span>
-          <span className="idcheck__ref">
-            <span>{t('identity.card')}</span>
-            <span>{t('identity.index')}</span>
-          </span>
-        </div>
+        <PrintBox mode={MODE[phase]} />
         <div className="idcheck__readout">
           <h1 className="idcheck__title">{t(`identity.${phase}.title`)}</h1>
           <p className="idcheck__text">{t(`identity.${phase}.text`)}</p>

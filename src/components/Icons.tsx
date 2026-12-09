@@ -7,7 +7,6 @@ import {
   Folder,
   Gavel,
   KeyRound,
-  Lamp,
   LogOut,
   OctagonX,
   Pencil,
@@ -56,9 +55,6 @@ export function IconPhone(p: IconProps) {
 }
 export function IconBadge(p: IconProps) {
   return <Draw glyph={BadgeCheck} {...p} />
-}
-export function IconLamp(p: IconProps) {
-  return <Draw glyph={Lamp} {...p} />
 }
 export function IconAlert(p: IconProps) {
   return <Draw glyph={TriangleAlert} {...p} />

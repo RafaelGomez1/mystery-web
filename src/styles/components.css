@@ -166,18 +166,47 @@
 .notice[role='alert'] { border-color: var(--c-string-solid); }
 
 .status-panel { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: none; }
-/* Loading: redaction bars with one calm sweep (off under reduced motion) */
-.status-panel__scan { position: relative; display: grid; gap: var(--s-2); width: 100%; max-width: 20rem; overflow: hidden; padding: var(--s-2) 0; }
-.status-panel__scan i { display: block; height: 0.875rem; background: var(--c-redact); border: 1px solid var(--c-rule); border-radius: 1px; }
-.status-panel__scan i:nth-child(1) { width: 96%; }
-.status-panel__scan i:nth-child(2) { width: 80%; }
-.status-panel__scan i:nth-child(3) { width: 88%; }
-.status-panel__scan i:nth-child(4) { width: 52%; }
-.status-panel__scan::after { content: ''; position: absolute; inset: 0; transform: translateX(-60%); background: linear-gradient(90deg, transparent calc(100% - 3px), var(--c-brass) calc(100% - 3px)); }
+/* Loading: the fingerprint lightbox (PrintBox), on every surface. It replaces the old redaction bars. */
+.status-panel--loading .printbox { max-width: 14rem; margin-block: var(--s-2); }
+
+/* ---------- fingerprint lightbox (PrintBox): every full-screen loader and the sign-in identity check ----------
+   Static and complete under reduced motion. The scan is the one loop, and only when motion is allowed. */
+.printbox { position: relative; width: 100%; aspect-ratio: 5 / 6; overflow: hidden; background: var(--c-desk); border: 1px solid var(--c-rule); }
+.printbox__print { position: absolute; inset: 0; width: 100%; height: 100%; }
+.printbox__ridge { fill: none; stroke: var(--c-text); stroke-width: 1.5; stroke-linecap: round; opacity: 0.82; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke 260ms var(--ease-out), opacity 260ms var(--ease-out); }
+.printbox__mark { fill: none; stroke: var(--c-brass); stroke-width: 1.6; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.printbox__ticks { position: absolute; inset: 10px; pointer-events: none; opacity: 0.8;
+  --tick: linear-gradient(var(--c-brass), var(--c-brass));
+  background: var(--tick) top left / 14px 2px, var(--tick) top left / 2px 14px, var(--tick) top right / 14px 2px, var(--tick) top right / 2px 14px,
+    var(--tick) bottom left / 14px 2px, var(--tick) bottom left / 2px 14px, var(--tick) bottom right / 14px 2px, var(--tick) bottom right / 2px 14px;
+  background-repeat: no-repeat; }
+.printbox__ref { position: absolute; left: 32px; right: 32px; bottom: 12px; display: flex; justify-content: space-between; gap: var(--s-2); font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); white-space: nowrap; }
+.printbox__scan { position: absolute; inset: 0; background: linear-gradient(180deg, var(--c-brass) 0 2px, transparent 2px); opacity: 0; pointer-events: none; }
+.printbox__stamp { position: absolute; left: 50%; top: 46%; translate: -50% -50%; rotate: -8deg; padding: 0.1em 0.4em; font: 400 2.1rem/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; color: var(--c-brass); background: color-mix(in srgb, var(--c-desk) 88%, transparent); border: 3px solid var(--c-brass); }
+/* identified: the print goes brass, every mark locks, the stamp is on */
+.printbox[data-mode='identified'] .printbox__ridge { stroke: var(--c-brass); opacity: 1; }
+.printbox[data-mode='identified'] .printbox__mark { opacity: 1; }
+/* frozen: the wait ran past its limit */
+.printbox[data-mode='frozen'] .printbox__ridge { opacity: 0.3; }
+
 @media (prefers-reduced-motion: no-preference) {
-  .status-panel__scan::after { animation: scan-sweep 2.6s cubic-bezier(.22,1,.36,1) infinite; }
+  /* --elapsed carries the time already spent by the previous loader, so the print continues instead of redrawing */
+  .printbox:not([data-mode='frozen'], [data-mode='identified']) .printbox__ridge { animation: printbox-ridge 700ms var(--ease-out) calc(var(--d, 0ms) - var(--elapsed, 0ms)) backwards; }
+  /* the default loader scans once the print is down; the sign-in match scans from the start */
+  .printbox[data-mode='scan'] .printbox__scan { animation: printbox-scan 2.2s var(--ease-out) calc(1400ms - var(--elapsed, 0ms)) infinite; }
+  .printbox[data-mode='match'] .printbox__scan { animation: printbox-scan 2.2s var(--ease-out) infinite; }
+  .printbox[data-mode='match'] .printbox__mark { animation: printbox-mark 2.2s var(--ease-out) var(--d, 0ms) infinite; }
+  .printbox[data-mode='identified'] .printbox__mark { animation: printbox-lock 260ms var(--ease-out) both; }
+  .printbox[data-mode='identified'] .printbox__stamp { animation: printbox-stamp 260ms var(--ease-out) 160ms backwards; }
+  /* a fast sign-in can finish mid-draw: the print completes under a short flash instead of stamping half a print */
+  .printbox[data-mode='identified'] .printbox__print { animation: printbox-flash 320ms var(--ease-out); }
 }
-@keyframes scan-sweep { 0% { transform: translateX(-100%); opacity: 0; } 12%, 88% { opacity: 1; } 100% { transform: translateX(0); opacity: 0; } }
+@keyframes printbox-flash { from { opacity: 0.35; } }
+@keyframes printbox-ridge { from { stroke-dashoffset: 1; } }
+@keyframes printbox-scan { 0% { transform: translateY(0); opacity: 0; } 10%, 85% { opacity: 1; } 100% { transform: translateY(100%); opacity: 0; } }
+@keyframes printbox-mark { 0%, 30% { opacity: 0; transform: scale(1.6); } 42%, 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@keyframes printbox-lock { from { opacity: 0; transform: scale(1.8); } }
+@keyframes printbox-stamp { from { opacity: 0; scale: 1.35; } }
 
 .confirm__title { font: 400 2rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
 dialog::backdrop { background: rgb(5 5 5 / 0.8); }

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { IconAlert, IconLamp, IconFolder } from './Icons'
+import { IconAlert, IconFolder } from './Icons'
+import { PrintBox } from './PrintBox'
 
 type Action = { label: string; onClick: () => void; variant?: 'primary' | 'secondary' }
 
@@ -13,9 +14,9 @@ type Props = {
   lead?: boolean
 }
 
-/** In-character loading, error and empty states. Replaces generic spinners and toasts. */
+/** In-character loading, error and empty states. Replaces generic spinners and toasts. Loading is the fingerprint. */
 export function StatusPanel({ tone, title, text, actions, children, lead }: Props) {
-  const Icon = tone === 'error' ? IconAlert : tone === 'empty' ? IconFolder : IconLamp
+  const Icon = tone === 'error' ? IconAlert : IconFolder
   return (
     <main className={`status-screen${lead ? ' lead lead-room' : ''}`} id="main">
       <section
@@ -23,18 +24,14 @@ export function StatusPanel({ tone, title, text, actions, children, lead }: Prop
         role={tone === 'error' ? 'alert' : 'status'}
         aria-live={tone === 'error' ? 'assertive' : 'polite'}
       >
-        <span className="status-panel__icon">
-          <Icon size={32} />
-        </span>
-        <h1 className="status-panel__title">{title}</h1>
-        {tone === 'loading' && (
-          <div className="status-panel__scan" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </div>
+        {tone === 'loading' ? (
+          <PrintBox mode="scan" />
+        ) : (
+          <span className="status-panel__icon">
+            <Icon size={32} />
+          </span>
         )}
+        <h1 className="status-panel__title">{title}</h1>
         {text && <p className="status-panel__text">{text}</p>}
         {children}
         {actions && (

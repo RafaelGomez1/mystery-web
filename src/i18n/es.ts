@@ -4,7 +4,6 @@ export const es = {
   common: {
     retry: 'Volver a intentarlo',
     signOut: 'Cerrar sesión',
-    loading: 'Un momento…',
     cancel: 'Cancelar',
     close: 'Cerrar',
     back: 'Volver',
@@ -28,6 +27,13 @@ export const es = {
     stamp: 'Confidencial',
     insideLabel: 'Archivo central · Acceso',
   },
+  routeLoading: {
+    lead: 'Buscando en el archivo…',
+    desk: 'Abriendo el caso…',
+    display: 'Preparando la pantalla…',
+    detective: 'Abriendo el caso…',
+  },
+  print: { card: 'Ficha 01', index: 'Índice D.', stamp: 'Identificado' },
   callback: {
     title: 'Abriendo el expediente…',
     text: 'Estamos comprobando tu identidad.',
@@ -43,9 +49,6 @@ export const es = {
     steps: { print: 'Huella recibida', match: 'Cotejo con el archivo', enter: 'Tu mesa de investigación' },
     progress: 'Progreso',
     done: ' (hecho)',
-    stamp: 'Identificado',
-    card: 'Ficha 01',
-    index: 'Índice D.',
   },
   bootstrap: {
     missingEmailTitle: 'Tu cuenta de Google no tiene un correo verificado',

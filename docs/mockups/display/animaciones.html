@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla · Animaciones del tablero (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="wall.css">
+<link rel="stylesheet" href="animaciones.css">
+<!-- three.js is fetched only when the WebGL crumple is first played (mockup comparison; nothing is installed). -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script src="../shared/cast.js"></script>
+<script type="module" src="animaciones.js"></script>
+</head>
+<body data-reduced="off">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3zM12 14.5V21"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <!-- graphite: the pencil line is grainy, never a solid fill -->
+  <filter id="graphite" x="-2%" y="-10%" width="104%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 1.95" result="grain"/>
+    <feComposite in="SourceGraphic" in2="grain" operator="in"/>
+  </filter>
+</svg>
+
+<div class="wall">
+  <header class="wall-head">
+    <div>
+      <div class="row"><span class="tag tag--brass">Etapa 1 de 3</span><span class="wall-title">La llamada de madrugada</span><span class="tag">Pistas: 0 de 2</span></div>
+      <p class="wall-q">¿Desde qué teléfono se hizo la llamada?</p>
+    </div>
+    <div class="live"><span><span class="dot"></span> En directo</span><span>4 detectives dentro</span><span class="icon-btn" aria-hidden="true"><svg class="icon"><use href="#i-sound"/></svg></span></div>
+  </header>
+
+  <div class="area">
+    <section class="boardwrap" aria-label="Tablero">
+      <div class="ftabs" role="tablist">
+        <span class="ftab" role="tab" aria-selected="true"><svg class="icon"><use href="#i-pin"/></svg>Tablero <kbd>1</kbd></span>
+        <span class="ftab" role="tab" aria-selected="false"><svg class="icon"><use href="#i-folder"/></svg>Evidencias <kbd>2</kbd></span>
+      </div>
+      <div class="board" id="board">
+        <canvas class="fx" id="fx2d" aria-hidden="true"></canvas>
+        <canvas class="fx" id="fx3d" aria-hidden="true"></canvas>
+        <div class="bin" id="bin" aria-hidden="true">
+          <svg class="bin__in" viewBox="0 0 100 100"><defs>
+            <radialGradient id="bin-g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#1b1b1c"/><stop offset="0.62" stop-color="#101011"/><stop offset="1" stop-color="#060606"/></radialGradient>
+          </defs><circle cx="50" cy="50" r="47" fill="url(#bin-g)"/><g id="bin-wires" stroke="#3a3b3e" stroke-width="0.9"></g>
+            <circle cx="50" cy="50" r="29" fill="#141415" stroke="#303134" stroke-width="1.1"/><circle cx="50" cy="50" r="38" fill="none" stroke="#2b2c2f" stroke-width="0.8"/></svg>
+          <svg class="bin__rim" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="none" stroke="#4b4c50" stroke-width="4.2"/>
+            <path d="M14 34 A40 40 0 0 1 50 6.5" fill="none" stroke="#9a9ba0" stroke-width="1.4" stroke-linecap="round" opacity="0.55"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side" aria-label="Cuaderno">
+      <div class="notebook" id="book">
+        <h2>Cuaderno</h2>
+        <ol id="lines">
+          <li data-alt="La llamada se hizo a las 3:20, después de que saliera el tren."><span class="para__text">La llamada se hizo a las 3:12, justo antes de que llegara el tren.</span></li>
+          <li><span class="para__text">El revisor no vio a nadie en el andén.</span></li>
+          <li><span class="para__text">Falta una página del registro de billetes.</span></li>
+        </ol>
+        <div class="crumbs" id="crumbs"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="tools" aria-hidden="true">
+  <div class="tool tool--marker" id="marker"><svg viewBox="0 0 200 36">
+    <path d="M0 18 L7 13.5 L7 22.5 Z" fill="#0d0d0d"/>
+    <path d="M7 12 L24 8 L24 28 L7 24 Z" fill="#6e6f73"/>
+    <rect x="24" y="5" width="150" height="26" rx="3" fill="#1b1b1d"/>
+    <rect x="28" y="8" width="142" height="3" rx="1.5" fill="#fff" opacity="0.16"/>
+    <rect x="174" y="4" width="24" height="28" rx="6" fill="#111"/>
+    <rect x="96" y="5" width="2" height="26" fill="#e8c547" opacity="0.8"/>
+  </svg></div>
+  <div class="tool tool--pencil" id="pencil"><svg viewBox="0 0 200 26">
+    <path d="M0 13 L7 10.6 L7 15.4 Z" fill="#2a2a2e"/>
+    <path d="M7 10.6 L28 3 L28 23 L7 15.4 Z" fill="#d9b88d"/>
+    <path d="M28 3 l3 3 l3 -3 l3 3 l3 -3 v20 l-3 -3 l-3 3 l-3 -3 l-3 3 Z" fill="#2f2f34"/>
+    <rect x="34" y="3" width="134" height="20" fill="#2f2f34"/>
+    <rect x="34" y="9" width="134" height="1.2" fill="#000" opacity="0.35"/><rect x="34" y="16" width="134" height="1.2" fill="#000" opacity="0.35"/>
+    <rect x="34" y="4" width="134" height="2.4" fill="#fff" opacity="0.12"/>
+    <rect x="168" y="2.5" width="16" height="21" fill="#c9a23f"/><rect x="172" y="2.5" width="1.4" height="21" fill="#7a6112"/><rect x="178" y="2.5" width="1.4" height="21" fill="#7a6112"/>
+    <rect x="184" y="3" width="15" height="20" rx="4" fill="#d48f87"/>
+  </svg></div>
+  <div class="tool tool--eraser" id="eraser"><svg viewBox="0 0 120 56">
+    <path d="M6 14 Q2 14 2 20 L2 44 Q2 52 10 52 L116 52 L116 14 Z" fill="#b87a72"/>
+    <path d="M6 6 Q2 6 2 12 L2 40 Q2 46 8 46 L116 46 L116 6 Z" fill="#e3a59c"/>
+    <path d="M2 30 L2 40 Q2 46 8 46 L24 46 L22 30 Z" fill="#9d8580" opacity="0.55"/>
+    <rect x="6" y="9" width="40" height="3" rx="1.5" fill="#fff" opacity="0.25"/>
+    <rect x="52" y="4" width="66" height="50" rx="2" fill="#26262a"/>
+    <rect x="52" y="4" width="66" height="4" fill="#fff" opacity="0.08"/>
+    <rect x="58" y="27" width="54" height="1.6" fill="#e8c547" opacity="0.7"/>
+  </svg></div>
+</div>
+
+<div class="mock-bar" role="toolbar" aria-label="Controles del mockup">
+  <b>Post-it</b>
+  <button type="button" data-act="add">New post-it</button>
+  <button type="button" data-act="throw2d">Throw away · Canvas 2D</button>
+  <button type="button" data-act="throw3d">Throw away · WebGL (three.js)</button>
+  <span class="sep"></span>
+  <b>Notebook</b>
+  <button type="button" data-act="edit">Edit line</button>
+  <button type="button" data-act="remove">Remove line</button>
+  <span class="sep"></span>
+  <button type="button" data-toggle="slow" aria-pressed="false">Slow motion ¼×</button>
+  <button type="button" data-toggle="reduced" aria-pressed="false">Reduced motion</button>
+  <button type="button" data-act="reset">Reset</button>
+  <small id="perf">Press H to hide this bar.</small>
+</div>
+</body>
+</html>

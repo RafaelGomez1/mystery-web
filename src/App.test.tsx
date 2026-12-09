@@ -44,8 +44,23 @@ describe('App routing', () => {
   // Must stay first: lazy() caches the chunk once resolved.
   it('shows the lazy-loading status while a route chunk loads', async () => {
     go('/lead')
-    expect(screen.getByRole('status')).toHaveTextContent('Un momento…')
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Buscando en el archivo…')
+    expect(status.querySelector('.printbox')).not.toBeNull()
+    expect(screen.queryByText('Un momento…')).not.toBeInTheDocument()
     expect(await screen.findByText('página casos')).toBeInTheDocument()
+  })
+
+  // Also before the routes below load these chunks: each title names what is opening.
+  it.each([
+    ['/lead/inv-7', 'Abriendo el caso…', 'mesa inv-7'],
+    ['/display/join', 'Preparando la pantalla…', 'display join'],
+    ['/join', 'Abriendo el caso…', 'detective join'],
+  ])('shows the fingerprint loader titled for %s while it loads', async (path, title, page) => {
+    const { unmount } = go(path)
+    expect(screen.getByRole('status')).toHaveTextContent(title)
+    expect(await screen.findByText(page)).toBeInTheDocument()
+    unmount()
   })
 
   it('redirects / to the sign-in page, which forwards signed-in leads on', async () => {
