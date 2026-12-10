@@ -171,7 +171,7 @@ describe('real api endpoints', () => {
     await api.searchPhone('i1', 5)
     await api.solve('T', 'i1', 'c3')
     await api.startAccusation('T', 'i1')
-    await api.findCulprit('i1')
+    await api.findCulprit('LEAD', 'i1')
     await api.abandon('T', 'i1')
     await api.revealHint('T', 'i1', 's1', 'h1')
     await api.revealSolution('T', 'i1', 's1')
@@ -197,7 +197,7 @@ describe('real api endpoints', () => {
       { method: 'GET', path: '/v1/api/investigations/i1/phone?after=5&limit=100&seat=display', auth: null, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/solve', auth: B, body: { characterId: 'c3' } },
       { method: 'POST', path: '/v1/api/investigations/i1/accusation/start', auth: B, body: undefined },
-      { method: 'GET', path: '/v1/api/investigations/i1/culprit?seat=display', auth: null, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1/culprit?seat=lead', auth: null, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/abandon', auth: B, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/stages/s1/hints/h1/reveal', auth: B, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/stages/s1/reveal', auth: B, body: undefined },
@@ -287,12 +287,12 @@ describe('preview api', () => {
     const blind = await p.findInvestigation('DETECTIVE', 'i3')
     expect(blind.accusationStartedAt).toBeUndefined()
     expect(blind.accusedCharacters).toBeUndefined()
-    await expect(p.findCulprit('i1')).rejects.toMatchObject({ code: 'ACCUSATION_ATTEMPTS_NOT_EXHAUSTED' })
+    await expect(p.findCulprit('LEAD', 'i1')).rejects.toMatchObject({ code: 'INVESTIGATION_NOT_FINISHED' })
     await expect(p.solve('t', 'i1', 'c1')).resolves.toBeUndefined()
     expect((await p.findInvestigation('LEAD', 'i1')).accusedCharacters).toEqual(['c1'])
     await expect(p.solve('t', 'i1', 'c3')).resolves.toBeUndefined()
     expect((await p.findInvestigation('LEAD', 'i1')).status).toBe('FINISHED')
-    await expect(p.findCulprit('i1')).rejects.toMatchObject({ code: 'ACCUSATION_ATTEMPTS_NOT_EXHAUSTED' }) // solved, not exhausted
+    await expect(p.findCulprit('DETECTIVE', 'i1')).resolves.toMatchObject({ culprit: { id: 'c3' } }) // solved: every seat reads it
     await expect(p.startAccusation('t', 'i1')).rejects.toMatchObject({ code: 'INVESTIGATION_ALREADY_FINISHED' })
     await expect(p.solve('t', 'i1', 'c1')).rejects.toMatchObject({ code: 'INVESTIGATION_ALREADY_FINISHED' })
     await p.abandon('t', 'i1')
@@ -301,7 +301,7 @@ describe('preview api', () => {
 })
 
 describe('preview game accusation', () => {
-  it('refuses to start before the last stage and reads the culprit only once the attempts are gone', async () => {
+  it('refuses to start before the last stage and reads the culprit once the attempts are gone', async () => {
     vi.resetModules()
     vi.doMock('../config', async (orig) => ({ ...(await orig<typeof import('../config')>()), config: { ...(await orig<typeof import('../config')>()).config, previewMock: true } }))
     const { api: p } = await import('./client')
@@ -312,7 +312,7 @@ describe('preview game accusation', () => {
     const state = await p.findInvestigation('LEAD', 'i1')
     expect(state.status).toBe('FINISHED')
     expect(state.accusedCharacters).toEqual(['c1', 'c2', 'c4'])
-    await expect(p.findCulprit('i1')).resolves.toMatchObject({ culprit: { id: 'c3' }, walkthrough: expect.any(String) })
+    await expect(p.findCulprit('DISPLAY', 'i1')).resolves.toMatchObject({ culprit: { id: 'c3' }, walkthrough: expect.any(String) })
     previewGame.jumpToLastStage({ accused: ['c1'] })
     expect((await p.findInvestigation('LEAD', 'i1')).accusationAttemptsLeft).toBe(2)
     vi.doUnmock('../config')

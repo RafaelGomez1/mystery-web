@@ -2,9 +2,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
+import type { FinaleKind } from '../accusation/finaleModel'
+import { useCulprit } from '../accusation/useCulprit'
 import { api, ApiError, type InvestigationState } from '../api/client'
 import { ConnectionLamp } from '../components/ConnectionLamp'
 import { DeskPanel, DeskShell } from '../components/DeskShell'
+import { FinaleSheet } from '../components/FinaleSheet'
 import { IconFolder, IconPeople } from '../components/Icons'
 import { StatusPanel } from '../components/StatusPanel'
 import { APP_NAME } from '../config'
@@ -37,6 +40,10 @@ export default function DetectiveLive() {
   const [wasOpen, setWasOpen] = useState(false)
   // The tape strip echoing the shared screen; `id` replays it for a second event of the same kind.
   const [strip, setStrip] = useState<{ kind: StripKind; from?: string; id: number } | null>(null)
+  // How the case ended, known from the live event only (detectives are not told the attempts), and the finale sheet:
+  // opened by that event (`live`) or again from the closed-case screen.
+  const [ending, setEnding] = useState<FinaleKind | null>(null)
+  const [sheet, setSheet] = useState<'live' | 'again' | null>(null)
   const queryClient = useQueryClient()
 
   const state = useQuery({
@@ -66,7 +73,13 @@ export default function DetectiveLive() {
         setStrip((s) => ({ kind: event.type === 'stage.unlocked' ? 'unlock' : 'solution', from, id: (s?.id ?? 0) + 1 }))
       }
       const next = outcomeFor(event)
-      if (next) setOutcome(next)
+      const end = event.type === 'accusation.succeeded' ? 'solved' : event.type === 'accusation.attemptsExhausted' ? 'exhausted' : null
+      if (end) {
+        // The end of the case gets the finale sheet, not the stamp of a single accusation.
+        setEnding(end)
+        setSheet('live')
+        setOutcome(null)
+      } else if (next) setOutcome(next)
       if (next?.kind === 'wrong' && next.characterId) {
         const id = next.characterId
         setRuledOut((ids) => (ids.includes(id) ? ids : [...ids, id]))
@@ -74,11 +87,12 @@ export default function DetectiveLive() {
       const key = announcementKey(event)
       if (key) setAnnouncement(t(key))
     },
-    [tab, t, queryClient, investigationId],
+    [tab, t, queryClient, investigationId, setSheet],
   )
   const stream = useInvestigationStream(investigationId, 'DETECTIVE', hasSeat, onEvent)
   if (stream === 'open' && !wasOpen) setWasOpen(true)
   const dismissOutcome = useCallback(() => setOutcome(null), [])
+  const culprit = useCulprit('DETECTIVE', investigationId, hasSeat && (state.data?.status === 'FINISHED' || terminal === 'ended' || ending !== null))
   const endStrip = useCallback(() => setStrip(null), [])
 
   if (!hasSeat) return <Navigate to="/join" replace />
@@ -112,7 +126,7 @@ export default function DetectiveLive() {
     )
   }
 
-  const finished = state.data?.status === 'FINISHED' || terminal === 'ended'
+  const finished = state.data?.status === 'FINISHED' || terminal === 'ended' || ending !== null
   const accused = outcome?.characterId ? characters.data?.find((c) => c.id === outcome.characterId) : undefined
   const charStatus = characters.isError ? 'error' : characters.isSuccess ? 'ready' : 'loading'
   const select = (next: DetectiveTab) => {
@@ -144,6 +158,16 @@ export default function DetectiveLive() {
   )
 
   if (finished) {
+    const known = state.data?.accusationAttemptsLeft
+    const kind: FinaleKind | 'closed' = ending ?? (known === 0 ? 'exhausted' : known !== undefined ? 'solved' : 'closed')
+    const culpritId = culprit.data?.culprit.id
+    const named = characters.data?.find((c) => c.id === culpritId) ?? culprit.data?.culprit
+    const wrong = [...new Set([...(state.data?.accusedCharacters ?? []), ...ruledOut])]
+      .filter((id) => id !== culpritId)
+      .map((id) => characters.data?.find((c) => c.id === id)?.name ?? '')
+      .filter(Boolean)
+    // A case closed before anyone was accused has no story: the culprit endpoint answers, but nobody asked.
+    const told = Boolean(state.data?.accusationStartedAt || ending || culprit.data)
     return (
       <div className="shell lead detective">
         <a className="skip-link" href="#main">
@@ -160,10 +184,28 @@ export default function DetectiveLive() {
             <h1 className="display" id="end-title">
               {t('detective.end.title')}
             </h1>
-            <p className="challenge">{t('detective.end.text')}</p>
+            <p className="challenge">{named ? `${t('finale.who', { name: named.name })} ${t('detective.end.text')}` : t('detective.end.text')}</p>
+            {told && (
+              <button type="button" className="btn btn--primary dend__read" onClick={() => setSheet('again')}>
+                {t('finale.read')}
+              </button>
+            )}
           </section>
         </main>
         {live}
+        {sheet && (
+          <FinaleSheet
+            kind={kind}
+            culprit={named}
+            accused={wrong}
+            walkthrough={culprit.data?.walkthrough}
+            loading={culprit.isPending}
+            failed={culprit.isError}
+            onRetry={() => void culprit.refetch()}
+            live={sheet === 'live'}
+            onClose={() => setSheet(null)}
+          />
+        )}
       </div>
     )
   }

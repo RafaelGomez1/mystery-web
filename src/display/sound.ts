@@ -4,7 +4,9 @@ import { useSyncExternalStore } from 'react'
  * One-shot cues, all synthesized with Web Audio (no asset files, nothing to license or ship).
  * `pen` scratches while a note is written, `rub` while the eraser works, `crumple` and `toss` belong to a removed note,
  * `message` is the phone's text tone. The `tape*` cues voice the barrier tape of the stage, solution and accusation moments:
- * pulled taut, torn, peeled off, slapped on, and the wide strip landing. The call ringtone is a loop: see `sound.startRing`.
+ * pulled taut, torn, peeled off, slapped on, and the wide strip landing. The finale has its own: the print lifted off the
+ * board, a red string snapping taut, the lamp failing, a spotlight coming on, the low sting of an unsolved case, and the
+ * typewriter keys of the report. The call ringtone is a loop: see `sound.startRing`.
  */
 export type Cue =
   | 'pin'
@@ -22,6 +24,12 @@ export type Cue =
   | 'tapePeel'
   | 'tapeSlap'
   | 'tapeThud'
+  | 'lift'
+  | 'string'
+  | 'lampOut'
+  | 'spotlight'
+  | 'sting'
+  | 'key'
 export type SoundSettings = { muted: boolean }
 export type SoundSnapshot = SoundSettings & { unlocked: boolean }
 
@@ -198,6 +206,37 @@ const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
   tapeSlap: { length: 0.15, make: (c, o, t) => { glide(c, o, 150, 80, t, 0.13, 0.55); burst(c, o, t, 0.06, 0.4, 1400, 0.6, 'lowpass'); crackle(c, o, t + 0.01, 0.05, 5, 0.2, 3000) } },
   // The wide accusation strip landing: heavy and low.
   tapeThud: { length: 0.36, make: (c, o, t) => { glide(c, o, 110, 48, t, 0.34, 0.9); burst(c, o, t, 0.12, 0.55, 900, 0.6, 'lowpass'); crackle(c, o, t + 0.02, 0.09, 8, 0.25, 2800) } },
+  // The culprit's print pulled off the felt: a soft rising whoosh.
+  lift: {
+    length: 0.5,
+    make: (c, o, t) => {
+      burst(c, o, t, 0.45, 0.12, 900, 0.7, 'lowpass')
+      glide(c, o, 180, 320, t, 0.4, 0.04, 'triangle')
+    },
+  },
+  // A red string snapping taut onto the tack: a short plucked twang.
+  string: { length: 0.45, make: (c, o, t) => { glide(c, o, 210, 196, t, 0.42, 0.09, 'triangle'); burst(c, o, t, 0.03, 0.15, 2400, 1.4) } },
+  // The lamp buzzing and failing, the switch, and the dark settling in low.
+  lampOut: {
+    length: 2.4,
+    make: (c, o, t) => {
+      for (const d of [0, 0.18, 0.3, 0.52]) tone(c, o, 100, t + d, 0.09, 0.05, 'square')
+      burst(c, o, t + 0.7, 0.04, 0.5, 3000, 0.5, 'highpass')
+      glide(c, o, 70, 38, t + 0.72, 1.6, 0.35)
+    },
+  },
+  // A theatre light thrown on: a low clunk and its hum.
+  spotlight: { length: 1.4, make: (c, o, t) => { burst(c, o, t, 0.08, 0.6, 300, 0.6, 'lowpass'); tone(c, o, 60, t, 1.3, 0.05, 'sawtooth') } },
+  // An unsolved case: two low notes a semitone apart, held. No fanfare.
+  sting: {
+    length: 1.9,
+    make: (c, o, t) => {
+      glide(c, o, 110, 104, t, 1.8, 0.14, 'sawtooth')
+      glide(c, o, 116.5, 110, t, 1.8, 0.12, 'sawtooth')
+    },
+  },
+  // One typewriter key.
+  key: { length: 0.03, make: (c, o, t) => { burst(c, o, t, 0.018, 0.12 + Math.random() * 0.06, 2200 + Math.random() * 900, 2) } },
 }
 
 /** The call: a two-burst electronic ring, once per cycle. */
@@ -293,8 +332,7 @@ export function cueFor(type: string): Cue | undefined {
     case 'accusation.failed':
     case 'accusation.attemptsExhausted':
       return 'wrong'
-    case 'accusation.succeeded':
-      return 'solved'
+    // A solved case is voiced by its finale, when the stamp lands.
     default:
       return undefined
   }

@@ -51,7 +51,7 @@ describe('sound.play', () => {
     expect(started).toBe(0)
   })
 
-  it.each(['pin', 'paper', 'stamp', 'wrong', 'solved', 'message', 'pen', 'crumple', 'toss', 'tapeStretch', 'tapeRip', 'tapePeel', 'tapeSlap', 'tapeThud'] as const)('synthesizes %s once unlocked', (cue) => {
+  it.each(['pin', 'paper', 'stamp', 'wrong', 'solved', 'message', 'pen', 'crumple', 'toss', 'tapeStretch', 'tapeRip', 'tapePeel', 'tapeSlap', 'tapeThud', 'lift', 'string', 'lampOut', 'spotlight', 'sting', 'key'] as const)('synthesizes %s once unlocked', (cue) => {
     sound.unlock()
     sound.play(cue)
     expect(started).toBeGreaterThan(0)
@@ -218,7 +218,7 @@ describe('cueFor', () => {
     ['phone.callReceived', undefined],
     ['accusation.failed', 'wrong'],
     ['accusation.attemptsExhausted', 'wrong'],
-    ['accusation.succeeded', 'solved'],
+    ['accusation.succeeded', undefined],
     ['member.joined', undefined],
   ])('%s -> %s', (type, cue) => {
     expect(cueFor(type)).toBe(cue)

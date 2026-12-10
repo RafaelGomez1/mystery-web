@@ -11,19 +11,31 @@ tags:
     description: Register the signed-in user, or return the already registered one.
   - name: CreateCase
     x-displayName: Create a case
-    description: Create a purchased case for the signed-in user, or return the one already created for the purchase.
+    description: Give the signed-in user a copy of a live catalogue case, or return the copy the user already has.
   - name: SearchCases
     x-displayName: List cases
     description: List the cases of the signed-in user.
   - name: SearchCharacters
     x-displayName: List the characters of a case
     description: List the characters of a case of the signed-in user.
+  - name: CreateCatalogueCase
+    x-displayName: Create a catalogue case
+    description: Add a case to the catalogue as a draft, with a generated case reference.
+  - name: PublishCatalogueCase
+    x-displayName: Publish a catalogue case
+    description: Make a draft catalogue case live so users can get a copy.
+  - name: DeleteCatalogueCase
+    x-displayName: Delete a catalogue case
+    description: Soft delete a catalogue case; the copies users already have are kept.
+  - name: SearchCatalogueCases
+    x-displayName: List the live catalogue cases
+    description: List the catalogue cases that are live, with their price.
   - name: StoreDocument
-    x-displayName: Store a document of a case
-    description: Store the cover, a character portrait, an evidence image or a phone recording of a case.
+    x-displayName: Store a document of a catalogue case
+    description: Store the cover, a character portrait, an evidence image or a phone recording of a catalogue case.
   - name: DeleteDocument
-    x-displayName: Delete a document of a case
-    description: Delete the cover, a character portrait, an evidence image or a phone recording of a case.
+    x-displayName: Delete a document of a catalogue case
+    description: Delete the cover, a character portrait, an evidence image or a phone recording of a catalogue case.
   - name: CreateInvestigation
     x-displayName: Start an investigation
     description: Start an investigation of a case, or return the active one.
@@ -41,7 +53,7 @@ tags:
     description: Tell the display that the lead started the accusation; the display receives an event.
   - name: FindCulprit
     x-displayName: Read the culprit
-    description: Read the culprit and the walkthrough once the accusation attempts are exhausted; display only.
+    description: Read the culprit and the walkthrough once the investigation is finished; every seat role.
   - name: RevealHint
     x-displayName: Reveal a hint
     description: Reveal a hint of the current stage to the display and the lead.
@@ -102,6 +114,12 @@ x-tagGroups:
       - CreateCase
       - SearchCases
       - SearchCharacters
+  - name: Catalogue
+    tags:
+      - CreateCatalogueCase
+      - PublishCatalogueCase
+      - DeleteCatalogueCase
+      - SearchCatalogueCases
       - StoreDocument
       - DeleteDocument
   - name: Investigations
@@ -195,23 +213,379 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/catalogue/cases:
+    post:
+      tags:
+        - CreateCatalogueCase
+      operationId: createCatalogueCase
+      summary: Add a case to the catalogue as a draft.
+      description: >
+        Adds a case to the catalogue. It is created as a draft, and users cannot get a copy until it is published.
+        The server generates its `caseReference`, the public id of the case (8 characters, `A-Z` and `0-9`), which names
+        its documents in the media storage; `id` is the identifier the catalogue operations use. `price.amountMinor` is
+        the price in the minor unit of `price.currency` (an ISO 4217 code) and must be greater than zero. A case needs
+        at least one stage and one character, and its last stage, and only that one, is the culprit selection. Media
+        (`recording`, image and voice-note `key`) are object keys in the media storage, never URLs.
+      x-required-scopes:
+        - catalogue:create
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCatalogueCaseRequest'
+      responses:
+        '201':
+          description: The catalogue case was created as a draft.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueCaseCreatedResponse'
+        '400':
+          description: >
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or a field is missing;
+            `INVALID_PRICE`, `INVALID_CURRENCY` or `INVALID_CASE_CONTENT` (`CatalogueCaseErrorResponse`) when a value is not valid.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: No free case reference could be generated (`CASE_REFERENCE_ALREADY_TAKEN`, `CatalogueCaseErrorResponse`). Retrying is safe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+        '415':
+          description: The request is not `application/json` (`INVALID_REQUEST`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: >
+            The case breaks a rule (`CatalogueCaseErrorResponse`): `CASE_WITHOUT_STAGES`,
+            `CASE_WITHOUT_CHARACTERS`, `CASE_WITHOUT_CULPRIT_SELECTION`, `DUPLICATE_STAGE_ID`,
+            `DUPLICATE_STAGE_NUMBER`, `STAGE_NUMBERS_NOT_CONSECUTIVE`, `DUPLICATE_CHARACTER_ID`, `DUPLICATE_HINT_ID`,
+            `DUPLICATE_HINT_NUMBER`, `HINT_NUMBERS_NOT_CONSECUTIVE`, `DUPLICATE_EVIDENCE_ID`, `DUPLICATE_PHONE_EVENT_ID`,
+            `CULPRIT_SELECTION_NOT_ON_LAST_STAGE`, `CULPRIT_NOT_A_CHARACTER`, `PHONE_EVENT_REFERENCES_UNKNOWN_STAGE`,
+            `PHONE_EVENT_REFERENCES_UNKNOWN_HINT` or `PHONE_EVENT_REFERENCES_UNKNOWN_CHARACTER`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - SearchCatalogueCases
+      operationId: searchCatalogueCases
+      summary: List the live catalogue cases.
+      description: >
+        Returns the catalogue cases that are live, with their price. Drafts and deleted cases are not listed. A
+        catalogue without live cases gives an empty list.
+      x-required-scopes:
+        - catalogue:search
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The live catalogue cases, possibly none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogueCaseSummaryResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/catalogue/cases/{catalogueCaseId}:
+    delete:
+      tags:
+        - DeleteCatalogueCase
+      operationId: deleteCatalogueCase
+      summary: Delete a catalogue case.
+      description: >
+        Soft deletes the catalogue case, whether it is a draft or live. A deleted case is no longer listed and users
+        cannot get a copy of it. The copies users already have, and the stored documents, are not touched. Deleting a
+        case that is already deleted changes nothing and answers `204` too.
+      x-required-scopes:
+        - catalogue:delete
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CatalogueCaseIdPath'
+      responses:
+        '204':
+          description: The catalogue case is deleted (it was deleted now or before).
+        '400':
+          description: The catalogue case id is not a UUID (`INVALID_CATALOGUE_CASE_ID`, `CatalogueCaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The catalogue case does not exist (`CATALOGUE_CASE_NOT_FOUND`, `CatalogueCaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/catalogue/cases/{catalogueCaseId}/publish:
+    post:
+      tags:
+        - PublishCatalogueCase
+      operationId: publishCatalogueCase
+      summary: Publish a catalogue case.
+      description: >
+        Makes a draft catalogue case live, so it is listed and users can get a copy. Publishing a case that is
+        already live changes nothing and answers `204` too. A deleted case cannot be published and is reported as not found.
+      x-required-scopes:
+        - catalogue:publish
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CatalogueCaseIdPath'
+      responses:
+        '204':
+          description: The catalogue case is live.
+        '400':
+          description: The catalogue case id is not a UUID (`INVALID_CATALOGUE_CASE_ID`, `CatalogueCaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The catalogue case does not exist or is deleted (`CATALOGUE_CASE_NOT_FOUND`, `CatalogueCaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/catalogue/cases/{catalogueCaseId}/documents:
+    post:
+      tags:
+        - StoreDocument
+      operationId: storeDocument
+      summary: Store a document of a catalogue case, replacing the one already stored.
+      description: >
+        Stores the uploaded file (the `file` part of a `multipart/form-data` body) as the document of the catalogue case
+        named by the `kind` and `targetId` query parameters. Temporary, for development
+        only: it needs no access token, so anyone who can reach the API can store documents; it will get its
+        authentication back. The documents belong to the catalogue case (`caseReference`), so they are shared by every
+        purchased copy of it. `kind` is `cover` (no `targetId`), `character` (`targetId` is a character id of the case),
+        `evidence` (an evidence id of the case) or `phone` (a phone event id of the case). Storing again replaces the
+        document. Images (cover, character, evidence) are at most 10 MB; a phone recording is at most 25 MB. While it is
+        public, anyone who can reach the API can upload up to 25 MB per request.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CatalogueCaseIdPath'
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+          description: One of `cover`, `character`, `evidence` or `phone`. Validated by the domain.
+        - name: targetId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Id of the character, evidence or phone event. Absent for the cover.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The document content.
+      responses:
+        '204':
+          description: The document was stored.
+        '400':
+          description: >
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when `kind` or the `file` part is missing or the body is malformed;
+            `INVALID_CATALOGUE_CASE_ID` (`CatalogueCaseErrorResponse`), or `INVALID_DOCUMENT_KIND`, `INVALID_DOCUMENT_TARGET` or
+            `INVALID_DOCUMENT` (`DocumentErrorResponse`, an empty file) when a value is not valid.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+                  - $ref: '#/components/schemas/DocumentErrorResponse'
+        '404':
+          description: >
+            `CATALOGUE_CASE_NOT_FOUND` when the catalogue case does not exist or is deleted, or `DOCUMENT_TARGET_NOT_FOUND`
+            when the case has no such character, evidence or phone event (`CatalogueCaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+        '413':
+          description: >
+            The file is larger than its kind allows (`DOCUMENT_TOO_LARGE`, `DocumentErrorResponse`), or larger than the
+            request limit (`INVALID_REQUEST`, `ErrorResponse`).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/DocumentErrorResponse'
+                  - $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: The request is not `multipart/form-data` (`INVALID_REQUEST`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - DeleteDocument
+      operationId: deleteDocument
+      summary: Delete a document of a catalogue case.
+      description: >
+        Deletes the document named by `kind` and `targetId` (same rules as when storing). Temporary, for development
+        only: it needs no access token. The documents belong to the catalogue case, so the deletion affects every
+        purchased copy. Deleting a document that is not stored changes nothing and answers `204` too.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CatalogueCaseIdPath'
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+          description: One of `cover`, `character`, `evidence` or `phone`. Validated by the domain.
+        - name: targetId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Id of the character, evidence or phone event. Absent for the cover.
+      responses:
+        '204':
+          description: The document is not stored (it was deleted or never existed).
+        '400':
+          description: >
+            `INVALID_REQUEST` (`ErrorResponse`) when `kind` is missing; `INVALID_CATALOGUE_CASE_ID` (`CatalogueCaseErrorResponse`), or
+            `INVALID_DOCUMENT_KIND` or `INVALID_DOCUMENT_TARGET` (`DocumentErrorResponse`) when a value is not valid.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+                  - $ref: '#/components/schemas/DocumentErrorResponse'
+        '404':
+          description: >
+            `CATALOGUE_CASE_NOT_FOUND` when the catalogue case does not exist or is deleted, or `DOCUMENT_TARGET_NOT_FOUND`
+            when the case has no such character, evidence or phone event (`CatalogueCaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /v1/api/cases:
     post:
       tags:
         - CreateCase
       operationId: createCase
-      summary: Create a case for the user named in the body, or return the one already created for the purchase.
+      summary: Give the signed-in user a copy of a catalogue case.
       description: >
-        Creates a case owned by the user named in `ownerId`. Temporary, for development only: it needs no access token,
-        so the owner is whatever the body says and anyone who can reach the API can create a case for any user; it
-        will get its authentication back. `purchaseId` is the idempotency
-        key: when a case already exists for it and it belongs to the same owner, nothing is created, the request
-        content is ignored and the existing case id is returned with `200`. A first call answers `201`.
-        `caseReference` identifies the catalog case this one is a copy of; every copy shares it. `purchasedAt` cannot
-        be in the future. A case needs at least one stage and one character, and its last stage, and only that one,
-        is the culprit selection. Media (`recording`, image and voice-note `key`) are object keys in the
-        media storage, never URLs.
-      security: []
+        Creates the copy of the live catalogue case named by `caseReference` for the user identified by the access
+        token, which becomes its owner. The copy holds the title, stages, characters and phone events of the catalogue
+        case as they are now. When the user already has a copy of that case, nothing is created and the existing case
+        id is returned with `200`. A first call answers `201`. A case that is a draft, deleted or unknown is `404`.
+      x-required-scopes:
+        - cases:create
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -226,24 +600,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/CaseCreatedResponse'
         '200':
-          description: A case of the same user already exists for the `purchaseId`; its id is returned and nothing changed.
+          description: The user already has a copy of that catalogue case; its id is returned and nothing changed.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CaseCreatedResponse'
         '400':
           description: >
-            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or a field is missing;
-            `INVALID_USER_ID`, `INVALID_PURCHASE_ID`, `INVALID_CASE_REFERENCE`, `INVALID_PURCHASED_AT` or
-            `INVALID_CASE_CONTENT` (`CaseErrorResponse`) when a value is not valid.
+            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or `caseReference` is missing;
+            `INVALID_CASE_REFERENCE` or `INVALID_USER_ID` (`CaseErrorResponse`) when a value is not valid.
           content:
             application/json:
               schema:
                 oneOf:
                   - $ref: '#/components/schemas/ErrorResponse'
                   - $ref: '#/components/schemas/CaseErrorResponse'
-        '409':
-          description: The `purchaseId` already belongs to another user (`CASE_PURCHASE_CONFLICT`).
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No live catalogue case has that reference (`CATALOGUE_CASE_NOT_FOUND`, `CaseErrorResponse`).
           content:
             application/json:
               schema:
@@ -254,23 +639,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '422':
-          description: >
-            The case breaks a rule (`CaseErrorResponse`): `PURCHASE_DATE_IN_THE_FUTURE`, `CASE_WITHOUT_STAGES`,
-            `CASE_WITHOUT_CHARACTERS`, `CASE_WITHOUT_CULPRIT_SELECTION`, `DUPLICATE_STAGE_ID`,
-            `DUPLICATE_STAGE_NUMBER`, `STAGE_NUMBERS_NOT_CONSECUTIVE`, `DUPLICATE_CHARACTER_ID`, `DUPLICATE_HINT_ID`,
-            `DUPLICATE_HINT_NUMBER`, `HINT_NUMBERS_NOT_CONSECUTIVE`, `DUPLICATE_EVIDENCE_ID`, `DUPLICATE_PHONE_EVENT_ID`,
-            `CULPRIT_SELECTION_NOT_ON_LAST_STAGE`, `CULPRIT_NOT_A_CHARACTER`, `PHONE_EVENT_REFERENCES_UNKNOWN_STAGE`,
-            `PHONE_EVENT_REFERENCES_UNKNOWN_HINT` or `PHONE_EVENT_REFERENCES_UNKNOWN_CHARACTER`.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CaseErrorResponse'
         '500':
           description: >
-            Unexpected failure (`INTERNAL_SERVER_ERROR`). Two truly simultaneous creates for the same `purchaseId`
-            can also end here: the unique index keeps a single case and the losing request fails; retrying returns
-            the existing case.
+            Unexpected failure (`INTERNAL_SERVER_ERROR`). Two truly simultaneous creates of the same catalogue case for the
+            same user can also end here: the unique index keeps a single copy and the losing request fails; retrying
+            returns the existing case.
           content:
             application/json:
               schema:
@@ -315,158 +688,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-  /v1/api/cases/{caseId}/documents:
-    post:
-      tags:
-        - StoreDocument
-      operationId: storeDocument
-      summary: Store a document of a case, replacing the one already stored.
-      description: >
-        Stores the uploaded file (the `file` part of a `multipart/form-data` body) as the document of the case named by the
-        `kind` and `targetId` query parameters. Temporary, for development
-        only: it needs no access token, so anyone who can reach the API can store documents; it will get its
-        authentication back. The documents belong to the catalog case (`caseReference`), so they are shared by every
-        purchased copy of it. `kind` is `cover` (no `targetId`), `character` (`targetId` is a character id of the case),
-        `evidence` (an evidence id of the case) or `phone` (a phone event id of the case). Storing again replaces the
-        document. Images (cover, character, evidence) are at most 10 MB; a phone recording is at most 25 MB. While it is
-        public, anyone who can reach the API can upload up to 25 MB per request, and a `caseReference` is not unique: a
-        case created with another case's `caseReference` can store and delete that catalog case's documents.
-      security: []
-      parameters:
-        - name: caseId
-          in: path
-          required: true
-          schema:
-            type: string
-          description: Id of the case (a UUID, validated by the domain).
-        - name: kind
-          in: query
-          required: true
-          schema:
-            type: string
-          description: One of `cover`, `character`, `evidence` or `phone`. Validated by the domain.
-        - name: targetId
-          in: query
-          required: false
-          schema:
-            type: string
-          description: Id of the character, evidence or phone event. Absent for the cover.
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required:
-                - file
-              properties:
-                file:
-                  type: string
-                  format: binary
-                  description: The document content.
-      responses:
-        '204':
-          description: The document was stored.
-        '400':
-          description: >
-            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when `kind` or the `file` part is missing or the body is malformed;
-            `INVALID_CASE_ID` (`CaseErrorResponse`), or `INVALID_DOCUMENT_KIND`, `INVALID_DOCUMENT_TARGET` or
-            `INVALID_DOCUMENT` (`DocumentErrorResponse`, an empty file) when a value is not valid.
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/ErrorResponse'
-                  - $ref: '#/components/schemas/CaseErrorResponse'
-                  - $ref: '#/components/schemas/DocumentErrorResponse'
-        '404':
-          description: >
-            `CASE_NOT_FOUND` when the case does not exist, or `DOCUMENT_TARGET_NOT_FOUND` when the case has no such
-            character, evidence or phone event (`CaseErrorResponse`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CaseErrorResponse'
-        '413':
-          description: >
-            The file is larger than its kind allows (`DOCUMENT_TOO_LARGE`, `DocumentErrorResponse`), or larger than the
-            request limit (`INVALID_REQUEST`, `ErrorResponse`).
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/DocumentErrorResponse'
-                  - $ref: '#/components/schemas/ErrorResponse'
-        '415':
-          description: The request is not `multipart/form-data` (`INVALID_REQUEST`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-    delete:
-      tags:
-        - DeleteDocument
-      operationId: deleteDocument
-      summary: Delete a document of a case.
-      description: >
-        Deletes the document named by `kind` and `targetId` (same rules as when storing). Temporary, for development
-        only: it needs no access token. The documents belong to the catalog case, so the deletion affects every
-        purchased copy. Deleting a document that is not stored changes nothing and answers `204` too. While it is public,
-        a case created with another case's `caseReference` (not unique) can delete that catalog case's documents.
-      security: []
-      parameters:
-        - name: caseId
-          in: path
-          required: true
-          schema:
-            type: string
-          description: Id of the case (a UUID, validated by the domain).
-        - name: kind
-          in: query
-          required: true
-          schema:
-            type: string
-          description: One of `cover`, `character`, `evidence` or `phone`. Validated by the domain.
-        - name: targetId
-          in: query
-          required: false
-          schema:
-            type: string
-          description: Id of the character, evidence or phone event. Absent for the cover.
-      responses:
-        '204':
-          description: The document is not stored (it was deleted or never existed).
-        '400':
-          description: >
-            `INVALID_REQUEST` (`ErrorResponse`) when `kind` is missing; `INVALID_CASE_ID` (`CaseErrorResponse`), or
-            `INVALID_DOCUMENT_KIND` or `INVALID_DOCUMENT_TARGET` (`DocumentErrorResponse`) when a value is not valid.
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/ErrorResponse'
-                  - $ref: '#/components/schemas/CaseErrorResponse'
-                  - $ref: '#/components/schemas/DocumentErrorResponse'
-        '404':
-          description: >
-            `CASE_NOT_FOUND` when the case does not exist, or `DOCUMENT_TARGET_NOT_FOUND` when the case has no such
-            character, evidence or phone event (`CaseErrorResponse`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CaseErrorResponse'
         '500':
           description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
           content:
@@ -621,8 +842,9 @@ paths:
         one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`. What the answer holds depends on the seat's role. The
         display and the lead also get `hintsUsed`, `accusationAttemptsLeft`, every hint of the current stage (`hints`,
         ordered by `number`, each with its `id`, `number`, `text` and whether it is `revealed`) and, once the solution is
-        revealed, `solution` (the answer of a question stage or the walkthrough of the culprit selection stage). A
-        detective gets neither `hintsUsed`, `accusationAttemptsLeft` nor `solution`, and only the hints already revealed
+        revealed, `solution` (the answer of a question stage or the walkthrough of the culprit selection stage, the latter deprecated)
+        and `walkthrough` (when the stage has one). A
+        detective gets neither `hintsUsed`, `accusationAttemptsLeft`, `solution` nor `walkthrough`, and only the hints already revealed
         (without `revealed`); `FINISHED` with `accusationAttemptsLeft` 0 means the lead used every accusation attempt. A hint
         that has not been revealed is never returned to a detective, nor is the solution before it is revealed, the culprit,
         the display code or the owner. The `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed` and `accusation.succeeded` events on
@@ -1107,9 +1329,9 @@ paths:
         and the lead (`payload.attemptsLeft`, always 1 or 2), and the lead can accuse again until none is left, but never
         a character already accused wrongly (`409` `CHARACTER_ALREADY_ACCUSED`, no attempt is consumed). The
         third wrong accusation moves the investigation to `FINISHED`, like a correct one, and records
-        `accusation.attemptsExhausted` instead of `accusation.failed`, followed by `investigation.ended`; the display then
-        reads the culprit and the walkthrough from `GET /v1/api/investigations/{investigationId}/culprit`. A correct accusation moves the investigation to
-        `FINISHED` and records `accusation.succeeded` followed by `investigation.ended`, all in one transaction.
+        `accusation.attemptsExhausted` instead of `accusation.failed`, followed by `investigation.ended`. A correct accusation moves the investigation to
+        `FINISHED` and records `accusation.succeeded` followed by `investigation.ended`, all in one transaction. Once
+        finished, either way, every seat reads the culprit and the walkthrough from `GET /v1/api/investigations/{investigationId}/culprit`.
         The three `accusation` events are for everyone and carry the accused character in `payload.characterId`.
         `investigation.ended` is terminal: every open event stream receives it and is then closed by the server. A finished
         investigation cannot be accused again (`409` `INVESTIGATION_ALREADY_FINISHED`). For 15 minutes after the
@@ -1264,17 +1486,16 @@ paths:
       tags:
         - FindCulprit
       operationId: findCulprit
-      summary: Read the culprit and the walkthrough once the accusation attempts are exhausted.
+      summary: Read the culprit and the walkthrough once the investigation is finished.
       description: >
-        Returns the character who did it and the walkthrough of the final stage. It is answered only after the lead used
-        the 3 accusation attempts without naming the culprit: before that, and after a correct accusation, the answer is
-        `409` `ACCUSATION_ATTEMPTS_NOT_EXHAUSTED`. The display reads it when it receives `accusation.attemptsExhausted`,
-        and again after a refresh when `GET /v1/api/investigations/{investigationId}` shows `FINISHED` with
-        `accusationAttemptsLeft` 0. The caller is identified only by the per-role seat cookie
-        `part-{investigationId}-{role}` named by the required `seat` query parameter; the `Authorization` header is ignored. Only the display seat can read it for now: a lead
-        or detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
-      x-seat-roles:
-        - DISPLAY
+        Returns the character who did it and the walkthrough of the final stage. It is answered to every seat role
+        (display, lead and detective) once the investigation is `FINISHED`, whether the lead named the culprit
+        (`accusation.succeeded`) or used the 3 accusation attempts (`accusation.attemptsExhausted`); while it is still
+        ongoing the answer is `409` `INVESTIGATION_NOT_FINISHED`. A client reads it when it receives
+        `investigation.ended`, and again after a refresh when `GET /v1/api/investigations/{investigationId}` shows
+        `FINISHED`. The caller is identified only by the per-role seat cookie
+        `part-{investigationId}-{role}` named by the required `seat` query parameter; the `Authorization` header is ignored.
+        A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
       security:
         - cookieAuth: []
       parameters:
@@ -1301,12 +1522,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: The seat is not the display's (`FORBIDDEN`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: >
             The investigation does not exist (`INVESTIGATION_NOT_FOUND`) or its case is not found (`CASE_NOT_FOUND`).
@@ -1315,7 +1530,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/InvestigationErrorResponse'
         '409':
-          description: The accusation attempts are not exhausted (`ACCUSATION_ATTEMPTS_NOT_EXHAUSTED`).
+          description: The investigation is not finished yet (`INVESTIGATION_NOT_FINISHED`).
           content:
             application/json:
               schema:
@@ -2163,6 +2378,13 @@ components:
         claim; a token without them is answered `403` (`FORBIDDEN`). Operations without `x-required-scopes` need only a
         valid token (`registerUser` and `recordInvestigationEvent` until they get their own rules).
   parameters:
+    CatalogueCaseIdPath:
+      name: catalogueCaseId
+      in: path
+      required: true
+      description: Identifier (UUID) of the catalogue case. Validated by the domain.
+      schema:
+        type: string
     InvestigationIdPath:
       name: investigationId
       in: path
@@ -2295,13 +2517,36 @@ components:
       enum:
         - INVALID_USER_ID
         - INVALID_CASE_ID
-        - INVALID_PURCHASE_ID
         - INVALID_CASE_REFERENCE
-        - INVALID_PURCHASED_AT
         - INVALID_CASE_CONTENT
         - CASE_NOT_FOUND
-        - PURCHASE_DATE_IN_THE_FUTURE
-        - CASE_PURCHASE_CONFLICT
+        - CATALOGUE_CASE_NOT_FOUND
+    CaseErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - code
+        - error
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        code:
+          $ref: '#/components/schemas/CaseErrorCode'
+        error:
+          type: string
+          description: Short, stable, client-safe message.
+    CatalogueCaseErrorCode:
+      type: string
+      description: Stable codes for catalogue case failures, one per business failure of the model.
+      enum:
+        - INVALID_CATALOGUE_CASE_ID
+        - INVALID_PRICE
+        - INVALID_CURRENCY
+        - INVALID_CASE_CONTENT
+        - CATALOGUE_CASE_NOT_FOUND
+        - CASE_REFERENCE_ALREADY_TAKEN
+        - DOCUMENT_TARGET_NOT_FOUND
         - CASE_WITHOUT_STAGES
         - CASE_WITHOUT_CHARACTERS
         - CASE_WITHOUT_CULPRIT_SELECTION
@@ -2319,8 +2564,7 @@ components:
         - PHONE_EVENT_REFERENCES_UNKNOWN_STAGE
         - PHONE_EVENT_REFERENCES_UNKNOWN_HINT
         - PHONE_EVENT_REFERENCES_UNKNOWN_CHARACTER
-        - DOCUMENT_TARGET_NOT_FOUND
-    CaseErrorResponse:
+    CatalogueCaseErrorResponse:
       type: object
       required:
         - timestamp
@@ -2331,7 +2575,7 @@ components:
           type: string
           format: date-time
         code:
-          $ref: '#/components/schemas/CaseErrorCode'
+          $ref: '#/components/schemas/CatalogueCaseErrorCode'
         error:
           type: string
           description: Short, stable, client-safe message.
@@ -2366,6 +2610,50 @@ components:
         id:
           type: string
           format: uuid
+    CatalogueCaseCreatedResponse:
+      type: object
+      required:
+        - id
+        - caseReference
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identifier of the catalogue case, used by the catalogue operations.
+        caseReference:
+          type: string
+          description: Public id of the case (8 characters, `A-Z` and `0-9`), the one users send to get a copy.
+    CatalogueCaseSummaryResponse:
+      type: object
+      required:
+        - id
+        - caseReference
+        - title
+        - price
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseReference:
+          type: string
+          description: Public id of the case (8 characters, `A-Z` and `0-9`).
+        title:
+          type: string
+        price:
+          $ref: '#/components/schemas/PriceResponse'
+    PriceResponse:
+      type: object
+      required:
+        - amountMinor
+        - currency
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          description: Amount in the minor unit of the currency (cents for EUR).
+        currency:
+          type: string
+          description: ISO 4217 currency code.
     CaseSummaryResponse:
       type: object
       required:
@@ -2380,8 +2668,7 @@ components:
           format: uuid
         caseReference:
           type: string
-          format: uuid
-          description: Catalog case this one is a copy of.
+          description: Public id of the catalogue case this one is a copy of (8 characters, `A-Z` and `0-9`).
         title:
           type: string
         purchasedAt:
@@ -2407,29 +2694,24 @@ components:
     CreateCaseRequest:
       type: object
       required:
-        - ownerId
-        - purchaseId
         - caseReference
-        - purchasedAt
+      properties:
+        caseReference:
+          type: string
+          description: Public id of the live catalogue case to get a copy of (8 characters, `A-Z` and `0-9`). Validated by the domain.
+    CreateCatalogueCaseRequest:
+      type: object
+      required:
         - title
+        - price
         - stages
         - characters
         - phoneEvents
       properties:
-        ownerId:
-          type: string
-          description: User who owns the case (UUID). Validated by the domain.
-        purchaseId:
-          type: string
-          description: Idempotency key of the purchase (UUID). Validated by the domain.
-        caseReference:
-          type: string
-          description: Catalog case this one is a copy of (UUID). Validated by the domain.
-        purchasedAt:
-          type: string
-          format: date-time
         title:
           type: string
+        price:
+          $ref: '#/components/schemas/PriceRequest'
         stages:
           type: array
           items:
@@ -2442,6 +2724,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CasePhoneEventRequest'
+    PriceRequest:
+      type: object
+      required:
+        - amountMinor
+        - currency
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          description: Amount in the minor unit of the currency (cents for EUR). Must be greater than zero. Validated by the domain.
+        currency:
+          type: string
+          description: ISO 4217 currency code (for example `EUR`). Validated by the domain.
     CaseStageRequest:
       type: object
       required:
@@ -2526,6 +2821,9 @@ components:
           type: string
         solution:
           type: string
+        walkthrough:
+          type: string
+          description: Optional context that explains how the solution is reached. Must not be blank when present.
     CulpritSelectionChallengeRequest:
       type: object
       required:
@@ -2753,7 +3051,7 @@ components:
         - INVESTIGATION_ALREADY_CANCELED
         - INVESTIGATION_ALREADY_FINISHED
         - STAGE_NOT_FINAL
-        - ACCUSATION_ATTEMPTS_NOT_EXHAUSTED
+        - INVESTIGATION_NOT_FINISHED
         - CHARACTER_NOT_FOUND
         - CHARACTER_ALREADY_ACCUSED
         - INVALID_CHARACTER_ID
@@ -2871,8 +3169,8 @@ components:
           minimum: 0
           maximum: 3
           description: >
-            Wrong accusations the lead can still make. Absent for a detective. With status `FINISHED` and 0 left, the
-            attempts were used up and the culprit is read with the culprit operation.
+            Wrong accusations the lead can still make. Absent for a detective. With status `FINISHED`, solved or with
+            the attempts used up, the culprit is read with the culprit operation.
         accusationStartedAt:
           type: string
           format: date-time
@@ -2916,6 +3214,7 @@ components:
         revealed ones for a detective. `solution` is absent for a detective and until the lead reveals it, and
         `solutionRevealed` tells the display and the lead whether it was revealed; it is absent for a detective. Every
         stage has a solution, so there is nothing else to wait for: the next stage can be unlocked once it is `true`.
+        `walkthrough` follows the same visibility as `solution`.
       required:
         - id
         - number
@@ -2955,7 +3254,12 @@ components:
           type: string
           description: >
             The answer of a question stage, or the walkthrough of the culprit selection stage, once the lead has revealed
-            it. Absent before that and for a detective.
+            it. Absent before that and for a detective. Deprecated for the culprit selection stage: read `walkthrough` instead.
+        walkthrough:
+          type: string
+          description: >
+            The context of the solution of the stage, once the lead has revealed it. Absent before that, for a detective
+            and for a question stage that has none.
         solutionRevealed:
           type: boolean
           description: >

@@ -86,10 +86,4 @@ export function promptSize(text: string): 'xl' | 'lg' | 'md' | 'sm' {
   return n <= 70 ? 'xl' : n <= 160 ? 'lg' : n <= 240 ? 'md' : 'sm'
 }
 
-/** The walkthrough as paragraphs: one per line, blank lines dropped. */
-export function paragraphs(text = ''): string[] {
-  return text
-    .split(/\n+/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-}
+export { paragraphs } from '../accusation/finaleModel'

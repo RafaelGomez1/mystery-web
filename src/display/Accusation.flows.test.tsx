@@ -29,6 +29,7 @@ const people = [
   { id: 'c1', name: 'Elvira', imageUrl: 'e.png' },
   { id: 'c2', name: 'Ramón', imageUrl: 'r.png' },
   { id: 'c3', name: 'Aurelio', imageUrl: 'a.png' },
+  { id: 'c4', name: 'Mercedes', imageUrl: 'm.png' },
 ]
 
 let culprit: () => Response = () => HttpResponse.json({ culprit: { id: 'c3', name: 'Aurelio' }, walkthrough: 'Así fue: la llave.' })
@@ -78,7 +79,7 @@ describe('Display accusation', () => {
     emit('accusation.started')
     const tab = await screen.findByRole('tab', { name: /Acusación/ })
     expect(tab).toHaveAttribute('aria-selected', 'true')
-    expect(await within(grid()).findAllByRole('listitem')).toHaveLength(3)
+    expect(await within(grid()).findAllByRole('listitem')).toHaveLength(4)
     expect(screen.getAllByText('Quedan 3 intentos').length).toBeGreaterThan(0)
     // The scene is taped off, and two strips stay on the board's edges, sliding in because it happened live.
     expect(screen.getByText('¿Quién fue?', { selector: 'strong' })).toBeInTheDocument()
@@ -144,62 +145,91 @@ describe('Display accusation', () => {
     expect(play).not.toHaveBeenCalled()
   })
 
-  it('solved: lights the culprit, stamps the case, plays the fanfare and tells the walkthrough', async () => {
-    serve(started)
-    await ready()
-    FakeEventSource.last.open()
-    sound.unlock()
-    const play = vi.spyOn(sound, 'play')
-    serve({ ...started, status: 'FINISHED' })
-    emit('accusation.succeeded', { characterId: 'c3' })
-    emit('investigation.ended')
-    expect(await screen.findByText('Caso resuelto')).toBeInTheDocument()
-    expect(grid()).toHaveClass('is-solved')
-    const culpritCard = await screen.findByRole('listitem', { name: 'Aurelio, culpable' })
-    expect(culpritCard).toHaveClass('is-culprit')
-    expect(screen.getByRole('listitem', { name: 'Elvira' })).toHaveClass('is-dim')
-    expect(await screen.findByRole('heading', { name: 'Así fue' })).toBeInTheDocument()
-    expect(screen.getByText('Fue Don Aurelio, con la llave del revisor.')).toBeInTheDocument()
-    expect(play).toHaveBeenCalledWith('solved')
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
-    expect(screen.getByText('Habéis resuelto el caso.')).toBeInTheDocument()
-  })
+  describe('the end', () => {
+    // The moment itself is covered in FinaleMoment.test; here the wall goes straight to the end board.
+    const original = window.matchMedia
+    beforeEach(() => {
+      window.matchMedia = ((q: string) => ({ ...original(q), matches: /reduced-motion/.test(q) || original(q).matches })) as typeof window.matchMedia
+    })
+    afterEach(() => {
+      window.matchMedia = original
+    })
+    const board = () => screen.getByRole('region', { name: /Caso/ })
 
-  it('exhausted: reads the culprit, dims everyone else and tells the walkthrough with no celebration', async () => {
-    serve({ ...started, accusationAttemptsLeft: 1, accusedCharacters: ['c1', 'c2'] })
-    await ready()
-    FakeEventSource.last.open()
-    const play = vi.spyOn(sound, 'play')
-    serve({ ...started, status: 'FINISHED', accusationAttemptsLeft: 0, accusedCharacters: ['c1', 'c2', 'c4'] })
-    emit('accusation.attemptsExhausted', { characterId: 'c2' })
-    emit('investigation.ended')
-    expect(await screen.findByText('Caso sin resolver')).toBeInTheDocument()
-    expect(await screen.findByRole('listitem', { name: 'Aurelio, culpable' })).toHaveClass('is-culprit')
-    expect(grid()).toHaveClass('is-exhausted')
-    expect(await screen.findByText('Así fue: la llave.')).toBeInTheDocument()
-    expect(play).toHaveBeenCalledWith('wrong')
-    expect(play).not.toHaveBeenCalledWith('solved')
-  })
+    it('solved: stamps the culprit, plays the fanfare and reads out the walkthrough', async () => {
+      serve(started)
+      await ready()
+      FakeEventSource.last.open()
+      sound.unlock()
+      const play = vi.spyOn(sound, 'play')
+      serve({ ...started, status: 'FINISHED' })
+      emit('accusation.succeeded', { characterId: 'c3' })
+      emit('investigation.ended')
+      expect(await screen.findByRole('heading', { name: 'Así fue' })).toBeInTheDocument()
+      expect(await screen.findByText('Así fue: la llave.', { selector: '.report__body p' })).toBeInTheDocument()
+      expect(board()).toHaveAccessibleName('Caso cerrado')
+      expect(within(board()).getByText('Culpable')).toBeInTheDocument()
+      expect(within(board()).getByText('Acertasteis al primer intento')).toBeInTheDocument()
+      expect(screen.getByText('Caso resuelto. Fue Aurelio.')).toBeInTheDocument()
+      expect(play).toHaveBeenCalledWith('solved')
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+      expect(screen.queryByRole('list', { name: 'Sospechosos' })).not.toBeInTheDocument()
+      expect(screen.getByText('Habéis resuelto el caso.')).toBeInTheDocument()
+    })
 
-  it('exhausted: offers a retry when the culprit cannot be read', async () => {
-    culprit = () => apiError(500, 'X')
-    serve({ ...started, status: 'FINISHED', accusationAttemptsLeft: 0, accusedCharacters: ['c1', 'c2', 'c3'] })
-    await ready('Se han gastado todos los intentos.')
-    FakeEventSource.last.open()
-    emit('accusation.attemptsExhausted', { characterId: 'c3' })
-    emit('investigation.ended')
-    expect(await screen.findByText('No hemos podido leer quién fue.', undefined, { timeout: 4000 })).toBeInTheDocument()
-    culprit = () => HttpResponse.json({ culprit: { id: 'c1', name: 'Elvira' }, walkthrough: 'Fue Elvira.' })
-    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
-    expect(await screen.findByText('Fue Elvira.')).toBeInTheDocument()
-  })
+    it('exhausted: names who was accused and who did it, with no celebration', async () => {
+      serve({ ...started, accusationAttemptsLeft: 1, accusedCharacters: ['c1', 'c2'] })
+      await ready()
+      FakeEventSource.last.open()
+      sound.unlock()
+      const play = vi.spyOn(sound, 'play')
+      serve({ ...started, status: 'FINISHED', accusationAttemptsLeft: 0, accusedCharacters: ['c1', 'c2', 'c4'] })
+      emit('accusation.attemptsExhausted', { characterId: 'c4' })
+      emit('investigation.ended')
+      expect(await screen.findByText('Así fue: la llave.', { selector: '.report__body p' }, { timeout: 3000 })).toBeInTheDocument()
+      expect(board()).toHaveAccessibleName('Caso sin resolver')
+      expect(within(board()).getByText('Acusasteis a Elvira, Ramón y Mercedes')).toBeInTheDocument()
+      expect(screen.getByText('Caso sin resolver. Fue Aurelio.')).toBeInTheDocument()
+      expect(play).toHaveBeenCalledWith('wrong')
+      expect(play).toHaveBeenCalledWith('sting')
+      expect(play).not.toHaveBeenCalledWith('solved')
+    })
 
-  it('keeps the old closing stamp when a solved case is refreshed and nobody can say who did it', async () => {
-    serve({ ...started, status: 'FINISHED' })
-    mount()
-    await screen.findByText('Habéis resuelto el caso.')
-    await waitFor(() => expect(document.querySelector('.display__end')).toBeInTheDocument())
-    expect(screen.queryByRole('list', { name: 'Sospechosos' })).not.toBeInTheDocument()
+    it('goes on without the moment when the culprit cannot be read, and offers a retry', async () => {
+      culprit = () => apiError(500, 'X')
+      serve({ ...started, accusationAttemptsLeft: 1, accusedCharacters: ['c1', 'c2'] })
+      await ready()
+      FakeEventSource.last.open()
+      serve({ ...started, status: 'FINISHED', accusationAttemptsLeft: 0, accusedCharacters: ['c1', 'c2', 'c4'] })
+      emit('accusation.attemptsExhausted', { characterId: 'c4' })
+      emit('investigation.ended')
+      expect(await screen.findByText('No hemos podido leer quién fue.', undefined, { timeout: 6000 })).toBeInTheDocument()
+      expect(screen.getByText('Caso sin resolver.')).toBeInTheDocument()
+      culprit = () => HttpResponse.json({ culprit: { id: 'c1', name: 'Elvira' }, walkthrough: 'Fue Elvira.' })
+      await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+      expect(await screen.findByText('Fue Elvira.', { selector: '.report__body p' })).toBeInTheDocument()
+    }, 10_000)
+
+    it('after a refresh the end board is simply there: no moment, no sound, the whole report', async () => {
+      culprit = () => HttpResponse.json({ culprit: { id: 'c3', name: 'Aurelio' }, walkthrough: 'Primero.\nSegundo.' })
+      serve({ ...started, status: 'FINISHED', accusedCharacters: ['c1'] })
+      const play = vi.spyOn(sound, 'play')
+      mount()
+      expect(await screen.findByText('Segundo.')).toBeInTheDocument()
+      expect(screen.getByText('Primero.')).toBeInTheDocument()
+      expect(screen.getByText('Acertasteis al segundo intento')).toBeInTheDocument()
+      expect(screen.getByText('Antes: Elvira')).toBeInTheDocument()
+      expect(document.querySelector('.finale-moment')).not.toBeInTheDocument()
+      expect(play).not.toHaveBeenCalled()
+    })
+
+    it('a case closed before the accusation keeps the closing stamp', async () => {
+      serve({ ...base, status: 'FINISHED' })
+      mount()
+      await screen.findByText('Habéis resuelto el caso.')
+      await waitFor(() => expect(document.querySelector('.display__end')).toBeInTheDocument())
+      expect(screen.queryByRole('heading', { name: 'Así fue' })).not.toBeInTheDocument()
+    })
   })
 
   it('shows a retry when the portraits cannot be read, then the suspects', async () => {
@@ -209,6 +239,6 @@ describe('Display accusation', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido abrir la mesa de investigación')
     server.use(http.get(api('/v1/api/cases/:caseId/characters'), () => HttpResponse.json(people)))
     await userEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Volver a intentarlo' }))
-    expect(await within(grid()).findAllByRole('listitem')).toHaveLength(3)
+    expect(await within(grid()).findAllByRole('listitem')).toHaveLength(4)
   })
 })

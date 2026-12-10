@@ -1,10 +1,10 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CurrentStage } from '../api/client'
 import { Tape } from '../components/Tape'
 import { MOMENT_MS, paragraphs, type MomentKind } from './displayModel'
+import { cue, useChoreography } from './choreography'
 import { frames, play, sleep } from './motion'
-import { sound, type Cue } from './sound'
 
 /** The event arrives before the refetch brings the new stage or the solution; past this the moment is skipped. */
 export const MOMENT_READY_MS = 1500
@@ -14,15 +14,6 @@ const SNAP = 'cubic-bezier(0.25, 1.45, 0.45, 1)'
 /** Accelerates into the wall: a strip thrown across. */
 const THROW = 'cubic-bezier(0.5, 0, 0.75, 0)'
 
-/** Plays a tape cue after `ms`, unless the run was cancelled by then (an unmount, or StrictMode's first pass). */
-const cue = (name: Cue, signal: AbortSignal, ms = 0, seconds?: number) =>
-  void sleep(ms, signal).then(() => {
-    if (signal.aborted) return
-    if (seconds === undefined) sound.play(name)
-    else sound.play(name, seconds)
-  })
-
-const reducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** A jagged tear down the middle of a strip, as polygon points (x%, y%). */
 const TEAR = Array.from({ length: 9 }, (_, i) => [50 + (i % 2 ? 1.1 : -1.1) + Math.sin(i * 2.3) * 0.5, (i / 8) * 100] as const)
@@ -66,18 +57,6 @@ export function TapeMoment({ kind, stage, fromStageId, attemptsLeft, onReveal, o
   return kind === 'unlock' ? <UnlockMoment stage={current} onReveal={onReveal} onDone={onDone} /> : <SolutionMoment stage={current} onDone={onDone} />
 }
 
-/** Runs one choreography from the first layout (no flash of its end state), cancelled on unmount. */
-function useChoreography(run: (signal: AbortSignal, reduced: boolean) => Promise<void>, onDone: () => void) {
-  const start = useEffectEvent((signal: AbortSignal) => run(signal, reducedMotion()))
-  const finish = useEffectEvent(onDone)
-  useLayoutEffect(() => {
-    const job = new AbortController()
-    void start(job.signal).then(() => {
-      if (!job.signal.aborted) finish()
-    })
-    return () => job.abort()
-  }, [])
-}
 
 /* ---------- stage unlocked: a barrier pulled taut, then torn open on the new stage ---------- */
 

@@ -27,11 +27,7 @@ export type BoardNotes = components['schemas']['BoardNotesResponse']
 export type BoardNote = components['schemas']['BoardNoteResponse']
 export type Character = components['schemas']['CaseCharacterResponse']
 export type PhoneEntry = components['schemas']['PhoneEntryResponse']
-/**
- * `walkthrough` (how the room gets to the solution) is coming in the backend PR that adds it to every stage; until the
- * schema is regenerated it is declared here, optional, so the Display can show it as soon as the API sends it.
- */
-export type CurrentStage = components['schemas']['CurrentStageResponse'] & { walkthrough?: string }
+export type CurrentStage = components['schemas']['CurrentStageResponse']
 export type StageHint = components['schemas']['StageHintResponse']
 export type Evidence = components['schemas']['InvestigationEvidenceResponse']
 export type Culprit = components['schemas']['CulpritResponse']
@@ -154,7 +150,8 @@ const realApi = {
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/solve`, token, { method: 'POST', body: { characterId } }),
   startAccusation: (token: string, investigationId: string) =>
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/accusation/start`, token, { method: 'POST' }),
-  findCulprit: (investigationId: string) => seatFetch<Culprit>('DISPLAY', `/v1/api/investigations/${investigationId}/culprit`),
+  /** Every seat reads it once the investigation is finished, solved or with the attempts used up. */
+  findCulprit: (role: SeatRole, investigationId: string) => seatFetch<Culprit>(role, `/v1/api/investigations/${investigationId}/culprit`),
   abandon: (token: string, investigationId: string) =>
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/abandon`, token, { method: 'POST' }),
   revealHint: (token: string, investigationId: string, stageId: string, hintId: string) =>

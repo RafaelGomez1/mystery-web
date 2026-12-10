@@ -2,7 +2,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
-import { accusedIds, attemptsLeftOf, verdictFor, type Verdict } from '../accusation/accusationModel'
+import { accusedIds, attemptsLeftOf, characterById, verdictFor, type Verdict } from '../accusation/accusationModel'
+import { FINALE_READY_MS, type FinaleKind } from '../accusation/finaleModel'
+import { useCulprit } from '../accusation/useCulprit'
 import { api, ApiError, type CurrentStage, type InvestigationState } from '../api/client'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StatusPanel } from '../components/StatusPanel'
@@ -12,6 +14,7 @@ import '../styles/display.css'
 import { AccusationView } from './AccusationView'
 import { Desk } from './Desk'
 import { buildColumns, homeView, viewsFor, type ViewId } from './displayModel'
+import { FinaleMoment } from './FinaleMoment'
 import { PhoneDevice } from './PhoneDevice'
 import { SoundGate } from './SoundGate'
 import { cueFor, sound } from './sound'
@@ -54,6 +57,10 @@ export default function DisplayLive() {
   const [tapedLive, setTapedLive] = useState(false)
   // The stage the wall keeps showing from the unlock event until its tape moment tears open on the new one.
   const [heldStage, setHeldStage] = useState<CurrentStage | undefined>(undefined)
+  // The end of the case seen live: `wait` for who did it, `play` the moment over the grid, `land` the print on the end
+  // board. Null once it is over, or after a refresh (the end board is simply there).
+  const [finale, setFinale] = useState<{ kind: FinaleKind; phase: 'wait' | 'play' | 'land'; at: number } | null>(null)
+  const [finaleLive, setFinaleLive] = useState(false)
   const compact = useMediaQuery('(max-width: 899px)')
 
   const state = useQuery({
@@ -103,6 +110,10 @@ export default function DisplayLive() {
         setHeldStage(before)
       }
       if (event.type === 'accusation.started') setTapedLive(true)
+      if (event.type === 'accusation.succeeded' || event.type === 'accusation.attemptsExhausted') {
+        setFinale({ kind: event.type === 'accusation.succeeded' ? 'solved' : 'exhausted', phase: 'wait', at: Date.now() })
+        setFinaleLive(true)
+      }
       react(event)
       if (event.type === 'stage.unlocked') {
         const settling = Promise.race([
@@ -163,13 +174,19 @@ export default function DisplayLive() {
     if (!gate) document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
   }, [gate])
 
-  const culprit = useQuery({
-    queryKey: ['culprit', investigationId],
-    // Only the display seat may read it, and only once the attempts are gone.
-    enabled: hasSeat && state.data?.status === 'FINISHED' && state.data.accusationAttemptsLeft === 0,
-    retry: 1,
-    queryFn: () => api.findCulprit(investigationId),
-  })
+  const culprit = useCulprit('DISPLAY', investigationId, hasSeat && (state.data?.status === 'FINISHED' || terminal === 'ended'))
+  // The moment waits for who did it and their portrait, after the last "Inocente" has landed; past a few seconds the
+  // board is shown without it.
+  const finaleReady = Boolean(culprit.data && characterById(characters.data ?? [], culprit.data.culprit.id))
+  const waiting = finale?.phase === 'wait' ? finale : null
+  useEffect(() => {
+    if (!waiting) return
+    const settle = waiting.kind === 'exhausted' ? 1300 : 250
+    const elapsed = Date.now() - waiting.at
+    const go = (phase: 'play' | null) => setFinale((f) => (f === waiting ? (phase ? { ...f, phase } : null) : f))
+    const timer = finaleReady ? setTimeout(() => go('play'), Math.max(0, settle - elapsed)) : setTimeout(() => go(null), Math.max(0, FINALE_READY_MS - elapsed))
+    return () => clearTimeout(timer)
+  }, [waiting, finaleReady])
   const columns = useMemo(() => buildColumns(characters.data ?? [], board.data), [characters.data, board.data])
   const detectives = members.data?.filter((m) => m.role === 'LEAD' || m.role === 'DETECTIVE').length
 
@@ -219,10 +236,11 @@ export default function DisplayLive() {
   const outcome = finished ? (exhausted && verdict?.kind !== 'solved' ? 'exhausted' : 'solved') : null
   const accused = accusedIds([...(data?.accusedCharacters ?? []), ...liveWrong], verdict)
   const attemptsLeft = attemptsLeftOf(exhausted ? 0 : data?.accusationAttemptsLeft, accused)
-  const culpritId = outcome === 'solved' ? (verdict?.kind === 'solved' ? verdict.characterId : undefined) : outcome === 'exhausted' ? culprit.data?.culprit.id : undefined
-  const walkthrough = outcome === 'exhausted' ? culprit.data?.walkthrough : outcome === 'solved' ? stage?.solution : undefined
-  // The ending is told on the accusation board when it is known who did it; otherwise (a refresh after a solved case) the old closing stamp stays.
-  const accusationEnd = Boolean(finished && (started || verdict) && (outcome === 'exhausted' || culpritId))
+  const culpritId = culprit.data?.culprit.id ?? (verdict?.kind === 'solved' ? verdict.characterId : undefined)
+  // The ending is told on the accusation board once the accusation was on; a case closed before it keeps the closing stamp.
+  const accusationEnd = Boolean(finished && (started || verdict))
+  // While the moment plays over it, the board still shows the grid it lifts the print from.
+  const ending = finale && finale.phase !== 'land' ? null : outcome
   const activeView: ViewId = views.includes(view) ? view : 'board'
   const accusationShown = accusationEnd || (!finished && activeView === 'accusation')
   const endTitle = t(exhausted ? 'display.end.exhaustedTitle' : 'display.end.solvedTitle')
@@ -282,10 +300,13 @@ export default function DisplayLive() {
                 accused={accused}
                 freshId={verdict?.fresh && verdict.kind !== 'solved' ? verdict.characterId : undefined}
                 attemptsLeft={attemptsLeft}
-                outcome={outcome}
+                outcome={ending}
                 culpritId={culpritId}
-                walkthrough={walkthrough}
-                culpritFailed={outcome === 'exhausted' && culprit.isError}
+                walkthrough={culprit.data?.walkthrough}
+                culpritLoading={culprit.isPending && !finale}
+                culpritFailed={culprit.isError}
+                arriving={finale?.phase === 'land'}
+                live={finaleLive}
                 tape={tapedLive ? 'fresh' : 'still'}
                 onRetry={() => void (culprit.isError ? culprit.refetch() : characters.refetch())}
               />
@@ -304,11 +325,19 @@ export default function DisplayLive() {
             signal={phoneSignal}
             hints={hints}
             hintSignal={hintSignal}
-            suspended={((moment !== null || momentPending) && !closing) || cardOpen}
+            suspended={((moment !== null || momentPending) && !closing) || finale !== null || cardOpen}
             compact={compact}
           />
         </aside>
       </div>
+      {finale && finale.phase !== 'wait' && culprit.data && (
+        <FinaleMoment
+          kind={finale.kind}
+          culprit={characterById(characters.data ?? [], culprit.data.culprit.id) ?? { ...culprit.data.culprit, imageUrl: '' }}
+          onSwap={() => setFinale((f) => (f ? { ...f, phase: 'land' } : f))}
+          onDone={() => setFinale(null)}
+        />
+      )}
       {!closing && moment && (
         <TapeMoment
           key={moment.id}

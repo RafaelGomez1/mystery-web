@@ -111,7 +111,16 @@ function document_(label: string, hue: number): string {
 const STAGES = [
   { title: 'La llamada de madrugada', text: 'Alguien avisó a la policía a las 3:12. ¿Desde qué teléfono se hizo la llamada?', hints: ['Mira la hora del registro.', 'La cabina estaba junto al andén.', 'El número empieza por 91.'], solution: 'Desde la cabina del andén 4.', walkthrough: 'El registro marca la llamada a las 3:12, tres minutos antes de que llegara el tren: quien llamó ya estaba en la estación.\nLa única cabina con un número que empieza por 91 es la del andén 4, junto a la taquilla.' },
   { title: 'El andén vacío', text: 'El tren llegó sin un solo pasajero a bordo, pero el billete de Elvira fue validado a las 2:58. ¿Quién pudo validarlo por ella y por qué razón querría hacerlo precisamente esa noche?', hints: ['Fíjate en la cartera encontrada.', 'El revisor no estaba de servicio.', 'Hay una segunda llave en el abrigo.'], solution: 'Fue el jefe de estación, que tenía su abono.', walkthrough: 'El revisor no estaba de servicio esa noche, así que nadie más podía tocar la validadora.\nLa segunda llave del abrigo abre el cuarto del jefe de estación, donde estaba el abono de Elvira.' },
-  { title: 'Quién fue', text: '', hints: [], solution: 'Fue Elvira, con ayuda del revisor.', walkthrough: '' },
+  {
+    title: 'Quién fue',
+    text: '',
+    hints: [],
+    solution: 'Fue Don Aurelio, el jefe de estación.',
+    walkthrough:
+      'La llamada de las 3:12 salió de la cabina del andén 4, a diez pasos del cuarto del jefe de estación. Don Aurelio dijo que dormía en casa; la llave de ese cuarto estaba en su abrigo.\n' +
+      'Esa noche el revisor no estaba de servicio, así que nadie más podía tocar la validadora. El billete de Elvira se validó a las 2:58 con el abono que Don Aurelio guardaba en su cuarto.\n' +
+      'Elvira había descubierto que él vendía abonos falsos y pensaba contarlo a la compañía. Don Aurelio validó su billete para que pareciera que había subido al último tren, y llamó a la policía para que buscaran en el andén y no en la estación.',
+  },
 ]
 const EVIDENCES: (Evidence & { stageNumber: number })[] = [
   { id: 'e1', name: 'Registro de llamadas', stageId: 's1', stageNumber: 1, documentUrl: document_('Registro de llamadas', 30) },
@@ -172,11 +181,11 @@ export const previewGame = {
     if (stageIndex < STAGES.length - 1) throw new ApiError(409, 'STAGE_NOT_FINAL')
     accusationStartedAt ??= new Date().toISOString()
   },
-  /** The real API only answers once the attempts are used up. */
+  /** Like the real API: every seat reads it once the investigation is finished, solved or with the attempts used up. */
   culprit() {
-    if (!(status === 'FINISHED' && attemptsLeft === 0)) throw new ApiError(409, 'ACCUSATION_ATTEMPTS_NOT_EXHAUSTED')
+    if (status !== 'FINISHED') throw new ApiError(409, 'INVESTIGATION_NOT_FINISHED')
     const who = previewCharacters.find((c) => c.id === CULPRIT)
-    return { culprit: { id: CULPRIT, name: who?.name ?? '' }, walkthrough: STAGES[STAGES.length - 1].solution }
+    return { culprit: { id: CULPRIT, name: who?.name ?? '' }, walkthrough: STAGES[STAGES.length - 1].walkthrough }
   },
   /** Preview and tests: jump to the last stage, optionally with the accusation phase already open. */
   jumpToLastStage(opts: { started?: boolean; accused?: string[] } = {}) {

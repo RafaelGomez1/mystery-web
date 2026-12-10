@@ -199,7 +199,7 @@ export class FakeBackend {
       return route.fulfill({ status: 204 })
     }
     if (method === 'GET' && path.endsWith('/culprit')) {
-      if (!(this.status === 'FINISHED' && this.attemptsLeft === 0)) return err(409, 'ACCUSATION_ATTEMPTS_NOT_EXHAUSTED')
+      if (this.status !== 'FINISHED') return err(409, 'INVESTIGATION_NOT_FINISHED')
       return this.json(route, { culprit: { id: CULPRIT, name: 'Don Aurelio' }, walkthrough: STAGES[STAGES.length - 1].solution })
     }
     if (method === 'POST' && path.endsWith('/solve')) {
