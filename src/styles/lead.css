@@ -177,8 +177,6 @@
 }
 .lead-room::after { background: radial-gradient(ellipse 50% 55% at 78% 30%, rgb(232 197 71 / 0.12), transparent 70%); }
 .lead-room .lead-room::before, .lead-room .lead-room::after { content: none; }
-/* The stripes belong to the sign-in door; the case list keeps only the lamp. */
-.case-room::before { content: none; }
 /* The glow lifts the backdrop, so secondary borders need a lighter line to keep 3:1 */
 .lead-room .btn--secondary { border-color: var(--c-line-lit); }
 
