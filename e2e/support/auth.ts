@@ -25,7 +25,11 @@ export async function fakeAuth0(page: Page, user: TestUser = LEAD_USER, opts: { 
     const back = new URL(url.searchParams.get('redirect_uri') ?? '')
     back.searchParams.set('code', 'e2e-code')
     back.searchParams.set('state', url.searchParams.get('state') ?? '')
-    await route.fulfill({ status: 302, headers: { location: back.toString() } })
+    // A page that sends itself back, not a 302: Playwright's WebKit refuses to fulfill a navigation with a redirect.
+    await route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><script>location.replace(${JSON.stringify(back.toString())})</script>`,
+    })
   })
   const cors = {
     'access-control-allow-origin': '*',

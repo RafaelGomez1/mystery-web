@@ -14,14 +14,16 @@ export type TextAuditOptions = {
   minBodyFont?: number
   /** Also require paragraphs to be at least 15px (detective-check.mjs; its decorative classes are exempt). */
   paragraphs?: boolean
+  /** Decorative art (hidden from assistive tech) whose miniature text is texture, not reading matter. */
+  skip?: string
 }
 
 /** Visible text is never tiny, clipped by its own box, or pushed off the screen. */
 export async function expectReadableText(page: Page, opts: TextAuditOptions = {}) {
-  const { minFont = 12, minBodyFont = 16, paragraphs = false } = opts
+  const { minFont = 12, minBodyFont = 16, paragraphs = false, skip } = opts
   await page.evaluate(() => document.fonts.ready)
   const problems = await page.evaluate(
-    ({ minFont, minBodyFont, paragraphs }) => {
+    ({ minFont, minBodyFont, paragraphs, skip }) => {
       const out: string[] = []
       const name = (el: Element) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? `.${el.className.trim().split(/\s+/).join('.')}` : ''}`
       const root = parseFloat(getComputedStyle(document.documentElement).fontSize)
@@ -31,6 +33,7 @@ export async function expectReadableText(page: Page, opts: TextAuditOptions = {}
         const cs = getComputedStyle(el)
         if (cs.display === 'none' || cs.visibility === 'hidden') continue
         if (el.closest('.sr-only') || el.closest('.skip-link') || el.closest('dialog:not([open])')) continue
+        if (skip && el.closest(skip)) continue
         const rect = el.getBoundingClientRect()
         if (rect.width <= 1 || rect.height <= 1) continue
         const ownText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '')
@@ -47,7 +50,7 @@ export async function expectReadableText(page: Page, opts: TextAuditOptions = {}
       }
       return [...new Set(out)]
     },
-    { minFont, minBodyFont, paragraphs },
+    { minFont, minBodyFont, paragraphs, skip },
   )
   expect(problems).toEqual([])
 }
