@@ -318,13 +318,31 @@ describe('Desk', () => {
     expect(screen.getByRole('button', { name: 'Abandonar la investigación' })).toBeDisabled()
   })
 
+  it('shows who is at the table as just a number, named "N en la mesa" for screen readers', async () => {
+    seat()
+    serve(() => state())
+    renderDesk()
+    const chip = await screen.findByRole('button', { name: /en la mesa$/ })
+    expect(chip).toHaveAccessibleName(chip.getAttribute('title') ?? '')
+    expect(chip.textContent).toMatch(/^\d+$/)
+    await userEvent.click(chip)
+    expect(await screen.findByRole('heading', { name: 'Invitar a los detectives' })).toBeVisible()
+  })
+
   it('issues an invite code from the actions tab', async () => {
     seat()
     serve(() => state())
     renderDesk()
     await userEvent.click(await screen.findByRole('button', { name: 'Generar código de invitación' }))
-    expect(await screen.findByRole('dialog', { name: 'Únete a la mesa' })).toHaveAttribute('open')
-    expect(screen.getByRole('button', { name: 'Mostrar QR' })).toBeInTheDocument()
+    // a laptop: the QR shows in Sala's card, with no window over the desk
+    const inline = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('.qr-inline')
+      if (!el) throw new Error('no inline QR yet')
+      return el
+    })
+    expect(await within(inline).findByAltText(/código qr/i)).toBeInTheDocument()
+    expect(within(inline).getByText('Escanéalo con el móvil')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Únete a la mesa' })).not.toBeInTheDocument()
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
   })
 

@@ -72,7 +72,8 @@ export function Briefing({ investigationId, displayCode, members, first, onClose
             <i key={i} className={i + 1 < step ? 'is-done' : i + 1 === step ? 'is-now' : ''} />
           ))}
         </span>
-        <span className="brief__count">{t('briefing.count', { n: step, total: STEPS })}</span>
+        {/* the bar alone shows progress on screen; "N de 5" is for screen readers */}
+        <span className="brief__count sr-only">{t('briefing.count', { n: step, total: STEPS })}</span>
         {first ? (
           <button type="button" className="brief__skip" onClick={onClose}>
             {t('briefing.skip')}

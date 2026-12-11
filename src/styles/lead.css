@@ -247,6 +247,7 @@
 .lead .desk__top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: calc(var(--s-2) + var(--safe-top)) var(--s-4) var(--s-2); border-bottom: 1px solid var(--c-rule); }
 .lead .desk__room { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
 .lead .chip { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--tap); padding: 0 var(--s-3); border: 1px solid var(--c-line); border-radius: 999px; background: transparent; color: var(--c-text); font: 400 var(--fs-xs)/1 var(--font-mono); cursor: pointer; }
+.lead .chip--count { padding: 0 var(--s-3) 0 0.625rem; font: 700 var(--fs-sm)/1 var(--font-mono); }
 .lead .chip:hover { border-color: var(--c-brass); }
 .lead .chip svg { width: 1.125rem; height: 1.125rem; }
 .lead .desk__rail { display: contents; }
@@ -464,6 +465,20 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
 .lead .qr-dialog .icon-btn:hover:not(:disabled) { border-color: var(--c-ink); }
 .lead .qr-dialog :focus-visible { outline-color: var(--c-ink); }
 .lead .invite__manual { width: 100%; min-height: var(--tap); padding: 0 var(--s-3); border: 1px solid var(--c-ink); border-radius: var(--r-sm); background: transparent; color: inherit; font: 400 var(--fs-sm)/1.2 var(--font-mono); }
+/* the invite QR in the card itself on laptops and tablets (from 760px, as INLINE_QR in InvitePanel.tsx), in Sala and the briefing:
+   a print standing alone, centred, with its caption under a perforation. Phones keep "Mostrar QR" and the window. */
+.lead .qr-inline { display: none; }
+@media (min-width: 760px) {
+  .lead .invite:has(.qr-inline) { padding-bottom: var(--s-3); }
+  .lead .invite .qr-inline { display: grid; justify-items: center; gap: var(--s-3); margin-top: auto; }
+  .lead .invite:has(.qr-inline) :is(.invite__live, .invite__hint) { display: none; }
+  .lead .qr-inline__img { width: 11rem; height: 11rem; border-radius: var(--r-sm); }
+  .lead .qr-inline__cap { justify-self: stretch; display: flex; align-items: center; gap: var(--s-3); padding-top: var(--s-3); border-top: 1px dashed var(--c-line); }
+  .lead .qr-inline__cap p { flex: 1; display: grid; gap: 0.2rem; min-width: 0; margin: 0; }
+  .lead .qr-inline__title { font: 400 1.25rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+  .lead .qr-inline__hint { font-size: 0.875rem; color: var(--c-text-muted); }
+  .lead .qr-inline .invite__manual { justify-self: stretch; border-color: var(--c-line); }
+}
 /* roster */
 .lead .roster { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
 .lead .badge { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 3.5rem; padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3); background: var(--c-surface); border: 1px solid var(--c-raised); border-radius: var(--r-md); }

@@ -9,7 +9,7 @@ import { IconButton } from './IconButton'
 import { IconCheck, IconClose, IconCopy } from './Icons'
 import { joinLink } from './inviteUtils'
 
-/** From this width the compact panel (in the briefing) shows the QR in place; keep in step with briefing.css. */
+/** From this width (laptops, tablets) the panel shows the QR in place instead of in a window; keep in step with lead.css. */
 const INLINE_QR = '(min-width: 760px)'
 
 type Props = {
@@ -42,8 +42,8 @@ export function InvitePanel({ investigationId, compact = false, hint }: Props) {
     mutationFn: async () => api.issueInviteCode((await getTokens()).accessToken, investigationId),
     onSuccess: (issued) => {
       queryClient.setQueryData(inviteKey, issued)
-      // The briefing on a laptop shows the QR in place (briefing.css), so no window opens over it.
-      if (!(compact && window.matchMedia?.(INLINE_QR).matches)) setOpen(true)
+      // On a laptop the QR shows in the card itself (lead.css), so no window opens; phones get the window.
+      if (!window.matchMedia?.(INLINE_QR).matches) setOpen(true)
     },
   })
 
@@ -113,7 +113,7 @@ export function InvitePanel({ investigationId, compact = false, hint }: Props) {
       </h3>
       {(!compact || !active) && <p className="invite__hint">{hint ?? t('invite.hint')}</p>}
 
-      {compact && active && (
+      {active && (
         <div className="qr-inline">
           {qr && qr.link === link && <img className="qr-inline__img" src={qr.url} width={280} height={280} alt={t('invite.qrAlt')} />}
           <div className="qr-inline__cap">

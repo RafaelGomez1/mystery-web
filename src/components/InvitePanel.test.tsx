@@ -34,12 +34,19 @@ describe('inviteUtils', () => {
   })
 })
 
+// The QR window is the phone's way; a laptop shows the QR in the card (see "on a laptop" below).
+const asPhone = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q }))
+
 describe('InvitePanel', () => {
   beforeEach(() => {
     issueInviteCode.mockReset()
     failWith = undefined
+    asPhone()
   })
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
 
   it('issues a code and opens the QR dialog, with no countdown and the code not shown', async () => {
     issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
@@ -121,5 +128,39 @@ describe('InvitePanel', () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'))
     await user.click(within(dialog).getByRole('button', { name: 'Copiar código' }))
     expect(await within(dialog).findByRole('textbox', { name: 'Código de invitación' })).toHaveValue('secret-code')
+  })
+
+  describe('on a laptop', () => {
+    beforeEach(() => vi.unstubAllGlobals()) // the test setup's matchMedia is a laptop
+
+    it('shows the QR in the card instead of opening a window, and copies the code from there', async () => {
+      issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
+      const user = userEvent.setup()
+      const { container } = setup()
+      await user.click(screen.getByRole('button', { name: /generar código de invitación/i }))
+      const inline = await vi.waitFor(() => {
+        const el = container.querySelector<HTMLElement>('.qr-inline')
+        if (!el) throw new Error('no inline QR yet')
+        return el
+      })
+      expect(await within(inline).findByAltText(/código qr/i)).toBeInTheDocument()
+      expect(within(inline).getByText('Escanéalo con el móvil')).toBeInTheDocument()
+      expect(within(inline).getByText('Vale durante 10 minutos.')).toBeInTheDocument()
+      expect(container.querySelector('.qr-dialog')).not.toHaveAttribute('open')
+      await user.click(within(inline).getByRole('button', { name: 'Copiar código' }))
+      expect(await within(inline).findByRole('status')).toHaveTextContent('Código copiado')
+      expect(await navigator.clipboard.readText()).toBe('secret-code')
+    })
+
+    it('drops the QR when the code runs out, and offers a new one', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
+      const { container } = setup()
+      fireEvent.click(screen.getByRole('button', { name: /generar código de invitación/i }))
+      await vi.waitFor(() => expect(container.querySelector('.qr-inline')).not.toBeNull())
+      await act(() => vi.advanceTimersByTimeAsync(600_000))
+      expect(container.querySelector('.qr-inline')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Generar un código nuevo' })).toBeInTheDocument()
+    })
   })
 })

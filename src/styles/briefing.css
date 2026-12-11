@@ -6,14 +6,13 @@
 .brief[open] { display: flex; flex-direction: column; }
 .brief::backdrop { background: rgb(5 5 5 / 0.8); }
 
-/* top bar: name, five-step rail, count, skip or close */
+/* top bar: name, five-step rail, skip or close (the step count is for screen readers only) */
 .brief__top { display: flex; align-items: center; gap: var(--s-3); padding: calc(var(--s-2) + env(safe-area-inset-top)) var(--s-2) var(--s-2) var(--s-4); border-bottom: 1px solid var(--c-rule); }
 .brief__name { display: none; font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 .brief__rail { display: flex; gap: var(--s-1); flex: 1; }
 .brief__rail i { flex: 1; height: 6px; border-radius: 1px; border: 1px solid var(--c-line); transition: background-color var(--t-base) var(--ease-out), border-color var(--t-base) var(--ease-out); }
 .brief__rail i.is-done { background: var(--c-brass); border-color: var(--c-brass); }
 .brief__rail i.is-now { border-color: var(--c-brass); }
-.brief__count { font: 400 var(--fs-xs)/1 var(--font-mono); color: var(--c-text-muted); white-space: nowrap; }
 .brief__skip { min-height: var(--tap); padding: 0 var(--s-3); border: 0; border-radius: var(--r-md); background: none; color: var(--c-text-muted); font: 700 var(--fs-sm)/1 var(--font-sans); cursor: pointer;
   text-decoration: underline; text-underline-offset: 0.25em; text-decoration-color: var(--c-line); }
 .brief__skip:hover { color: var(--c-text); text-decoration-color: var(--c-brass); }
@@ -85,20 +84,8 @@
 .lead .invite--compact .invite__live { margin-top: 0; flex-wrap: nowrap; }
 .lead .invite--compact .invite__live .label { flex: 1; }
 .lead .invite--compact .invite__live .btn { flex: none; width: auto; }
-/* the invite QR shown in place: laptop only (from 760px, as INLINE_QR in InvitePanel.tsx); phones keep "Mostrar QR".
-   A print standing alone, centred, with its caption under a perforation. */
-.qr-inline { display: none; }
+/* the invite QR shown in place on laptop: lead.css. Here, only where the step puts things. */
 @media (min-width: 760px) {
-  .lead .invite--compact:has(.qr-inline) { padding: var(--s-4) var(--s-4) var(--s-3); }
-  .lead .invite--compact .qr-inline { display: grid; justify-items: center; gap: var(--s-3); }
-  .lead .invite--compact .invite__live { display: none; }
-  .qr-inline__img { width: 11rem; height: 11rem; border-radius: var(--r-sm); }
-  .qr-inline__cap { justify-self: stretch; display: flex; align-items: center; gap: var(--s-3); padding-top: var(--s-3); border-top: 1px dashed var(--c-line); }
-  .qr-inline__cap p { flex: 1; display: grid; gap: 0.2rem; min-width: 0; }
-  .qr-inline__title { font: 400 1.25rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
-  .qr-inline__hint { font-size: 0.875rem; color: var(--c-text-muted); }
-  .qr-inline .invite__manual { justify-self: stretch; }
-
   /* "Han entrado" sits under "En su móvil", so the columns balance and the QR has its column to itself */
   .brief__cols--detectives { grid-template-rows: auto 1fr; row-gap: var(--s-4); }
   .brief__cols--detectives > .brief__setup { display: contents; }
@@ -108,7 +95,7 @@
 }
 /* smaller laptops and tablets: a slightly smaller print (still ~4cm, easy to scan) keeps the step from scrolling */
 @media (min-width: 760px) and (max-width: 1100px), (min-width: 760px) and (max-height: 820px) {
-  .qr-inline__img { width: 9.5rem; height: 9.5rem; }
+  .brief .qr-inline__img { width: 9.5rem; height: 9.5rem; }
 }
 .brief__invite { display: grid; gap: var(--s-3); }
 /* who has joined: just the count, which bumps in brass each time someone arrives (the step's one moment) */
@@ -231,10 +218,14 @@
 /* ---------- from 760px: a dialog over the dimmed desk ---------- */
 @media (min-width: 760px) {
   .brief { width: min(calc(100% - 2 * var(--s-5)), 52rem); height: min(48rem, calc(100dvh - 2 * var(--s-5))); margin: auto; border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: var(--shadow-lift); }
-  .brief__top { padding: var(--s-3) var(--s-3) var(--s-3) var(--s-6); gap: var(--s-4); }
-  .brief__name { display: inline; }
-  .brief__rail { max-width: 14rem; }
-  .brief__skip, .brief__close { margin-left: auto; }
+  /* the step bar stands on the true centre at half the dialog's width; the ends stay put */
+  .brief__top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem) minmax(0, 1fr); align-items: center; column-gap: var(--s-5); padding: var(--s-3) var(--s-6); }
+  .brief__name { display: inline; grid-column: 1; justify-self: start; }
+  .brief__rail { grid-column: 2; }
+  .brief__rail i { height: 8px; }
+  .brief__skip, .brief__close { grid-column: 3; justify-self: end; }
+  /* even padding keeps the bar centred; the close button still reaches the corner */
+  .brief__close { margin-right: calc(var(--s-3) - var(--s-6)); }
   .brief__body { padding: var(--s-6) var(--s-6) var(--s-7); }
   .brief__body[data-step="4"] { padding-bottom: var(--s-4); }
   .brief__foot { justify-content: space-between; padding: var(--s-3) var(--s-6); }

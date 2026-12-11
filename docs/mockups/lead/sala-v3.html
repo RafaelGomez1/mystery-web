@@ -79,6 +79,14 @@
             <p class="label">Invitación activa</p>
             <button class="btn" type="button" data-set="qr:open"><svg class="icon"><use href="#i-qr"/></svg>Mostrar QR</button>
           </div>
+          <!-- laptop: the QR stands in the card itself, as in the guide; phones keep "Mostrar QR" -->
+          <div class="qr-inline inv-live">
+            <img class="qr-inline__img" id="qr-inline" alt="Código QR para unirse a la investigación como detective">
+            <div class="qr-inline__cap">
+              <p><span class="qr-inline__title">Escanéalo con el móvil</span><span class="qr-inline__hint">Vale durante 10 minutos.</span></p>
+              <button class="icon-btn" type="button" aria-label="Copiar código" title="Copiar código"><svg class="icon"><use href="#i-copy"/></svg></button>
+            </div>
+          </div>
           <p class="invite__expired inv-expired">El código ha caducado. Genera uno nuevo para seguir invitando.</p>
           <button class="btn btn--primary inv-expired" type="button" data-set="qr:open">Generar un código nuevo</button>
         </section>
@@ -157,6 +165,8 @@
   }
   document.getElementById('qr').src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ${N + 4} ${N + 4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${N + 4}" height="${N + 4}" fill="#d4d4d4"/>${cells.join('')}${finder(0, 0)}${finder(N - 7, 0)}${finder(0, N - 7)}</svg>`)
 
+  document.getElementById('qr-inline').src = document.getElementById('qr').src
+
   /* a click on the backdrop (outside the box) closes the dialog */
   document.querySelector('.qr-dialog').addEventListener('click', (e) => {
     if (e.target !== e.currentTarget) return
@@ -166,7 +176,9 @@
   /* in-page buttons that open/close the dialog reuse the state bar's data-set */
   document.querySelectorAll('main [data-set], .qr-dialog [data-set]').forEach((b) => b.addEventListener('click', () => {
     const [k, v] = b.dataset.set.split(':')
-    document.body.dataset[k] = v
+    // on a laptop generating a code shows the QR in the card; no window opens (as INLINE_QR in the app)
+    const inline = k === 'qr' && v === 'open' && b.classList.contains('btn--primary') && matchMedia('(min-width: 761px)').matches
+    if (!inline) document.body.dataset[k] = v
     if (k === 'qr' && v === 'open') document.body.dataset.invite = 'live'
     document.querySelectorAll('.mock-bar [data-set]').forEach((m) => { const [mk, mv] = m.dataset.set.split(':'); m.setAttribute('aria-pressed', String(document.body.dataset[mk] === mv)) })
   }))

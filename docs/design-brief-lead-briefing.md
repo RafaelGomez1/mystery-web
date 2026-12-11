@@ -76,5 +76,6 @@ The side-by-side QR + text looked out of place: the text was squeezed, the copy 
 
 - **Guide header on laptop (from 761px):** the step bar sits on the true centre of the header at half the dialog's width (26rem max, 8px tall), in one row with "Cómo se juega" at the left and "Saltar"/close at the right. The header has even padding so the bar is exactly centred.
 - **No "N de 5" on screen, laptop or phone:** the bar alone shows progress. The text stays for screen readers only.
-- **Room chip, every desk section:** only the people icon and the number ("6"), no "en la mesa". Its accessible name and tooltip stay "6 en la mesa", and it still opens Sala. Only the Lead desk header has this chip; the Display and Detective screens don't show one.
-- Mockups: `docs/mockups/lead/briefing.html` and the five `*-v3.html` desk mockups (awaiting approval).
+- **Room chip, every desk section:** a pill (as today) with only the people icon and the number ("6"), no "en la mesa". Its accessible name and tooltip stay "6 en la mesa", and it still opens Sala. Only the Lead desk header has this chip; the Display and Detective screens don't show one.
+- Mockups: `docs/mockups/lead/briefing.html` and the five `*-v3.html` desk mockups (approved and built 2026-12-12).
+- **Sala's invite card on laptop (from 761px):** same approach as the guide. Generating a code shows the QR in the card itself, centred, with "Escanéalo con el móvil" / "Vale durante 10 minutos." and the copy button under a dashed perforation; no window opens. The hint and the "Invitación activa / Mostrar QR" row are hidden while the QR shows. Phones keep "Mostrar QR" and the window. Mockup: `docs/mockups/lead/sala-v3.html` (approved and built 2026-12-12).

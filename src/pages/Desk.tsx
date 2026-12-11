@@ -212,9 +212,16 @@ export default function Desk() {
         <>
           <ConnectionLamp state={streamState} />
           <IconButton icon={IconHelp} variant="ghost" label={t('briefing.open')} onClick={() => setBriefing('again')} />
-          <button type="button" className="chip" onClick={() => select('room')}>
+          {/* just the icon and the number on screen; "N en la mesa" stays as its name and tooltip */}
+          <button
+            type="button"
+            className="chip chip--count"
+            aria-label={t('desk.roomCount', { count: memberCount })}
+            title={t('desk.roomCount', { count: memberCount })}
+            onClick={() => select('room')}
+          >
             <IconPeople size={18} />
-            <span>{t('desk.roomCount', { count: memberCount })}</span>
+            <span>{memberCount}</span>
           </button>
         </>
       }
