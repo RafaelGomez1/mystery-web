@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalogue workshop · Admin mockup</title>
+<link rel="stylesheet" href="admin.css?v=2">
+</head>
+<body data-view="bench" data-token="1" data-prod="0" data-conn="closed">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="1"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 20h16"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5m6-5v5M6 8h12v4a6 6 0 0 1-12 0V8Zm6 10v3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.01"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-8 8"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 10v4m4-7v10m4-13v16m4-12v8m4-5v2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6Z"/></symbol>
+</svg>
+
+<nav class="mock-states" aria-label="Mockup states">
+  <span>State</span>
+  <button data-st="details" aria-pressed="true">Details</button>
+  <button data-st="documents" aria-pressed="false">Documents</button>
+  <button data-st="json" aria-pressed="false">JSON</button>
+  <button data-st="notoken" aria-pressed="false">No token</button>
+  <button data-st="prod" aria-pressed="false">Prod target</button>
+  <button data-st="down" aria-pressed="false">Unreachable</button>
+  <button data-st="noresult" aria-pressed="false">No results</button>
+  <button data-st="delete" aria-pressed="false">Delete confirm</button>
+</nav>
+
+<header class="bar">
+  <div class="brand"><b>Mystery</b><span class="label">Admin · Catalogue</span></div>
+  <button class="btn btn--sm conn-toggle" id="connToggle" aria-expanded="false"><svg class="icon"><use href="#i-plug"/></svg><span id="connSummary">Local · connected</span></button>
+  <div class="conn" id="conn">
+    <div>
+      <div class="conn__row">
+        <div class="field"><label class="label" for="target">Target</label>
+          <select class="input" id="target"><option value="local">Local</option><option value="prod">Prod</option><option value="custom">Custom</option></select></div>
+        <div class="field"><label class="label" for="url">API URL</label>
+          <input class="input input--mono" id="url" value="http://localhost:8080" spellcheck="false" autocomplete="off"></div>
+      </div>
+      <div class="scopes"><span class="lamp" id="lamp" data-s="up">Connected</span><span class="chip chip--alarm" id="prodChip" hidden>Prod</span></div>
+    </div>
+    <div>
+      <div class="field token"><label class="label" for="token">Access token · kept in memory only</label>
+        <input class="input input--mono" id="token" type="password" value="eyJhbGciOi.mock.token" spellcheck="false" autocomplete="off">
+        <span class="token__tools"><button class="iconbtn" id="eye" aria-label="Show token"><svg class="icon"><use href="#i-eye"/></svg></button><button class="iconbtn" id="clear" aria-label="Clear token"><svg class="icon"><use href="#i-trash"/></svg></button></span></div>
+      <div class="scopes scopes--ok"><span class="chip chip--ok"><svg class="icon" style="width:.9rem;height:.9rem"><use href="#i-check"/></svg>catalogue:create</span><span class="chip chip--ok"><svg class="icon" style="width:.9rem;height:.9rem"><use href="#i-check"/></svg>catalogue:publish</span></div>
+      <div class="scopes scopes--none"><span class="chip chip--miss">No token · create, publish and delete are off</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="list" aria-label="Cases">
+    <div class="list__head">
+      <div class="search"><svg class="icon"><use href="#i-search"/></svg><input class="input" id="q" type="search" placeholder="Search title, reference or id" aria-label="Search cases" autocomplete="off"></div>
+      <div class="filters" role="group" aria-label="Filter">
+        <button class="filter" data-f="all" aria-pressed="true">All</button>
+        <button class="filter" data-f="live" aria-pressed="false">Live</button>
+        <button class="filter" data-f="draft" aria-pressed="false">Draft</button>
+      </div>
+      <div class="list__count"><span class="label" id="count">5 cases</span><button class="btn btn--sm" id="refresh"><svg class="icon"><use href="#i-refresh"/></svg>Refresh</button></div>
+    </div>
+    <ul class="rows" id="rows"></ul>
+    <div class="list__foot">
+      <button class="btn btn--primary" id="newCase"><svg class="icon"><use href="#i-plus"/></svg>New case</button>
+      <label class="label" for="addId">Track a draft by id</label>
+      <div class="add-id"><input class="input input--mono" id="addId" placeholder="catalogue case id (UUID)" spellcheck="false"><button class="btn btn--sm">Add</button></div>
+    </div>
+  </aside>
+
+  <main class="bench" id="bench">
+    <div class="notice" role="alert" id="downNotice" hidden style="margin:var(--s-4) var(--s-5)">
+      <svg class="icon"><use href="#i-alert"/></svg>
+      <div><b>Cannot reach http://localhost:8080.</b><br><span class="muted">Start the backend, and allow this page's origin: <code class="mono">CORS_ALLOWED_ORIGINS=http://localhost:5173</code></span></div>
+    </div>
+
+    <div id="empty" class="empty" hidden>
+      <svg class="icon"><use href="#i-folder"/></svg>
+      <h2 class="title">Nothing open</h2>
+      <p>Pick a case from the list, or start a new one.</p>
+    </div>
+
+    <div id="work">
+      <div class="bench__head">
+        <button class="btn btn--sm back" id="back"><svg class="icon"><use href="#i-back"/></svg>Cases</button>
+        <div class="bench__title"><h1 class="title" id="caseTitle">Murder at Blackwood Manor</h1><span class="chip chip--draft" id="caseStatus">Draft</span></div>
+        <div class="ids">
+          <button class="copy" aria-label="Copy case id"><span class="label">Id</span> 3f7c9e12-…-8a41 <svg class="icon"><use href="#i-copy"/></svg></button>
+          <button class="copy" aria-label="Copy case reference"><span class="label">Ref</span> K7QM2X9P <svg class="icon"><use href="#i-copy"/></svg></button>
+        </div>
+        <div class="actions needs-token">
+          <button class="btn btn--primary" id="publish">Publish</button>
+          <button class="btn" id="clone">Clone to editor</button>
+          <span class="spacer"></span>
+          <button class="btn btn--danger" id="del"><svg class="icon"><use href="#i-trash"/></svg>Delete</button>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Case sections">
+          <button class="tab" role="tab" id="t-details" aria-selected="true" data-tab="details">Details</button>
+          <button class="tab" role="tab" id="t-documents" aria-selected="false" data-tab="documents">Documents</button>
+          <button class="tab" role="tab" id="t-json" aria-selected="false" data-tab="json">JSON</button>
+        </div>
+      </div>
+
+      <!-- Details -->
+      <section class="panel" id="p-details" role="tabpanel" aria-labelledby="t-details">
+        <div class="group">
+          <div class="group__head"><h2>Basics</h2></div>
+          <div class="grid">
+            <div class="field" style="grid-column: 1 / -1"><label class="label" for="f-title">Title</label><input class="input" id="f-title" value="Murder at Blackwood Manor"></div>
+            <div class="field"><label class="label" for="f-price">Price</label><div class="price"><input class="input mono" id="f-price" value="1999" inputmode="numeric"><input class="input mono" value="EUR" aria-label="Currency"></div><span class="hint">Minor units: 1999 = 19,99 EUR</span></div>
+            <div class="field"><label class="label" for="f-genre">Genre</label><select class="input" id="f-genre"><option>MURDER</option></select></div>
+            <div class="field"><label class="label" for="f-diff">Difficulty</label><select class="input" id="f-diff"><option>MEDIUM</option></select></div>
+            <div class="field"><label class="label" for="f-min">Players</label><div class="price" style="grid-template-columns:1fr 1fr"><input class="input mono" id="f-min" value="2" aria-label="Minimum players"><input class="input mono" value="6" aria-label="Maximum players"></div></div>
+            <div class="field"><label class="label" for="f-dur">Duration (min)</label><input class="input mono" id="f-dur" value="90"></div>
+            <div class="field" style="grid-column: 1 / -1"><label class="label" for="f-syn">Synopsis</label><textarea class="input" id="f-syn">A storm traps the guests of Blackwood Manor with a body in the study. Somebody at the table is lying.</textarea></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group__head"><h2>Stages <span class="mono muted" style="font-size:var(--fs-sm)">3</span></h2><span class="hint">The last stage must be the culprit selection.</span></div>
+          <details class="stage" open>
+            <summary><svg class="icon chev"><use href="#i-chev"/></svg><span class="n">1</span><b>The arrival</b><span class="chip">Question</span></summary>
+            <div class="stage__body">
+              <div class="grid">
+                <div class="field"><label class="label" for="s1t">Stage title</label><input class="input" id="s1t" value="The arrival"></div>
+                <div class="field"><label class="label" for="s1q">Question</label><input class="input" id="s1q" value="Who rang the bell at midnight?"></div>
+                <div class="field"><label class="label" for="s1a">Solution</label><input class="input" id="s1a" value="The butler"></div>
+              </div>
+              <div class="mini"><span class="label">Hints</span>
+                <div class="mini__row"><span class="mono">1</span><input class="input" value="Look at the guest list" aria-label="Hint 1"><button class="iconbtn" aria-label="Remove hint 1"><svg class="icon"><use href="#i-trash"/></svg></button></div>
+                <div class="mini__row"><span class="mono">2</span><input class="input" value="Count the umbrellas by the door" aria-label="Hint 2"><button class="iconbtn" aria-label="Remove hint 2"><svg class="icon"><use href="#i-trash"/></svg></button></div>
+                <button class="btn btn--sm addrow"><svg class="icon"><use href="#i-plus"/></svg>Add hint</button>
+              </div>
+              <div class="mini"><span class="label">Evidence</span>
+                <div class="mini__row"><span class="mono">1</span><input class="input" value="Guest list" aria-label="Evidence 1"><button class="iconbtn" aria-label="Remove evidence 1"><svg class="icon"><use href="#i-trash"/></svg></button></div>
+                <div class="mini__row"><span class="mono">2</span><input class="input" value="Wet umbrella" aria-label="Evidence 2"><button class="iconbtn" aria-label="Remove evidence 2"><svg class="icon"><use href="#i-trash"/></svg></button></div>
+                <button class="btn btn--sm addrow"><svg class="icon"><use href="#i-plus"/></svg>Add evidence</button>
+              </div>
+            </div>
+          </details>
+          <details class="stage"><summary><svg class="icon chev"><use href="#i-chev"/></svg><span class="n">2</span><b>The locked study</b><span class="chip">Question</span></summary><div class="stage__body"><span class="muted">Collapsed by default; same fields as stage 1.</span></div></details>
+          <details class="stage"><summary><svg class="icon chev"><use href="#i-chev"/></svg><span class="n">3</span><b>The accusation</b><span class="chip chip--live">Culprit selection</span></summary><div class="stage__body"><span class="muted">Culprit picker (a character) and the walkthrough text.</span></div></details>
+          <button class="btn btn--sm addrow"><svg class="icon"><use href="#i-plus"/></svg>Add stage</button>
+        </div>
+
+        <div class="group">
+          <div class="group__head"><h2>Characters <span class="mono muted" style="font-size:var(--fs-sm)">9</span></h2><span class="hint">The culprit is marked.</span></div>
+          <div class="people">
+            <div class="person is-culprit"><span>Ada Blackwood</span><span class="chip chip--live">Culprit</span></div>
+            <div class="person"><span>Bob Harlow</span><button class="iconbtn" aria-label="Remove Bob Harlow"><svg class="icon"><use href="#i-trash"/></svg></button></div>
+            <div class="person"><span>Clara Finch</span><button class="iconbtn" aria-label="Remove Clara Finch"><svg class="icon"><use href="#i-trash"/></svg></button></div>
+            <div class="person"><span>Desmond Hale</span><button class="iconbtn" aria-label="Remove Desmond Hale"><svg class="icon"><use href="#i-trash"/></svg></button></div>
+            <div class="person"><span class="muted">+ 5 more</span></div>
+          </div>
+          <button class="btn btn--sm addrow"><svg class="icon"><use href="#i-plus"/></svg>Add character</button>
+        </div>
+
+        <div class="group">
+          <div class="group__head"><h2>Phone events <span class="mono muted" style="font-size:var(--fs-sm)">8</span></h2></div>
+          <div class="mini">
+            <div class="mini__row" style="grid-template-columns:2rem 1fr auto"><span class="mono">1</span><span>Stage unlocked · 5 s · message from Bob, text</span><button class="btn btn--sm">Edit</button></div>
+            <div class="mini__row" style="grid-template-columns:2rem 1fr auto"><span class="mono">2</span><span>Hint revealed · 10 s · message from Clara, image</span><button class="btn btn--sm">Edit</button></div>
+            <div class="mini__row" style="grid-template-columns:2rem 1fr auto"><span class="mono">3</span><span>Solution revealed · 0 s · call from unknown</span><button class="btn btn--sm">Edit</button></div>
+          </div>
+          <button class="btn btn--sm addrow"><svg class="icon"><use href="#i-plus"/></svg>Add phone event</button>
+        </div>
+
+        <div class="notice" role="alert" id="valid" hidden><svg class="icon"><use href="#i-alert"/></svg><div><b>2 problems.</b> Price must be above zero. The last stage must be the culprit selection.</div></div>
+      </section>
+
+      <!-- Documents -->
+      <section class="panel docs" id="p-documents" role="tabpanel" aria-labelledby="t-documents" hidden>
+        <div class="notice"><svg class="icon"><use href="#i-alert"/></svg><div>Documents belong to the catalogue case, so every purchased copy shares them. Uploading replaces; deleting affects every copy. Images up to 10 MB, phone audio up to 25 MB. These endpoints need no token.</div></div>
+        <div class="group"><div class="group__head"><h2>Cover</h2></div>
+          <div class="docrow"><div class="thumb thumb--set"><svg class="icon"><use href="#i-image"/></svg></div><div><div class="docrow__name">Cover</div><div class="docrow__state"><span class="chip chip--ok">Stored</span><span class="hint">image · replaces on upload</span></div></div>
+            <div class="docrow__ctl"><label class="file"><input type="file" aria-label="Choose cover file"><span class="btn btn--sm"><svg class="icon"><use href="#i-upload"/></svg>Choose file</span></label><button class="btn btn--sm btn--danger" aria-label="Delete cover"><svg class="icon"><use href="#i-trash"/></svg></button></div></div></div>
+        <div class="group"><div class="group__head"><h2>Characters <span class="mono muted" style="font-size:var(--fs-sm)">9</span></h2></div>
+          <div class="docrow"><div class="thumb thumb--set"><svg class="icon"><use href="#i-image"/></svg></div><div><div class="docrow__name">Ada Blackwood</div><div class="docrow__state"><span class="chip chip--ok">Stored</span></div></div><div class="docrow__ctl"><label class="file"><input type="file" aria-label="Choose file for Ada Blackwood"><span class="btn btn--sm"><svg class="icon"><use href="#i-upload"/></svg>Replace</span></label><button class="btn btn--sm btn--danger" aria-label="Delete Ada Blackwood document"><svg class="icon"><use href="#i-trash"/></svg></button></div></div>
+          <div class="docrow"><div class="thumb"><svg class="icon"><use href="#i-image"/></svg></div><div><div class="docrow__name">Bob Harlow</div><div class="docrow__state"><span class="chip chip--miss">Unknown</span><span class="hint mono">brick.jpg · 412 KB</span></div></div><div class="docrow__ctl"><button class="btn btn--sm btn--primary"><svg class="icon"><use href="#i-upload"/></svg>Upload</button><label class="file"><input type="file" aria-label="Choose file for Bob Harlow"><span class="btn btn--sm">Change</span></label></div></div>
+          <div class="docrow"><div class="thumb"><svg class="icon"><use href="#i-image"/></svg></div><div><div class="docrow__name">Clara Finch</div><div class="docrow__state"><span class="chip chip--miss">Unknown</span></div></div><div class="docrow__ctl"><label class="file"><input type="file" aria-label="Choose file for Clara Finch"><span class="btn btn--sm"><svg class="icon"><use href="#i-upload"/></svg>Choose file</span></label></div></div>
+        </div>
+        <div class="group"><div class="group__head"><h2>Evidence <span class="mono muted" style="font-size:var(--fs-sm)">3</span></h2></div>
+          <div class="docrow"><div class="thumb"><svg class="icon"><use href="#i-image"/></svg></div><div><div class="docrow__name">Guest list</div><div class="docrow__state"><span class="hint">Stage 1</span></div></div><div class="docrow__ctl"><label class="file"><input type="file" aria-label="Choose file for Guest list"><span class="btn btn--sm"><svg class="icon"><use href="#i-upload"/></svg>Choose file</span></label></div></div>
+        </div>
+        <div class="group"><div class="group__head"><h2>Phone <span class="mono muted" style="font-size:var(--fs-sm)">8</span></h2></div>
+          <div class="docrow"><div class="thumb thumb--wide"><svg class="icon"><use href="#i-audio"/></svg></div><div><div class="docrow__name">Call · Unknown number</div><div class="docrow__state"><span class="hint">Event 3 · audio</span></div><audio controls style="width:100%;margin-top:var(--s-2);height:2.25rem"></audio></div><div class="docrow__ctl"><label class="file"><input type="file" aria-label="Choose phone recording"><span class="btn btn--sm"><svg class="icon"><use href="#i-upload"/></svg>Choose file</span></label></div></div>
+        </div>
+        <span class="hint">Only message and call events with media are listed.</span>
+      </section>
+
+      <!-- JSON -->
+      <section class="panel" id="p-json" role="tabpanel" aria-labelledby="t-json" hidden>
+        <div class="field"><label class="label" for="json">Request body of POST /v1/api/catalogue/cases</label>
+<textarea class="json" id="json" spellcheck="false">{
+  "title": "Murder at Blackwood Manor",
+  "price": { "amountMinor": 1999, "currency": "EUR" },
+  "genre": "MURDER",
+  "difficulty": "MEDIUM",
+  "players": { "min": 2, "max": 6 },
+  "durationMinutes": 90,
+  "synopsis": "A storm traps the guests of Blackwood Manor…",
+  "stages": [ … 3 ],
+  "characters": [ … 9 ],
+  "phoneEvents": [ … 8 ]
+}</textarea>
+          <span class="hint">Editing here updates the form and the other way round. Invalid JSON keeps the form as it was.</span></div>
+        <div><button class="btn btn--sm">Load sample</button></div>
+      </section>
+
+      <div class="formbar needs-token" id="formbar">
+        <span class="hint" id="dirty">Unsaved draft · remembered in this browser</span><span class="spacer"></span>
+        <button class="btn">Reset</button><button class="btn btn--primary" id="create">Create draft</button>
+      </div>
+    </div>
+
+    <details class="log">
+      <summary><span class="label">Request log</span><span class="chip" id="logCount">4</span><span class="spacer" style="flex:1"></span><svg class="icon"><use href="#i-chev"/></svg></summary>
+      <ul class="log__list" id="log">
+        <li><span>14:02:11</span><span class="ok">POST</span><span>/v1/api/catalogue/cases</span><span class="ok">201</span></li>
+        <li><span>14:02:41</span><span class="ok">POST</span><span>/catalogue/cases/3f7c…/documents?kind=cover</span><span class="ok">204</span></li>
+        <li><span>14:03:02</span><span class="bad">POST</span><span>/catalogue/cases/3f7c…/publish</span><span class="bad">403</span></li>
+        <li><span>14:03:20</span><span class="ok">GET</span><span>/v1/api/catalogue/cases</span><span class="ok">200</span></li>
+      </ul>
+    </details>
+  </main>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+  <h2 id="dlgT">Delete this case?</h2>
+  <p>This soft-deletes <b>Murder at Blackwood Manor</b> on <b class="mono" id="dlgHost">localhost:8080</b>. It disappears from the catalogue and nobody can get a new copy. Copies users already have are not touched.</p>
+  <div class="field"><label class="label" for="dlgConfirm">Type the title to confirm</label><input class="input" id="dlgConfirm" autocomplete="off" placeholder="Murder at Blackwood Manor"></div>
+  <div class="dlg__actions"><button class="btn" id="dlgCancel">Cancel</button><button class="btn btn--danger" id="dlgOk" disabled>Delete case</button></div>
+</dialog>
+
+<script>
+const CASES = [
+  { t: "Murder at Blackwood Manor", ref: "K7QM2X9P", p: "19,99 €", s: "draft" },
+  { t: "The Midnight Express", ref: "B3TN8W4D", p: "16,99 €", s: "live" },
+  { t: "Poison at the Vineyard", ref: "R9ZC5H2J", p: "14,99 €", s: "live" },
+  { t: "The Vanishing Violinist", ref: "M2XP6L7A", p: "16,99 €", s: "live" },
+  { t: "Blackout at Hollow Pines", ref: "Q8DV3F1E", p: "12,99 €", s: "draft" },
+];
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+let filter = "all", sel = 0;
+function renderList() {
+  const q = $("#q").value.trim().toLowerCase();
+  const items = CASES.map((c, i) => ({ ...c, i })).filter((c) => (filter === "all" || c.s === filter) && (!q || (c.t + c.ref).toLowerCase().includes(q)));
+  $("#rows").innerHTML = items.map((c) => `<li><button class="row" aria-current="${c.i === sel}" data-i="${c.i}">
+    <span class="row__top"><span class="row__title">${c.t}</span><span class="chip chip--${c.s}">${c.s}</span></span>
+    <span class="row__meta"><span>${c.ref}</span><span>${c.p}</span></span></button></li>`).join("");
+  $("#count").textContent = items.length + (items.length === 1 ? " case" : " cases");
+  if (!items.length) $("#rows").innerHTML = `<li class="empty"><svg class="icon"><use href="#i-search"/></svg><h2 class="title">No match</h2><p>No case matches “${$("#q").value}”. Drafts made elsewhere are not listed: add one by id below.</p></li>`;
+}
+function select(i) {
+  sel = i; const c = CASES[i];
+  $("#caseTitle").textContent = c.t;
+  $("#caseStatus").textContent = c.s; $("#caseStatus").className = "chip chip--" + c.s;
+  $("#publish").hidden = c.s !== "draft";
+  $("#formbar").hidden = c.s !== "draft";
+  $$(".copy")[1].innerHTML = `<span class="label">Ref</span> ${c.ref} <svg class="icon"><use href="#i-copy"/></svg>`;
+  renderList(); view("bench");
+}
+function view(v) { document.body.dataset.view = v; }
+function tab(n) { $$(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === n)); ["details","documents","json"].forEach((k) => $("#p-" + k).hidden = k !== n); }
+function mark(st) { $$(".mock-states button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.st === st)); }
+function setTarget(v) {
+  const prod = v === "prod";
+  document.body.dataset.prod = prod ? "1" : "0";
+  $("#prodChip").hidden = !prod; $("#target").value = v;
+  $("#url").value = prod ? "https://api.example-prod.invalid" : v === "custom" ? "http://192.168.1.20:8080" : "http://localhost:8080";
+  $("#dlgHost").textContent = new URL($("#url").value).host;
+  $("#connSummary").textContent = (prod ? "Prod" : v === "custom" ? "Custom" : "Local") + " · " + ($("#lamp").dataset.s === "up" ? "connected" : "unreachable");
+}
+function setDown(d) { $("#lamp").dataset.s = d ? "down" : "up"; $("#lamp").textContent = d ? "Unreachable" : "Connected"; $("#downNotice").hidden = !d; }
+function setToken(on) { document.body.dataset.token = on ? "1" : "0"; $("#token").value = on ? "eyJhbGciOi.mock.token" : ""; $$(".needs-token button").forEach((b) => b.disabled = !on); $("#create").disabled = !on; $("#publish").disabled = !on; $("#del").disabled = !on; }
+function reset() { setTarget("local"); setDown(false); setToken(true); $("#q").value = ""; filter = "all"; $$(".filter").forEach((f) => f.setAttribute("aria-pressed", f.dataset.f === "all")); $("#dlg").close?.(); tab("details"); select(0); view("bench"); }
+$("#rows").onclick = (e) => { const b = e.target.closest(".row"); if (b) select(+b.dataset.i); };
+$("#q").oninput = renderList;
+$$(".filter").forEach((f) => f.onclick = () => { filter = f.dataset.f; $$(".filter").forEach((x) => x.setAttribute("aria-pressed", x === f)); renderList(); });
+$$(".tab").forEach((t) => t.onclick = () => tab(t.dataset.tab));
+$("#back").onclick = () => view("list");
+$("#target").onchange = (e) => setTarget(e.target.value);
+$("#connToggle").onclick = () => { const o = document.body.dataset.conn !== "open"; document.body.dataset.conn = o ? "open" : "closed"; $("#connToggle").setAttribute("aria-expanded", o); };
+$("#eye").onclick = () => { const t = $("#token"); t.type = t.type === "password" ? "text" : "password"; };
+$("#clear").onclick = () => setToken(false);
+$("#del").onclick = () => { $("#dlgConfirm").value = ""; $("#dlgOk").disabled = true; $("#dlg").showModal(); };
+$("#dlgCancel").onclick = () => $("#dlg").close();
+$("#dlgConfirm").oninput = (e) => $("#dlgOk").disabled = e.target.value !== CASES[sel].t;
+$("#newCase").onclick = () => { $("#caseTitle").textContent = "New case"; $("#caseStatus").textContent = "unsaved"; $("#caseStatus").className = "chip"; $("#publish").hidden = true; $("#formbar").hidden = false; view("bench"); };
+const STATES = {
+  details: () => { reset(); },
+  documents: () => { reset(); tab("documents"); },
+  json: () => { reset(); tab("json"); },
+  notoken: () => { reset(); setToken(false); $("#valid").hidden = true; },
+  prod: () => { reset(); setTarget("prod"); $("#dlgHost").textContent = "api.example-prod.invalid"; },
+  down: () => { reset(); setDown(true); setTarget("local"); },
+  noresult: () => { reset(); $("#q").value = "zzz"; renderList(); view("list"); },
+  delete: () => { reset(); $("#del").click(); },
+};
+$$(".mock-states button").forEach((b) => b.onclick = () => { STATES[b.dataset.st](); mark(b.dataset.st); });
+reset();
+</script>
+</body>
+</html>

@@ -22,6 +22,9 @@ const DisplayLive = lazy(() => import('./display/DisplayLive'))
 // Detective tree: anonymous seat on a phone, lazy for the same reason.
 const DetectiveJoin = lazy(() => import('./detective/DetectiveJoin'))
 const DetectiveLive = lazy(() => import('./detective/DetectiveLive'))
+// Admin catalogue workshop: dev builds only. `import.meta.env.DEV` is a build-time constant, so a production
+// bundle drops both this line and the route below.
+const AdminCatalogue = import.meta.env.DEV ? lazy(() => import('./admin/AdminCatalogue')) : null
 
 /** What a route is opening, for its loading title. */
 function opening(pathname: string) {
@@ -67,6 +70,7 @@ export default function App() {
                   <Route path=":investigationId" element={<Desk />} />
                 </Route>
               </Route>
+              {AdminCatalogue ? <Route path="/admin/catalogue" element={<AdminCatalogue />} /> : null}
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
