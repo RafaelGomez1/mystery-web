@@ -24,6 +24,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/api/catalogue/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the live catalogue cases.
+         * @description Returns the catalogue cases that are live, with their price. Drafts and deleted cases are not listed. A catalogue without live cases gives an empty list.
+         */
+        get: operations["searchCatalogueCases"];
+        put?: never;
+        /**
+         * Add a case to the catalogue as a draft.
+         * @description Adds a case to the catalogue. It is created as a draft, and users cannot get a copy until it is published. The server generates its `caseReference`, the public id of the case (8 characters, `A-Z` and `0-9`), which names its documents in the media storage; `id` is the identifier the catalogue operations use. `price.amountMinor` is the price in the minor unit of `price.currency` (an ISO 4217 code) and must be greater than zero. A case needs at least one stage and one character, and its last stage, and only that one, is the culprit selection. Media (`recording`, image and voice-note `key`) are object keys in the media storage, never URLs.
+         */
+        post: operations["createCatalogueCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/catalogue/cases/{catalogueCaseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a catalogue case.
+         * @description Soft deletes the catalogue case, whether it is a draft or live. A deleted case is no longer listed and users cannot get a copy of it. The copies users already have, and the stored documents, are not touched. Deleting a case that is already deleted changes nothing and answers `204` too.
+         */
+        delete: operations["deleteCatalogueCase"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/catalogue/cases/{catalogueCaseId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a catalogue case.
+         * @description Makes a draft catalogue case live, so it is listed and users can get a copy. Publishing a case that is already live changes nothing and answers `204` too. A deleted case cannot be published and is reported as not found.
+         */
+        post: operations["publishCatalogueCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/catalogue/cases/{catalogueCaseId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Store a document of a catalogue case, replacing the one already stored.
+         * @description Stores the uploaded file (the `file` part of a `multipart/form-data` body) as the document of the catalogue case named by the `kind` and `targetId` query parameters. Temporary, for development only: it needs no access token, so anyone who can reach the API can store documents; it will get its authentication back. The documents belong to the catalogue case (`caseReference`), so they are shared by every purchased copy of it. `kind` is `cover` (no `targetId`), `character` (`targetId` is a character id of the case), `evidence` (an evidence id of the case) or `phone` (a phone event id of the case). Storing again replaces the document. Images (cover, character, evidence) are at most 10 MB; a phone recording is at most 25 MB. While it is public, anyone who can reach the API can upload up to 25 MB per request.
+         */
+        post: operations["storeDocument"];
+        /**
+         * Delete a document of a catalogue case.
+         * @description Deletes the document named by `kind` and `targetId` (same rules as when storing). Temporary, for development only: it needs no access token. The documents belong to the catalogue case, so the deletion affects every purchased copy. Deleting a document that is not stored changes nothing and answers `204` too.
+         */
+        delete: operations["deleteDocument"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/api/cases": {
         parameters: {
             query?: never;
@@ -38,35 +126,11 @@ export interface paths {
         get: operations["searchCases"];
         put?: never;
         /**
-         * Create a case for the user named in the body, or return the one already created for the purchase.
-         * @description Creates a case owned by the user named in `ownerId`. Temporary, for development only: it needs no access token, so the owner is whatever the body says and anyone who can reach the API can create a case for any user; it will get its authentication back. `purchaseId` is the idempotency key: when a case already exists for it and it belongs to the same owner, nothing is created, the request content is ignored and the existing case id is returned with `200`. A first call answers `201`. `caseReference` identifies the catalog case this one is a copy of; every copy shares it. `purchasedAt` cannot be in the future. A case needs at least one stage and one character, and its last stage, and only that one, is the culprit selection. Media (`recording`, image and voice-note `key`) are object keys in the media storage, never URLs.
+         * Give the signed-in user a copy of a catalogue case.
+         * @description Creates the copy of the live catalogue case named by `caseReference` for the user identified by the access token, which becomes its owner. The copy holds the title, stages, characters and phone events of the catalogue case as they are now. When the user already has a copy of that case, nothing is created and the existing case id is returned with `200`. A first call answers `201`. A case that is a draft, deleted or unknown is `404`.
          */
         post: operations["createCase"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/api/cases/{caseId}/documents": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Store a document of a case, replacing the one already stored.
-         * @description Stores the uploaded file (the `file` part of a `multipart/form-data` body) as the document of the case named by the `kind` and `targetId` query parameters. Temporary, for development only: it needs no access token, so anyone who can reach the API can store documents; it will get its authentication back. The documents belong to the catalog case (`caseReference`), so they are shared by every purchased copy of it. `kind` is `cover` (no `targetId`), `character` (`targetId` is a character id of the case), `evidence` (an evidence id of the case) or `phone` (a phone event id of the case). Storing again replaces the document. Images (cover, character, evidence) are at most 10 MB; a phone recording is at most 25 MB. While it is public, anyone who can reach the API can upload up to 25 MB per request, and a `caseReference` is not unique: a case created with another case's `caseReference` can store and delete that catalog case's documents.
-         */
-        post: operations["storeDocument"];
-        /**
-         * Delete a document of a case.
-         * @description Deletes the document named by `kind` and `targetId` (same rules as when storing). Temporary, for development only: it needs no access token. The documents belong to the catalog case, so the deletion affects every purchased copy. Deleting a document that is not stored changes nothing and answers `204` too. While it is public, a case created with another case's `caseReference` (not unique) can delete that catalog case's documents.
-         */
-        delete: operations["deleteDocument"];
         options?: never;
         head?: never;
         patch?: never;
@@ -121,7 +185,7 @@ export interface paths {
         };
         /**
          * Read the status of an investigation and the content of its current stage.
-         * @description Returns the investigation's status and its current stage: title, number, the challenge and the number of stages of the case. Only the current stage is returned, never the ones before it. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter, exactly as on the event stream; the `Authorization` header is ignored and any role of the seat may read it. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`. What the answer holds depends on the seat's role. The display and the lead also get `hintsUsed`, `accusationAttemptsLeft`, every hint of the current stage (`hints`, ordered by `number`, each with its `id`, `number`, `text` and whether it is `revealed`) and, once the solution is revealed, `solution` (the answer of a question stage or the walkthrough of the culprit selection stage). A detective gets neither `hintsUsed`, `accusationAttemptsLeft` nor `solution`, and only the hints already revealed (without `revealed`); `FINISHED` with `accusationAttemptsLeft` 0 means the lead used every accusation attempt. A hint that has not been revealed is never returned to a detective, nor is the solution before it is revealed, the culprit, the display code or the owner. The `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed` and `accusation.succeeded` events on the event stream tell a client when to read this again.
+         * @description Returns the investigation's status and its current stage: title, number, the challenge and the number of stages of the case. Only the current stage is returned, never the ones before it. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter, exactly as on the event stream; the `Authorization` header is ignored and any role of the seat may read it. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`. What the answer holds depends on the seat's role. The display and the lead also get `hintsUsed`, `accusationAttemptsLeft`, every hint of the current stage (`hints`, ordered by `number`, each with its `id`, `number`, `text` and whether it is `revealed`) and, once the solution is revealed, `solution` (the answer of a question stage or the walkthrough of the culprit selection stage, the latter deprecated) and `walkthrough` (when the stage has one). A detective gets neither `hintsUsed`, `accusationAttemptsLeft`, `solution` nor `walkthrough`, and only the hints already revealed (without `revealed`); `FINISHED` with `accusationAttemptsLeft` 0 means the lead used every accusation attempt. A hint that has not been revealed is never returned to a detective, nor is the solution before it is revealed, the culprit, the display code or the owner. The `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed` and `accusation.succeeded` events on the event stream tell a client when to read this again.
          */
         get: operations["findInvestigation"];
         put?: never;
@@ -247,7 +311,7 @@ export interface paths {
         put?: never;
         /**
          * Accuse a character of being the culprit.
-         * @description The lead accuses one character of the case. The accusation is only accepted while the investigation is ongoing and its current stage is the last stage of the case; before that the answer is `409` `STAGE_NOT_FINAL`. The character must be one of the case (`404` `CHARACTER_NOT_FOUND`). Both a correct and a wrong accusation answer `204`: the client learns the outcome only from the event stream. The lead has 3 wrong accusations per investigation. A wrong accusation records the `accusation.failed` event, with the attempts left for the display and the lead (`payload.attemptsLeft`, always 1 or 2), and the lead can accuse again until none is left, but never a character already accused wrongly (`409` `CHARACTER_ALREADY_ACCUSED`, no attempt is consumed). The third wrong accusation moves the investigation to `FINISHED`, like a correct one, and records `accusation.attemptsExhausted` instead of `accusation.failed`, followed by `investigation.ended`; the display then reads the culprit and the walkthrough from `GET /v1/api/investigations/{investigationId}/culprit`. A correct accusation moves the investigation to `FINISHED` and records `accusation.succeeded` followed by `investigation.ended`, all in one transaction. The three `accusation` events are for everyone and carry the accused character in `payload.characterId`. `investigation.ended` is terminal: every open event stream receives it and is then closed by the server. A finished investigation cannot be accused again (`409` `INVESTIGATION_ALREADY_FINISHED`). For 15 minutes after the accusation its seats keep working, the lead can still register a seat and a stream can reconnect, so a refresh still shows the result; after that the investigation can no longer be read. No detective can join it and no invite code can be issued. Only the user who owns the investigation (the lead) can accuse.
+         * @description The lead accuses one character of the case. The accusation is only accepted while the investigation is ongoing and its current stage is the last stage of the case; before that the answer is `409` `STAGE_NOT_FINAL`. The character must be one of the case (`404` `CHARACTER_NOT_FOUND`). Both a correct and a wrong accusation answer `204`: the client learns the outcome only from the event stream. The lead has 3 wrong accusations per investigation. A wrong accusation records the `accusation.failed` event, with the attempts left for the display and the lead (`payload.attemptsLeft`, always 1 or 2), and the lead can accuse again until none is left, but never a character already accused wrongly (`409` `CHARACTER_ALREADY_ACCUSED`, no attempt is consumed). The third wrong accusation moves the investigation to `FINISHED`, like a correct one, and records `accusation.attemptsExhausted` instead of `accusation.failed`, followed by `investigation.ended`. A correct accusation moves the investigation to `FINISHED` and records `accusation.succeeded` followed by `investigation.ended`, all in one transaction. Once finished, either way, every seat reads the culprit and the walkthrough from `GET /v1/api/investigations/{investigationId}/culprit`. The three `accusation` events are for everyone and carry the accused character in `payload.characterId`. `investigation.ended` is terminal: every open event stream receives it and is then closed by the server. A finished investigation cannot be accused again (`409` `INVESTIGATION_ALREADY_FINISHED`). For 15 minutes after the accusation its seats keep working, the lead can still register a seat and a stream can reconnect, so a refresh still shows the result; after that the investigation can no longer be read. No detective can join it and no invite code can be issued. Only the user who owns the investigation (the lead) can accuse.
          */
         post: operations["solveInvestigation"];
         delete?: never;
@@ -284,8 +348,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read the culprit and the walkthrough once the accusation attempts are exhausted.
-         * @description Returns the character who did it and the walkthrough of the final stage. It is answered only after the lead used the 3 accusation attempts without naming the culprit: before that, and after a correct accusation, the answer is `409` `ACCUSATION_ATTEMPTS_NOT_EXHAUSTED`. The display reads it when it receives `accusation.attemptsExhausted`, and again after a refresh when `GET /v1/api/investigations/{investigationId}` shows `FINISHED` with `accusationAttemptsLeft` 0. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter; the `Authorization` header is ignored. Only the display seat can read it for now: a lead or detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
+         * Read the culprit and the walkthrough once the investigation is finished.
+         * @description Returns the character who did it and the walkthrough of the final stage. It is answered to every seat role (display, lead and detective) once the investigation is `FINISHED`, whether the lead named the culprit (`accusation.succeeded`) or used the 3 accusation attempts (`accusation.attemptsExhausted`); while it is still ongoing the answer is `409` `INVESTIGATION_NOT_FINISHED`. A client reads it when it receives `investigation.ended`, and again after a refresh when `GET /v1/api/investigations/{investigationId}` shows `FINISHED`. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter; the `Authorization` header is ignored. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
          */
         get: operations["findCulprit"];
         put?: never;
@@ -566,11 +630,23 @@ export interface components {
          * @description Stable codes for case failures, one per business failure of the model.
          * @enum {string}
          */
-        CaseErrorCode: "INVALID_USER_ID" | "INVALID_CASE_ID" | "INVALID_PURCHASE_ID" | "INVALID_CASE_REFERENCE" | "INVALID_PURCHASED_AT" | "INVALID_CASE_CONTENT" | "CASE_NOT_FOUND" | "PURCHASE_DATE_IN_THE_FUTURE" | "CASE_PURCHASE_CONFLICT" | "CASE_WITHOUT_STAGES" | "CASE_WITHOUT_CHARACTERS" | "CASE_WITHOUT_CULPRIT_SELECTION" | "DUPLICATE_STAGE_ID" | "DUPLICATE_STAGE_NUMBER" | "STAGE_NUMBERS_NOT_CONSECUTIVE" | "DUPLICATE_CHARACTER_ID" | "DUPLICATE_HINT_ID" | "DUPLICATE_HINT_NUMBER" | "HINT_NUMBERS_NOT_CONSECUTIVE" | "DUPLICATE_EVIDENCE_ID" | "DUPLICATE_PHONE_EVENT_ID" | "CULPRIT_SELECTION_NOT_ON_LAST_STAGE" | "CULPRIT_NOT_A_CHARACTER" | "PHONE_EVENT_REFERENCES_UNKNOWN_STAGE" | "PHONE_EVENT_REFERENCES_UNKNOWN_HINT" | "PHONE_EVENT_REFERENCES_UNKNOWN_CHARACTER" | "DOCUMENT_TARGET_NOT_FOUND";
+        CaseErrorCode: "INVALID_USER_ID" | "INVALID_CASE_ID" | "INVALID_CASE_REFERENCE" | "INVALID_CASE_CONTENT" | "CASE_NOT_FOUND" | "CATALOGUE_CASE_NOT_FOUND";
         CaseErrorResponse: {
             /** Format: date-time */
             timestamp: string;
             code: components["schemas"]["CaseErrorCode"];
+            /** @description Short, stable, client-safe message. */
+            error: string;
+        };
+        /**
+         * @description Stable codes for catalogue case failures, one per business failure of the model.
+         * @enum {string}
+         */
+        CatalogueCaseErrorCode: "INVALID_CATALOGUE_CASE_ID" | "INVALID_PRICE" | "INVALID_CURRENCY" | "INVALID_CASE_CONTENT" | "CATALOGUE_CASE_NOT_FOUND" | "CASE_REFERENCE_ALREADY_TAKEN" | "DOCUMENT_TARGET_NOT_FOUND" | "CASE_WITHOUT_STAGES" | "CASE_WITHOUT_CHARACTERS" | "CASE_WITHOUT_CULPRIT_SELECTION" | "DUPLICATE_STAGE_ID" | "DUPLICATE_STAGE_NUMBER" | "STAGE_NUMBERS_NOT_CONSECUTIVE" | "DUPLICATE_CHARACTER_ID" | "DUPLICATE_HINT_ID" | "DUPLICATE_HINT_NUMBER" | "HINT_NUMBERS_NOT_CONSECUTIVE" | "DUPLICATE_EVIDENCE_ID" | "DUPLICATE_PHONE_EVENT_ID" | "CULPRIT_SELECTION_NOT_ON_LAST_STAGE" | "CULPRIT_NOT_A_CHARACTER" | "PHONE_EVENT_REFERENCES_UNKNOWN_STAGE" | "PHONE_EVENT_REFERENCES_UNKNOWN_HINT" | "PHONE_EVENT_REFERENCES_UNKNOWN_CHARACTER";
+        CatalogueCaseErrorResponse: {
+            /** Format: date-time */
+            timestamp: string;
+            code: components["schemas"]["CatalogueCaseErrorCode"];
             /** @description Short, stable, client-safe message. */
             error: string;
         };
@@ -590,13 +666,36 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        CatalogueCaseCreatedResponse: {
+            /**
+             * Format: uuid
+             * @description Identifier of the catalogue case, used by the catalogue operations.
+             */
+            id: string;
+            /** @description Public id of the case (8 characters, `A-Z` and `0-9`), the one users send to get a copy. */
+            caseReference: string;
+        };
+        CatalogueCaseSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** @description Public id of the case (8 characters, `A-Z` and `0-9`). */
+            caseReference: string;
+            title: string;
+            price: components["schemas"]["PriceResponse"];
+        };
+        PriceResponse: {
+            /**
+             * Format: int64
+             * @description Amount in the minor unit of the currency (cents for EUR).
+             */
+            amountMinor: number;
+            /** @description ISO 4217 currency code. */
+            currency: string;
+        };
         CaseSummaryResponse: {
             /** Format: uuid */
             id: string;
-            /**
-             * Format: uuid
-             * @description Catalog case this one is a copy of.
-             */
+            /** @description Public id of the catalogue case this one is a copy of (8 characters, `A-Z` and `0-9`). */
             caseReference: string;
             title: string;
             /** Format: date-time */
@@ -611,18 +710,24 @@ export interface components {
             imageUrl: string;
         };
         CreateCaseRequest: {
-            /** @description User who owns the case (UUID). Validated by the domain. */
-            ownerId: string;
-            /** @description Idempotency key of the purchase (UUID). Validated by the domain. */
-            purchaseId: string;
-            /** @description Catalog case this one is a copy of (UUID). Validated by the domain. */
+            /** @description Public id of the live catalogue case to get a copy of (8 characters, `A-Z` and `0-9`). Validated by the domain. */
             caseReference: string;
-            /** Format: date-time */
-            purchasedAt: string;
+        };
+        CreateCatalogueCaseRequest: {
             title: string;
+            price: components["schemas"]["PriceRequest"];
             stages: components["schemas"]["CaseStageRequest"][];
             characters: components["schemas"]["CaseCharacterRequest"][];
             phoneEvents: components["schemas"]["CasePhoneEventRequest"][];
+        };
+        PriceRequest: {
+            /**
+             * Format: int64
+             * @description Amount in the minor unit of the currency (cents for EUR). Must be greater than zero. Validated by the domain.
+             */
+            amountMinor: number;
+            /** @description ISO 4217 currency code (for example `EUR`). Validated by the domain. */
+            currency: string;
         };
         CaseStageRequest: {
             id: string;
@@ -665,6 +770,8 @@ export interface components {
             type: "question";
             text: string;
             solution: string;
+            /** @description Optional context that explains how the solution is reached. Must not be blank when present. */
+            walkthrough?: string;
         };
         CulpritSelectionChallengeRequest: {
             /**
@@ -787,7 +894,7 @@ export interface components {
          * @description Stable codes for investigation failures, one per business failure of the model.
          * @enum {string}
          */
-        InvestigationErrorCode: "INVALID_INVESTIGATION_ID" | "INVALID_CASE_ID" | "INVALID_USER_ID" | "INVALID_STAGE_ID" | "INVALID_HINT_ID" | "INVALID_DISPLAY_CODE" | "DISPLAY_CODE_GENERATION_EXHAUSTED" | "CASE_NOT_FOUND" | "CASE_WITHOUT_STAGES" | "INVESTIGATION_NOT_FOUND" | "STAGE_NOT_FOUND" | "HINT_NOT_FOUND" | "HINT_OUT_OF_ORDER" | "STAGE_NOT_CURRENT" | "SOLUTION_NOT_REVEALED" | "NO_NEXT_STAGE" | "INVESTIGATION_ALREADY_CANCELED" | "INVESTIGATION_ALREADY_FINISHED" | "STAGE_NOT_FINAL" | "ACCUSATION_ATTEMPTS_NOT_EXHAUSTED" | "CHARACTER_NOT_FOUND" | "CHARACTER_ALREADY_ACCUSED" | "INVALID_CHARACTER_ID" | "TRANSITION_DATE_BEFORE_CURRENT_STATUS";
+        InvestigationErrorCode: "INVALID_INVESTIGATION_ID" | "INVALID_CASE_ID" | "INVALID_USER_ID" | "INVALID_STAGE_ID" | "INVALID_HINT_ID" | "INVALID_DISPLAY_CODE" | "DISPLAY_CODE_GENERATION_EXHAUSTED" | "CASE_NOT_FOUND" | "CASE_WITHOUT_STAGES" | "INVESTIGATION_NOT_FOUND" | "STAGE_NOT_FOUND" | "HINT_NOT_FOUND" | "HINT_OUT_OF_ORDER" | "STAGE_NOT_CURRENT" | "SOLUTION_NOT_REVEALED" | "NO_NEXT_STAGE" | "INVESTIGATION_ALREADY_CANCELED" | "INVESTIGATION_ALREADY_FINISHED" | "STAGE_NOT_FINAL" | "INVESTIGATION_NOT_FINISHED" | "CHARACTER_NOT_FOUND" | "CHARACTER_ALREADY_ACCUSED" | "INVALID_CHARACTER_ID" | "TRANSITION_DATE_BEFORE_CURRENT_STATUS";
         InvestigationErrorResponse: {
             /** Format: date-time */
             timestamp: string;
@@ -843,7 +950,7 @@ export interface components {
             hintsUsed?: number;
             /**
              * Format: int32
-             * @description Wrong accusations the lead can still make. Absent for a detective. With status `FINISHED` and 0 left, the attempts were used up and the culprit is read with the culprit operation.
+             * @description Wrong accusations the lead can still make. Absent for a detective. With status `FINISHED`, solved or with the attempts used up, the culprit is read with the culprit operation.
              */
             accusationAttemptsLeft?: number;
             /**
@@ -865,7 +972,7 @@ export interface components {
             id: string;
             name: string;
         };
-        /** @description The stage the investigation is on. `hints` holds every hint of the stage for the display and the lead and only the revealed ones for a detective. `solution` is absent for a detective and until the lead reveals it, and `solutionRevealed` tells the display and the lead whether it was revealed; it is absent for a detective. Every stage has a solution, so there is nothing else to wait for: the next stage can be unlocked once it is `true`. */
+        /** @description The stage the investigation is on. `hints` holds every hint of the stage for the display and the lead and only the revealed ones for a detective. `solution` is absent for a detective and until the lead reveals it, and `solutionRevealed` tells the display and the lead whether it was revealed; it is absent for a detective. Every stage has a solution, so there is nothing else to wait for: the next stage can be unlocked once it is `true`. `walkthrough` follows the same visibility as `solution`. */
         CurrentStageResponse: {
             id: string;
             /** Format: int32 */
@@ -881,8 +988,10 @@ export interface components {
             challenge: components["schemas"]["StageChallengeResponse"];
             /** @description The hints of this stage, ordered by number. The display and the lead get all of them; a detective gets only the ones the lead has revealed. */
             hints?: components["schemas"]["StageHintResponse"][];
-            /** @description The answer of a question stage, or the walkthrough of the culprit selection stage, once the lead has revealed it. Absent before that and for a detective. */
+            /** @description The answer of a question stage, or the walkthrough of the culprit selection stage, once the lead has revealed it. Absent before that and for a detective. Deprecated for the culprit selection stage: read `walkthrough` instead. */
             solution?: string;
+            /** @description The context of the solution of the stage, once the lead has revealed it. Absent before that, for a detective and for a question stage that has none. */
+            walkthrough?: string;
             /** @description Whether the lead has revealed the solution of this stage. Absent for a detective. */
             solutionRevealed?: boolean;
         };
@@ -1215,6 +1324,8 @@ export interface components {
     };
     responses: never;
     parameters: {
+        /** @description Identifier (UUID) of the catalogue case. Validated by the domain. */
+        CatalogueCaseIdPath: string;
         /** @description Identifier (UUID) of the investigation. Validated by the domain. */
         InvestigationIdPath: string;
         /** @description Identifier (UUID) of the investigation whose seat cookie authenticates the request, for the paths that are not below `/v1/api/investigations/{investigationId}`. Validated by the domain. */
@@ -1276,6 +1387,406 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    searchCatalogueCases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The live catalogue cases, possibly none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseSummaryResponse"][];
+                };
+            };
+            /** @description The access token is missing, expired or not accepted (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createCatalogueCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCatalogueCaseRequest"];
+            };
+        };
+        responses: {
+            /** @description The catalogue case was created as a draft. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseCreatedResponse"];
+                };
+            };
+            /** @description Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or a field is missing; `INVALID_PRICE`, `INVALID_CURRENCY` or `INVALID_CASE_CONTENT` (`CatalogueCaseErrorResponse`) when a value is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["CatalogueCaseErrorResponse"];
+                };
+            };
+            /** @description The access token is missing, expired or not accepted (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No free case reference could be generated (`CASE_REFERENCE_ALREADY_TAKEN`, `CatalogueCaseErrorResponse`). Retrying is safe. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseErrorResponse"];
+                };
+            };
+            /** @description The request is not `application/json` (`INVALID_REQUEST`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The case breaks a rule (`CatalogueCaseErrorResponse`): `CASE_WITHOUT_STAGES`, `CASE_WITHOUT_CHARACTERS`, `CASE_WITHOUT_CULPRIT_SELECTION`, `DUPLICATE_STAGE_ID`, `DUPLICATE_STAGE_NUMBER`, `STAGE_NUMBERS_NOT_CONSECUTIVE`, `DUPLICATE_CHARACTER_ID`, `DUPLICATE_HINT_ID`, `DUPLICATE_HINT_NUMBER`, `HINT_NUMBERS_NOT_CONSECUTIVE`, `DUPLICATE_EVIDENCE_ID`, `DUPLICATE_PHONE_EVENT_ID`, `CULPRIT_SELECTION_NOT_ON_LAST_STAGE`, `CULPRIT_NOT_A_CHARACTER`, `PHONE_EVENT_REFERENCES_UNKNOWN_STAGE`, `PHONE_EVENT_REFERENCES_UNKNOWN_HINT` or `PHONE_EVENT_REFERENCES_UNKNOWN_CHARACTER`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteCatalogueCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier (UUID) of the catalogue case. Validated by the domain. */
+                catalogueCaseId: components["parameters"]["CatalogueCaseIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The catalogue case is deleted (it was deleted now or before). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The catalogue case id is not a UUID (`INVALID_CATALOGUE_CASE_ID`, `CatalogueCaseErrorResponse`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseErrorResponse"];
+                };
+            };
+            /** @description The access token is missing, expired or not accepted (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The catalogue case does not exist (`CATALOGUE_CASE_NOT_FOUND`, `CatalogueCaseErrorResponse`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishCatalogueCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier (UUID) of the catalogue case. Validated by the domain. */
+                catalogueCaseId: components["parameters"]["CatalogueCaseIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The catalogue case is live. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The catalogue case id is not a UUID (`INVALID_CATALOGUE_CASE_ID`, `CatalogueCaseErrorResponse`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseErrorResponse"];
+                };
+            };
+            /** @description The access token is missing, expired or not accepted (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The catalogue case does not exist or is deleted (`CATALOGUE_CASE_NOT_FOUND`, `CatalogueCaseErrorResponse`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storeDocument: {
+        parameters: {
+            query: {
+                /** @description One of `cover`, `character`, `evidence` or `phone`. Validated by the domain. */
+                kind: string;
+                /** @description Id of the character, evidence or phone event. Absent for the cover. */
+                targetId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifier (UUID) of the catalogue case. Validated by the domain. */
+                catalogueCaseId: components["parameters"]["CatalogueCaseIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description The document content.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The document was stored. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when `kind` or the `file` part is missing or the body is malformed; `INVALID_CATALOGUE_CASE_ID` (`CatalogueCaseErrorResponse`), or `INVALID_DOCUMENT_KIND`, `INVALID_DOCUMENT_TARGET` or `INVALID_DOCUMENT` (`DocumentErrorResponse`, an empty file) when a value is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["CatalogueCaseErrorResponse"] | components["schemas"]["DocumentErrorResponse"];
+                };
+            };
+            /** @description `CATALOGUE_CASE_NOT_FOUND` when the catalogue case does not exist or is deleted, or `DOCUMENT_TARGET_NOT_FOUND` when the case has no such character, evidence or phone event (`CatalogueCaseErrorResponse`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseErrorResponse"];
+                };
+            };
+            /** @description The file is larger than its kind allows (`DOCUMENT_TOO_LARGE`, `DocumentErrorResponse`), or larger than the request limit (`INVALID_REQUEST`, `ErrorResponse`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentErrorResponse"] | components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request is not `multipart/form-data` (`INVALID_REQUEST`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteDocument: {
+        parameters: {
+            query: {
+                /** @description One of `cover`, `character`, `evidence` or `phone`. Validated by the domain. */
+                kind: string;
+                /** @description Id of the character, evidence or phone event. Absent for the cover. */
+                targetId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifier (UUID) of the catalogue case. Validated by the domain. */
+                catalogueCaseId: components["parameters"]["CatalogueCaseIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document is not stored (it was deleted or never existed). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `INVALID_REQUEST` (`ErrorResponse`) when `kind` is missing; `INVALID_CATALOGUE_CASE_ID` (`CatalogueCaseErrorResponse`), or `INVALID_DOCUMENT_KIND` or `INVALID_DOCUMENT_TARGET` (`DocumentErrorResponse`) when a value is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["CatalogueCaseErrorResponse"] | components["schemas"]["DocumentErrorResponse"];
+                };
+            };
+            /** @description `CATALOGUE_CASE_NOT_FOUND` when the catalogue case does not exist or is deleted, or `DOCUMENT_TARGET_NOT_FOUND` when the case has no such character, evidence or phone event (`CatalogueCaseErrorResponse`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseErrorResponse"];
                 };
             };
             /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
@@ -1358,7 +1869,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description A case of the same user already exists for the `purchaseId`; its id is returned and nothing changed. */
+            /** @description The user already has a copy of that catalogue case; its id is returned and nothing changed. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1376,7 +1887,7 @@ export interface operations {
                     "application/json": components["schemas"]["CaseCreatedResponse"];
                 };
             };
-            /** @description Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or a field is missing; `INVALID_USER_ID`, `INVALID_PURCHASE_ID`, `INVALID_CASE_REFERENCE`, `INVALID_PURCHASED_AT` or `INVALID_CASE_CONTENT` (`CaseErrorResponse`) when a value is not valid. */
+            /** @description Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or `caseReference` is missing; `INVALID_CASE_REFERENCE` or `INVALID_USER_ID` (`CaseErrorResponse`) when a value is not valid. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1385,8 +1896,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["CaseErrorResponse"];
                 };
             };
-            /** @description The `purchaseId` already belongs to another user (`CASE_PURCHASE_CONFLICT`). */
-            409: {
+            /** @description The access token is missing, expired or not accepted (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No live catalogue case has that reference (`CATALOGUE_CASE_NOT_FOUND`, `CaseErrorResponse`). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1403,150 +1932,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description The case breaks a rule (`CaseErrorResponse`): `PURCHASE_DATE_IN_THE_FUTURE`, `CASE_WITHOUT_STAGES`, `CASE_WITHOUT_CHARACTERS`, `CASE_WITHOUT_CULPRIT_SELECTION`, `DUPLICATE_STAGE_ID`, `DUPLICATE_STAGE_NUMBER`, `STAGE_NUMBERS_NOT_CONSECUTIVE`, `DUPLICATE_CHARACTER_ID`, `DUPLICATE_HINT_ID`, `DUPLICATE_HINT_NUMBER`, `HINT_NUMBERS_NOT_CONSECUTIVE`, `DUPLICATE_EVIDENCE_ID`, `DUPLICATE_PHONE_EVENT_ID`, `CULPRIT_SELECTION_NOT_ON_LAST_STAGE`, `CULPRIT_NOT_A_CHARACTER`, `PHONE_EVENT_REFERENCES_UNKNOWN_STAGE`, `PHONE_EVENT_REFERENCES_UNKNOWN_HINT` or `PHONE_EVENT_REFERENCES_UNKNOWN_CHARACTER`. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseErrorResponse"];
-                };
-            };
-            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). Two truly simultaneous creates for the same `purchaseId` can also end here: the unique index keeps a single case and the losing request fails; retrying returns the existing case. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    storeDocument: {
-        parameters: {
-            query: {
-                /** @description One of `cover`, `character`, `evidence` or `phone`. Validated by the domain. */
-                kind: string;
-                /** @description Id of the character, evidence or phone event. Absent for the cover. */
-                targetId?: string;
-            };
-            header?: never;
-            path: {
-                /** @description Id of the case (a UUID, validated by the domain). */
-                caseId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": {
-                    /**
-                     * Format: binary
-                     * @description The document content.
-                     */
-                    file: string;
-                };
-            };
-        };
-        responses: {
-            /** @description The document was stored. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when `kind` or the `file` part is missing or the body is malformed; `INVALID_CASE_ID` (`CaseErrorResponse`), or `INVALID_DOCUMENT_KIND`, `INVALID_DOCUMENT_TARGET` or `INVALID_DOCUMENT` (`DocumentErrorResponse`, an empty file) when a value is not valid. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["CaseErrorResponse"] | components["schemas"]["DocumentErrorResponse"];
-                };
-            };
-            /** @description `CASE_NOT_FOUND` when the case does not exist, or `DOCUMENT_TARGET_NOT_FOUND` when the case has no such character, evidence or phone event (`CaseErrorResponse`). */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseErrorResponse"];
-                };
-            };
-            /** @description The file is larger than its kind allows (`DOCUMENT_TOO_LARGE`, `DocumentErrorResponse`), or larger than the request limit (`INVALID_REQUEST`, `ErrorResponse`). */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentErrorResponse"] | components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description The request is not `multipart/form-data` (`INVALID_REQUEST`). */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    deleteDocument: {
-        parameters: {
-            query: {
-                /** @description One of `cover`, `character`, `evidence` or `phone`. Validated by the domain. */
-                kind: string;
-                /** @description Id of the character, evidence or phone event. Absent for the cover. */
-                targetId?: string;
-            };
-            header?: never;
-            path: {
-                /** @description Id of the case (a UUID, validated by the domain). */
-                caseId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The document is not stored (it was deleted or never existed). */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `INVALID_REQUEST` (`ErrorResponse`) when `kind` is missing; `INVALID_CASE_ID` (`CaseErrorResponse`), or `INVALID_DOCUMENT_KIND` or `INVALID_DOCUMENT_TARGET` (`DocumentErrorResponse`) when a value is not valid. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["CaseErrorResponse"] | components["schemas"]["DocumentErrorResponse"];
-                };
-            };
-            /** @description `CASE_NOT_FOUND` when the case does not exist, or `DOCUMENT_TARGET_NOT_FOUND` when the case has no such character, evidence or phone event (`CaseErrorResponse`). */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseErrorResponse"];
-                };
-            };
-            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). Two truly simultaneous creates of the same catalogue case for the same user can also end here: the unique index keeps a single copy and the losing request fails; retrying returns the existing case. */
             500: {
                 headers: {
                     [name: string]: unknown;
@@ -2428,15 +2814,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description The seat is not the display's (`FORBIDDEN`). */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
             /** @description The investigation does not exist (`INVESTIGATION_NOT_FOUND`) or its case is not found (`CASE_NOT_FOUND`). */
             404: {
                 headers: {
@@ -2446,7 +2823,7 @@ export interface operations {
                     "application/json": components["schemas"]["InvestigationErrorResponse"];
                 };
             };
-            /** @description The accusation attempts are not exhausted (`ACCUSATION_ATTEMPTS_NOT_EXHAUSTED`). */
+            /** @description The investigation is not finished yet (`INVESTIGATION_NOT_FINISHED`). */
             409: {
                 headers: {
                     [name: string]: unknown;

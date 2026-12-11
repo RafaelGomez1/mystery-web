@@ -16,6 +16,7 @@ import {
   backFrom,
   bannerOf,
   buildThreads,
+  hintMessage,
   callsNewestFirst,
   freshEntries,
   idleRing,
@@ -27,6 +28,7 @@ import {
   saveStore,
   stepRing,
   type Banner,
+  type ChiefHint,
   type Outcome,
   type PhoneStore,
   type Ring,
@@ -45,7 +47,11 @@ type Props = {
   characters: PhoneCharacter[]
   /** `count` goes up on every live (not replayed) phone event; `type` is that event's type. */
   signal: { count: number; type: string | null; numbers?: number[] }
-  /** A takeover covers the desk: the ring is silenced, but a call still pending stays pending. */
+  /** The hints revealed so far, which the phone shows as texts from the Comisario. Undefined until the state is read. */
+  hints?: ChiefHint[]
+  /** `count` goes up on every live (not replayed) hint reveal. */
+  hintSignal?: number
+  /** A tape moment covers the desk: the ring is silenced, but a call still pending stays pending. */
   suspended: boolean
   /** Narrow or portrait layout: the phone is a floating button that opens over the board. */
   compact?: boolean
@@ -65,9 +71,10 @@ function vibrate(pattern: number | number[]) {
  * seconds, opens the thread; a live call jumps to the incoming-call screen and rings until it is answered or
  * missed. Entries held on load, or replayed by a reconnect, never wake it.
  */
-export function PhoneDevice({ investigationId, characters, signal, suspended, compact = false }: Props) {
+export function PhoneDevice({ investigationId, characters, signal, hints, hintSignal = 0, suspended, compact = false }: Props) {
   const { t, i18n } = useTranslation()
   const unknownName = t('display.phone.unknown')
+  const chiefName = t('display.phone.chief')
 
   const phone = useQuery({
     queryKey: ['phone', investigationId],
@@ -159,7 +166,8 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
   }, [])
 
   /* ---------- derived ---------- */
-  const threads = useMemo(() => buildThreads(entries, store, unknownName), [entries, store, unknownName])
+  const hintTexts = useMemo(() => (hints ?? []).map((h) => hintMessage(h, chiefName)), [hints, chiefName])
+  const threads = useMemo(() => buildThreads([...entries, ...hintTexts], store, unknownName), [entries, hintTexts, store, unknownName])
   const calls = useMemo(() => callsNewestFirst(entries), [entries])
   const unread = threads.reduce((n, th) => n + th.unread, 0)
   const missed = missedUnseen(entries, store)
@@ -206,7 +214,7 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
   // The stream announces an entry before the refetch delivers it, so a live event is a credit that the next
   // new entry spends. A credit nobody spends within a moment lapses: a later replay is not live.
   const seen = useRef<{ max: number | null; signal: number; credit: number; since: number }>({ max: null, signal: 0, credit: 0, since: 0 })
-  // Entries that arrived while the wall belonged to something else (a takeover, a character opened full size).
+  // Entries that arrived while the wall belonged to something else (a tape moment, a character opened full size).
   const held = useRef<PhoneEntry[]>([])
   const suspendedRef = useRef(suspended)
   suspendedRef.current = suspended
@@ -231,6 +239,28 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
     if (suspendedRef.current) held.current.push(...fresh)
     else arrive(fresh)
   }, [data, signal.count, signal.numbers, updateStore, arrive])
+  // A revealed hint is a text like any other: a live reveal is a credit that the next new hint message spends.
+  const seenHints = useRef<{ max: number | null; signal: number; credit: number; since: number }>({ max: null, signal: 0, credit: 0, since: 0 })
+  useEffect(() => {
+    if (!hints) return
+    const state = seenHints.current
+    const max = hintTexts.at(-1)?.number ?? 0
+    // Hints held the first time the wall reads them are "read": only live reveals are unread.
+    if (storeRef.current.hintBaseline === null) updateStore((s) => ({ ...s, hintBaseline: max }))
+    const now = Date.now()
+    if (hintSignal > state.signal) {
+      state.credit += hintSignal - state.signal
+      state.since = now
+    }
+    state.signal = hintSignal
+    if (state.max === null || now - state.since > LIVE_CREDIT_MS) state.credit = 0
+    const fresh = freshEntries(state.max, hintTexts, state.credit > 0)
+    state.max = Math.max(state.max ?? 0, max)
+    state.credit = Math.max(0, state.credit - fresh.length)
+    if (fresh.length === 0) return
+    if (suspendedRef.current) held.current.push(...fresh)
+    else arrive(fresh)
+  }, [hints, hintTexts, hintSignal, updateStore, arrive])
   // When the wall is free again, what arrived meanwhile comes in, in order.
   useEffect(() => {
     if (suspended || held.current.length === 0) return
@@ -257,14 +287,14 @@ export function PhoneDevice({ investigationId, characters, signal, suspended, co
     }
   }, [ring, autoGo])
 
-  // Time runs out on its own, takeover or not.
+  // Time runs out on its own, moment or not.
   useEffect(() => {
     if (!ringingNow) return
     const id = window.setInterval(() => dispatchRing({ type: 'tick', now: Date.now() }), RING_TICK_MS)
     return () => window.clearInterval(id)
   }, [ringingNow, dispatchRing])
 
-  // The ring and the buzz: silent while a takeover covers the desk.
+  // The ring and the buzz: silent while a tape moment covers the desk.
   useEffect(() => {
     if (!ringingNow || suspended) return
     const stop = sound.startRing()

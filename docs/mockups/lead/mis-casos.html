@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis casos · Mystery</title>
+<link rel="stylesheet" href="catalogo.css?v=7">
+<style>
+  body[data-state="vacio"] .cases, body[data-state="vacio"] .count { display: none; }
+  body:not([data-state="vacio"]) .status { display: none; }
+  /* shipped case folder (lead.css), unchanged apart from the "Ver ficha" link */
+  .cases { list-style: none; margin: var(--s-8) 0 0; padding: 0; display: grid; gap: var(--s-7); }
+  .case { position: relative; display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--s-4); align-items: center; padding: var(--s-5) var(--s-4); background: var(--c-surface); border: 1px solid var(--c-raised); border-radius: 0 var(--r-md) var(--r-md) var(--r-md); }
+  .case:hover { border-color: var(--c-line); }
+  .case__title { font: 700 1.25rem/1.2 var(--font-sans); }
+  .meta { margin-top: var(--s-3); }
+  .meta > div { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); border-top: 1px dashed var(--c-line); padding-top: var(--s-2); }
+  .meta dt { min-width: 7rem; }
+  .case__actions { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+  .case__actions .btn--primary { flex: 1; }
+  .case__actions .btn--primary::after { content: ''; position: absolute; inset: 0; }
+  .case__ficha { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-2); color: var(--c-text-muted); font: 700 var(--fs-sm)/1 var(--font-sans); text-decoration: underline; text-decoration-color: var(--c-line); }
+  .case__ficha:hover { color: var(--c-text); }
+  @media (min-width: 760px) {
+    .case { grid-template-columns: 11rem minmax(0, 1fr) auto; gap: var(--s-6); padding: var(--s-6); }
+    .case__actions { grid-column: auto; flex-direction: column; align-items: stretch; }
+    .case__ficha { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<nav class="mock-states" aria-label="Estados de la maqueta"><a href="#default">Con casos</a><a href="#vacio">Sin casos</a></nav>
+<div class="room">
+  <header class="hdr">
+    <a class="brand" href="#">Mystery</a>
+    <nav class="sections" aria-label="Secciones">
+      <a href="mis-casos.html" aria-current="page">Mis casos</a>
+      <a href="catalogo.html">Catálogo</a>
+    </nav>
+    <div class="user">
+      <span class="user__name">Rafa</span>
+      <a class="iconbtn logout" href="#" aria-label="Cerrar sesión"><svg class="icon"><use href="#i-logout"/></svg><span class="logout__text">Cerrar sesión</span></a>
+    </div>
+  </header>
+  <main class="page" id="main">
+    <div class="head">
+      <section>
+        <span class="rule-red" aria-hidden="true"></span>
+        <h1 class="display">Mis casos</h1>
+        <p class="lede">Elige un caso para abrir su expediente. Si ya tienes una investigación en marcha, continuarás donde la dejaste.</p>
+      </section>
+      <p class="count"><strong>01</strong><span class="label">Expediente en el archivo</span></p>
+    </div>
+    <ul class="cases">
+      <li class="case">
+        <span class="folder__tab">Caso Nº 001</span>
+        <div class="cover" data-cover="blackwood" data-label="Portada de Murder at Blackwood Manor"></div>
+        <div>
+          <h2 class="case__title">Murder at Blackwood Manor</h2>
+          <dl class="meta"><div><dt class="label">Comprado</dt><dd>1 de marzo de 2026</dd></div></dl>
+        </div>
+        <div class="case__actions">
+          <button class="btn btn--primary" type="button">Abrir expediente</button>
+          <a class="case__ficha" href="ficha.html#propio">Ver ficha</a>
+        </div>
+      </li>
+    </ul>
+    <section class="status">
+      <svg class="icon" aria-hidden="true"><use href="#i-cabinet"/></svg>
+      <h2>Todavía no tienes casos</h2>
+      <p>Elige uno en el catálogo. Cuando lo compres aparecerá aquí, listo para abrir.</p>
+      <a class="btn btn--primary" href="catalogo.html">Ver el catálogo</a>
+    </section>
+  </main>
+</div>
+<script src="catalogo-covers.js?v=7"></script>
+</body>
+</html>

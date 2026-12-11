@@ -7,7 +7,6 @@ import {
   reactionFor,
   promptSize,
   paragraphs,
-  takeoverMs,
   viewsFor,
 } from './displayModel'
 
@@ -23,8 +22,8 @@ const board = (order: string[]): BoardNotes => ({
 
 describe('reactionFor', () => {
   const idle = -Infinity
-  it('takes over for a hint and plays the tape moment for a solution', () => {
-    expect(reactionFor({ type: 'stage.hintRevealed', replayed: false }, 0, idle)).toEqual({ takeover: 'hint' })
+  it('plays the tape moment for a solution, and leaves a hint to the phone', () => {
+    expect(reactionFor({ type: 'stage.hintRevealed', replayed: false }, 0, idle)).toBeNull()
     expect(reactionFor({ type: 'stage.solutionRevealed', replayed: false }, 0, idle)).toEqual({ moment: 'solution' })
   })
   it('moves the wall onto the accusation view for every accusation event, even while someone uses the controller', () => {
@@ -45,17 +44,17 @@ describe('reactionFor', () => {
     expect(reactionFor({ type: 'stage.unlocked', replayed: false }, 0, idle)).toEqual({ view: 'evidences', moment: 'unlock' })
   })
   it('stays put for board, phone and member events', () => {
-    for (const type of ['board.noteAdded', 'phone.callReceived', 'member.joined']) {
+    for (const type of ['board.noteAdded', 'phone.callReceived', 'member.joined', 'stage.hintRevealed']) {
       expect(reactionFor({ type, replayed: false }, 0, idle)).toBeNull()
     }
   })
   it('never reacts to a replayed event', () => {
-    expect(reactionFor({ type: 'stage.hintRevealed', replayed: true }, 0, idle)).toBeNull()
+    expect(reactionFor({ type: 'stage.solutionRevealed', replayed: true }, 0, idle)).toBeNull()
   })
   it('waits while someone used the controller in the last 10 seconds', () => {
     const now = 100_000
-    expect(reactionFor({ type: 'stage.hintRevealed', replayed: false }, now, now - INPUT_GRACE_MS + 1)).toBeNull()
-    expect(reactionFor({ type: 'stage.hintRevealed', replayed: false }, now, now - INPUT_GRACE_MS)).toEqual({ takeover: 'hint' })
+    expect(reactionFor({ type: 'stage.unlocked', replayed: false }, now, now - INPUT_GRACE_MS + 1)).toBeNull()
+    expect(reactionFor({ type: 'stage.unlocked', replayed: false }, now, now - INPUT_GRACE_MS)).toEqual({ view: 'evidences', moment: 'unlock' })
   })
 })
 
@@ -85,14 +84,6 @@ describe('promptSize', () => {
     expect(promptSize('x'.repeat(100))).toBe('lg')
     expect(promptSize('x'.repeat(200))).toBe('md')
     expect(promptSize('x'.repeat(400))).toBe('sm')
-  })
-})
-
-describe('takeoverMs', () => {
-  it('keeps short messages at 6 s and gives long hints more time, capped at 20 s', () => {
-    expect(takeoverMs('hint', 'Mira la hora.')).toBe(6000)
-    expect(takeoverMs('hint', 'x'.repeat(100))).toBe(10_000)
-    expect(takeoverMs('hint', 'x'.repeat(5000))).toBe(20_000)
   })
 })
 

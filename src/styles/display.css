@@ -1,5 +1,5 @@
 /* Display "the desk": a noir desk seen from above. Tokens come from `:root.is-wall` in tokens.css; rules in
-   DESIGN.md (Surface Details, Display). Classes: `band*` question strip, `dk-*` desk objects, `vnav*`, `takeover*`. */
+   DESIGN.md (Surface Details, Display). Classes: `band*` question strip, `dk-*` desk objects, `vnav*`. */
 
 .display {
   height: 100dvh;
@@ -216,20 +216,10 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
 .dk-focus__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
 .dk-focus__empty { padding: var(--s-4); background: var(--c-paper); color: var(--c-ink); }
 
-/* ---------- Takeover (hint, solution, accusation) ---------- */
-.takeover { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: var(--s-5); background: rgb(20 16 12 / 0.97); border-radius: var(--r-md); animation: takeover-in var(--t-base) var(--ease-out) both; }
-.takeover__sheet { width: min(100%, 60rem); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); padding: var(--s-6); background: var(--c-paper); color: var(--c-ink); box-shadow: var(--shadow-lift); transform: rotate(-0.6deg); }
-.takeover__label { font-family: var(--font-typewriter); font-size: var(--fs-lg); color: var(--c-ink-red); text-transform: uppercase; letter-spacing: 0.08em; }
-.takeover__text { font-size: var(--fs-xl); line-height: 1.35; text-wrap: pretty; }
-.takeover .btn--secondary { color: var(--c-ink); border-color: var(--c-ink-line); }
 .stamp { display: inline-block; padding: 0.05em 0.4em; font-family: var(--font-typewriter); font-size: var(--fs-2xl); line-height: 1.2; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-string-solid); border: 0.2em solid currentColor; border-radius: 6px; transform: rotate(-5deg); animation: stamp-in var(--t-base) var(--ease-out) both; }
 .display__end .stamp { font-size: calc(var(--fs-2xl) * 1.4); }
 @keyframes stamp-in { from { transform: rotate(-5deg) scale(1.6); opacity: 0; } to { transform: rotate(-5deg) scale(1); opacity: 1; } }
 
-/* The takeover shows how long it will stay: a thin bar that runs down. */
-.takeover__sheet { position: relative; overflow: hidden; }
-.takeover__timer { position: absolute; left: 0; right: 0; bottom: 0; height: 0.3rem; background: var(--c-string-solid); transform-origin: left; animation: timer-run linear both; }
-@keyframes timer-run { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 /* ---------- Join ---------- */
 .djoin { flex: 1; display: grid; place-items: center; padding: var(--display-safe-y) var(--display-safe-x); }

@@ -29,6 +29,7 @@ function serve({ state = investigation as object | number, characters = people a
   server.use(
     http.get(api('/v1/api/investigations/inv-1'), () => (typeof state === 'number' ? apiError(state, 'X') : HttpResponse.json(state))),
     http.get(api('/v1/api/cases/:caseId/characters'), () => (typeof characters === 'number' ? apiError(characters, 'X') : HttpResponse.json(characters))),
+    http.get(api('/v1/api/investigations/inv-1/culprit'), () => HttpResponse.json({ culprit: { id: 'c2', name: 'Bruno Gil' }, walkthrough: 'Bruno tenía la llave.' })),
   )
 }
 
@@ -104,24 +105,41 @@ describe('DetectiveLive flows', () => {
     expect(await screen.findByText(/Nueva$/)).toBeInTheDocument()
   })
 
-  it('stamps a solved case, and the sheet can be closed', async () => {
+  it('opens the finale on a solved case: who did it and how, closed and read again from the end screen', async () => {
     serve()
     mount()
     await screen.findByText('Mira la hora.')
     await screen.findByText('Ana Ruiz')
     emit('accusation.succeeded', { payload: { characterId: 'c2' } })
-    expect(await screen.findByText('¡Habéis dado con el culpable!')).toBeInTheDocument()
-    expect(screen.getByText('Bruno Gil', { selector: '.outcome__name' })).toBeInTheDocument()
-    expect(screen.getByText('Caso resuelto.')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Caso resuelto' })
+    expect(await within(sheet).findByText('Bruno tenía la llave.')).toBeInTheDocument()
+    expect(sheet).toHaveTextContent('Fue Bruno Gil.')
+    expect(sheet).toHaveTextContent('Acertasteis al primer intento')
     expect(screen.queryByText('¡Habéis dado con el culpable!')).not.toBeInTheDocument()
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Cerrar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Fue Bruno Gil. El caso está cerrado.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Leer «Así fue»' }))
+    expect(screen.getByRole('dialog', { name: 'Caso resuelto' })).not.toHaveClass('is-live')
+  })
+
+  it('running out of attempts opens the unsolved finale with everyone the room accused', async () => {
+    serve()
+    mount()
+    await screen.findByText('Ana Ruiz')
+    emit('accusation.failed', { payload: { characterId: 'c1' } })
+    emit('accusation.attemptsExhausted', { payload: { characterId: 'zzz' } })
+    const sheet = await screen.findByRole('dialog', { name: 'Caso sin resolver' })
+    expect(sheet).toHaveTextContent('Se han gastado los 3 intentos')
+    expect(sheet).toHaveTextContent('Acusasteis a Ana Ruiz')
+    expect(await within(sheet).findByText('Bruno tenía la llave.')).toBeInTheDocument()
   })
 
   it('a wrong accusation of someone the characters list does not know uses the anonymous text', async () => {
     serve()
     mount()
     await screen.findByText('Mira la hora.')
-    emit('accusation.attemptsExhausted', { payload: { characterId: 'zzz' } })
+    emit('accusation.failed', { payload: { characterId: 'zzz' } })
     expect(await screen.findByText('Esa no es la persona que buscáis.')).toBeInTheDocument()
   })
 
@@ -242,7 +260,7 @@ describe('DetectiveLive flows', () => {
       expect(screen.queryByText('Descartado')).not.toBeInTheDocument()
     })
 
-    it('shows the solved sheet with the culprit and buzzes the phone', async () => {
+    it('shows the finale sheet with the culprit and buzzes the phone', async () => {
       const buzz = vi.fn()
       Object.defineProperty(navigator, 'vibrate', { value: buzz, configurable: true })
       serve()
@@ -250,8 +268,7 @@ describe('DetectiveLive flows', () => {
       await screen.findByRole('button', { name: 'Ver a Ana Ruiz' })
       act(() => FakeEventSource.last.open())
       emit('accusation.succeeded', { payload: { characterId: 'c2' } })
-      expect(await screen.findByText('Caso resuelto')).toBeInTheDocument()
-      expect(screen.getByText('Bruno Gil', { selector: '.outcome__name' })).toBeInTheDocument()
+      expect(await within(await screen.findByRole('dialog', { name: 'Caso resuelto' })).findByText('Fue Bruno Gil.')).toBeInTheDocument()
       expect(buzz).toHaveBeenCalledWith([120, 60, 120, 60, 320])
       Object.defineProperty(navigator, 'vibrate', { value: undefined, configurable: true })
     })

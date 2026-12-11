@@ -21,7 +21,8 @@ import { HelpTip } from '../components/HelpTip'
 import { InvitePanel } from '../components/InvitePanel'
 import { MembersList } from '../components/MembersList'
 import { StatusPanel } from '../components/StatusPanel'
-import { VerdictSheet } from '../components/VerdictSheet'
+import { FinaleSheet } from '../components/FinaleSheet'
+import { useCulprit } from '../accusation/useCulprit'
 import { useInvestigationStream, type StreamEvent } from '../live/useInvestigationStream'
 import { seatStore } from '../seat/seatStore'
 
@@ -78,22 +79,26 @@ export default function Desk() {
 
   // The verdict of the last accusation, from the live event only (a refresh reads the state instead).
   const [verdict, setVerdict] = useState<Verdict | null>(null)
-  const [sheetOpen, setSheetOpen] = useState(false)
+  // The finale sheet: opened by the ending event (`live`), or again from the closed-case screen.
+  const [sheet, setSheet] = useState<'live' | 'again' | null>(null)
   const [liveWrong, setLiveWrong] = useState<string[]>([])
   const onEvent = useCallback((event: StreamEvent) => {
     const next = verdictFor(event)
     if (!next || event.replayed) return
     setVerdict(next)
     if (next.kind !== 'solved') setLiveWrong((ids) => (ids.includes(next.characterId) ? ids : [...ids, next.characterId]))
-    if (next.kind !== 'wrong') setSheetOpen(true)
+    if (next.kind !== 'wrong') setSheet('live')
   }, [])
   const streamState = useInvestigationStream(investigationId, 'LEAD', Boolean(seat), onEvent)
   const caseId = state.data?.caseId
   const characters = useQuery({
     queryKey: ['characters', caseId, investigationId],
-    enabled: Boolean(seat && caseId && sheetOpen),
+    enabled: Boolean(seat && caseId),
     queryFn: () => api.searchCharacters('LEAD', caseId as string, investigationId),
   })
+
+  const ended = state.data?.status === 'FINISHED'
+  const culprit = useCulprit('LEAD', investigationId, Boolean(seat) && ended)
 
   if (unauthorized && recovering) return <StatusPanel lead tone="loading" title={t('desk.reconnecting')} />
 
@@ -132,19 +137,38 @@ export default function Desk() {
 
   const status = state.data?.status
   if (status === 'FINISHED' || status === 'CANCELED') {
-    const key = status === 'CANCELED' ? 'canceled' : state.data?.accusationAttemptsLeft === 0 ? 'exhausted' : 'solved'
+    const key = status === 'CANCELED' ? 'canceled' : state.data?.accusationAttemptsLeft === 0 || verdict?.kind === 'exhausted' ? 'exhausted' : 'solved'
+    const culpritId = culprit.data?.culprit.id ?? (verdict?.kind === 'solved' ? verdict.characterId : undefined)
+    const who = characterById(characters.data ?? [], culpritId) ?? culprit.data?.culprit
+    const wrong = accusedIds(state.data?.accusedCharacters ?? [], verdict)
+      .filter((id) => id !== culpritId)
+      .map((id) => characterById(characters.data ?? [], id)?.name ?? '')
+      .filter(Boolean)
+    // A case closed before anyone was accused has no story to tell.
+    const told = key !== 'canceled' && Boolean(state.data?.accusationStartedAt || verdict)
     return (
       <>
-        <StatusPanel lead tone="empty" title={t(`end.${key}Title`)} text={t(`end.${key}Text`)} actions={[]}>
-          <Link className="btn btn--primary" to="/lead">
+        <StatusPanel lead tone="empty" title={t(`end.${key}Title`)} text={who && told ? `${t('finale.who', { name: who.name })} ${t(`end.${key}Text`)}` : t(`end.${key}Text`)} actions={[]}>
+          {told && (
+            <button type="button" className="btn btn--primary" onClick={() => setSheet('again')}>
+              {t('finale.read')}
+            </button>
+          )}
+          <Link className={`btn ${told ? 'btn--secondary' : 'btn--primary'}`} to="/lead">
             {t('desk.toCases')}
           </Link>
         </StatusPanel>
-        {sheetOpen && verdict && verdict.kind !== 'wrong' && (
-          <VerdictSheet
-            kind={verdict.kind}
-            culprit={verdict.kind === 'solved' ? characterById(characters.data ?? [], verdict.characterId) : undefined}
-            onDismiss={() => setSheetOpen(false)}
+        {sheet && told && (
+          <FinaleSheet
+            kind={key}
+            culprit={who}
+            accused={wrong}
+            walkthrough={culprit.data?.walkthrough}
+            loading={culprit.isPending}
+            failed={culprit.isError}
+            onRetry={() => void culprit.refetch()}
+            live={sheet === 'live'}
+            onClose={() => setSheet(null)}
           />
         )}
       </>

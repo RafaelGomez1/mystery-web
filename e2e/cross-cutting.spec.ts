@@ -18,11 +18,11 @@ test.describe('routing', () => {
     // Signed out, "home" is /lead, which goes straight through SSO (see lead-auth.spec) and lands on the cases.
     await app.getByRole('link', { name: 'Volver al inicio' }).click()
     await expect(app).toHaveURL(/\/lead$/)
-    await expect(app.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Mis casos' })).toBeVisible()
   })
 
   test('signed in, the way back from the 404 page is the case list', async ({ leadApp }) => {
-    await expect(leadApp.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
+    await expect(leadApp.getByRole('heading', { name: 'Mis casos' })).toBeVisible()
     // Client-side navigation: a reload would drop the in-memory Auth0 session.
     await leadApp.evaluate(() => {
       window.history.pushState({}, '', '/no-existe')
@@ -31,7 +31,7 @@ test.describe('routing', () => {
     await expect(leadApp.getByRole('heading', { name: 'Aquí no hay nada' })).toBeVisible()
     await leadApp.getByRole('link', { name: 'Volver al inicio' }).click()
     await expect(leadApp).toHaveURL(/\/lead$/)
-    await expect(leadApp.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
+    await expect(leadApp.getByRole('heading', { name: 'Mis casos' })).toBeVisible()
   })
 
   test('/ redirects to /lead and, signed out, on to /signin', async ({ app }) => {
@@ -60,7 +60,7 @@ test.describe('language', () => {
   })
 
   test('the lead screens are in Spanish too', async ({ leadApp }) => {
-    await expect(leadApp.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
+    await expect(leadApp.getByRole('heading', { name: 'Mis casos' })).toBeVisible()
     await expect(leadApp.getByRole('button', { name: 'Abrir expediente: El último tren a Chamartín' })).toBeVisible()
     await expect(leadApp.getByText(/21 de noviembre de 2026/)).toBeVisible()
   })
@@ -80,7 +80,7 @@ test.describe('API errors', () => {
 
     backend.failures['GET /v1/api/cases'] = undefined
     await app.getByRole('button', { name: 'Volver a intentarlo' }).click()
-    await expect(app.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Mis casos' })).toBeVisible()
     await expect(app.getByText('El último tren a Chamartín')).toBeVisible()
   })
 
@@ -129,7 +129,7 @@ test.describe('API errors', () => {
     // Once the API accepts the user again, Retry gets in and the re-login allowance is restored.
     backend.failures['POST /v1/api/users'] = undefined
     await app.getByRole('button', { name: 'Volver a intentarlo' }).click()
-    await expect(app.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Mis casos' })).toBeVisible()
     expect(await app.evaluate(() => sessionStorage.getItem('mystery.relogin'))).toBeNull()
   })
 })
@@ -255,7 +255,7 @@ test.describe('lazy chunks', () => {
     const urls = scripts(app)
     await app.goto('/signin')
     await app.getByRole('button', { name: 'Continuar con Google' }).click()
-    await expect(app.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Mis casos' })).toBeVisible()
     expect(urls.filter((u) => /\/assets\/CaseList-/.test(u))).not.toHaveLength(0)
     expect(urls.filter((u) => other.test(u))).toEqual([])
   })

@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api/client'
-import { casesQuery } from '../api/hooks'
+import { casesQuery, catalogueQuery } from '../api/hooks'
 import { IdentityCheck } from '../components/IdentityCheck'
 import { StatusPanel } from '../components/StatusPanel'
 import { config } from '../config'
@@ -89,7 +89,16 @@ export function Session() {
     Promise.all([
       // A failed download is left to the route, as before.
       loadLeadPage(location.pathname).catch(() => undefined),
-      Promise.race([queryClient.prefetchQuery({ ...casesQuery(getTokens), retry: false }), wait(ENTER_MAX_MS)]),
+      Promise.race([
+        Promise.all([
+          queryClient.prefetchQuery({ ...casesQuery(getTokens), retry: false }),
+          // The catalogue pages need the catalogue too: fetch it alongside the cases, not after the gate.
+          location.pathname.startsWith('/lead/catalogo')
+            ? queryClient.prefetchQuery({ ...catalogueQuery(getTokens), retry: false })
+            : undefined,
+        ]),
+        wait(ENTER_MAX_MS),
+      ]),
       wait(ENTER_MS),
     ]),
   )

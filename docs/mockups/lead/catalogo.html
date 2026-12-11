@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo · Mystery</title>
+<link rel="stylesheet" href="catalogo.css?v=7">
+<style>
+  body[data-state="vacio"] .shelf, body[data-state="vacio"] .count { display: none; }
+  body:not([data-state="vacio"]) .status { display: none; }
+</style>
+</head>
+<body>
+<nav class="mock-states" aria-label="Estados de la maqueta"><a href="#default">Catálogo</a><a href="#vacio">Vacío</a></nav>
+<div class="room">
+  <header class="hdr">
+    <a class="brand" href="#">Mystery</a>
+    <nav class="sections" aria-label="Secciones">
+      <a href="mis-casos.html">Mis casos</a>
+      <a href="catalogo.html" aria-current="page">Catálogo</a>
+    </nav>
+    <div class="user">
+      <span class="user__name">Rafa</span>
+      <a class="iconbtn logout" href="#" aria-label="Cerrar sesión"><svg class="icon"><use href="#i-logout"/></svg><span class="logout__text">Cerrar sesión</span></a>
+    </div>
+  </header>
+
+  <main class="page" id="main">
+    <div class="head">
+      <section>
+        <span class="rule-red" aria-hidden="true"></span>
+        <h1 class="display">Catálogo</h1>
+        <p class="lede">Casos para tu próxima noche de investigación. Mira cuántos jugadores admite cada uno y cuánto dura antes de elegir.</p>
+      </section>
+      <p class="count"><strong>05</strong><span class="label">Casos en el archivo</span></p>
+    </div>
+
+    <ul class="shelf" id="shelf"></ul>
+
+    <section class="status" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use href="#i-cabinet"/></svg>
+      <h2>El archivo está vacío por ahora</h2>
+      <p>Todavía no hay casos a la venta. Vuelve pronto: estamos preparando los próximos expedientes.</p>
+      <a class="btn" href="mis-casos.html">Volver a Mis casos</a>
+    </section>
+  </main>
+</div>
+
+<script>
+  const cases = [
+    { k: 'blackwood', ref: 'BLKW2026', title: 'Murder at Blackwood Manor', genre: 'Misterio clásico', players: '4–8', time: '~2 h', level: 2, levelName: 'Media', price: '14,99 €', owned: true },
+    { k: 'canfranc', ref: 'CNFR1928', title: 'El último tren a Canfranc', genre: 'Misterio de época', players: '3–6', time: '~90 min', level: 1, levelName: 'Fácil', price: '12,99 €' },
+    { k: 'niebla', ref: 'NBLA0451', title: 'Niebla en el puerto', genre: 'Noir', players: '4–6', time: '~2 h 30', level: 3, levelName: 'Difícil', price: '16,99 €' },
+    { k: 'hab313', ref: 'HB313XQ7', title: 'Habitación 313', genre: 'Suspense', players: '3–5', time: '~2 h', level: 2, levelName: 'Media', price: '14,99 €' },
+    { k: 'teatro', ref: 'TLNU8832', title: 'Telón: la última función', genre: 'Misterio clásico', players: '5–8', time: '~2 h', level: 3, levelName: 'Difícil', price: '16,99 €' },
+  ];
+  const pips = (n) => `<span class="pips" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+  document.getElementById('shelf').innerHTML = cases.map((c) => `
+    <li class="folder">
+      <span class="folder__tab">${c.genre}</span>
+      <div class="cover" data-cover="${c.k}" data-label="Portada de ${c.title}"></div>
+      <div>
+        <h2 class="folder__title"><a class="folder__link" href="ficha.html">${c.title}</a></h2>
+        <dl class="facts">
+          <div><dt><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span class="sr-only">Jugadores</span></dt><dd>${c.players}</dd></div>
+          <div><dt><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span class="sr-only">Duración</span></dt><dd>${c.time}</dd></div>
+          <div><dt><svg class="icon" aria-hidden="true"><use href="#i-level"/></svg><span class="sr-only">Dificultad</span></dt><dd>${c.levelName}</dd></div>
+        </dl>
+        <div class="ticket">
+          ${c.owned
+            ? `<span class="owned"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>En tu archivo</span>`
+            : `<span class="price"><span class="sr-only">Precio: </span>${c.price}</span>`}
+          <span class="ticket__go" aria-hidden="true"><span>Ver ficha</span><svg class="icon"><use href="#i-next"/></svg></span>
+        </div>
+      </div>
+    </li>`).join('');
+</script>
+<script src="catalogo-covers.js?v=7"></script>
+</body>
+</html>

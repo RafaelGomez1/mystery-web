@@ -9,6 +9,7 @@ import { apiError } from '../test/handlers'
 import { renderRoute } from '../test/render'
 import { server } from '../test/server'
 import DisplayLive, { STAGE_SETTLE_MS } from './DisplayLive'
+import { MOMENT_READY_MS } from './TapeMoment'
 import { sound } from './sound'
 
 const api = (path: string) => `${config.apiBaseUrl}${path}`
@@ -98,17 +99,22 @@ describe('DisplayLive flows', () => {
     input.remove()
   })
 
-  it('shows a hint takeover for a live hint event, which can be closed, and ignores a replayed one', async () => {
+  it('a live hint arrives as a text from the Comisario on the phone, with the message tone; held and replayed hints stay quiet', async () => {
+    const play = vi.spyOn(sound, 'play')
+    let state: object = investigation
     serve()
+    server.use(http.get(api('/v1/api/investigations/inv-1'), () => HttpResponse.json(state)))
     await ready()
-    vi.useFakeTimers({ now: Date.now() + 60_000, shouldAdvanceTime: true })
+    // The hint held on load is already read: no banner, no wake.
+    expect(screen.queryByRole('button', { name: /Mensajes\s*Comisario/ })).not.toBeInTheDocument()
     emit('stage.hintRevealed', { replayed: true })
-    expect(screen.queryByText('Pista 1')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Mensajes\s*Comisario/ })).not.toBeInTheDocument()
+    expect(play).not.toHaveBeenCalledWith('message')
+    state = { ...investigation, currentStage: { ...stage, hints: [...stage.hints, { id: 'h2', number: 2, text: 'Cuenta los pasos.', revealed: true }] } }
     emit('stage.hintRevealed')
-    expect(screen.getByText('Pista 1')).toBeInTheDocument()
-    expect(screen.getByText('Mira la hora.', { selector: '.takeover__text' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
-    expect(screen.queryByText('Pista 1')).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Mensajes\s*Comisario\s*Cuenta los pasos\./ })).toBeInTheDocument()
+    expect(play).toHaveBeenCalledWith('message')
+    expect(screen.queryByText('Pista 2')).not.toBeInTheDocument()
   })
 
   it('a revealed solution plays its tape moment with the walkthrough, which can be closed', async () => {
@@ -128,6 +134,18 @@ describe('DisplayLive flows', () => {
     emit('stage.unlocked')
     expect(await screen.findByText('Etapa 2 de 3 desbloqueada: Nueva etapa')).toBeInTheDocument()
     expect(screen.getByText('02')).toBeInTheDocument()
+  })
+
+  it('keeps showing the old stage while the new one waits for its tape moment', async () => {
+    serve()
+    await ready()
+    // Someone just used the controller: the moment is held back for a while, the new stage is already read.
+    fireEvent.keyDown(window, { key: 'x' })
+    server.use(http.get(api('/v1/api/investigations/inv-1'), () => HttpResponse.json({ ...investigation, currentStage: { ...stage, id: 's2', number: 2, title: 'Nueva etapa' } })))
+    emit('stage.unlocked')
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(document.querySelector('.band__title')).toHaveTextContent('La llamada')
+    expect(screen.queryByText('Etapa 2 de 3 desbloqueada: Nueva etapa')).not.toBeInTheDocument()
   })
 
   it('a new stage moves to the evidences view', async () => {
@@ -183,7 +201,8 @@ describe('DisplayLive flows', () => {
       emit('phone.messageReceived')
       expect(play).not.toHaveBeenCalledWith('message')
       release()
-      await waitFor(() => expect(play).toHaveBeenCalledWith('message'))
+      // The tone also waits for the unlock moment (here skipped: the stage never changed in this fixture).
+      await waitFor(() => expect(play).toHaveBeenCalledWith('message'), { timeout: MOMENT_READY_MS + 2500 })
     })
 
     it('never waits longer than the settle time when the stage cannot be read', async () => {
@@ -194,7 +213,7 @@ describe('DisplayLive flows', () => {
       emit('stage.unlocked')
       emit('phone.messageReceived')
       expect(play).not.toHaveBeenCalledWith('message')
-      await waitFor(() => expect(play).toHaveBeenCalledWith('message'), { timeout: STAGE_SETTLE_MS + 1500 })
+      await waitFor(() => expect(play).toHaveBeenCalledWith('message'), { timeout: STAGE_SETTLE_MS + MOMENT_READY_MS + 2500 })
     })
 
     it('plays at once when no stage change is pending', async () => {

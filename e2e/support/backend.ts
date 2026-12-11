@@ -18,6 +18,17 @@ export const CHARACTERS = [
 ]
 export const CULPRIT = 'c3'
 
+/** The live catalogue: c1 and c2 are already in the Lead's archive. */
+export const CATALOGUE = [
+  { id: 'a1', caseReference: 'c1', title: 'El último tren a Chamartín', price: { amountMinor: 1299, currency: 'EUR' }, genre: 'Misterio de época', players: { min: 3, max: 6 }, durationMinutes: 90, difficulty: 'Fácil' },
+  { id: 'a2', caseReference: 'c2', title: 'Veneno en el Teatro Real', price: { amountMinor: 1499, currency: 'EUR' }, genre: 'Misterio clásico', players: { min: 4, max: 8 }, durationMinutes: 120, difficulty: 'Media' },
+  {
+    id: 'a3', caseReference: 'NBLA0451', title: 'Niebla en el puerto', price: { amountMinor: 1699, currency: 'EUR' }, genre: 'Noir', players: { min: 4, max: 6 }, durationMinutes: 150, difficulty: 'Difícil',
+    synopsis: 'Vigo, noviembre de 1954. La sirena del muelle suena a las tres de la madrugada y, cuando la niebla se levanta, el capataz aparece flotando junto a la grúa número cuatro.\n\nTenéis una noche para reconstruir lo que pasó entre la taberna, la lonja y el carguero que zarpa al amanecer.',
+  },
+  { id: 'a4', caseReference: 'TLNU8832', title: 'Telón: la última función', price: { amountMinor: 1699, currency: 'EUR' } },
+]
+
 /** The seat routes of the API: each read needs `?seat=`. */
 const SEAT_PATHS = /\/v1\/api\/(investigations\/[^/]+(\/(events|phone|evidences|culprit|board|members))?|cases\/[^/]+\/characters)$/
 
@@ -41,6 +52,8 @@ export class FakeBackend {
   calls: { method: string; path: string; body?: unknown; auth?: string }[] = []
   /** Hint for the display seat cookie: seat routes need a registered member. */
   seats = new Set<string>()
+  /** Catalogue cases bought in this test (POST /v1/api/cases), added to the archive. */
+  bought: string[] = []
 
   private page: Page
   constructor(page: Page) {
@@ -120,9 +133,18 @@ export class FakeBackend {
     if (method === 'POST' && path === '/v1/api/users') return this.json(route, { id: 'u1', email: 'lead@example.com', givenName: 'Lucía' })
     if (method === 'GET' && path === '/v1/api/cases')
       return this.json(route, [
+        ...this.bought.map((ref) => ({ id: `case-${ref}`, caseReference: ref, title: CATALOGUE.find((c) => c.caseReference === ref)!.title, purchasedAt: '2026-12-11T10:00:00Z', coverUrl: '' })),
         { id: CASE_ID, caseReference: 'c1', title: 'El último tren a Chamartín', purchasedAt: '2026-11-21T18:30:00Z', coverUrl: '' },
         { id: '2c1e7cde-ccfe-4c3e-8c6e-bc9e0cce5cfe', caseReference: 'c2', title: 'Veneno en el Teatro Real', purchasedAt: '2026-10-03T10:00:00Z', coverUrl: '' },
       ])
+    if (method === 'GET' && path === '/v1/api/catalogue/cases') return this.json(route, CATALOGUE)
+    if (method === 'POST' && path === '/v1/api/cases') {
+      const ref = (body as { caseReference: string }).caseReference
+      if (!CATALOGUE.some((c) => c.caseReference === ref)) return err(404, 'CATALOGUE_CASE_NOT_FOUND')
+      const already = ref === 'c1' || ref === 'c2' || this.bought.includes(ref)
+      if (!already) this.bought.push(ref)
+      return this.json(route, { id: `case-${ref}` }, already ? 200 : 201)
+    }
     if (method === 'POST' && path === '/v1/api/investigations')
       return this.json(route, { id: INVESTIGATION_ID, caseId: (body as { caseId: string }).caseId, userId: 'u1', displayCode: DISPLAY_CODE, status: 'ONGOING', startedAt: '2026-12-06T18:00:00Z', progress: { stage: 's1', hintsUsed: 0 } })
     if (method === 'POST' && path.endsWith('/members/lead')) return this.json(route, this.members[0])
@@ -199,7 +221,7 @@ export class FakeBackend {
       return route.fulfill({ status: 204 })
     }
     if (method === 'GET' && path.endsWith('/culprit')) {
-      if (!(this.status === 'FINISHED' && this.attemptsLeft === 0)) return err(409, 'ACCUSATION_ATTEMPTS_NOT_EXHAUSTED')
+      if (this.status !== 'FINISHED') return err(409, 'INVESTIGATION_NOT_FINISHED')
       return this.json(route, { culprit: { id: CULPRIT, name: 'Don Aurelio' }, walkthrough: STAGES[STAGES.length - 1].solution })
     }
     if (method === 'POST' && path.endsWith('/solve')) {

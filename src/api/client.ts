@@ -1,6 +1,8 @@
 import { config } from '../config'
 import {
   previewCases,
+  previewCatalogue,
+  previewBuyCase,
   previewGame,
   previewInviteCode,
   previewBoard,
@@ -18,6 +20,22 @@ import type { SeatRole } from '../seat/seatStore'
 import type { components } from './schema'
 
 export type CaseSummary = components['schemas']['CaseSummaryResponse']
+export type CaseCreated = components['schemas']['CaseCreatedResponse']
+export type Price = components['schemas']['PriceResponse']
+/**
+ * A live catalogue case as the UI reads it. The API sends only `id`, `caseReference`, `title` and `price` today; the
+ * other fields are the ones `docs/design-brief-catalogue.md` asks the backend for, optional until they ship. Genre
+ * and difficulty are shown as the backend words them.
+ */
+export type CatalogueCase = components['schemas']['CatalogueCaseSummaryResponse'] & {
+  coverUrl?: string
+  genre?: string
+  players?: { min: number; max: number }
+  durationMinutes?: number
+  difficulty?: string
+  /** Paragraphs separated by blank lines. */
+  synopsis?: string
+}
 export type UserResponse = components['schemas']['UserResponse']
 export type InvestigationResponse = components['schemas']['InvestigationResponse']
 export type InvestigationState = components['schemas']['InvestigationStateResponse']
@@ -27,11 +45,7 @@ export type BoardNotes = components['schemas']['BoardNotesResponse']
 export type BoardNote = components['schemas']['BoardNoteResponse']
 export type Character = components['schemas']['CaseCharacterResponse']
 export type PhoneEntry = components['schemas']['PhoneEntryResponse']
-/**
- * `walkthrough` (how the room gets to the solution) is coming in the backend PR that adds it to every stage; until the
- * schema is regenerated it is declared here, optional, so the Display can show it as soon as the API sends it.
- */
-export type CurrentStage = components['schemas']['CurrentStageResponse'] & { walkthrough?: string }
+export type CurrentStage = components['schemas']['CurrentStageResponse']
 export type StageHint = components['schemas']['StageHintResponse']
 export type Evidence = components['schemas']['InvestigationEvidenceResponse']
 export type Culprit = components['schemas']['CulpritResponse']
@@ -110,6 +124,10 @@ const realApi = {
   registerUser: (token: string, idToken: string) =>
     bearerFetch<UserResponse>('/v1/api/users', token, { method: 'POST', headers: { 'X-Id-Token': idToken } }),
   searchCases: (token: string) => bearerFetch<CaseSummary[]>('/v1/api/cases', token),
+  searchCatalogue: (token: string) => bearerFetch<CatalogueCase[]>('/v1/api/catalogue/cases', token),
+  /** Buying, for now: the API gives the user a copy (201), or answers 200 with the copy they already have. */
+  createCase: (token: string, caseReference: string) =>
+    bearerFetch<CaseCreated>('/v1/api/cases', token, { method: 'POST', body: { caseReference } }),
   createInvestigation: (token: string, caseId: string) =>
     bearerFetch<InvestigationResponse>('/v1/api/investigations', token, { method: 'POST', body: { caseId } }),
   // Bearer to authenticate, but 'include' so the browser stores (and later resends) the part-<id> Set-Cookie.
@@ -154,7 +172,8 @@ const realApi = {
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/solve`, token, { method: 'POST', body: { characterId } }),
   startAccusation: (token: string, investigationId: string) =>
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/accusation/start`, token, { method: 'POST' }),
-  findCulprit: (investigationId: string) => seatFetch<Culprit>('DISPLAY', `/v1/api/investigations/${investigationId}/culprit`),
+  /** Every seat reads it once the investigation is finished, solved or with the attempts used up. */
+  findCulprit: (role: SeatRole, investigationId: string) => seatFetch<Culprit>(role, `/v1/api/investigations/${investigationId}/culprit`),
   abandon: (token: string, investigationId: string) =>
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/abandon`, token, { method: 'POST' }),
   revealHint: (token: string, investigationId: string, stageId: string, hintId: string) =>
@@ -171,7 +190,10 @@ const realApi = {
 
 const previewApi: typeof realApi = {
   registerUser: async () => previewUser,
-  searchCases: async () => previewCases,
+  // A copy, like a real response: the preview purchase adds to the array in place.
+  searchCases: async () => [...previewCases],
+  searchCatalogue: async () => previewCatalogue,
+  createCase: async (_token, caseReference) => previewBuyCase(caseReference),
   createInvestigation: async (_token, caseId) => previewInvestigation(caseId),
   registerLead: async (_token, investigationId) => previewMember(investigationId),
   registerDisplay: async (displayCode) => previewDisplayMember(displayCode),

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Móvil · Final del caso (mockup)</title>
+<meta name="claude:search" content="Design mockup of the end of a detective board game on a player's phone. A full-screen sheet stamps the culprit's polaroid as case closed or unsolved, then shows the written walkthrough of how the crime happened. Dark noir look; a toolbar switches between the host and player phone, outcomes and text lengths.">
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../lead/desk-v3.css">
+<link rel="stylesheet" href="detective.css">
+<style>
+  /* Phone finale (mockup): the VerdictSheet grows into the ending. Lead and Detective get the same sheet. */
+  [hidden] { display: none !important; }
+  ::selection { background: var(--c-brass); color: var(--c-on-brass); }
+
+  .fin { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgb(15 15 15 / 0.96); }
+  .fin__sheet { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; background: var(--c-desk); overflow: hidden; }
+  .fin__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--c-line) transparent; }
+
+  /* the hero: the culprit's print on felt, under the lamp */
+  .fin__hero { position: relative; display: grid; justify-items: center; gap: var(--s-3); padding: var(--s-7) var(--s-4) var(--s-5); text-align: center;
+    background: radial-gradient(85% 70% at 50% 38%, #2a2b28, var(--felt) 60%, #141513); border-bottom: 1px solid var(--felt-edge); overflow: hidden; }
+  [data-end="exhausted"] .fin__hero { background: radial-gradient(52% 48% at 50% 40%, #3a352d 0, #1b1b19 60%, #0b0b0a); }
+  .tack { position: absolute; z-index: 3; left: 50%; top: -0.5rem; width: 1rem; height: 1rem; margin-left: -0.5rem; border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #fff6c4, var(--c-brass) 52%, #8a7019); box-shadow: 0.15rem 0.3rem 0.35rem rgb(0 0 0 / 0.55); }
+  .fpol { position: relative; margin: 0; width: min(58vw, 14rem); aspect-ratio: 88 / 107; rotate: -2.5deg; box-shadow: none;
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0.4rem 1.2rem 1.4rem rgb(0 0 0 / 0.6)); }
+  .fpol figcaption { font-size: 1.6rem; }
+  .fpol.is-unknown img { visibility: hidden; }
+  .fstamp { position: absolute; z-index: 2; left: 50%; top: 43%; translate: -50% -50%; rotate: -9deg; white-space: nowrap;
+    font: 400 2.3rem/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.1em 0.38em 0.06em; }
+  [data-end="solved"] .fstamp { color: var(--c-on-brass); background: var(--c-brass); border: 0.12em solid var(--c-on-brass); box-shadow: 0 0.3rem 0.6rem rgb(0 0 0 / 0.35); }
+  [data-end="exhausted"] .fstamp { color: #a3221b; border: 0.12em solid #a3221b; background: rgb(216 216 213 / 0.78); rotate: 7deg; top: 40%;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 1.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 10rem auto;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 1.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 10rem auto; }
+  .fin__named { margin-top: var(--s-4); font: 400 2rem/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; text-wrap: balance; }
+  [data-end="solved"] .fin__named { color: var(--c-brass); }
+  .fin__tried { font: 400 0.8125rem/1.5 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); max-width: 22rem; text-wrap: balance; }
+
+  /* the walkthrough: plain, comfortable reading */
+  .fin__walk { padding: var(--s-6) var(--s-5) var(--s-7); max-width: 40rem; margin: 0 auto; }
+  .fin__walk h2 { font: 400 2.5rem/0.95 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; }
+  .fin__walk .rule-red { margin: var(--s-3) 0 var(--s-5); }
+  .fin__walk p { font-size: 1.0625rem; line-height: 1.6; text-wrap: pretty; }
+  .fin__walk p + p { margin-top: 0.9em; }
+  .fin__note { display: grid; gap: var(--s-3); justify-items: start; padding: var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); }
+  .fin__foot { padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--c-rule); background: var(--c-desk); }
+
+  /* tablet and laptop (the Lead's desk): a sheet over the desk, not the whole screen */
+  @media (min-width: 768px) {
+    .fin__sheet { width: min(92vw, 40rem); height: min(92dvh, 56rem); border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: var(--shadow-lift); }
+    .fpol { width: 13rem; }
+  }
+
+  /* the closed case, after the sheet is closed: the walkthrough stays one tap away */
+  .closed { display: grid; gap: var(--s-4); justify-items: start; max-width: 40rem; padding: var(--s-6) 0; }
+  .closed p { color: var(--c-text-muted); font-size: 1.0625rem; }
+  .closed .row { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+  @media (max-width: 900px) { .app { grid-template-columns: minmax(0, 1fr); } .rail { display: none; } main { padding: var(--s-4); } }
+</style>
+<script src="../shared/cast.js"></script>
+</head>
+<body data-role="detective" data-end="solved" data-walk="typical" data-reduced="off" data-read="ok">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 6.5a3.2 3.2 0 0 1 0 6M18 14.3c1.8.9 3 2.7 3 5.7"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <span class="brand">Mystery</span>
+    <div class="chips"><span class="who" id="who">Detective Sharp Wren</span><span class="muted">Emisión terminada</span></div>
+  </header>
+  <aside class="rail">
+    <nav class="nav" aria-label="Secciones">
+      <a href="#" aria-current="page"><svg class="icon"><use href="#i-folder"/></svg>Evidencias</a>
+      <a href="#"><svg class="icon"><use href="#i-people"/></svg>Sospechosos</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="page">
+      <section class="closed" aria-labelledby="closed-title">
+        <span class="rule-red" aria-hidden="true"></span>
+        <h1 class="display" id="closed-title">Caso cerrado</h1>
+        <p id="closed-text">Fue Clara Finch. Gracias por jugar.</p>
+        <div class="row">
+          <button type="button" class="btn btn--primary" id="reopen"><svg class="icon"><use href="#i-doc"/></svg>Leer «Así fue»</button>
+          <a class="btn" href="#" id="lead-back" hidden>Volver a mis casos</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="fin" id="fin" role="dialog" aria-modal="true" aria-labelledby="fin-named">
+  <div class="fin__sheet">
+    <div class="fin__scroll" id="scroll">
+      <div class="fin__hero" id="hero">
+        <figure class="polaroid fpol" id="fpol">
+          <span class="tack" aria-hidden="true"></span>
+          <img id="fpol-img" alt="">
+          <figcaption id="fpol-name"></figcaption>
+          <span class="fstamp" id="fstamp"></span>
+        </figure>
+        <p class="fin__named" id="fin-named"></p>
+        <p class="fin__tried" id="tried"></p>
+      </div>
+      <section class="fin__walk" id="walk" aria-labelledby="walk-title">
+        <h2 id="walk-title">Así fue</h2>
+        <span class="rule-red" aria-hidden="true"></span>
+        <div id="walk-body"></div>
+        <div class="fin__note" id="note" hidden>
+          <p>No hemos podido leer quién fue.</p>
+          <button type="button" class="btn" id="retry">Reintentar</button>
+        </div>
+      </section>
+    </div>
+    <div class="fin__foot"><button type="button" class="btn btn--primary btn--block" id="close">Cerrar</button></div>
+  </div>
+</div>
+<p class="sr-only" role="status" aria-live="polite" id="announce"></p>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Quién</b>
+  <button type="button" data-set="role:detective">Detective</button>
+  <button type="button" data-set="role:lead">Lead</button>
+  <span class="sep"></span>
+  <b>Final</b>
+  <button type="button" data-set="end:solved">Resuelto</button>
+  <button type="button" data-set="end:exhausted">Sin resolver</button>
+  <button type="button" id="play">Reproducir</button>
+  <span class="sep"></span>
+  <b>Así fue</b>
+  <button type="button" data-set="walk:short">Corto</button>
+  <button type="button" data-set="walk:typical">Normal</button>
+  <button type="button" data-set="walk:long">Largo</button>
+  <button type="button" data-set="walk:none">Sin texto</button>
+  <button type="button" data-set="read:fail">Lectura falla</button>
+  <button type="button" data-set="read:ok">Lectura OK</button>
+  <span class="sep"></span>
+  <button type="button" data-set="reduced:off">Movimiento</button>
+  <button type="button" data-set="reduced:on">Reducido</button>
+  <span class="sep"></span><small>H oculta esta barra</small>
+</div>
+
+<script>
+{
+  const $ = (s) => document.querySelector(s)
+  const body = document.body
+  const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)', SNAP = 'cubic-bezier(0.25, 1.45, 0.45, 1)', STAMP = 'cubic-bezier(0.2, 0.9, 0.3, 1.15)'
+  const reduced = () => body.dataset.reduced === 'on' || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const CULPRIT = 'clara', BEFORE = ['bob', 'desmond'], LAST = 'felix'
+  const name = (id) => BY_ID[id].name
+  const WALK = {
+    short: ['Clara Finch hizo la llamada de las 3:12 desde la cabina del andén 4 para tener coartada: a esa hora ya estaba en la estación, no en casa.'],
+    typical: [
+      'La llamada de las 3:12 no se hizo desde casa de Clara Finch, como ella dijo, sino desde la cabina del andén 4: el único número de la estación que empieza por 91.',
+      'Esa noche el revisor no estaba de servicio. Nadie más podía tocar la validadora, y aun así el billete de Elvira se validó a las 2:58. Lo validó Clara, con el abono que había cogido del abrigo de Elvira.',
+      'El barro de sus botas es del camino de la cantera, el único que lleva al andén sin pasar por la taquilla. Por eso nadie la vio entrar.',
+      'Cuando el tren llegó vacío, Clara ya había vuelto a casa. La página arrancada del registro era la de su propia entrada.',
+    ],
+    long: [
+      'La llamada de las 3:12 no se hizo desde casa de Clara Finch, como ella declaró, sino desde la cabina del andén 4. El registro de la centralita lo confirma: es el único número de la estación que empieza por 91, y la llamada duró apenas once segundos, lo justo para dar el aviso y colgar.',
+      'Esa noche el revisor no estaba de servicio: su turno se había cambiado a última hora, y el cuadrante de la taquilla lo demuestra. Nadie más podía tocar la validadora y, aun así, el billete de Elvira se validó a las 2:58.',
+      'Lo validó Clara, con el abono que había sacado del abrigo de Elvira durante la cena. La segunda llave encontrada en ese abrigo es la del cuarto del jefe de estación, donde se guardan los abonos de los empleados.',
+      'El barro de sus botas es arcilla roja del camino de la cantera, el único acceso al andén que no pasa por delante de la taquilla. Por eso Bob Harlow, que estuvo allí toda la noche, juró no haber visto a nadie.',
+      'Desmond Hale mintió sobre la hora a la que salió del bar, pero por otra razón: no quería que su mujer supiera dónde había estado. Su coartada se sostiene con el ticket del taxi.',
+      'La página arrancada del registro de entradas era la de las 2:40, la única en la que aparecía el nombre de Clara.',
+      'Cuando el tren llegó vacío a las 3:15, Clara ya volvía a casa por la cantera. Llamó desde la cabina para que la policía encontrara el andén antes de que ella apareciera en ninguna parte.',
+      'El motivo estaba en la carta de Elvira: iba a contarle a la compañía lo de los abonos falsos, y Clara era quien los vendía.',
+    ],
+    none: [],
+  }
+
+  function render() {
+    const solved = body.dataset.end === 'solved'
+    const failed = body.dataset.read === 'fail'
+    const known = solved || !failed
+    const lead = body.dataset.role === 'lead'
+    $('#who').textContent = lead ? 'Lead · Tu mesa' : 'Detective Sharp Wren'
+    $('#lead-back').hidden = !lead
+    $('#fpol').classList.toggle('is-unknown', !known)
+    $('#fpol-img').src = portrait(BY_ID[CULPRIT])
+    $('#fpol-name').textContent = known ? name(CULPRIT) : 'Sin identificar'
+    $('#fstamp').textContent = 'Culpable'
+    $('#fin-named').textContent = solved ? 'Acertasteis al 3.er intento' : 'Se han gastado los 3 intentos'
+    const accused = solved ? BEFORE : [...BEFORE, LAST]
+    $('#tried').textContent = solved ? `Antes: ${accused.map(name).join(' · ')}` : `Acusasteis a ${accused.map(name).join(', ').replace(/, ([^,]*)$/, ' y $1')}`
+    const paras = WALK[body.dataset.walk]
+    $('#walk').hidden = known && paras.length === 0
+    $('#walk-body').hidden = failed
+    $('#note').hidden = !failed
+    $('#walk-body').innerHTML = paras.map((p) => `<p>${p}</p>`).join('')
+    $('#closed-title').textContent = solved ? 'Caso cerrado' : 'Caso sin resolver'
+    $('#closed-text').textContent = known ? `Fue ${name(CULPRIT)}. ${solved ? 'Lo resolvisteis.' : 'Esta vez se os escapó.'}` : 'No hemos podido leer quién fue.'
+    $('#reopen').hidden = paras.length === 0
+    $('#announce').textContent = `${solved ? 'Caso resuelto' : 'Caso sin resolver'}.${known ? ` Fue ${name(CULPRIT)}.` : ''}`
+    $('#scroll').scrollTop = 0
+  }
+
+  let running = []
+  const anim = (el, kf, opts) => { const a = el.animate(kf, { easing: EASE, fill: 'both', ...opts }); running.push(a); return a }
+  function play() {
+    running.forEach((a) => a.cancel()); running = []
+    render()
+    $('#fin').hidden = false
+    if (reduced()) { anim($('#fin'), [{ opacity: 0 }, { opacity: 1 }], { duration: 300 }); return }
+    const solved = body.dataset.end === 'solved'
+    const parts = ['#fin-named', '#tried', '#walk'].map($)
+    anim($('#fin'), [{ opacity: 0 }, { opacity: 1 }], { duration: 200 })
+    if (solved) {
+      // the print is slapped onto the felt, then the stamp, with a buzz in the hand
+      anim($('#fpol'), [{ translate: '0 -60vh', rotate: '-14deg', scale: 1.1 }, { translate: '0 0', rotate: '-2.5deg', scale: 1 }], { duration: 560, delay: 120, easing: SNAP })
+      anim($('#fstamp'), [{ opacity: 0, scale: 2.3 }, { opacity: 1, scale: 1 }], { duration: 320, delay: 760, easing: STAMP })
+      setTimeout(() => navigator.vibrate?.([60, 40, 120]), 760)
+    } else {
+      // the lamp fails, one light comes up on the print, then the worn stamp
+      anim($('#hero'), [{ filter: 'brightness(0.15)' }, { filter: 'brightness(0.6)', offset: 0.2 }, { filter: 'brightness(0.1)', offset: 0.35 }, { filter: 'brightness(0.1)', offset: 0.6 }, { filter: 'brightness(1)' }], { duration: 900, easing: 'steps(1, end)' })
+      anim($('#fpol'), [{ opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1 }], { duration: 420, delay: 540 })
+      anim($('#fstamp'), [{ opacity: 0, scale: 2.2 }, { opacity: 1, scale: 1 }], { duration: 340, delay: 1050, easing: STAMP })
+      setTimeout(() => navigator.vibrate?.([200]), 1050)
+    }
+    parts.forEach((el, i) => anim(el, [{ opacity: 0, translate: '0 0.75rem' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 1250 + i * 120 }))
+  }
+
+  $('#play').addEventListener('click', play)
+  $('#close').addEventListener('click', () => { $('#fin').hidden = true })
+  $('#reopen').addEventListener('click', () => { running.forEach((a) => a.cancel()); render(); $('#fin').hidden = false; $('#walk').scrollIntoView() })
+  $('#retry').addEventListener('click', () => { body.dataset.read = 'ok'; render() })
+  document.querySelectorAll('.mock-bar [data-set]').forEach((b) => b.addEventListener('click', () => setTimeout(render)))
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#fin').hidden = true })
+  document.addEventListener('DOMContentLoaded', render)
+}
+</script>
+</body>
+</html>

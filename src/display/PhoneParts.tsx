@@ -103,7 +103,7 @@ export function PhoneAvatar({ who, characters }: { who: Who; characters: PhoneCh
     return <img className="ph-avatar" src={character.imageUrl} alt={t('display.phone.avatarOf', { name: who.name })} />
   }
   return (
-    <span className={`ph-avatar ph-avatar--${who.known ? 'initial' : 'unknown'}`} aria-hidden="true">
+    <span className={`ph-avatar ph-avatar--${who.chief ? 'chief' : who.known ? 'initial' : 'unknown'}`} aria-hidden="true">
       {who.known ? who.name.trim().charAt(0).toUpperCase() : <PhIconUser size="62%" />}
     </span>
   )

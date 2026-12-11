@@ -1,0 +1,130 @@
+/* The case finale: the culprit's print stamped "Culpable", the end of the accusation board on the wall (the print
+   pinned beside the "Así fue" report), the moment that leads there, and the sheet on the phones.
+   Object colours (stamp ink, paper) as in docs/noir-theme.md; no new tokens. */
+
+/* ---------- the print ---------- */
+.finale-print { --tilt: -2.5deg; }
+.finale-print--exhausted { --tilt: 1.5deg; }
+.finale-print .polaroid__photo:empty { background: #3a3a38; }
+.finale-stamp {
+  position: absolute; z-index: 3; left: 50%; top: 40%; translate: -50% -50%; rotate: -9deg; white-space: nowrap; pointer-events: none;
+  padding: 0.08em 0.36em 0.04em; font: 400 clamp(1rem, 19cqi, 4rem)/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--c-on-brass); background: var(--c-brass); border: 0.12em solid var(--c-on-brass); border-radius: 3px;
+  box-shadow: 0 0.3em 0.6em rgb(0 0 0 / 0.35);
+}
+/* the attempts ran out: worn stamp ink, pressed into the photo */
+.finale-print--exhausted .finale-stamp {
+  rotate: 7deg; color: var(--c-stamp-ink); background: rgb(216 216 213 / 0.78); border-color: var(--c-stamp-ink); box-shadow: none;
+  -webkit-mask: var(--finale-wear) 0 0 / 9em auto;
+  mask: var(--finale-wear) 0 0 / 9em auto;
+}
+:root {
+  --finale-wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 1.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- the wall: the end of the accusation board ---------- */
+.acc.is-final { align-items: stretch; justify-content: center; }
+.acc.is-final.is-exhausted { background: radial-gradient(44% 62% at 24% 52%, #34302a 0, #1a1a18 55%, #0d0d0c 100%); }
+.fboard { container-type: size; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr); align-items: center; gap: var(--s-7); padding: var(--s-5) var(--s-6) var(--s-5) var(--s-7); }
+.fboard.is-solo { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.fboard__who { display: grid; justify-items: center; gap: var(--s-3); text-align: center; }
+/* the print, its line and the names below always fit the board's height */
+.fboard__who .finale-print { width: min(100%, 19rem, 62cqh * 88 / 107); }
+.fboard.is-arriving .finale-print { visibility: hidden; }
+.fboard.is-arriving :is(.fboard__line, .fboard__tried, .report) { opacity: 0; }
+.fboard__line { margin-top: var(--s-3); font: 400 min(var(--fs-2xl), 6cqh)/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--c-brass); text-wrap: balance; transition: opacity var(--t-slow) var(--ease-out); }
+.fboard__tried { max-width: 26rem; font: 400 var(--fs-sm)/1.45 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); text-wrap: balance; transition: opacity var(--t-slow) var(--ease-out) 150ms; }
+
+/* the report: a typed sheet pinned to the felt, beside the print */
+.report { position: relative; align-self: center; min-height: 62%; max-height: 100%; display: flex; flex-direction: column;
+  background: var(--c-paper); color: var(--c-ink); rotate: 0.7deg; box-shadow: 0 1px 1px rgb(0 0 0 / 0.4), 0.4rem 1.4rem 2.4rem rgb(0 0 0 / 0.55);
+  transition: opacity var(--t-slow) var(--ease-out), translate var(--t-slow) var(--ease-out); }
+.fboard.is-arriving .report { translate: 4rem 1rem; }
+.report > .tack { position: absolute; z-index: 2; left: 50%; top: -0.55rem; width: 1.4rem; height: auto; translate: -50% 0; }
+.report__head { margin: var(--s-6) var(--s-7) 0; padding-bottom: var(--s-3); border-bottom: 2px solid var(--c-ink); }
+.report__title { font: 400 calc(var(--fs-2xl) * 1.35)/0.9 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; color: var(--c-ink-red); }
+.report__body { min-height: 0; overflow-y: auto; padding: var(--s-5) var(--s-7) var(--s-6); scrollbar-width: thin; scrollbar-color: var(--c-line) transparent;
+  -webkit-mask: linear-gradient(#000 calc(100% - 2.5rem), transparent); mask: linear-gradient(#000 calc(100% - 2.5rem), transparent); }
+.report__body:focus-visible { outline: 3px solid var(--c-on-brass); outline-offset: -3px; }
+.report__body p { max-width: 62ch; font-size: var(--fs-lg); line-height: 1.5; text-wrap: pretty; }
+.report__body p + p { margin-top: 0.75em; }
+.report__body[data-size='sm'] p { font-size: var(--fs-md); }
+.report__body p.is-fading { animation: finale-fade 500ms var(--ease-out) both; }
+.report__body p.is-typing::after { content: ''; display: inline-block; width: 0.5em; height: 1.05em; margin-left: 0.08em; vertical-align: -0.15em; background: var(--c-ink); animation: finale-caret 900ms steps(1) infinite; }
+.report__note { margin: var(--s-5) var(--s-7) var(--s-6); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); font-size: var(--fs-lg); }
+.report__note .btn { color: var(--c-ink); border-color: var(--c-ink); }
+.report ::selection { background: var(--c-brass); color: var(--c-on-brass); }
+@keyframes finale-caret { 50% { opacity: 0; } }
+@keyframes finale-fade { from { opacity: 0; translate: 0 0.5rem; } }
+
+@media (max-width: 899px) {
+  .fboard { container-type: normal; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding: var(--s-5) var(--s-3); }
+  .fboard__who .finale-print { width: min(70%, 14rem); }
+  .fboard__line { font-size: var(--fs-2xl); }
+  .report { min-height: 0; max-height: none; rotate: 0.4deg; }
+  .report__head { margin: var(--s-5) var(--s-4) 0; }
+  .report__body { overflow: visible; padding: var(--s-4) var(--s-4) var(--s-5); -webkit-mask: none; mask: none; }
+  .report__body p { font-size: var(--fs-md); }
+}
+
+/* ---------- the wall: the moment that leads to the end ---------- */
+.finale-moment { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.finale-moment__dark { position: absolute; inset: 0; background: #050505; opacity: 0; }
+.finale-moment__spot { position: absolute; left: 0; top: 0; opacity: 0; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 236 190 / 0.34), rgb(255 226 170 / 0.14) 55%, transparent); mix-blend-mode: screen; }
+.finale-moment__strings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.finale-moment__strings line { stroke: var(--c-string); stroke-width: 0.2rem; stroke-linecap: round; filter: drop-shadow(0.15rem 0.35rem 0.25rem rgb(0 0 0 / 0.6)); }
+.finale-moment .finale-print { position: absolute; margin: 0; }
+.finale-moment .finale-stamp { opacity: 0; }
+.finale-moment__name { position: absolute; translate: -50% 0; margin: 0; opacity: 0; text-align: center; white-space: nowrap;
+  font: 400 calc(var(--fs-2xl) * 1.3)/1 var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; color: var(--c-text); }
+.finale-moment__name small { display: block; margin-bottom: var(--s-2); font: 700 var(--fs-sm)/1 var(--font-mono); letter-spacing: 0.08em; color: var(--c-text-muted); }
+
+/* ---------- phones: the finale sheet ---------- */
+.fsheet { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; background: var(--c-desk); color: var(--c-text); }
+.fsheet[open] { display: flex; flex-direction: column; }
+.fsheet::backdrop { background: rgb(15 15 15 / 0.96); }
+.fsheet__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--c-line) transparent; }
+.fsheet__hero { position: relative; display: grid; justify-items: center; gap: var(--s-3); padding: var(--s-7) var(--s-4) var(--s-5); text-align: center; overflow: hidden;
+  background: radial-gradient(85% 70% at 50% 38%, #2a2b28, var(--c-board) 60%, #141513); border-bottom: 1px solid var(--c-board-edge); }
+.fsheet--exhausted .fsheet__hero { background: radial-gradient(52% 48% at 50% 40%, #3a352d 0, #1b1b19 60%, #0b0b0a); }
+.fsheet__hero .finale-print { width: min(58vw, 14rem); }
+.fsheet__line { margin-top: var(--s-4); font: 400 2rem/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; text-wrap: balance; }
+.fsheet--solved .fsheet__line { color: var(--c-brass); }
+.fsheet__tried { max-width: 22rem; font: 400 var(--fs-xs)/1.5 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); text-wrap: balance; }
+.fsheet__walk { max-width: 40rem; margin: 0 auto; padding: var(--s-6) var(--s-5) var(--s-7); }
+.fsheet__walk h2 { font: 400 2.5rem/0.95 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; }
+.fsheet__walk .rule-red { display: block; width: 3rem; height: 3px; margin: var(--s-3) 0 var(--s-5); background: var(--c-string-solid); }
+.fsheet__walk p { font-size: 1.0625rem; line-height: 1.6; text-wrap: pretty; }
+.fsheet__walk p + p { margin-top: 0.9em; }
+.fsheet__note { display: grid; gap: var(--s-3); justify-items: start; padding: var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); }
+.fsheet__foot { padding: var(--s-3) var(--s-4) calc(var(--s-3) + var(--safe-bottom)); border-top: 1px solid var(--c-rule); background: var(--c-desk); }
+.fsheet__foot .btn { width: 100%; }
+
+/* the live moment, in the hand: about 1.5 s, then the text */
+@media (prefers-reduced-motion: no-preference) {
+  .fsheet.is-live.fsheet--solved .finale-print { animation: fs-drop 560ms cubic-bezier(0.25, 1.45, 0.45, 1) 120ms both; }
+  .fsheet.is-live.fsheet--solved .finale-stamp { animation: fs-stamp 320ms cubic-bezier(0.2, 0.9, 0.3, 1.15) 760ms both; }
+  .fsheet.is-live.fsheet--exhausted .fsheet__hero { animation: fs-lamp 900ms steps(1, end) both; }
+  .fsheet.is-live.fsheet--exhausted .finale-print { animation: fs-rise 420ms var(--ease-out) 540ms both; }
+  .fsheet.is-live.fsheet--exhausted .finale-stamp { animation: fs-stamp 340ms cubic-bezier(0.2, 0.9, 0.3, 1.15) 1050ms both; }
+  .fsheet.is-live :is(.fsheet__line, .fsheet__tried, .fsheet__walk) { animation: fs-up 420ms var(--ease-out) both; }
+  .fsheet.is-live .fsheet__line { animation-delay: 1250ms; }
+  .fsheet.is-live .fsheet__tried { animation-delay: 1370ms; }
+  .fsheet.is-live .fsheet__walk { animation-delay: 1490ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fsheet.is-live { animation: finale-fade 300ms ease-out both; }
+  .report__body p.is-fading { animation: none; }
+}
+@keyframes fs-drop { from { translate: 0 -60vh; rotate: -14deg; scale: 1.1; } }
+@keyframes fs-stamp { from { opacity: 0; scale: 2.3; } }
+@keyframes fs-rise { from { opacity: 0; scale: 0.94; } }
+@keyframes fs-up { from { opacity: 0; translate: 0 0.75rem; } }
+@keyframes fs-lamp { 0% { filter: brightness(0.15); } 20% { filter: brightness(0.6); } 35% { filter: brightness(0.1); } 100% { filter: brightness(1); } }
+
+/* tablet and laptop (the Lead's desk): a sheet over the desk, not the whole screen */
+@media (min-width: 768px) {
+  .fsheet { width: min(92vw, 40rem); height: min(92dvh, 56rem); margin: auto; border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: var(--shadow-lift); }
+  .fsheet__hero .finale-print { width: 13rem; }
+}

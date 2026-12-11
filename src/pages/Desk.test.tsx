@@ -364,6 +364,8 @@ describe('Desk', () => {
     }
     const emitEvent = (type: string, payload: object = {}) =>
       act(() => FakeEventSource.last.emit(type, { type, payload, replayed: false, sequence: 1 }))
+    const culprit = () =>
+      server.use(http.get(api(`/v1/api/investigations/${ID}/culprit`), () => HttpResponse.json({ culprit: { id: 'c3', name: 'Don Aurelio' }, walkthrough: 'La llave.\nEl billete.' })))
 
     it('is not offered before the last stage', async () => {
       seat()
@@ -411,6 +413,7 @@ describe('Desk', () => {
           return new HttpResponse(null, { status: 204 })
         }),
       )
+      culprit()
       renderDesk()
       await confirm('Elvira Montes')
       FakeEventSource.last.open()
@@ -422,10 +425,16 @@ describe('Desk', () => {
       emitEvent('accusation.succeeded', { characterId: 'c3' })
       expect(await screen.findByRole('heading', { name: '¡Caso resuelto!' })).toBeInTheDocument()
       const sheet = await screen.findByRole('dialog', { name: 'Caso resuelto' })
-      expect(await within(sheet).findByText('Don Aurelio')).toBeInTheDocument()
+      expect(await within(sheet).findByText('El billete.')).toBeInTheDocument()
+      expect(sheet).toHaveTextContent('Fue Don Aurelio.')
+      expect(sheet).toHaveTextContent('Acertasteis al segundo intento')
+      expect(sheet).toHaveTextContent('Antes: Elvira Montes')
       expect(bodies).toEqual([{ characterId: 'c1' }, { characterId: 'c3' }])
-      await userEvent.click(within(sheet).getByRole('button', { name: 'Seguir' }))
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Cerrar' }))
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Caso resuelto' })).not.toBeInTheDocument())
+      expect(screen.getByText('Fue Don Aurelio. Habéis señalado al culpable.')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Leer «Así fue»' }))
+      expect(screen.getByRole('dialog', { name: 'Caso resuelto' })).toHaveTextContent('La llave.')
     })
 
     it('keeps who was ruled out after a refresh: the state alone is enough', async () => {
@@ -439,16 +448,28 @@ describe('Desk', () => {
       expect(screen.getAllByText('Queda 1 intento').length).toBeGreaterThan(0)
     })
 
-    it('does not name the culprit when the attempts run out: the room screen does', async () => {
+    it('names who did it and everyone accused when the attempts run out', async () => {
       seat()
-      serve(() => finalState({ left: 0, status: 'FINISHED', accused: ['c1', 'c2', 'c4'] }))
+      culprit()
+      serve(() => finalState({ left: 0, status: 'FINISHED', accused: ['c1', 'c2'] }))
       renderDesk()
       await screen.findByRole('heading', { name: 'Caso sin resolver' })
       FakeEventSource.last.open()
-      emitEvent('accusation.attemptsExhausted', { characterId: 'c4' })
+      emitEvent('accusation.attemptsExhausted', { characterId: 'c2' })
       const sheet = await screen.findByRole('dialog', { name: 'Caso sin resolver' })
-      expect(sheet).toHaveTextContent('Mirad la pantalla de la sala')
-      expect(within(sheet).queryByRole('img')).not.toBeInTheDocument()
+      expect(await within(sheet).findByText('La llave.')).toBeInTheDocument()
+      expect(sheet).toHaveTextContent('Fue Don Aurelio.')
+      expect(sheet).toHaveTextContent('Se han gastado los 3 intentos')
+      expect(sheet).toHaveTextContent('Acusasteis a Elvira Montes y Ramón el revisor')
+    })
+
+    it('a case closed before anyone was accused offers no story', async () => {
+      seat()
+      culprit()
+      serve(() => finalState({ status: 'FINISHED', started: false }))
+      renderDesk()
+      await screen.findByRole('heading', { name: '¡Caso resuelto!' })
+      expect(screen.queryByRole('button', { name: 'Leer «Así fue»' })).not.toBeInTheDocument()
     })
 
     it('ignores a replayed verdict: no sheet after a reconnect', async () => {

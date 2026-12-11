@@ -12,7 +12,7 @@ test('lead: sign in, case list, open a case, desk', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Continuar con Google' }).click()
   await expect(page).toHaveURL(/\/lead$/)
-  await expect(page.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mis casos' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Abrir expediente: El último tren a Chamartín' })).toBeVisible()
   await expectHealthyLayout(page)
 

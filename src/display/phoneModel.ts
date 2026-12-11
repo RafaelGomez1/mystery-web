@@ -17,10 +17,38 @@ export const LIVE_CREDIT_MS = 15_000
 
 /* ---------- who ---------- */
 
-export type Who = { key: string; name: string; characterId?: string; known: boolean }
+export type Who = { key: string; name: string; characterId?: string; known: boolean; chief?: boolean }
+
+/* ---------- hints: texts from the Comisario ---------- */
+
+/** A revealed hint, as the wall keeps it: the phone shows it as a text from the Comisario. */
+export type ChiefHint = { id: string; stageNumber: number; number: number; text: string; receivedAt: string }
+export const CHIEF_KEY = 'chief'
+const HINT_PREFIX = 'hint:'
+/** Hint messages count from here, so they never collide with the numbers of the phone's own entries. */
+const HINT_NUMBER_BASE = 1_000_000
+
+/** The number a hint message takes: stable across reloads, and growing in the order hints are revealed (stage, then hint). */
+export const hintMessageNumber = (hint: Pick<ChiefHint, 'stageNumber' | 'number'>): number => HINT_NUMBER_BASE + hint.stageNumber * 100 + hint.number
+
+/** A hint as a phone message, so it travels the same way as any text. `name` is the Comisario's contact name. */
+export function hintMessage(hint: ChiefHint, name: string): PhoneMessage {
+  return {
+    type: 'message',
+    number: hintMessageNumber(hint),
+    phoneEventId: `${HINT_PREFIX}${hint.id}`,
+    receivedAt: hint.receivedAt,
+    sender: { type: 'unknown', label: name },
+    content: { type: 'text', text: hint.text },
+  }
+}
 
 /** A sender is a known character (grouped by id) or an unknown number (grouped by its label). */
 export function whoOf(entry: PhoneEntry, unknownName: string): Who {
+  if (entry.phoneEventId.startsWith(HINT_PREFIX)) {
+    const label = entry.type === 'message' && entry.sender.type === 'unknown' ? entry.sender.label.trim() : ''
+    return { key: CHIEF_KEY, name: label || unknownName, known: true, chief: true }
+  }
   const s = entry.type === 'call' ? entry.caller : entry.sender
   if (s.type === 'known') return { key: `k:${s.characterId}`, name: s.name, characterId: s.characterId, known: true }
   const label = s.label.trim()
@@ -33,6 +61,8 @@ export type CallStatus = 'answered' | 'missed'
 export type PhoneStore = {
   /** Highest entry number held the first time the phone was read: everything up to it counts as read. */
   baseline: number | null
+  /** Same as `baseline`, for the Comisario's texts: the hints held when the wall first read them. */
+  hintBaseline: number | null
   /** Highest message number read, per thread. */
   read: Record<string, number>
   /** How each live call ended. A call that is not here is "recording available". */
@@ -41,7 +71,7 @@ export type PhoneStore = {
   callsSeen: number
 }
 
-export const emptyStore = (): PhoneStore => ({ baseline: null, read: {}, calls: {}, callsSeen: 0 })
+export const emptyStore = (): PhoneStore => ({ baseline: null, hintBaseline: null, read: {}, calls: {}, callsSeen: 0 })
 
 const storeKey = (investigationId: string) => `mystery.phone.${investigationId}`
 
@@ -59,6 +89,7 @@ export function loadStore(investigationId: string): PhoneStore {
     if (!raw || typeof raw !== 'object') return emptyStore()
     return {
       baseline: typeof raw.baseline === 'number' ? raw.baseline : null,
+      hintBaseline: typeof raw.hintBaseline === 'number' ? raw.hintBaseline : null,
       read: isNumberMap(raw.read) ? raw.read : {},
       calls: isStatusMap(raw.calls) ? raw.calls : {},
       callsSeen: typeof raw.callsSeen === 'number' ? raw.callsSeen : 0,
@@ -81,7 +112,8 @@ export function saveStore(investigationId: string, store: PhoneStore): void {
 export type Thread = { key: string; who: Who; messages: PhoneMessage[]; unread: number; last: PhoneMessage }
 
 export function unreadIn(store: PhoneStore, key: string, messages: PhoneMessage[]): number {
-  const floor = Math.max(store.baseline ?? Infinity, store.read[key] ?? 0)
+  const baseline = key === CHIEF_KEY ? store.hintBaseline : store.baseline
+  const floor = Math.max(baseline ?? Infinity, store.read[key] ?? 0)
   return messages.filter((m) => m.number > floor).length
 }
 
@@ -102,7 +134,7 @@ export function buildThreads(entries: PhoneEntry[], store: PhoneStore, unknownNa
       const sorted = [...messages].sort((a, b) => a.number - b.number)
       return { key, who, messages: sorted, unread: unreadIn(store, key, sorted), last: sorted[sorted.length - 1] }
     })
-    .sort((a, b) => b.last.number - a.last.number)
+    .sort((a, b) => Date.parse(b.last.receivedAt) - Date.parse(a.last.receivedAt) || b.last.number - a.last.number)
 }
 
 /** One line for a conversation row or a notification: the text, or a word for the media. */
