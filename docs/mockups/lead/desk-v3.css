@@ -4,6 +4,10 @@
 .brand { font: 400 1.75rem/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
 .chips { display: flex; align-items: center; gap: var(--s-3); font: 400 0.8125rem/1 var(--font-mono); }
 .chip { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 2.25rem; padding: 0 var(--s-3); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+/* who is at the table: just the people icon and the count; "N en la mesa" stays as its name and tooltip */
+.chip--count { min-width: var(--tap); justify-content: center; border-radius: 999px; padding: 0 var(--s-3) 0 0.625rem; background: none; color: var(--c-text); font: 700 0.9375rem/1 var(--font-mono); cursor: pointer; }
+.chip--count .icon { width: 18px; height: 18px; }
+.chip--count:hover { border-color: var(--c-text-muted); }
 .rail { border-right: 1px solid var(--c-rule); padding: var(--s-4) var(--s-3); }
 .nav { display: grid; gap: var(--s-1); }
 .nav a { position: relative; display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); color: var(--c-text); text-decoration: none; font-size: 0.9375rem; }
@@ -241,6 +245,17 @@ main { min-height: 0; overflow: auto; padding: var(--s-5) var(--s-6); display: f
 .invite__live { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
 .invite__live .timer { font: 700 1.5rem/1 var(--font-mono); }
 .invite__expired { padding: var(--s-2) var(--s-3); border: 1px solid var(--c-string-solid); border-radius: var(--r-md); }
+/* the invite QR in the card (laptop only, as INLINE_QR in the app): a print standing alone, caption under a perforation */
+.qr-inline { display: none; }
+@media (min-width: 761px) {
+  [data-invite="live"] .invite .qr-inline { display: grid; justify-items: center; gap: var(--s-3); margin-top: auto; }
+  [data-invite="live"] .invite .invite__live, [data-invite="live"] .invite .invite__hint { display: none; }
+  .qr-inline__img { width: 11rem; height: 11rem; border-radius: var(--r-sm); image-rendering: pixelated; }
+  .qr-inline__cap { justify-self: stretch; display: flex; align-items: center; gap: var(--s-3); padding-top: var(--s-3); border-top: 1px dashed var(--c-line); }
+  .qr-inline__cap p { flex: 1; display: grid; gap: 0.2rem; min-width: 0; }
+  .qr-inline__title { font: 400 1.25rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+  .qr-inline__hint { font-size: 0.875rem; color: var(--c-text-muted); }
+}
 [data-invite="idle"] :is(.inv-live, .inv-expired), [data-invite="live"] :is(.inv-idle, .inv-expired), [data-invite="expired"] :is(.inv-idle, .inv-live) { display: none; }
 
 /* roster: flat ID badges */

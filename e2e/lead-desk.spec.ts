@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test'
 import { expectHealthyLayout } from './support/checks'
 import { INVESTIGATION_ID } from './support/backend'
 import { expect, test } from './support/fixtures'
@@ -74,8 +75,49 @@ test.describe('desk layout and tabs', () => {
   })
 })
 
+test.describe('briefing', () => {
+  test('opens over the live desk on a first visit, sets the room up and is back from the help icon', async ({ app }) => {
+    await signInAsLead(app, undefined, { firstVisit: true })
+    await openCase(app)
+    const briefing = dialog(app, 'Cómo se juega')
+    await expect(briefing.getByRole('heading', { level: 2, name: 'Tú diriges el caso' })).toBeVisible()
+    await expectNoScroll(briefing)
+    await briefing.getByRole('button', { name: 'Siguiente' }).click()
+    await expect(briefing.getByText('0481')).toBeVisible()
+    await expectNoScroll(briefing)
+    await briefing.getByRole('button', { name: 'Siguiente' }).click()
+    await expect(briefing.getByRole('button', { name: /generar código de invitación/i })).toBeVisible()
+    await expectNoScroll(briefing)
+    await briefing.getByRole('button', { name: 'Siguiente' }).click()
+    await expectNoScroll(briefing)
+    await briefing.getByRole('button', { name: 'Siguiente' }).click()
+    await expectNoScroll(briefing)
+    await briefing.getByRole('button', { name: 'Empezar el caso' }).click()
+    await expect(briefing).toBeHidden()
+    await expect(app.getByText('Etapa 1 de 3')).toBeVisible()
+
+    await app.reload()
+    await expect(app.getByText('Etapa 1 de 3')).toBeVisible()
+    await expect(briefing).toBeHidden()
+    await app.getByRole('button', { name: 'Cómo se juega' }).click()
+    await expect(briefing.getByRole('button', { name: 'Cerrar la guía' })).toBeVisible()
+    await app.keyboard.press('Escape')
+    await expect(briefing).toBeHidden()
+  })
+})
+
+/** Every step must fit its sheet without scrolling, on every viewport (docs/design-brief-lead-briefing.md). */
+async function expectNoScroll(briefing: Locator) {
+  const body = briefing.locator('.brief__body')
+  await expect.poll(() => body.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+}
+
 test.describe('invite panel', () => {
-  test('issues a code into a small QR dialog with no countdown, closes and reopens it', async ({ app, backend }) => {
+  // The QR window is the phone's way; from 760px wide the QR shows in Sala's card (next test).
+  const isPhone = (app: Page) => (app.viewportSize()?.width ?? 0) < 760
+
+  test('on a phone, issues a code into a small QR dialog with no countdown, closes and reopens it', async ({ app, backend }) => {
+    test.skip(!isPhone(app), 'phones only')
     await openDesk(app)
     await openSection(app, 'Sala')
     await expect(app.getByRole('heading', { name: 'Invitar a los detectives' })).toBeVisible()
@@ -107,6 +149,27 @@ test.describe('invite panel', () => {
     await app.keyboard.press('Escape')
     await expect(qr).toBeHidden()
     expect(callsTo(backend, 'POST', /\/invite-code$/)).toHaveLength(1)
+  })
+
+  test('on a laptop or tablet, issues a code into Sala\'s card with no window over the desk', async ({ app, backend }) => {
+    test.skip(isPhone(app), 'laptops, tablets and TVs')
+    await openDesk(app)
+    await openSection(app, 'Sala')
+    await app.getByRole('button', { name: 'Generar código de invitación' }).click()
+
+    const card = app.getByRole('region', { name: 'Invitar a los detectives' })
+    await expect(card.getByRole('img', { name: /Código QR para unirse/ })).toBeVisible()
+    // exact: the closed QR window inside the card has a longer line with the same words
+    await expect(card.getByText('Escanéalo con el móvil', { exact: true })).toBeVisible()
+    await expect(card.getByText('Vale durante 10 minutos.', { exact: true })).toBeVisible()
+    await expect(card.getByRole('button', { name: 'Copiar código' })).toBeVisible()
+    await expect(app.getByRole('dialog', { name: 'Únete a la mesa' })).toBeHidden()
+    // the card's other lines step aside while the QR shows
+    await expect(card.getByRole('button', { name: 'Mostrar QR' })).toBeHidden()
+    await expect(app.getByRole('timer')).toHaveCount(0)
+    await expect(app.getByText(/join#code=/)).toHaveCount(0)
+    expect(callsTo(backend, 'POST', /\/invite-code$/)).toHaveLength(1)
+    await expectHealthyLayout(app)
   })
 
   test('an invite error shows the mapped message', async ({ app, backend }) => {

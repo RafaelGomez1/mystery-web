@@ -8,7 +8,10 @@ import { errorMessage } from '../i18n'
 import { useCases } from '../api/hooks'
 import { useLeadAuth } from '../auth/useLeadAuth'
 import { APP_NAME } from '../config'
-import { IconFolder, IconLogOut, IconMagnifier, IconPeople, IconPin } from '../components/Icons'
+import { IconFolder, IconHelp, IconLogOut, IconMagnifier, IconPeople, IconPin } from '../components/Icons'
+import { IconButton } from '../components/IconButton'
+import { Briefing } from '../components/Briefing'
+import { briefingStore } from '../components/briefingStore'
 import { Board } from '../components/Board'
 import { AbandonButton } from '../components/AbandonButton'
 import { AccusePanel } from '../components/AccusePanel'
@@ -39,6 +42,12 @@ export default function Desk() {
   const { t } = useTranslation()
   const { investigationId = '' } = useParams()
   const [active, setActive] = useState<SectionId>('investigation')
+  // The briefing opens by itself the first time this browser sits at a desk; after that, from the header's "?".
+  const [briefing, setBriefing] = useState<'first' | 'again' | null>(() => (briefingStore.seen() ? null : 'first'))
+  const closeBriefing = () => {
+    briefingStore.markSeen()
+    setBriefing(null)
+  }
   const seat = seatStore.get(investigationId, 'LEAD')
   const displayCode = seatStore.displayCode(investigationId)
 
@@ -202,9 +211,17 @@ export default function Desk() {
       status={
         <>
           <ConnectionLamp state={streamState} />
-          <button type="button" className="chip" onClick={() => select('room')}>
+          <IconButton icon={IconHelp} variant="ghost" label={t('briefing.open')} onClick={() => setBriefing('again')} />
+          {/* just the icon and the number on screen; "N en la mesa" stays as its name and tooltip */}
+          <button
+            type="button"
+            className="chip chip--count"
+            aria-label={t('desk.roomCount', { count: memberCount })}
+            title={t('desk.roomCount', { count: memberCount })}
+            onClick={() => select('room')}
+          >
             <IconPeople size={18} />
-            <span>{t('desk.roomCount', { count: memberCount })}</span>
+            <span>{memberCount}</span>
           </button>
         </>
       }
@@ -323,6 +340,15 @@ export default function Desk() {
             )}
           </DeskPanel>
         ))}
+      {briefing && (
+        <Briefing
+          investigationId={investigationId}
+          displayCode={displayCode}
+          members={members.data ?? []}
+          first={briefing === 'first'}
+          onClose={closeBriefing}
+        />
+      )}
     </DeskShell>
   )
 }

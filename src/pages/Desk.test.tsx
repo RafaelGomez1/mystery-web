@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { briefingStore } from '../components/briefingStore'
 import { config } from '../config'
 import { previewCases } from '../preview/fixtures'
 import { seatStore } from '../seat/seatStore'
@@ -92,8 +93,36 @@ describe('Desk', () => {
     permissions = ALL
     FakeEventSource.reset()
     vi.stubGlobal('EventSource', FakeEventSource)
+    // The desk as a returning Lead sees it; the first-visit briefing has its own tests below.
+    briefingStore.markSeen()
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it('opens the briefing the first time this browser sits at a desk, and not again once closed', async () => {
+    localStorage.clear()
+    seat()
+    serve(() => state())
+    const view = renderDesk()
+    const briefing = await screen.findByRole('dialog', { name: 'Cómo se juega' })
+    await userEvent.click(within(briefing).getByRole('button', { name: 'Saltar' }))
+    expect(screen.queryByRole('dialog', { name: 'Cómo se juega' })).not.toBeInTheDocument()
+    expect(briefingStore.seen()).toBe(true)
+    view.unmount()
+    renderDesk()
+    expect(await screen.findAllByRole('tab')).toHaveLength(4)
+    expect(screen.queryByRole('dialog', { name: 'Cómo se juega' })).not.toBeInTheDocument()
+  })
+
+  it('reopens the briefing from the header help icon, as a guide to come back to', async () => {
+    seat()
+    serve(() => state())
+    renderDesk()
+    await userEvent.click(await screen.findByRole('button', { name: 'Cómo se juega' }))
+    const briefing = screen.getByRole('dialog', { name: 'Cómo se juega' })
+    expect(within(briefing).queryByRole('button', { name: 'Saltar' })).not.toBeInTheDocument()
+    await userEvent.click(within(briefing).getByRole('button', { name: 'Cerrar la guía' }))
+    expect(screen.queryByRole('dialog', { name: 'Cómo se juega' })).not.toBeInTheDocument()
+  })
 
   it('shows the abandoned screen without a local seat and never opens the stream', () => {
     renderDesk()
@@ -289,13 +318,31 @@ describe('Desk', () => {
     expect(screen.getByRole('button', { name: 'Abandonar la investigación' })).toBeDisabled()
   })
 
+  it('shows who is at the table as just a number, named "N en la mesa" for screen readers', async () => {
+    seat()
+    serve(() => state())
+    renderDesk()
+    const chip = await screen.findByRole('button', { name: /en la mesa$/ })
+    expect(chip).toHaveAccessibleName(chip.getAttribute('title') ?? '')
+    expect(chip.textContent).toMatch(/^\d+$/)
+    await userEvent.click(chip)
+    expect(await screen.findByRole('heading', { name: 'Invitar a los detectives' })).toBeVisible()
+  })
+
   it('issues an invite code from the actions tab', async () => {
     seat()
     serve(() => state())
     renderDesk()
     await userEvent.click(await screen.findByRole('button', { name: 'Generar código de invitación' }))
-    expect(await screen.findByRole('dialog', { name: 'Únete a la mesa' })).toHaveAttribute('open')
-    expect(screen.getByRole('button', { name: 'Mostrar QR' })).toBeInTheDocument()
+    // a laptop: the QR shows in Sala's card, with no window over the desk
+    const inline = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('.qr-inline')
+      if (!el) throw new Error('no inline QR yet')
+      return el
+    })
+    expect(await within(inline).findByAltText(/código qr/i)).toBeInTheDocument()
+    expect(within(inline).getByText('Escanéalo con el móvil')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Únete a la mesa' })).not.toBeInTheDocument()
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
   })
 
