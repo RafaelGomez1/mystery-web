@@ -44,6 +44,8 @@ const SCHEMES = ['dark'] as const
 const SCREENS = [
   'sign-in',
   'case-list',
+  'catalogue',
+  'catalogue-case',
   'desk',
   'desk-evidence',
   'desk-board',
@@ -86,8 +88,17 @@ for (const scheme of SCHEMES) {
         })
 
         test('case-list', async ({ leadApp }) => {
-          await expect(leadApp.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
+          await expect(leadApp.getByRole('heading', { name: 'Mis casos' })).toBeVisible()
           await shoot(leadApp, 'case-list')
+        })
+
+        test('catalogue', async ({ leadApp }) => {
+          await leadApp.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Catálogo' }).click()
+          await expect(leadApp.getByRole('heading', { level: 1, name: 'Catálogo' })).toBeVisible()
+          await shoot(leadApp, 'catalogue')
+          await leadApp.getByRole('link', { name: 'Niebla en el puerto' }).click()
+          await expect(leadApp.getByRole('heading', { level: 1, name: 'Niebla en el puerto' })).toBeVisible()
+          await shoot(leadApp, 'catalogue-case')
         })
 
         // One test walks the four desk sections (the desk is expensive to reach); each is its own screenshot.
@@ -153,7 +164,8 @@ for (const scheme of SCHEMES) {
           backend.status = 'FINISHED'
           await backend.emit('accusation.succeeded', { characterId: 'c3' })
           await backend.emit('investigation.ended', {})
-          await expect(app.getByRole('listitem', { name: 'Don Aurelio, culpable' })).toBeVisible()
+          // The finale moment plays, then the end board with the culprit and «Así fue» replaces the grid.
+          await expect(app.getByRole('heading', { name: 'Así fue' })).toBeVisible({ timeout: 15_000 })
           await app.waitForTimeout(1200)
           await shoot(app, 'display-solved')
         })

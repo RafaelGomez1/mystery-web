@@ -1,20 +1,15 @@
-import { useMutation } from '@tanstack/react-query'
-import { useState, type ReactElement, type ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
-import { api, type CaseSummary } from '../api/client'
+import { Link, useNavigate } from 'react-router'
+import type { CaseSummary } from '../api/client'
 import { useCases } from '../api/hooks'
-import { useLeadAuth } from '../auth/useLeadAuth'
 import { useStalled } from '../auth/useStalled'
 import { errorMessage } from '../i18n'
 import { AppHeader } from '../components/AppHeader'
+import { CaseCover } from '../components/CaseCover'
+import { CaseRoom } from '../components/CaseRoom'
 import { StatusPanel } from '../components/StatusPanel'
-import { seatStore } from '../seat/seatStore'
-
-/** Desk backdrop of the case list: the sign-in stripes plus a lamp spot, behind the content only. */
-function CaseRoom({ children }: { children: ReactNode }) {
-  return <div className="lead-room case-room">{children}</div>
-}
+import { useOpenCase } from './useOpenCase'
 
 /** How long the case list may load before offering a retry. */
 const SLOW_MS = 8_000
@@ -39,28 +34,11 @@ function CaseCard({
   onOpen: () => void
 }) {
   const { t, i18n } = useTranslation()
-  const [coverFailed, setCoverFailed] = useState(false)
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long' }).format(new Date(item.purchasedAt))
   return (
     <li className="case" aria-busy={busy || undefined}>
       <span className="case__tab">{t('cases.number', { number: String(position).padStart(3, '0') })}</span>
-      <div className="case__cover">
-        {coverFailed ? (
-          <span className="case__nocover">
-            <strong>{item.title}</strong>
-            <small>{t('cases.coverMissing')}</small>
-          </span>
-        ) : (
-          <img
-            src={item.coverUrl}
-            alt={t('cases.coverAlt', { title: item.title })}
-            width={300}
-            height={400}
-            loading={position === 1 ? 'eager' : 'lazy'}
-            onError={() => setCoverFailed(true)}
-          />
-        )}
-      </div>
+      <CaseCover title={item.title} url={item.coverUrl} eager={position === 1} />
       <div className="case__body">
         <h2 className="case__title">{item.title}</h2>
         <dl className="meta">
@@ -76,15 +54,24 @@ function CaseCard({
           </div>
         )}
       </div>
-      <button
-        type="button"
-        className={`btn btn--${primary ? 'primary' : 'secondary'}`}
-        onClick={onOpen}
-        disabled={disabled}
-        aria-label={`${t('cases.open')}: ${item.title}`}
-      >
-        {busy ? t('cases.opening') : t('cases.open')}
-      </button>
+      <div className="case__actions">
+        <button
+          type="button"
+          className={`btn btn--${primary ? 'primary' : 'secondary'}`}
+          onClick={onOpen}
+          disabled={disabled}
+          aria-label={`${t('cases.open')}: ${item.title}`}
+        >
+          {busy ? t('cases.opening') : t('cases.open')}
+        </button>
+        <Link
+          className="case__details"
+          to={`/lead/catalogo/${encodeURIComponent(item.caseReference)}`}
+          aria-label={t('cases.detailsLabel', { title: item.title })}
+        >
+          {t('cases.details')}
+        </Link>
+      </div>
     </li>
   )
 }
@@ -92,25 +79,10 @@ function CaseCard({
 export default function CaseList() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { getTokens } = useLeadAuth()
 
   const cases = useCases()
   const slow = useStalled(cases.isPending, SLOW_MS)
-
-  const open = useMutation({
-    mutationFn: async (caseId: string) => {
-      const { accessToken } = await getTokens()
-      // Idempotent: returns the ongoing investigation of the case, or starts one (both answer 200).
-      const investigation = await api.createInvestigation(accessToken, caseId)
-      const member = await api.registerLead(accessToken, investigation.id)
-      seatStore.save(
-        { investigationId: investigation.id, memberId: member.id, role: 'LEAD' },
-        investigation.displayCode,
-      )
-      return investigation
-    },
-    onSuccess: (investigation) => navigate(`/lead/${investigation.id}`),
-  })
+  const open = useOpenCase()
 
   const withHeader = (panel: ReactElement) => (
     <CaseRoom>
@@ -142,7 +114,15 @@ export default function CaseList() {
     )
   }
   if (cases.data.length === 0) {
-    return withHeader(<StatusPanel lead tone="empty" title={t('cases.emptyTitle')} text={t('cases.emptyText')} />)
+    return withHeader(
+      <StatusPanel
+        lead
+        tone="empty"
+        title={t('cases.emptyTitle')}
+        text={t('cases.emptyText')}
+        actions={[{ label: t('cases.browseCatalogue'), onClick: () => navigate('/lead/catalogo') }]}
+      />,
+    )
   }
 
   return (

@@ -36,8 +36,17 @@ export function pageRoute(get: Loader) {
 /** The Lead pages are split out of the main bundle; App's routes and the session gate's preload share one download. */
 export const loadCaseList = shared(() => import('./CaseList'))
 export const loadDesk = shared(() => import('./Desk'))
+export const loadCatalogue = shared(() => import('./Catalogue'))
+export const loadCatalogueCase = shared(() => import('./CatalogueCase'))
 
-/** The page module a Lead path renders: the case list on `/lead`, the desk on `/lead/:investigationId`. */
+/**
+ * The page module a Lead path renders: the case list on `/lead`, the catalogue on `/lead/catalogo`, a case page on
+ * `/lead/catalogo/:caseReference` and the desk on `/lead/:investigationId`.
+ */
 export function loadLeadPage(pathname: string) {
-  return pathname.replace(/\/+$/, '') === '/lead' ? loadCaseList() : loadDesk()
+  const path = pathname.replace(/\/+$/, '')
+  if (path === '/lead') return loadCaseList()
+  if (path === '/lead/catalogo') return loadCatalogue()
+  if (path.startsWith('/lead/catalogo/')) return loadCatalogueCase()
+  return loadDesk()
 }

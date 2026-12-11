@@ -204,6 +204,8 @@
 .lead .case__cover::before { content: ''; position: absolute; z-index: 1; top: -0.6rem; left: 50%; width: 1rem; height: 1rem; margin-left: -0.5rem; background: var(--c-brass); border: 2px solid var(--c-desk); border-radius: 50%; }
 .lead .case__cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .lead .case__nocover { align-self: stretch; width: 100%; display: grid; align-content: center; gap: var(--s-1); padding: var(--s-2); background: var(--c-surface); font-size: var(--fs-xs); color: var(--c-text-muted); text-align: center; overflow-wrap: anywhere; }
+/* <small> would shrink the 13px floor to ~11px. */
+.lead .case__nocover small { font-size: inherit; }
 .lead .case__nocover strong { font: 400 0.875rem/1.1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--c-text); }
 .lead .case__body { min-width: 0; }
 .lead .case__title { font: 700 1.25rem/1.2 var(--font-sans); overflow-wrap: anywhere; }
@@ -213,8 +215,12 @@
 .lead .meta dd { margin: 0; }
 .lead .case:has(.btn:not(:disabled)):hover { cursor: pointer; border-color: var(--c-line); }
 .lead .case:has(.btn:focus-visible) { border-color: var(--c-brass); }
-.lead .case .btn { grid-column: 1 / -1; justify-content: center; }
+.lead .case__actions { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s-3); }
+.lead .case .btn { flex: 1; justify-content: center; }
 .lead .case .btn::after { content: ''; position: absolute; inset: 0; }
+/* Above the folder's hit area, so the case page stays reachable. */
+.lead .case__details { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-2); color: var(--c-text-muted); font: 700 var(--fs-sm)/1 var(--font-sans); text-decoration: underline; text-decoration-color: var(--c-line); text-underline-offset: 3px; white-space: nowrap; }
+.lead .case__details:hover { color: var(--c-text); text-decoration-color: currentColor; }
 .lead .case .notice { margin-top: var(--s-3); position: relative; z-index: 1; }
 /* Brand, title and folders share one left edge. */
 .lead .case-room .app-header { padding-inline: max(var(--s-4), calc((100% - 64rem) / 2 + var(--s-4))); }
@@ -225,7 +231,8 @@
   .lead .case { grid-template-columns: 11rem minmax(0, 1fr) auto; gap: var(--s-6); padding: var(--s-6); }
   .lead .case__cover { border-width: 6px; border-bottom-width: 22px; }
   .lead .case__title { font-size: 1.75rem; }
-  .lead .case .btn { grid-column: auto; }
+  .lead .case__actions { grid-column: auto; flex-direction: column; align-items: stretch; gap: var(--s-2); }
+  .lead .case__details { justify-content: center; }
 }
 @media (min-width: 1024px) {
   .lead .case-room .app-header { padding-inline: max(var(--s-6), calc((100% - 64rem) / 2 + var(--s-6))); }
@@ -552,3 +559,140 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
 .lead .idcheck__actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-2); }
 /* stalled: the title is the alarm (the print itself freezes in .printbox[data-mode='frozen']) */
 .lead .idcheck[data-phase='stalled'] .idcheck__title { color: var(--c-string); }
+
+
+/* ---------- archive sections: header links, phone tab bar ---------- */
+/* From 760px the two sections are links in the header; the current one carries the 3px brass rule on the header's
+   bottom edge. On a phone the same nav is the bottom tab bar of the desk, except on the case page (its back link). */
+.lead .lead-nav { display: flex; align-self: stretch; align-items: center; gap: var(--s-1); margin-left: var(--s-4); margin-right: auto; }
+.lead .lead-nav__link { position: relative; display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--tap); padding: 0 var(--s-3); color: var(--c-text-muted); font: 700 var(--fs-sm)/1 var(--font-sans); text-decoration: none; }
+.lead .lead-nav__link svg { display: none; }
+.lead .lead-nav__link:hover { color: var(--c-text); }
+.lead .lead-nav__link[aria-current='page'] { color: var(--c-text); }
+.lead .lead-nav__link[aria-current='page']::after { content: ''; position: absolute; left: var(--s-3); right: var(--s-3); bottom: calc(-1 * var(--s-3) - 1px); height: 3px; background: var(--c-brass); }
+@media (max-width: 759px) {
+  .lead .lead-nav { position: fixed; inset: auto 0 0 0; z-index: 10; margin: 0; gap: 0; background: var(--c-desk); border-top: 1px solid var(--c-line); padding-bottom: var(--safe-bottom); }
+  .lead .lead-nav__link { flex: 1; flex-direction: column; justify-content: center; gap: var(--s-1); min-height: var(--nav-h); padding: 0; font: 400 var(--fs-xs)/1.2 var(--font-sans); }
+  .lead .lead-nav__link svg { display: block; width: 1.5rem; height: 1.5rem; }
+  .lead .lead-nav__link[aria-current='page'] { color: var(--c-brass); font-weight: 700; }
+  .lead .lead-nav__link[aria-current='page']::after { content: none; }
+  .lead .lead-nav__link[aria-current='page']::before { content: ''; position: absolute; top: -1px; left: 50%; width: 1.75rem; height: 3px; margin-left: -0.875rem; background: var(--c-brass); }
+  .lead .app-header--no-bar .lead-nav { display: none; }
+  .lead .case-room:has(.app-header:not(.app-header--no-bar)) { padding-bottom: calc(var(--nav-h) + var(--safe-bottom)); }
+}
+
+/* ---------- catalogue shelf ---------- */
+/* Same folder as Mis casos: flat surface, a mono tab (the genre), the cover as the only desk object. The title link
+   stretches over the whole folder. */
+.lead .cat-shelf { list-style: none; margin: var(--s-8) 0 0; padding: 0; display: grid; gap: var(--s-8) var(--s-6); }
+.lead .cat-folder { position: relative; display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--s-4); align-items: start; padding: var(--s-5) var(--s-4); background: var(--c-surface); border: 1px solid var(--c-raised); border-radius: 0 var(--r-md) var(--r-md) var(--r-md); transition: border-color var(--t-fast) var(--ease-out); }
+.lead .cat-folder--untabbed { border-radius: var(--r-md); }
+.lead .cat-folder__tab { position: absolute; left: -1px; top: calc(-1 * var(--s-6)); max-width: calc(100% + 2px); height: var(--s-6); padding: 0 var(--s-4); display: block; line-height: var(--s-6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--c-raised); border-radius: var(--r-md) var(--r-md) 0 0; font: 400 var(--fs-xs)/var(--s-6) var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-muted); }
+.lead .cat-folder:hover { border-color: var(--c-line); }
+.lead .cat-folder:has(.cat-folder__link:focus-visible) { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+/* The whole folder is the tap target (::after); the link's own box still reaches 44px for touch checks. */
+.lead .cat-folder__link { display: inline-block; padding-block: 0.625rem; margin-block: -0.625rem; color: inherit; text-decoration: none; }
+.lead .cat-folder__link:focus-visible { outline: none; }
+.lead .cat-folder__link::after { content: ''; position: absolute; inset: 0; }
+.lead .cat-folder__body { min-width: 0; align-self: stretch; display: flex; flex-direction: column; }
+.lead .cat-folder__title { font: 700 1.25rem/1.2 var(--font-sans); overflow-wrap: anywhere; text-wrap: balance; }
+.lead .cat-facts { margin: var(--s-3) 0 var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: var(--fs-sm); }
+.lead .cat-facts > div { display: flex; align-items: center; gap: var(--s-2); }
+.lead .cat-facts dt { display: inline-flex; color: var(--c-text-muted); }
+.lead .cat-facts dd { margin: 0; }
+.lead .cat-folder__ticket { margin-top: auto; padding-top: var(--s-3); border-top: 1px dashed var(--c-line); display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.lead .cat-price { font: 400 2rem/1 var(--font-display); letter-spacing: 0.02em; color: var(--c-text); white-space: nowrap; }
+.lead .cat-owned { display: inline-flex; align-items: center; gap: var(--s-2); font: 400 var(--fs-xs)/1.4 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-brass); }
+.lead .cat-folder__go { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--c-text-muted); font: 700 var(--fs-sm)/1 var(--font-sans); transition: color var(--t-fast) var(--ease-out); }
+.lead .cat-folder__go span { display: none; }
+.lead .cat-folder:hover .cat-folder__go { color: var(--c-brass); }
+@media (min-width: 760px) {
+  .lead .cat-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lead .cat-folder { grid-template-columns: 8.5rem minmax(0, 1fr); gap: var(--s-5); padding: var(--s-5); }
+  .lead .cat-folder__go span { display: inline; }
+}
+
+/* ---------- case page (ficha) ---------- */
+.lead .ficha-back { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--tap); color: var(--c-text-muted); font: 700 var(--fs-sm)/1 var(--font-sans); text-decoration: none; }
+.lead .ficha-back:hover { color: var(--c-text); }
+.lead .ficha { margin-top: var(--s-2); display: grid; gap: var(--s-6); grid-template-areas: 'head' 'side' 'main'; }
+.lead .ficha__head { grid-area: head; min-width: 0; }
+.lead .ficha__side { grid-area: side; display: grid; gap: var(--s-6); justify-items: center; }
+.lead .ficha__main { grid-area: main; min-width: 0; }
+.lead .ficha .display { margin-top: var(--s-3); font-size: clamp(2.75rem, 11vw, 4.5rem); overflow-wrap: anywhere; }
+.lead .ficha__genre { margin-top: var(--s-4); display: inline-flex; align-items: center; min-height: var(--s-6); padding: 0 var(--s-3); background: var(--c-raised); border-radius: var(--r-md); font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text); }
+.lead .ficha__cover { width: min(52%, 15rem); border-width: 6px; border-bottom-width: 22px; }
+.lead .ficha__cover::before { width: 1.25rem; height: 1.25rem; margin-left: -0.625rem; top: -0.75rem; }
+/* The facts as a filing label: two columns on a phone, one ruled column beside the cover from 760px. */
+.lead .ficha-label { width: 100%; margin: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s-4); padding: var(--s-2) var(--s-4); background: var(--c-surface); border: 1px solid var(--c-raised); border-radius: var(--r-md); }
+.lead .ficha-label > div { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-3) 0; border-bottom: 1px dashed var(--c-line); min-width: 0; }
+.lead .ficha-label dd { margin: 0; display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 700; overflow-wrap: anywhere; }
+.lead .ficha-label dd svg { flex: none; color: var(--c-text-muted); }
+.lead .ficha-label .ficha-label__ref { grid-column: 1 / -1; border-bottom: 0; }
+.lead .ficha-label__ref dd { font: 400 var(--fs-sm)/1.4 var(--font-mono); letter-spacing: 0.08em; }
+/* The synopsis: a ruled sheet of paper, a desk object (tilted a little from 760px). */
+.lead .ficha-sheet { position: relative; padding: var(--s-6) var(--s-4) var(--s-5); background: var(--c-sheet); color: var(--c-ink); border-radius: var(--r-sm); box-shadow: var(--shadow-lift); font-size: 1.0625rem;
+  background-image: repeating-linear-gradient(180deg, transparent 0 calc(1.7em - 1px), var(--c-sheet-rule) calc(1.7em - 1px) 1.7em); background-origin: content-box; }
+.lead .ficha-sheet ::selection { background: var(--c-ink); color: var(--c-sheet); }
+.lead .ficha-sheet__head { position: absolute; top: var(--s-3); left: var(--s-4); right: var(--s-4); display: flex; justify-content: space-between; gap: var(--s-3); font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-ink-muted); }
+.lead .ficha-sheet__head h2 { font: inherit; margin: 0; }
+.lead .ficha-sheet p { margin: 0; line-height: 1.7; max-width: 62ch; }
+.lead .ficha-sheet p + p { margin-top: 1.7em; }
+.lead .ficha-sheet__more { display: none; }
+.lead .ficha__room { margin-top: var(--s-5); display: flex; gap: var(--s-3); align-items: flex-start; max-width: 52ch; color: var(--c-text-muted); }
+.lead .ficha__room svg { flex: none; margin-top: 0.15rem; color: var(--c-brass); }
+.lead .ficha__notice { margin-top: var(--s-4); display: flex; gap: var(--s-3); align-items: flex-start; }
+.lead .ficha__notice svg { flex: none; color: var(--c-string); margin-top: 0.1rem; }
+.lead .ficha__notice div { display: grid; gap: var(--s-1); }
+/* Price and the one yellow action; once owned, "En tu archivo" and Abrir expediente. */
+.lead .ficha-buy { margin-top: var(--s-6); padding: var(--s-5); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); background: var(--c-surface); border: 1px solid var(--c-raised); border-radius: var(--r-md); }
+.lead .ficha-buy .cat-price { font-size: 3rem; }
+.lead .ficha-buy__price .label { display: block; margin-bottom: var(--s-1); }
+.lead .ficha-buy .btn { min-width: 12rem; }
+.lead .ficha-buy__owned { display: grid; gap: var(--s-1); }
+.lead .ficha-buy__owned strong { font: 400 2rem/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--c-brass); }
+.lead .ficha-buy__owned span { color: var(--c-text-muted); font-size: var(--fs-sm); }
+/* Bought: the stamp lands on the cover once. */
+.lead .ficha__stamp { position: absolute; z-index: 2; left: 50%; top: 52%; translate: -50% -50%; rotate: -12deg; padding: var(--s-2) var(--s-4) var(--s-1); border: 3px solid var(--c-brass); border-radius: var(--r-sm); background: rgb(15 15 15 / 0.82); box-shadow: 0 6px 18px rgb(0 0 0 / 0.5); color: var(--c-brass); font: 400 clamp(1.75rem, 8vw, 2.5rem)/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; text-align: center; white-space: nowrap; animation: ficha-stamp var(--t-slow) var(--ease-out) both; }
+.lead .ficha__stamp small { display: block; font: 400 var(--fs-xs)/1.4 var(--font-mono); letter-spacing: 0.08em; }
+@keyframes ficha-stamp { 0% { opacity: 0; scale: 1.9; filter: blur(3px); } 55% { opacity: 1; scale: 0.94; filter: blur(0); } 100% { scale: 1; } }
+@media (max-width: 759px) {
+  /* The buy bar holds the foot of the screen (the case page has no tab bar). */
+  .lead .ficha-page { padding-bottom: calc(5.5rem + var(--safe-bottom) + var(--s-6)); }
+  .lead .ficha-buy { position: fixed; inset: auto 0 0 0; z-index: 10; margin: 0; flex-wrap: nowrap; padding: var(--s-3) var(--s-4) calc(var(--s-3) + var(--safe-bottom)); background: var(--c-desk); border: 0; border-top: 1px solid var(--c-line); border-radius: 0; }
+  .lead .ficha-buy .cat-price { font-size: 2rem; }
+  .lead .ficha-buy__price .label, .lead .ficha-buy__owned { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lead .ficha-buy .btn { flex: 1; max-width: 13rem; min-width: 0; }
+  .lead .ficha-buy--owned .btn { max-width: none; }
+  .lead .ficha-sheet.is-clamped p:nth-of-type(n + 2) { display: none; }
+  .lead .ficha-sheet__more { display: inline-flex; align-items: center; min-height: var(--tap); margin-top: var(--s-3); padding: 0; border: 0; background: none; color: var(--c-ink); font: 700 1rem/1 var(--font-sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+}
+@media (min-width: 760px) {
+  .lead .ficha { grid-template-columns: 17rem minmax(0, 1fr); grid-template-areas: 'side head' 'side main'; grid-template-rows: auto 1fr; gap: var(--s-6) var(--s-7); align-items: start; margin-top: var(--s-5); }
+  .lead .ficha__side { position: sticky; top: var(--s-6); }
+  .lead .ficha__cover { width: 100%; }
+  .lead .ficha-label { grid-template-columns: 1fr; }
+  .lead .ficha-label > div { flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--s-4); border-bottom: 0; border-top: 1px dashed var(--c-line); }
+  .lead .ficha-label > div:first-child { border-top: 0; }
+  .lead .ficha-label dd { text-align: right; }
+  .lead .ficha-sheet { rotate: -0.4deg; padding-inline: var(--s-6); }
+  .lead .ficha-sheet__head { left: var(--s-6); right: var(--s-6); }
+}
+@media (min-width: 1024px) {
+  .lead .ficha { grid-template-columns: 19rem minmax(0, 1fr); column-gap: var(--s-8); }
+}
+
+/* ---------- purchase dialog ---------- */
+.lead .purchase { width: min(calc(100% - 2 * var(--s-4)), 27rem); }
+.lead .purchase__item { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; gap: var(--s-4); align-items: center; padding: var(--s-3) 0; margin-bottom: var(--s-4); border-block: 1px dashed var(--c-line); }
+.lead .purchase__item .case__cover { border-width: 3px; border-bottom-width: 8px; }
+.lead .purchase__item .case__cover::before { content: none; }
+.lead .purchase__item .case__nocover small { display: none; }
+.lead .purchase__item .case__nocover strong { font-size: var(--fs-xs); }
+.lead .purchase__item strong { line-height: 1.25; overflow-wrap: anywhere; }
+.lead .purchase__item .cat-price { font-size: 1.75rem; }
+.lead .purchase .btn { white-space: nowrap; }
+@media (max-width: 559px) {
+  .lead .purchase .confirm__actions { flex-direction: column-reverse; align-items: stretch; }
+  .lead .purchase .confirm__actions .btn { flex: none; }
+}

@@ -25,7 +25,7 @@ export async function signInAsLead(page: Page, user: TestUser = FULL_LEAD) {
   await page.goto('/signin')
   await page.getByRole('button', { name: 'Continuar con Google' }).click()
   await page.waitForURL('**/lead')
-  await expect(page.getByRole('heading', { level: 1, name: 'Tus casos' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Mis casos' })).toBeVisible()
 }
 
 /** From the case list: opens the case and waits for the desk of the fake investigation. */

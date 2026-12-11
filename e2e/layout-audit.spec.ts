@@ -17,7 +17,7 @@ for (const scheme of ['dark'] as const) {
     })
 
     test('case list', async ({ leadApp }) => {
-      await expect(leadApp.getByRole('heading', { name: 'Tus casos' })).toBeVisible()
+      await expect(leadApp.getByRole('heading', { name: 'Mis casos' })).toBeVisible()
       await expectNoHorizontalOverflow(leadApp)
       await expectReadableText(leadApp)
       await expectTapTargets(leadApp)

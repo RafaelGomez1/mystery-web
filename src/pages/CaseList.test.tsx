@@ -29,6 +29,7 @@ function renderList() {
         <Routes>
           <Route path="/lead" element={<CaseList />} />
           <Route path="/lead/:id" element={<Where />} />
+          <Route path="/lead/catalogo" element={<Where />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -41,7 +42,7 @@ describe('CaseList', () => {
   it('shows a loading state, then the purchased cases with formatted dates', async () => {
     renderList()
     expect(screen.getByRole('heading', { name: 'Buscando en el archivo…' })).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Tus casos' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mis casos' })).toBeInTheDocument()
     const items = screen.getAllByRole('listitem')
     expect(items).toHaveLength(previewCases.length)
     expect(within(items[0]).getByRole('heading', { name: previewCases[0].title })).toBeInTheDocument()
@@ -52,7 +53,7 @@ describe('CaseList', () => {
 
   it('numbers the folders and counts them in the header', async () => {
     renderList()
-    await screen.findByRole('heading', { name: 'Tus casos' })
+    await screen.findByRole('heading', { name: 'Mis casos' })
     const items = screen.getAllByRole('listitem')
     expect(within(items[0]).getByText('Caso Nº 001')).toBeInTheDocument()
     expect(within(items[1]).getByText('Caso Nº 002')).toBeInTheDocument()
@@ -69,7 +70,7 @@ describe('CaseList', () => {
 
   it('makes the open button the primary action only when there is a single case', async () => {
     renderList()
-    await screen.findByRole('heading', { name: 'Tus casos' })
+    await screen.findByRole('heading', { name: 'Mis casos' })
     expect(screen.getAllByRole('button', { name: /Abrir expediente/ })[0]).toHaveClass('btn--secondary')
   })
 
@@ -95,11 +96,27 @@ describe('CaseList', () => {
     }
   })
 
-  it('shows the empty state when there are no cases', async () => {
+  it('shows the empty state when there are no cases, with a way to the catalogue', async () => {
     server.use(http.get(api('/v1/api/cases'), () => HttpResponse.json([])))
     renderList()
-    expect(await screen.findByRole('heading', { name: 'Aún no tienes casos' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Todavía no tienes casos' })).toBeInTheDocument()
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver el catálogo' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/lead/catalogo')
+  })
+
+  it('links each case to its page in the catalogue', async () => {
+    renderList()
+    const link = await screen.findByRole('link', { name: `Ver ficha de ${previewCases[0].title}` })
+    expect(link).toHaveAttribute('href', `/lead/catalogo/${previewCases[0].caseReference}`)
+  })
+
+  it('names both sections in the header, Mis casos as the current one', async () => {
+    renderList()
+    await screen.findByRole('heading', { name: 'Mis casos' })
+    const nav = screen.getByRole('navigation', { name: 'Secciones' })
+    expect(within(nav).getByRole('link', { name: 'Mis casos' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Catálogo' })).not.toHaveAttribute('aria-current')
   })
 
   it('maps an API error code to its message and retries', async () => {
@@ -115,7 +132,7 @@ describe('CaseList', () => {
     expect(alert).toHaveTextContent('No hemos podido abrir el archivo')
     expect(alert).toHaveTextContent('Tu cuenta no tiene permiso para hacer esto.')
     await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
-    expect(await screen.findByRole('heading', { name: 'Tus casos' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mis casos' })).toBeInTheDocument()
   })
 
   it('falls back to the generic message for an unknown error code', async () => {
@@ -136,7 +153,7 @@ describe('CaseList', () => {
 
   it('shows the brand as plain text on the case list, not a link to itself', async () => {
     renderList()
-    await screen.findByRole('heading', { name: 'Tus casos' })
+    await screen.findByRole('heading', { name: 'Mis casos' })
     expect(screen.getByText('Mystery')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Mystery' })).not.toBeInTheDocument()
   })

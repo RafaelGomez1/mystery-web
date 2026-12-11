@@ -36,7 +36,7 @@ test.describe('signed-out access', () => {
     const urls: string[] = []
     app.on('framenavigated', (f) => f === app.mainFrame() && urls.push(new URL(f.url()).pathname))
     await app.goto('/lead')
-    await expect(app.getByRole('heading', { level: 1, name: 'Tus casos' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: 'Mis casos' })).toBeVisible()
     expect(urls).not.toContain('/signin')
   })
 
@@ -50,7 +50,7 @@ test.describe('signed-out access', () => {
     app.on('framenavigated', (f) => f === app.mainFrame() && urls.push(new URL(f.url()).pathname))
     const started = Date.now()
     await app.reload()
-    await expect(app.getByRole('heading', { level: 1, name: 'Tus casos' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: 'Mis casos' })).toBeVisible()
     expect(Date.now() - started).toBeLessThan(3000)
     expect(urls).not.toContain('/signin')
     expect(authorizeRequests).toBe(0)
@@ -67,7 +67,7 @@ test.describe('signed-out access', () => {
     await app.waitForURL('**/lead/00000000-0000-4000-8000-000000000000')
     await expect(app.getByRole('heading', { name: 'No podemos acceder a esta investigación' })).toBeVisible()
     await app.getByRole('link', { name: 'Ir a tus casos' }).click()
-    await expect(app.getByRole('heading', { level: 1, name: 'Tus casos' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: 'Mis casos' })).toBeVisible()
   })
 })
 
@@ -100,7 +100,7 @@ test.describe('sign-in failures', () => {
 
     backend.failures['POST /v1/api/users'] = undefined
     await app.getByRole('button', { name: 'Volver a intentarlo' }).click()
-    await expect(app.getByRole('heading', { level: 1, name: 'Tus casos' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: 'Mis casos' })).toBeVisible()
   })
 
   test('an account without a verified email gets its own message', async ({ app, backend }) => {

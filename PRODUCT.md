@@ -31,7 +31,7 @@ Three-screen play: Lead, shared Display and Detective phones work as one coordin
 - Every surface (Lead, Display, Detective) is dark only, in the same noir editorial theme (`docs/noir-theme.md`).
 - Guests (Display, Detective) never sign in; only the Lead authenticates.
 - Lead actions are gated by token scopes (cases:search, investigations:create, issue-invite-code, reveal-hint, reveal-solution, unlock-next-stage, start-accusation, solve, abandon); the UI hides or disables actions when a scope is missing.
-- Routes: `/lead` (cases, desk), `/join` and `/detective/:id`, `/display/join` and `/display/:id`, `/signin`, `/callback`.
+- Routes: `/lead` (Mis casos), `/lead/catalogo` (catalogue) and `/lead/catalogo/:caseReference` (case page, buying), `/lead/:investigationId` (desk), `/join` and `/detective/:id`, `/display/join` and `/display/:id`, `/signin`, `/callback`.
 - Lead desk sections: Investigación (live hint/solution/unlock loop, then the accusation: the Lead opens it with "Iniciar acusación" and picks from the portraits), Evidencias, Tablero, Sala (display code, invites, members, abandon).
 - Not confirmed as binding: `DESIGN.md` and `docs/ui-*.md` are proposals and working records, not fixed requirements.
 

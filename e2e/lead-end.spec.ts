@@ -113,7 +113,7 @@ test.describe('accusation', () => {
     await sheet.getByRole('button', { name: 'Seguir' }).click()
     await expect(app.getByText('Habéis señalado al culpable.')).toBeVisible()
     await app.getByRole('link', { name: 'Ir a tus casos' }).click()
-    await expect(app.getByRole('heading', { level: 1, name: 'Tus casos' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: 'Mis casos' })).toBeVisible()
   })
 
   test('a failed accusation shows the mapped message', async ({ app, backend }) => {
@@ -161,7 +161,7 @@ test.describe('abandoning', () => {
     await expectHealthyLayout(app)
 
     await app.getByRole('link', { name: 'Ir a tus casos' }).click()
-    await expect(app.getByRole('heading', { level: 1, name: 'Tus casos' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: 'Mis casos' })).toBeVisible()
     // The same case can be opened again from the list.
     backend.status = 'ONGOING'
     await openCase(app)

@@ -3,6 +3,8 @@ import { ApiError } from '../api/client'
 import type {
   BoardNotes,
   CaseSummary,
+  CaseCreated,
+  CatalogueCase,
   PhoneEntry,
   Character,
   Evidence,
@@ -32,6 +34,31 @@ export const previewCases: CaseSummary[] = [
   { id: '2c1e7cde-ccfe-4c3e-8c6e-bc9e0cce5cfe', caseReference: 'c2', title: 'Veneno en el Teatro Real', purchasedAt: '2026-10-03T10:00:00Z', coverUrl: cover('#d4d4d4', 'VENENO', 'TEATRO REAL') },
   { id: '3d2f8def-ddff-4d4f-9d7f-cdaf0ddf6dff', caseReference: 'c3', title: 'La herencia de los Villaverde', purchasedAt: '2026-08-14T09:15:00Z', coverUrl: cover('#a3a3a3', 'LA HERENCIA', 'VILLAVERDE') },
 ]
+
+const SYNOPSIS_TRAIN =
+  'Madrid, diciembre de 1961. El expreso nocturno de Irún llega a Chamartín con un vagón cama cerrado por dentro y un pasajero que ya no respira. El revisor jura que nadie entró ni salió en toda la noche.\n\n' +
+  'Tenéis hasta que el tren vuelva a salir para reconstruir el viaje: quién subió en Ávila, quién cambió de compartimento y qué llevaba la maleta que nadie reclama.'
+
+/** The live catalogue. `c1` and `c2` are already in the Lead's archive (`previewCases`). */
+export const previewCatalogue: CatalogueCase[] = [
+  { id: 'a1000000-0000-4000-8000-000000000001', caseReference: 'c1', title: 'El último tren a Chamartín', price: { amountMinor: 1299, currency: 'EUR' }, coverUrl: cover('#e8c547', 'ÚLTIMO', 'TREN'), genre: 'Misterio de época', players: { min: 3, max: 6 }, durationMinutes: 90, difficulty: 'Fácil', synopsis: SYNOPSIS_TRAIN },
+  { id: 'a1000000-0000-4000-8000-000000000002', caseReference: 'c2', title: 'Veneno en el Teatro Real', price: { amountMinor: 1499, currency: 'EUR' }, coverUrl: cover('#d4d4d4', 'VENENO', 'TEATRO REAL'), genre: 'Misterio clásico', players: { min: 4, max: 8 }, durationMinutes: 120, difficulty: 'Media', synopsis: 'La noche del estreno, la soprano cae fulminada en el segundo acto. En el camerino hay seis tazas de té y una sola nota sin firmar.' },
+  { id: 'a1000000-0000-4000-8000-000000000004', caseReference: 'NBLA0451', title: 'Niebla en el puerto', price: { amountMinor: 1699, currency: 'EUR' }, coverUrl: cover('#7a8a90', 'NIEBLA', 'EN EL PUERTO'), genre: 'Noir', players: { min: 4, max: 6 }, durationMinutes: 150, difficulty: 'Difícil', synopsis: 'Vigo, noviembre de 1954. La sirena del muelle de Bouzas suena a las tres de la madrugada y, cuando la niebla se levanta, el capataz Anselmo Ferreira aparece flotando junto a la grúa número cuatro. El parte oficial habla de un accidente. Su hija no se lo cree.\n\nTenéis una noche para reconstruir lo que pasó entre la taberna, la lonja y el carguero «Santa Comba», que zarpa al amanecer. Seis personas tenían motivos y casi todas mienten por algo más pequeño que un asesinato.\n\nUn caso largo, con muchas pistas cruzadas, para grupos que disfrutan atando cabos.' },
+  { id: 'a1000000-0000-4000-8000-000000000005', caseReference: 'HB313XQ7', title: 'Habitación 313', price: { amountMinor: 1499, currency: 'EUR' }, coverUrl: cover('#b8954a', 'HABITACIÓN', '313'), genre: 'Suspense', players: { min: 3, max: 5 }, durationMinutes: 120, difficulty: 'Media', synopsis: 'Un hotel de carretera, una tormenta y una habitación que el recepcionista asegura que lleva años cerrada.' },
+  // A case that only has what the API sends today: no cover, genre, facts or synopsis.
+  { id: 'a1000000-0000-4000-8000-000000000006', caseReference: 'TLNU8832', title: 'Telón: la última función', price: { amountMinor: 1699, currency: 'EUR' } },
+]
+
+/** Preview purchase: adds a copy to the archive the first time, like the API. */
+export function previewBuyCase(caseReference: string): CaseCreated {
+  const owned = previewCases.find((c) => c.caseReference === caseReference)
+  if (owned) return { id: owned.id }
+  const item = previewCatalogue.find((c) => c.caseReference === caseReference)
+  if (!item) throw new ApiError(404, 'CATALOGUE_CASE_NOT_FOUND')
+  const id = `b${previewCases.length}000000-0000-4000-8000-${caseReference.padStart(12, '0').slice(-12).toLowerCase()}`
+  previewCases.unshift({ id, caseReference, title: item.title, purchasedAt: new Date().toISOString(), coverUrl: item.coverUrl ?? '' })
+  return { id }
+}
 
 export const previewUser: UserResponse = { id: 'u1', email: 'lead@example.com', givenName: 'Lucía' }
 

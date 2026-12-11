@@ -14,3 +14,13 @@ export function useCases() {
   const { getTokens } = useLeadAuth()
   return useQuery(casesQuery(getTokens))
 }
+
+/** The live catalogue, with prices. */
+export function catalogueQuery(getTokens: GetTokens) {
+  return { queryKey: ['catalogue'], queryFn: async () => api.searchCatalogue((await getTokens()).accessToken) }
+}
+
+export function useCatalogue() {
+  const { getTokens } = useLeadAuth()
+  return useQuery(catalogueQuery(getTokens))
+}

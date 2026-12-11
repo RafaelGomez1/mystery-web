@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Niebla en el puerto · Mystery</title>
+<link rel="stylesheet" href="catalogo.css?v=7">
+<style>
+  /* mockup state wiring */
+  .scrim, .stamp, .buy__owned, .notice, [data-owned] { display: none; }
+  body[data-state="confirmar"] .scrim, body[data-state="comprando"] .scrim { display: grid; }
+  body[data-state="archivado"] .stamp { display: block; }
+  body[data-state="archivado"] .buy__owned, body[data-state="propio"] .buy__owned { display: grid; }
+  body[data-state="archivado"] [data-owned], body[data-state="propio"] [data-owned] { display: inline-flex; }
+  body[data-state="archivado"] [data-buy], body[data-state="propio"] [data-buy] { display: none; }
+  body[data-state="error"] .notice { display: flex; }
+  /* once owned, the phone foot bar holds "Abrir expediente" */
+  body[data-state="archivado"] .buybar .price, body[data-state="propio"] .buybar .price { display: none; }
+  body[data-state="archivado"] .buybar .btn, body[data-state="propio"] .buybar .btn { max-width: none; }
+</style>
+</head>
+<body>
+<nav class="mock-states" aria-label="Estados de la maqueta">
+  <a href="#default">Sin comprar</a><a href="#confirmar">Confirmar</a><a href="#comprando">Comprando</a><a href="#archivado">Comprado</a><a href="#propio">Ya era tuyo</a><a href="#error">Error</a>
+</nav>
+<div class="room ficha--buy">
+  <header class="hdr">
+    <a class="brand" href="#">Mystery</a>
+    <nav class="sections" aria-label="Secciones">
+      <a href="mis-casos.html">Mis casos</a>
+      <a href="catalogo.html" aria-current="page">Catálogo</a>
+    </nav>
+    <div class="user">
+      <span class="user__name">Rafa</span>
+      <a class="iconbtn logout" href="#" aria-label="Cerrar sesión"><svg class="icon"><use href="#i-logout"/></svg><span class="logout__text">Cerrar sesión</span></a>
+    </div>
+  </header>
+
+  <main class="page" id="main">
+    <a class="back" href="catalogo.html"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Catálogo</a>
+
+    <article class="ficha">
+      <div class="ficha__head">
+        <span class="rule-red" aria-hidden="true"></span>
+        <h1 class="display">Niebla en el puerto</h1>
+        <span class="genre">Noir</span>
+      </div>
+      <div class="ficha__side">
+        <div class="ficha__cover">
+          <div class="cover" data-cover="niebla" data-label="Portada de Niebla en el puerto"></div>
+          <div class="stamp" aria-hidden="true">Archivado<small>11·12·2026</small></div>
+        </div>
+        <dl class="label-file">
+          <div><dt class="label">Jugadores</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>4–6</dd></div>
+          <div><dt class="label">Duración</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>~2 h 30</dd></div>
+          <div><dt class="label">Dificultad</dt><dd>Difícil<span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span></dd></div>
+          <div><dt class="label">Género</dt><dd>Noir</dd></div>
+          <div><dt class="label">Referencia</dt><dd class="ref">NBLA0451</dd></div>
+        </dl>
+      </div>
+
+      <div class="ficha__main">
+
+        <section class="sheet is-clamped" aria-labelledby="sinopsis">
+          <div class="sheet__head" aria-hidden="true"><span>Sinopsis</span><span>Nº NBLA0451</span></div>
+          <h2 id="sinopsis" class="sr-only">Sinopsis</h2>
+          <p>Vigo, noviembre de 1954. La sirena del muelle de Bouzas suena a las tres de la madrugada y, cuando la niebla se levanta, el capataz Anselmo Ferreira aparece flotando junto a la grúa número cuatro. El parte oficial habla de un accidente. Su hija no se lo cree.</p>
+          <p>Tenéis una noche para reconstruir lo que pasó entre la taberna, la lonja y el carguero «Santa Comba», que zarpa al amanecer. Seis personas tenían motivos y casi todas mienten por algo más pequeño que un asesinato.</p>
+          <p>Un caso largo, con muchas pistas cruzadas, para grupos que disfrutan atando cabos.</p>
+          <button class="sheet__more" type="button">Leer más</button>
+        </section>
+
+        <p class="room-line"><svg class="icon" aria-hidden="true"><use href="#i-screen"/></svg>Se juega con una pantalla compartida y los móviles de tu grupo. Tú diriges la partida desde el tuyo.</p>
+
+        <div class="buy" aria-labelledby="buy-price">
+          <div class="buy__price" data-buy>
+            <span class="label" id="buy-price">Precio</span>
+            <span class="price">16,99 €</span>
+          </div>
+          <div class="buy__owned" role="status">
+            <strong>En tu archivo</strong>
+            <span>Comprado el 11 de diciembre de 2026</span>
+          </div>
+          <a class="btn btn--primary" href="#confirmar" data-buy>Comprar</a>
+          <a class="btn btn--primary" href="#" data-owned>Abrir expediente</a>
+        </div>
+
+        <div class="notice" role="alert">
+          <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+          <p>No hemos podido completar la compra. Inténtalo de nuevo en un momento.</p>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <div class="buybar">
+    <span class="price" data-buy><span class="sr-only">Precio: </span>16,99 €</span>
+    <a class="btn btn--primary" href="#confirmar" data-buy>Comprar</a>
+    <a class="btn btn--primary" href="#" data-owned>Abrir expediente</a>
+  </div>
+</div>
+
+<div class="scrim">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+    <h2 id="dlg-title">¿Comprar este caso?</h2>
+    <div class="dialog__item">
+      <div class="cover" data-cover="niebla" data-label=""></div>
+      <strong>Niebla en el puerto</strong>
+      <span class="price">16,99 €</span>
+    </div>
+    <p>Lo tendrás en Mis casos y podrás abrirlo cuando quieras, con el grupo que quieras.</p>
+    <div class="dialog__actions">
+      <a class="btn" href="#default">Cancelar</a>
+      <a class="btn btn--primary" href="#archivado">Comprar por 16,99 €</a>
+    </div>
+  </div>
+</div>
+
+<script src="catalogo-covers.js?v=7"></script>
+<script>
+  /* Mockup: "Comprando…" disables the dialog; the bought state replays the stamp. */
+  const apply = () => {
+    const s = document.body.dataset.state;
+    const dlg = document.querySelector('.dialog');
+    const [cancel, buy] = dlg.querySelectorAll('.btn');
+    const busy = s === 'comprando';
+    dlg.toggleAttribute('data-busy', busy);
+    buy.textContent = busy ? 'Comprando…' : 'Comprar por 16,99 €';
+    [cancel, buy].forEach((b) => b.toggleAttribute('aria-disabled', busy));
+    buy.style.cssText = busy ? 'background:var(--c-raised);border-color:var(--c-line);border-style:dashed;color:var(--c-text-muted);cursor:progress' : '';
+    cancel.style.opacity = busy ? '0.5' : '';
+    document.body.classList.toggle('is-landing', s === 'archivado');
+  };
+  window.addEventListener('hashchange', apply); apply();
+  document.querySelector('.sheet__more').addEventListener('click', (e) => { e.currentTarget.closest('.sheet').classList.remove('is-clamped'); });
+</script>
+</body>
+</html>
