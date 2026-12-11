@@ -1,0 +1,279 @@
+/* The Lead briefing, "Cómo se juega" (Briefing.tsx). Approved mockup: docs/mockups/lead/briefing.html.
+   Every step fits without scrolling down to 360x800 (phone) and 1024x768 (laptop): keep the copy short.
+   Phone first: full screen; from 760px a dialog over the dimmed desk. Tokens only; drawing colours are tokens too. */
+
+.brief { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--c-surface); color: var(--c-text); }
+.brief[open] { display: flex; flex-direction: column; }
+.brief::backdrop { background: rgb(5 5 5 / 0.8); }
+
+/* top bar: name, five-step rail, count, skip or close */
+.brief__top { display: flex; align-items: center; gap: var(--s-3); padding: calc(var(--s-2) + env(safe-area-inset-top)) var(--s-2) var(--s-2) var(--s-4); border-bottom: 1px solid var(--c-rule); }
+.brief__name { display: none; font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.brief__rail { display: flex; gap: var(--s-1); flex: 1; }
+.brief__rail i { flex: 1; height: 6px; border-radius: 1px; border: 1px solid var(--c-line); transition: background-color var(--t-base) var(--ease-out), border-color var(--t-base) var(--ease-out); }
+.brief__rail i.is-done { background: var(--c-brass); border-color: var(--c-brass); }
+.brief__rail i.is-now { border-color: var(--c-brass); }
+.brief__count { font: 400 var(--fs-xs)/1 var(--font-mono); color: var(--c-text-muted); white-space: nowrap; }
+.brief__skip { min-height: var(--tap); padding: 0 var(--s-3); border: 0; border-radius: var(--r-md); background: none; color: var(--c-text-muted); font: 700 var(--fs-sm)/1 var(--font-sans); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 0.25em; text-decoration-color: var(--c-line); }
+.brief__skip:hover { color: var(--c-text); text-decoration-color: var(--c-brass); }
+
+.brief__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-5) var(--s-4) var(--s-6); scrollbar-width: thin; scrollbar-color: var(--c-line) transparent; }
+.brief__foot { display: flex; gap: var(--s-3); padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--c-rule); }
+.brief__foot .btn { flex: 1; white-space: nowrap; }
+.brief__foot .brief__back { flex: 0 0 auto; }
+.brief__foot .brief__next { margin-left: auto; }
+.brief__body:not([data-step="5"]) ~ .brief__foot .brief__back { flex: 1; }
+
+/* each step enters with a short rise; reduced motion: it is just there */
+@media (prefers-reduced-motion: no-preference) {
+  .brief__step { animation: brief-in var(--t-base) var(--ease-out) both; }
+}
+@keyframes brief-in { from { opacity: 0; transform: translateY(6px); } }
+
+.brief__title { margin-top: var(--s-2); font-size: 3rem; text-wrap: balance; }
+.brief__title:focus { outline: none; }
+.brief__lede { margin-top: var(--s-3); font-size: 1.0625rem; line-height: 1.5; max-width: 52ch; text-wrap: pretty; }
+.brief__lede b, .shows b { color: var(--c-text); }
+.brief__cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); margin-top: var(--s-5); align-items: start; }
+.brief__sub { margin: 0 0 var(--s-2); font: 700 0.875rem/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text); }
+.brief__setup { display: grid; gap: var(--s-3); }
+
+/* what a seat sees: icon, text, dashed rules */
+.shows li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--s-3); align-items: start; padding: var(--s-2) 0; border-top: 1px dashed var(--c-rule); text-wrap: pretty; }
+.shows li:first-child { border-top: 0; }
+.shows li > svg { margin-top: 0.15rem; color: var(--c-brass); }
+.shows li.is-no > svg { color: var(--c-text-muted); }
+
+/* ---------- 1 · the three seats ---------- */
+.seats { position: relative; display: grid; gap: var(--s-4); margin-top: var(--s-5); }
+/* the wire between the drawings: from each seat down to the next, behind the next drawing's backing */
+.seat:not(:last-child)::before { content: ''; position: absolute; z-index: -1; left: 2.625rem; top: 2rem; bottom: calc(-1 * var(--s-4) - 1rem); border-left: 2px dashed var(--c-rule); }
+.seat { position: relative; display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: var(--s-4); align-items: start; }
+.seat__art { position: relative; grid-row: 1 / -1; justify-self: center; width: 100%; max-height: 4.75rem; padding: var(--s-1) 0; background: var(--c-surface); }
+.seat__art .art-stroke { fill: var(--c-surface); stroke: var(--c-line); stroke-width: 2; }
+.seat__art .art-ink { fill: var(--c-rule); }
+.seat__art .art-lit { fill: var(--c-brass); }
+.seat--you .art-stroke { stroke: var(--c-brass); }
+.seat__who { font: 400 1.625rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.seat__tag { margin-top: var(--s-1); font: 400 var(--fs-xs)/1.3 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }
+.seat--you .seat__tag { color: var(--c-brass); }
+.seat__job { margin-top: var(--s-2); text-wrap: pretty; }
+
+/* ---------- 2 · the room screen ---------- */
+.howto { counter-reset: how; display: grid; gap: var(--s-2); }
+.howto li { counter-increment: how; display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s-2); align-items: baseline; }
+.howto li::before { content: counter(how); display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--c-line); border-radius: 50%; font: 700 0.75rem/1 var(--font-mono); transform: translateY(-0.1rem); }
+.howto__url { font: 700 var(--fs-sm)/1.4 var(--font-mono); overflow-wrap: anywhere; }
+.brief .stub__body { padding: var(--s-4); }
+
+/* the lamp: hollow while waiting, brass once the room screen joins */
+.brief-lamp { display: flex; align-items: center; gap: var(--s-3); min-height: 3.25rem; padding: var(--s-2) var(--s-4); border: 1px dashed var(--c-line); border-radius: var(--r-md);
+  font: 400 0.875rem/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--c-text-muted); }
+.brief-lamp b { display: block; font-weight: 700; color: var(--c-text); }
+.brief-lamp__dot { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; border: 2px solid var(--c-line); }
+.brief-lamp.is-on { border-style: solid; border-color: var(--c-brass); color: var(--c-text); }
+.brief-lamp.is-on .brief-lamp__dot { background: var(--c-brass); border-color: var(--c-brass); }
+@media (prefers-reduced-motion: no-preference) {
+  .brief-lamp.is-on .brief-lamp__dot { animation: lamp-on var(--t-slow) var(--ease-out) both; }
+}
+@keyframes lamp-on { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-brass) 60%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
+
+/* ---------- 3 · detectives: the invite and who has joined ---------- */
+.lead .invite--compact { gap: var(--s-2); padding: var(--s-4); }
+.lead .invite--compact .invite__hint { font-size: 0.875rem; }
+.lead .invite--compact .invite__live { margin-top: 0; flex-wrap: nowrap; }
+.lead .invite--compact .invite__live .label { flex: 1; }
+.lead .invite--compact .invite__live .btn { flex: none; width: auto; }
+/* the invite QR shown in place: laptop only (from 760px, as INLINE_QR in InvitePanel.tsx); phones keep "Mostrar QR".
+   A print standing alone, centred, with its caption under a perforation. */
+.qr-inline { display: none; }
+@media (min-width: 760px) {
+  .lead .invite--compact:has(.qr-inline) { padding: var(--s-4) var(--s-4) var(--s-3); }
+  .lead .invite--compact .qr-inline { display: grid; justify-items: center; gap: var(--s-3); }
+  .lead .invite--compact .invite__live { display: none; }
+  .qr-inline__img { width: 11rem; height: 11rem; border-radius: var(--r-sm); }
+  .qr-inline__cap { justify-self: stretch; display: flex; align-items: center; gap: var(--s-3); padding-top: var(--s-3); border-top: 1px dashed var(--c-line); }
+  .qr-inline__cap p { flex: 1; display: grid; gap: 0.2rem; min-width: 0; }
+  .qr-inline__title { font: 400 1.25rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+  .qr-inline__hint { font-size: 0.875rem; color: var(--c-text-muted); }
+  .qr-inline .invite__manual { justify-self: stretch; }
+
+  /* "Han entrado" sits under "En su móvil", so the columns balance and the QR has its column to itself */
+  .brief__cols--detectives { grid-template-rows: auto 1fr; row-gap: var(--s-4); }
+  .brief__cols--detectives > .brief__setup { display: contents; }
+  .brief__cols--detectives .brief__sees { grid-column: 1; grid-row: 1; }
+  .brief__cols--detectives .brief__invite { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: var(--s-3); align-content: start; }
+  .brief__cols--detectives .joined { grid-column: 1; grid-row: 2; align-self: start; }
+}
+/* smaller laptops and tablets: a slightly smaller print (still ~4cm, easy to scan) keeps the step from scrolling */
+@media (min-width: 760px) and (max-width: 1100px), (min-width: 760px) and (max-height: 820px) {
+  .qr-inline__img { width: 9.5rem; height: 9.5rem; }
+}
+.brief__invite { display: grid; gap: var(--s-3); }
+/* who has joined: just the count, which bumps in brass each time someone arrives (the step's one moment) */
+.joined { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--c-raised); border-radius: var(--r-md); }
+.joined__n { min-width: 2ch; text-align: right; font: 700 2rem/1 var(--font-mono); color: var(--c-brass); transform-origin: right center; }
+@media (prefers-reduced-motion: no-preference) {
+  .joined__n.is-bump { animation: count-bump var(--t-slow) var(--ease-out); }
+}
+@keyframes count-bump {
+  from { transform: scale(1.5); text-shadow: 0 0 16px color-mix(in srgb, var(--c-brass) 70%, transparent); }
+  to { transform: none; text-shadow: none; }
+}
+
+/* ---------- 4 · how a stage goes: the desk's own pieces in miniature ---------- */
+.loop { display: grid; margin-top: var(--s-4); }
+.loop > li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--s-3); align-items: center; padding: var(--s-3) 0; border-top: 1px dashed var(--c-rule); }
+.loop > li:first-child { border-top: 0; padding-top: 0; }
+.beat h3 { display: flex; gap: var(--s-2); align-items: baseline; margin: 0; font: 700 var(--fs-sm)/1.3 var(--font-sans); text-wrap: balance; }
+.beat__n { flex: none; font: 700 var(--fs-xs)/1 var(--font-mono); color: var(--c-brass); }
+.beat p { margin-top: var(--s-1); color: var(--c-text-muted); font-size: 0.875rem; text-wrap: pretty; }
+.mini { height: 4.75rem; display: flex; flex-direction: column; justify-content: flex-end; font-size: 0.7rem; pointer-events: none; }
+.mini > * { flex: 1; }
+.mini-mast { padding: var(--s-2) var(--s-3); border: 1px solid var(--c-raised); border-radius: var(--r-md); }
+.mini-mast .rule-red { display: block; width: 1.25rem; height: 2px; }
+.mini-mast b { display: block; margin-top: var(--s-1); font: 400 1.1rem/1 var(--font-display); text-transform: uppercase; }
+.mini-mast i { display: block; margin-top: var(--s-1); font-style: normal; line-height: 1.25; }
+.mini-file { position: relative; margin-top: 1.2rem; padding: var(--s-2); background: var(--c-surface); border: 1px solid var(--c-raised); border-radius: 0 var(--r-md) var(--r-md) var(--r-md); }
+.mini-file__tab { position: absolute; left: -1px; bottom: 100%; display: flex; align-items: center; height: 1.2rem; padding: 0 var(--s-2); background: var(--c-raised); border-radius: var(--r-md) var(--r-md) 0 0;
+  font: 700 0.6875rem/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.mini-file--solution { background: var(--c-desk); border-color: var(--c-line); }
+.mini-file--solution .mini-file__tab { background: var(--c-desk); border: 1px solid var(--c-line); border-bottom: 0; }
+.mini-bars { display: block; height: 1.8rem; background:
+  linear-gradient(var(--c-redact), var(--c-redact)) 0 0 / 92% 0.5rem no-repeat,
+  linear-gradient(var(--c-redact), var(--c-redact)) 0 0.65rem / 78% 0.5rem no-repeat,
+  linear-gradient(var(--c-redact), var(--c-redact)) 0 1.3rem / 60% 0.5rem no-repeat; }
+.mini-bars--two { height: 1.15rem; background:
+  linear-gradient(var(--c-redact), var(--c-redact)) 0 0 / 92% 0.5rem no-repeat,
+  linear-gradient(var(--c-redact), var(--c-redact)) 0 0.65rem / 70% 0.5rem no-repeat; }
+.mini-stamp { position: absolute; right: var(--s-2); top: 0.75rem; rotate: -8deg; padding: 0.1rem 0.35rem; border: 2px solid var(--c-line); background: var(--c-surface);
+  color: var(--c-text-muted); font: 400 0.8rem/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.mini-file--solution .mini-stamp { background: var(--c-desk); }
+.mini-next { display: flex; flex-direction: column; justify-content: space-between; padding: var(--s-2) var(--s-3) var(--s-3); background: var(--c-brass); color: var(--c-on-brass); border-radius: var(--r-md); }
+.mini-next b { font: 400 1rem/1 var(--font-display); text-transform: uppercase; }
+.mini-next span { padding: 0.4rem; text-align: center; border-radius: var(--r-md); background: var(--c-on-brass); color: var(--c-brass); font-weight: 700; font-size: 0.75rem; }
+.brief__lede-warn { display: none; }
+.brief__lede-warn svg { vertical-align: -0.15em; color: var(--c-brass); }
+.brief__warn { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.brief__warn svg { flex: none; color: var(--c-brass); }
+
+/* ---------- 5 · the accusation ---------- */
+.lineup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); max-width: 17rem; padding: var(--s-2) var(--s-2) 0; }
+.lineup__print { display: flex; flex-direction: column; padding: 0.3rem 0.3rem 0; background: var(--c-polaroid); box-shadow: 0 8px 20px rgb(0 0 0 / 0.5); }
+.lineup__print:nth-child(1) { rotate: -3deg; }
+.lineup__print:nth-child(2) { translate: 0 -6px; rotate: 1.5deg; outline: 3px solid var(--c-brass); outline-offset: 3px; }
+.lineup__print:nth-child(3) { rotate: 2.5deg; }
+.lineup__photo { display: block; width: 100%; aspect-ratio: 1; }
+.lineup__photo .suspect__bg { fill: var(--c-line); }
+.lineup__photo .suspect__fig { fill: var(--c-rule); }
+.lineup__cap { padding: 0.3rem 0; text-align: center; font: 400 1rem/1 var(--font-display); color: var(--c-ink); }
+.lineup-wrap .pips { margin-top: var(--s-4); }
+.brief__note { margin-top: var(--s-4); padding: var(--s-3) var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.brief__note svg { display: inline; vertical-align: -0.15em; color: var(--c-brass); }
+
+/* ---------- short phones (360x800 class): a tighter top so every step still fits ---------- */
+@media (max-width: 759px) and (max-height: 820px) {
+  .brief__body { padding-top: var(--s-4); }
+  .brief__title { font-size: 2.25rem; margin-top: var(--s-1); }
+  .brief__lede { margin-top: var(--s-2); font-size: 1rem; }
+  .brief__cols { margin-top: var(--s-4); gap: var(--s-4); }
+  .shows li { padding: 0.35rem 0; }
+  .brief__setup { gap: var(--s-2); }
+  .brief .code { font-size: 2.125rem; }
+  .lineup { max-width: 14rem; }
+  .lineup-wrap .pips { margin-top: var(--s-3); }
+  .brief__foot { padding-block: var(--s-2) calc(var(--s-2) + env(safe-area-inset-bottom)); }
+  .brief .stub__body { padding: var(--s-3); }
+  .howto { gap: var(--s-1); }
+  .brief-lamp { min-height: 2.75rem; padding-block: var(--s-1); }
+}
+
+/* ---------- very short phones (Safari with its bars, ~390x664): the same steps, packed tighter ---------- */
+@media (max-width: 759px) and (max-height: 720px) {
+  .brief__top { padding-block: calc(var(--s-1) + env(safe-area-inset-top)) var(--s-1); }
+  .brief__body { padding: var(--s-3) var(--s-4) var(--s-3); }
+  .brief__title { font-size: 2.125rem; }
+  .brief__lede { font-size: 0.9375rem; line-height: 1.4; }
+  .brief__cols { margin-top: var(--s-3); gap: var(--s-3); }
+  .brief__sub { margin-bottom: var(--s-1); }
+  .shows li { padding: 0.2rem 0; font-size: var(--fs-sm); }
+
+  .seats { gap: var(--s-2); margin-top: var(--s-3); }
+  .seat { grid-template-columns: 4.25rem minmax(0, 1fr); column-gap: var(--s-3); }
+  .seat:not(:last-child)::before { left: 2.125rem; }
+  .seat__art { max-height: 3.5rem; }
+  .seat__who { font-size: 1.375rem; }
+  .seat__job { margin-top: var(--s-1); font-size: var(--fs-sm); line-height: 1.4; }
+
+  .brief .code { font-size: 1.75rem; }
+  .brief .stub__body { padding: var(--s-2) var(--s-3); }
+  .brief-lamp { min-height: 2.75rem; padding-block: var(--s-1); }
+
+  .lead .invite--compact { padding: var(--s-3); }
+  .joined { padding: var(--s-2) var(--s-3); }
+
+  .loop { margin-top: var(--s-3); }
+  .loop > li { grid-template-columns: 6.5rem minmax(0, 1fr); padding: var(--s-2) 0; }
+  .mini { height: 3.75rem; font-size: 0.625rem; }
+  .mini-file { margin-top: 1.1rem; padding: var(--s-1) var(--s-2); }
+  .mini-mast b { font-size: 0.95rem; }
+  .mini-next { padding: var(--s-1) var(--s-2) var(--s-2); }
+  .mini-next b { font-size: 0.85rem; white-space: nowrap; }
+  .mini-next span { padding: 0.25rem; font-size: 0.6875rem; }
+  .beat p { font-size: var(--fs-xs); }
+  .brief__warn { margin-top: var(--s-2); padding-block: var(--s-1); }
+
+  .lineup { max-width: 11rem; }
+  .brief__note { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); }
+}
+
+/* ---------- from 760px: a dialog over the dimmed desk ---------- */
+@media (min-width: 760px) {
+  .brief { width: min(calc(100% - 2 * var(--s-5)), 52rem); height: min(48rem, calc(100dvh - 2 * var(--s-5))); margin: auto; border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: var(--shadow-lift); }
+  .brief__top { padding: var(--s-3) var(--s-3) var(--s-3) var(--s-6); gap: var(--s-4); }
+  .brief__name { display: inline; }
+  .brief__rail { max-width: 14rem; }
+  .brief__skip, .brief__close { margin-left: auto; }
+  .brief__body { padding: var(--s-6) var(--s-6) var(--s-7); }
+  .brief__body[data-step="4"] { padding-bottom: var(--s-4); }
+  .brief__foot { justify-content: space-between; padding: var(--s-3) var(--s-6); }
+  .brief__foot .btn, .brief__body:not([data-step="5"]) ~ .brief__foot .brief__back { flex: 0 0 auto; }
+  .brief__title { font-size: 3.5rem; }
+  .brief__lede { font-size: 1.125rem; }
+  .brief__cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-6); }
+  /* the setup and the suspects sit on the right; on a phone they come first, in reach */
+  .brief__cols > .brief__setup, .brief__cols > .lineup-wrap { order: 2; }
+
+  .seats { grid-template-columns: 1fr 1.35fr 1fr; gap: var(--s-5); margin-top: var(--s-6); align-items: end; }
+  .seat:not(:last-child)::before { display: none; }
+  .seats::before { content: ''; position: absolute; left: 12%; right: 12%; top: 3.6rem; border-top: 2px dashed var(--c-rule); }
+  .seat { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .seat__art { width: auto; height: 7.5rem; max-height: none; padding: 0 var(--s-2); }
+  .seat__who { margin-top: var(--s-3); font-size: 1.75rem; }
+  .seat__job { max-width: 24ch; }
+
+  .brief .code { font-size: 2.5rem; }
+
+  /* step 4: one row per beat, number circle | caption | miniature; the warning rides on the intro */
+  .loop > li { grid-template-columns: 2.25rem minmax(0, 1fr) 14rem; gap: var(--s-4); padding: 0.6rem 0; counter-increment: beat; }
+  .loop { counter-reset: beat; }
+  .loop > li::before { content: counter(beat); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 2px solid var(--c-line); border-radius: 50%; font: 700 var(--fs-sm)/1 var(--font-mono); }
+  .loop > li > .beat { grid-column: 2; grid-row: 1; }
+  .loop > li > .mini { grid-column: 3; grid-row: 1; height: 4.75rem; font-size: 0.8rem; }
+  .beat h3 { font-size: 1.0625rem; }
+  .beat p { font-size: var(--fs-sm); }
+  .beat__n { display: none; }
+  .mini-mast b { font-size: 1.35rem; }
+  .mini-file { margin-top: 1.3rem; padding: var(--s-3); }
+  .mini-next b { font-size: 1.2rem; }
+  .brief__lede-warn { display: inline; color: var(--c-text); font-weight: 700; }
+  .brief__warn { display: none; }
+
+  .lineup { max-width: none; padding: var(--s-4) var(--s-2) 0; }
+  .lineup__cap { font-size: 1.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brief__rail i { transition: none; }
+}

@@ -1,6 +1,6 @@
-import { useMutation } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import QRCode from 'qrcode'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type InviteCode } from '../api/client'
 import { useLeadAuth } from '../auth/useLeadAuth'
@@ -9,10 +9,28 @@ import { IconButton } from './IconButton'
 import { IconCheck, IconClose, IconCopy } from './Icons'
 import { joinLink } from './inviteUtils'
 
-export function InvitePanel({ investigationId }: { investigationId: string }) {
+/** From this width the compact panel (in the briefing) shows the QR in place; keep in step with briefing.css. */
+const INLINE_QR = '(min-width: 760px)'
+
+type Props = {
+  investigationId: string
+  /** The briefing's version: no visible title, and `hint` shown only until a code is issued. */
+  compact?: boolean
+  hint?: string
+}
+
+/**
+ * Issues invite codes and shows their QR. The current code lives in the query cache, so Sala and the briefing,
+ * which each render a panel, show the same invitation.
+ */
+export function InvitePanel({ investigationId, compact = false, hint }: Props) {
   const { t } = useTranslation()
   const { getTokens } = useLeadAuth()
-  const [invite, setInvite] = useState<InviteCode>()
+  const queryClient = useQueryClient()
+  const inviteKey = ['invite', investigationId] as const
+  const { data: invite } = useQuery<InviteCode>({ queryKey: inviteKey, queryFn: skipToken, staleTime: Infinity, gcTime: Infinity })
+  const titleId = useId()
+  const dialogTitleId = useId()
   const [expiredCode, setExpiredCode] = useState<string>()
   const [qr, setQr] = useState<{ link: string; url: string }>()
   const [open, setOpen] = useState(false)
@@ -23,8 +41,9 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
   const issue = useMutation({
     mutationFn: async () => api.issueInviteCode((await getTokens()).accessToken, investigationId),
     onSuccess: (issued) => {
-      setInvite(issued)
-      setOpen(true)
+      queryClient.setQueryData(inviteKey, issued)
+      // The briefing on a laptop shows the QR in place (briefing.css), so no window opens over it.
+      if (!(compact && window.matchMedia?.(INLINE_QR).matches)) setOpen(true)
     },
   })
 
@@ -88,12 +107,44 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
 
   const isCopied = Boolean(code) && copied === code
   return (
-    <section className="invite" aria-labelledby="invite-title">
-      <h3 className="invite__title" id="invite-title">
+    <section className={`invite${compact ? ' invite--compact' : ''}`} aria-labelledby={titleId}>
+      <h3 className={compact ? 'sr-only' : 'invite__title'} id={titleId}>
         {t('invite.title')}
       </h3>
-      <p className="invite__hint">{t('invite.hint')}</p>
+      {(!compact || !active) && <p className="invite__hint">{hint ?? t('invite.hint')}</p>}
 
+      {compact && active && (
+        <div className="qr-inline">
+          {qr && qr.link === link && <img className="qr-inline__img" src={qr.url} width={280} height={280} alt={t('invite.qrAlt')} />}
+          <div className="qr-inline__cap">
+            <p>
+              <span className="qr-inline__title">{t('invite.scan')}</span>
+              <span className="qr-inline__hint">{t('invite.valid')}</span>
+            </p>
+            <IconButton
+              icon={isCopied ? IconCheck : IconCopy}
+              variant="ghost"
+              label={t('invite.copy')}
+              wrapClassName="qr-inline__copy"
+              onClick={() => void copyCode()}
+            />
+            <span className="sr-only" role="status">
+              {isCopied ? t('invite.copied') : ''}
+            </span>
+          </div>
+          {manual === code && (
+              <input
+                className="invite__manual"
+                readOnly
+                autoFocus
+                value={code}
+                aria-label={t('invite.codeLabel')}
+                translate="no"
+                onFocus={(e) => e.currentTarget.select()}
+              />
+            )}
+        </div>
+      )}
       {active && (
         <div className="invite__live">
           <p className="label">{t('invite.active')}</p>
@@ -121,7 +172,7 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
       <dialog
         ref={dialogRef}
         className="qr-dialog"
-        aria-labelledby="qr-dialog-title"
+        aria-labelledby={dialogTitleId}
         onClose={close}
         onClick={(e) => {
           // A click on the backdrop lands on the dialog itself, outside its box.
@@ -132,7 +183,7 @@ export function InvitePanel({ investigationId }: { investigationId: string }) {
         }}
       >
         <div className="qr-dialog__head">
-          <h2 className="qr-dialog__title" id="qr-dialog-title">
+          <h2 className="qr-dialog__title" id={dialogTitleId}>
             {t('invite.dialogTitle')}
           </h2>
           <IconButton icon={IconClose} variant="ghost" label={t('common.close')} onClick={() => dialogRef.current?.close()} />

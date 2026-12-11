@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cómo se juega · Mystery (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="desk-v3.css">
+<link rel="stylesheet" href="briefing.css">
+<script src="../shared/cast.js"></script>
+</head>
+<body data-sheet="open" data-mode="first" data-step="1" data-code="shown" data-invite="idle" data-joined="0">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3zM12 14.5V21"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 6.5a3.2 3.2 0 0 1 0 6M18 14.3c1.8.9 3 2.7 3 5.7"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.6v.1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c0-4 3.4-6.8 7.5-6.8s7.5 2.8 7.5 6.8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 20h8"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></symbol>
+</svg>
+
+<!-- the desk, live at stage 1 behind the briefing (Investigación v3) -->
+<div class="app" aria-hidden="false">
+  <header class="topbar">
+    <span class="brand">Mystery</span>
+    <div class="chips">
+      <span><span class="dot"></span> En directo</span>
+      <button class="icon-btn help-entry" type="button" data-open aria-label="Cómo se juega" title="Cómo se juega"><svg class="icon"><use href="#i-help"/></svg></button>
+      <button class="chip chip--count" type="button" aria-label="1 en la mesa" title="1 en la mesa"><svg class="icon"><use href="#i-room"/></svg><span>1</span></button>
+    </div>
+  </header>
+  <aside class="rail">
+    <nav class="nav" aria-label="Investigación">
+      <a href="investigacion-v3.html" aria-current="page"><svg class="icon"><use href="#i-search"/></svg>Investigación</a>
+      <a href="evidencias-v3.html"><svg class="icon"><use href="#i-folder"/></svg>Evidencias</a>
+      <a href="tablero-v3.html"><svg class="icon"><use href="#i-pin"/></svg>Tablero</a>
+      <a href="sala-v3.html"><svg class="icon"><use href="#i-room"/></svg>Sala</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="page">
+      <div class="inv-head">
+        <section class="mast">
+          <span class="rule-red" aria-hidden="true"></span>
+          <h1 class="display">The Arrival</h1>
+          <p class="label dateline">Murder at Blackwood Manor · Etapa 1 de 3</p>
+          <p class="challenge">Who rang the bell at midnight?</p>
+          <div class="steps" aria-hidden="true"><i class="is-now"></i><i></i><i></i></div>
+        </section>
+        <section class="next">
+          <h2 class="display">¿Lo tiene la sala?</h2>
+          <p>Cuando la mesa dé con la respuesta, desbloquea la siguiente etapa. Las pistas se revelan en su ficha.</p>
+          <button class="btn btn--ink btn--block" type="button">Desbloquear la siguiente etapa</button>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- the briefing: in the app a real <dialog> opened with showModal() -->
+<div class="brief" role="dialog" aria-modal="true" aria-labelledby="brief-name">
+  <div class="brief__sheet">
+    <div class="brief__top">
+      <span class="brief__name" id="brief-name">Cómo se juega</span>
+      <div class="rail5" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <span class="brief__count" aria-live="polite"><span id="step-n">1</span> de 5</span>
+      <button class="brief__skip" type="button" data-close>Saltar</button>
+      <button class="icon-btn brief__close" type="button" aria-label="Cerrar la guía" data-close><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+
+    <div class="brief__body">
+
+      <!-- 1 · the three seats -->
+      <section class="step step--1" aria-labelledby="s1">
+        <span class="rule-red" aria-hidden="true"></span>
+        <h2 class="display" id="s1" tabindex="-1">Tú diriges el caso</h2>
+        <p class="lede">Tres pantallas, conectadas en directo. Tú llevas el caso desde este móvil.</p>
+        <ul class="seats">
+          <li class="seat seat--you">
+            <svg viewBox="0 0 60 100" aria-hidden="true"><rect class="stroke" x="6" y="4" width="48" height="92" rx="7"/><rect class="ink" x="13" y="16" width="26" height="4"/><rect class="ink" x="13" y="24" width="18" height="3"/><rect class="lit" x="13" y="36" width="34" height="22" rx="1"/><rect class="ink" x="13" y="64" width="34" height="10" rx="1"/><rect class="ink" x="13" y="78" width="34" height="10" rx="1"/></svg>
+            <p class="seat__who">Tú</p>
+            <p class="seat__tag">El líder · tu móvil</p>
+            <p class="seat__job">Revelas pistas y soluciones, pasas de etapa, escribes en el tablero y acusas.</p>
+          </li>
+          <li class="seat">
+            <svg viewBox="0 0 150 100" aria-hidden="true"><rect class="stroke" x="4" y="8" width="142" height="80" rx="4"/><rect class="ink" x="14" y="18" width="40" height="5"/><rect class="ink" x="14" y="28" width="28" height="3"/><rect class="ink" x="16" y="42" width="22" height="28" transform="rotate(-4 27 56)"/><rect class="ink" x="44" y="40" width="22" height="28" transform="rotate(3 55 54)"/><rect class="ink" x="76" y="44" width="22" height="20" transform="rotate(-2 87 54)"/><rect class="ink" x="108" y="18" width="28" height="58" rx="1"/><path class="stroke" d="M55 95h40"/></svg>
+            <p class="seat__who">La pantalla de la sala</p>
+            <p class="seat__tag">Un televisor o un portátil</p>
+            <p class="seat__job">Lo que toda la mesa ve a la vez: el caso, lo revelado y el teléfono del caso.</p>
+          </li>
+          <li class="seat">
+            <svg viewBox="0 0 110 100" aria-hidden="true"><rect class="stroke" x="4" y="14" width="36" height="72" rx="6" transform="rotate(-8 22 50)"/><rect class="stroke" x="66" y="14" width="36" height="72" rx="6" transform="rotate(8 84 50)"/><rect class="stroke" x="35" y="6" width="40" height="84" rx="6"/><rect class="ink" x="42" y="18" width="22" height="4"/><rect class="ink" x="42" y="27" width="26" height="12" rx="1"/><rect class="ink" x="42" y="43" width="26" height="12" rx="1"/></svg>
+            <p class="seat__who">Los detectives</p>
+            <p class="seat__tag">El móvil de cada amigo</p>
+            <p class="seat__job">Siguen el caso, investigan y lo debaten contigo. No cambian nada del juego.</p>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 2 · the room screen, with the display code -->
+      <section class="step step--2" aria-labelledby="s2">
+        <span class="rule-red" aria-hidden="true"></span>
+        <h2 class="display" id="s2" tabindex="-1">La pantalla de la sala</h2>
+        <p class="lede">La tele o el portátil que ve toda la mesa. Sin cuenta.</p>
+        <div class="cols">
+          <div>
+            <h3 class="sub">Muestra</h3>
+            <ul class="shows">
+              <li><svg class="icon"><use href="#i-flag"/></svg><span>La etapa y su reto.</span></li>
+              <li><svg class="icon"><use href="#i-card"/></svg><span>Las pistas y soluciones que reveles.</span></li>
+              <li><svg class="icon"><use href="#i-folder"/></svg><span>Las evidencias y el tablero.</span></li>
+              <li><svg class="icon"><use href="#i-phone"/></svg><span><b>El teléfono del caso</b>, que solo suena ahí.</span></li>
+            </ul>
+          </div>
+          <div class="setup setup--display">
+            <h3 class="sub">Ábrela ahora</h3>
+            <ol class="howto when-code">
+              <li><span>En otro dispositivo, entra en <span class="url">mystery.app/display/join</span></span></li>
+              <li><span>Escribe este código:</span></li>
+            </ol>
+            <section class="stub when-code" aria-label="Código de la pantalla">
+              <div class="stub__side" aria-hidden="true"><span>Pantalla</span></div>
+              <div class="stub__body">
+                <p class="code"><span class="sr-only">0 4 8 1 7 3 5 2</span><span aria-hidden="true">0481</span><span aria-hidden="true">7352</span></p>
+              </div>
+            </section>
+            <div class="stub-hidden">
+              <p class="title">El código no está en este dispositivo</p>
+              <p>Por seguridad, el código solo se muestra donde abriste el caso. Búscalo en <span class="link">Sala</span> de ese dispositivo.</p>
+            </div>
+            <p class="lamp" role="status"><span class="dot" aria-hidden="true"></span>
+              <span class="lamp__wait">Esperando a la pantalla…</span>
+              <span class="lamp__on"><b>Pantalla conectada</b>Desde las 19:02</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 · detectives, with the invite and who has joined -->
+      <section class="step step--3" aria-labelledby="s3">
+        <span class="rule-red" aria-hidden="true"></span>
+        <h2 class="display" id="s3" tabindex="-1">Los detectives</h2>
+        <p class="lede">Tus amigos, cada uno con su móvil. Sin cuenta.</p>
+        <div class="cols">
+          <div>
+            <h3 class="sub">En su móvil</h3>
+            <ul class="shows">
+              <li><svg class="icon"><use href="#i-flag"/></svg><span>La etapa y su reto.</span></li>
+              <li><svg class="icon"><use href="#i-card"/></svg><span>Solo las pistas que reveles.</span></li>
+              <li><svg class="icon"><use href="#i-folder"/></svg><span>Las evidencias y los personajes.</span></li>
+              <li class="is-no"><svg class="icon"><use href="#i-lock"/></svg><span>No pueden revelar, pasar de etapa ni acusar.</span></li>
+            </ul>
+          </div>
+          <div class="setup setup--invite">
+            <div class="invite-wrap">
+            <h3 class="sub">Invítalos ahora</h3>
+            <section class="invite invite--brief" aria-label="Invitar a los detectives">
+              <button class="btn btn--primary inv-idle" type="button" data-invite-go>Generar código de invitación</button>
+              <!-- laptop: the QR sits in the step, so the room scans it while names drop in below; phone keeps "Mostrar QR" -->
+              <div class="qr-inline">
+                <img class="qr-inline__img" id="qr-inline" width="176" height="176" alt="Código QR para unirse a la mesa como detective">
+                <div class="qr-inline__cap">
+                  <p><span class="qr-inline__title">Escanéalo con el móvil</span><span class="qr-inline__hint">Vale durante 10 minutos.</span></p>
+                  <button class="icon-btn qr-inline__copy" type="button" aria-label="Copiar código" title="Copiar código"><svg class="icon"><use href="#i-copy"/></svg></button>
+                </div>
+              </div>
+              <div class="invite__live inv-live">
+                <p class="label">Invitación activa</p>
+                <button class="btn" type="button"><svg class="icon"><use href="#i-qr"/></svg>Mostrar QR</button>
+              </div>
+              <p class="invite__hint inv-idle">Vale 10 minutos. Lo escanean con el móvil.</p>
+            </section>
+            <div class="noscope">
+              <p class="title">No puedes invitar desde esta cuenta</p>
+              <p>Tu cuenta no tiene permiso para generar códigos de invitación.</p>
+            </div>
+            </div>
+            <section class="joined" aria-labelledby="joined-title">
+              <div class="joined__head"><h4 class="label" id="joined-title">Han entrado</h4><span class="n" id="joined-n" role="status">0</span></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 · how a stage goes, with the desk's own pieces in miniature -->
+      <section class="step step--4" aria-labelledby="s4">
+        <span class="rule-red" aria-hidden="true"></span>
+        <h2 class="display" id="s4" tabindex="-1">Así avanza una etapa</h2>
+        <p class="lede">La mesa debate el reto. Tú sueltas ayuda solo cuando haga falta.<span class="lede-warn"> <svg class="icon icon--inline" aria-hidden="true"><use href="#i-lock"/></svg> Lo que revelas ya no se puede ocultar.</span></p>
+        <ol class="loop">
+          <li>
+            <div class="mini" aria-hidden="true"><div class="mini-mast"><span class="rule-red"></span><b>The Arrival</b><i>Who rang the bell at midnight?</i></div></div>
+            <div><h3><span class="n">1</span>Lee el reto en voz alta</h3><p>Está en todas las pantallas.</p></div>
+          </li>
+          <li>
+            <div class="mini" aria-hidden="true"><div class="mini-file"><span class="file__tab">Pista 1</span><div class="bars"><i></i><i></i><i></i></div><span class="seal-stamp">Sin revelar</span></div></div>
+            <div><h3><span class="n">2</span>¿Se atascan? Revela una pista</h3><p>Van en orden y les llegan a todos.</p></div>
+          </li>
+          <li>
+            <div class="mini" aria-hidden="true"><div class="mini-file mini-file--solution"><span class="file__tab">Solución</span><div class="bars"><i></i><i></i></div><span class="seal-stamp">Confidencial</span></div></div>
+            <div><h3><span class="n">3</span>¿Lo tienen? Revela la solución</h3><p>O si se rinden. Sale en la pantalla de la sala.</p></div>
+          </li>
+          <li>
+            <div class="mini" aria-hidden="true"><div class="mini-next"><b>¿Lo tiene la sala?</b><span>Desbloquear</span></div></div>
+            <div><h3><span class="n">4</span>Pasa a la siguiente etapa</h3><p>Llegan evidencias y un reto nuevo.</p></div>
+          </li>
+        </ol>
+        <p class="warn"><svg class="icon"><use href="#i-lock"/></svg><span>Lo que revelas ya no se puede ocultar.</span></p>
+      </section>
+
+      <!-- 5 · the accusation -->
+      <section class="step step--5" aria-labelledby="s5">
+        <span class="rule-red" aria-hidden="true"></span>
+        <h2 class="display" id="s5" tabindex="-1">La acusación</h2>
+        <p class="lede">La última etapa es señalar al culpable. Cuando la mesa esté lista, pulsa <b>Iniciar acusación</b>: la pantalla muestra a los sospechosos y tú señalas a uno desde aquí.</p>
+        <div class="cols">
+          <div>
+            <ul class="shows">
+              <li><svg class="icon"><use href="#i-chat"/></svg><span>Decididlo juntos. Apuntad las sospechas en el <b>Tablero</b>; la pantalla las muestra.</span></li>
+              <li><svg class="icon"><use href="#i-user"/></svg><span>Si fallas, pierdes un intento y no puedes volver a señalar a esa persona.</span></li>
+              <li><svg class="icon"><use href="#i-flag"/></svg><span>Al acertar, o al tercer fallo, el caso se cierra y todas las pantallas muestran quién fue.</span></li>
+            </ul>
+            <p class="aside-note again-only"><svg class="icon"><use href="#i-help"/></svg><span>Esta guía sigue en el icono <svg class="icon icon--inline" aria-label="de ayuda"><use href="#i-help"/></svg> de arriba, en tu mesa.</span></p>
+            <p class="aside-note first-only"><svg class="icon"><use href="#i-help"/></svg><span>Puedes volver a esta guía cuando quieras desde el icono <svg class="icon icon--inline" aria-label="de ayuda"><use href="#i-help"/></svg> de arriba, en tu mesa.</span></p>
+          </div>
+          <div class="lineup-wrap" aria-hidden="true">
+            <div class="lineup">
+              <figure class="polaroid"><img data-portrait="ada"><figcaption>Ada</figcaption></figure>
+              <figure class="polaroid"><img data-portrait="bob"><figcaption>Bob</figcaption></figure>
+              <figure class="polaroid"><img data-portrait="clara"><figcaption>Clara</figcaption></figure>
+            </div>
+            <div class="tries"><span class="attempts"><i></i><i></i><i></i></span><span class="label">3 intentos</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="brief__foot">
+      <button class="btn back" type="button" data-go="-1"><svg class="icon"><use href="#i-prev"/></svg>Atrás</button>
+      <button class="btn not-last-step" type="button" data-go="1">Siguiente<svg class="icon"><use href="#i-next"/></svg></button>
+      <button class="btn btn--primary only-last-step" type="button" data-close><span class="first-only">Empezar el caso</span><span class="again-only">Volver al caso</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="mock-bar" role="toolbar" aria-label="Estados del mockup">
+  <b>Paso</b>
+  <button type="button" data-set="step:1">1</button><button type="button" data-set="step:2">2</button><button type="button" data-set="step:3">3</button><button type="button" data-set="step:4">4</button><button type="button" data-set="step:5">5</button>
+  <span class="sep"></span>
+  <b>Visita</b>
+  <button type="button" data-set="mode:first">Primera</button><button type="button" data-set="mode:again">Desde la mesa</button>
+  <button type="button" data-set="sheet:closed">Cerrada</button>
+  <span class="sep"></span>
+  <b>Pantalla</b>
+  <button type="button" data-set="code:shown">Esperando</button><button type="button" data-set="code:connected">Conectada</button><button type="button" data-set="code:hidden">Código oculto</button>
+  <span class="sep"></span>
+  <b>Invitación</b>
+  <button type="button" data-set="invite:idle">Sin generar</button><button type="button" data-set="invite:live">Activa</button><button type="button" data-set="invite:noscope">Sin permiso</button>
+  <span class="sep"></span>
+  <b>Detectives</b>
+  <button type="button" data-set="joined:0">0</button><button type="button" data-set="joined:3">3</button><button type="button" data-set="joined:12">12</button><button type="button" data-sim>Simular entradas</button>
+  <span class="sep"></span><small>H oculta esta barra</small>
+</div>
+
+<script>
+  const b = document.body
+  const sync = () => document.querySelectorAll('.mock-bar [data-set]').forEach((m) => { const [k, v] = m.dataset.set.split(':'); m.setAttribute('aria-pressed', String(b.dataset[k] === v)) })
+
+  function renderStep() {
+    const n = Number(b.dataset.step)
+    document.getElementById('step-n').textContent = n
+    document.querySelectorAll('.rail5 i').forEach((i, idx) => { i.className = idx + 1 < n ? 'is-done' : idx + 1 === n ? 'is-now' : '' })
+    document.querySelector('.back').setAttribute('aria-disabled', String(n === 1))
+  }
+  function renderJoined(fresh = 0) {
+    const n = document.getElementById('joined-n')
+    n.textContent = b.dataset.joined
+    // the count is the only thing that moves: a brass bump each time someone joins
+    n.classList.remove('is-bump')
+    if (fresh) { void n.offsetWidth; n.classList.add('is-bump') }
+  }
+  function go(n) {
+    b.dataset.step = Math.max(1, Math.min(5, n))
+    renderStep(); sync()
+    document.querySelector('.brief__body').scrollTop = 0
+    document.querySelector(`#s${b.dataset.step}`).focus({ preventScroll: true })
+  }
+
+  document.querySelectorAll('[data-go]').forEach((btn) => btn.addEventListener('click', () => { if (btn.getAttribute('aria-disabled') !== 'true') go(Number(b.dataset.step) + Number(btn.dataset.go)) }))
+  document.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', () => { b.dataset.sheet = 'closed'; b.dataset.mode = 'again'; sync() }))
+  document.querySelector('[data-open]').addEventListener('click', () => { b.dataset.sheet = 'open'; go(1) })
+  document.querySelector('[data-invite-go]').addEventListener('click', () => { b.dataset.invite = 'live'; sync() })
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && b.dataset.sheet === 'open') { b.dataset.sheet = 'closed'; b.dataset.mode = 'again'; sync() } })
+
+  /* mock bar: re-render after any state change */
+  document.querySelectorAll('.mock-bar [data-set]').forEach((m) => m.addEventListener('click', () => {
+    const [mk, mv] = m.dataset.set.split(':'); b.dataset[mk] = mv
+    if (m.dataset.set.startsWith('step:') || m.dataset.set.startsWith('sheet:') || m.dataset.set.startsWith('mode:')) { if (!m.dataset.set.startsWith('sheet:')) b.dataset.sheet = 'open'; renderStep() }
+    if (m.dataset.set.startsWith('joined:')) renderJoined()
+    sync()
+  }))
+  /* the focal moment: detectives drop in one by one while the Lead is still reading */
+  document.querySelector('[data-sim]').addEventListener('click', () => {
+    b.dataset.step = 3; b.dataset.invite = 'live'; b.dataset.joined = 0; renderStep(); renderJoined(); sync()
+    let k = 0
+    const tick = () => { if (k >= 5) return; k++; b.dataset.joined = k; renderJoined(1); sync(); setTimeout(tick, 1400) }
+    setTimeout(tick, 900)
+  })
+  /* fake QR in the app's paper colours: finder squares + a deterministic pattern (not scannable) */
+  {
+    const N = 29, ink = '#2a2017', paper = '#f2e6cc', cells = []
+    const finder = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="${ink}"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="${paper}"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="${ink}"/>`
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const inFinder = (x < 8 && y < 8) || (x > N - 9 && y < 8) || (x < 8 && y > N - 9)
+      if (!inFinder && ((x * 7 + y * 13 + x * y) % 5 < 2)) cells.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${ink}"/>`)
+    }
+    document.getElementById('qr-inline').src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ${N + 4} ${N + 4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${N + 4}" height="${N + 4}" fill="${paper}"/>${cells.join('')}${finder(0, 0)}${finder(N - 7, 0)}${finder(0, N - 7)}</svg>`)
+  }
+
+  /* deep links for review and screenshots: #step=3&invite=live&joined=3 (any body data key) */
+  new URLSearchParams(location.hash.slice(1)).forEach((v, k) => { if (k === 'nomock') b.classList.add('hide-mock'); else b.dataset[k] = v })
+  renderStep(); renderJoined(); sync()
+</script>
+</body>
+</html>

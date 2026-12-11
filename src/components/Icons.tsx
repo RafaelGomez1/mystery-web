@@ -1,6 +1,7 @@
 import {
   Archive,
   ArrowLeft,
+  ArrowRight,
   ChartNoAxesColumnIncreasing,
   ChevronRight,
   Clock,
@@ -10,18 +11,24 @@ import {
   Check,
   CircleHelp,
   Copy,
+  FileText,
+  Flag,
   Folder,
   Gavel,
   KeyRound,
+  Lock,
   LogOut,
+  MessageSquare,
   OctagonX,
   Pencil,
   Phone,
   Pin,
   RotateCw,
   Search,
+  Smartphone,
   Trash2,
   TriangleAlert,
+  User,
   Users,
   Volume2,
   VolumeX,
@@ -103,6 +110,27 @@ export function IconBack(p: IconProps) {
 }
 export function IconHelp(p: IconProps) {
   return <Draw glyph={CircleHelp} {...p} />
+}
+export function IconForward(p: IconProps) {
+  return <Draw glyph={ArrowRight} {...p} />
+}
+export function IconFlag(p: IconProps) {
+  return <Draw glyph={Flag} {...p} />
+}
+export function IconHintCard(p: IconProps) {
+  return <Draw glyph={FileText} {...p} />
+}
+export function IconSmartphone(p: IconProps) {
+  return <Draw glyph={Smartphone} {...p} />
+}
+export function IconLock(p: IconProps) {
+  return <Draw glyph={Lock} {...p} />
+}
+export function IconChat(p: IconProps) {
+  return <Draw glyph={MessageSquare} {...p} />
+}
+export function IconUser(p: IconProps) {
+  return <Draw glyph={User} {...p} />
 }
 export function IconAbandon(p: IconProps) {
   return <Draw glyph={OctagonX} {...p} />

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { briefingStore } from '../components/briefingStore'
 import { config } from '../config'
 import { previewCases } from '../preview/fixtures'
 import { seatStore } from '../seat/seatStore'
@@ -92,8 +93,36 @@ describe('Desk', () => {
     permissions = ALL
     FakeEventSource.reset()
     vi.stubGlobal('EventSource', FakeEventSource)
+    // The desk as a returning Lead sees it; the first-visit briefing has its own tests below.
+    briefingStore.markSeen()
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it('opens the briefing the first time this browser sits at a desk, and not again once closed', async () => {
+    localStorage.clear()
+    seat()
+    serve(() => state())
+    const view = renderDesk()
+    const briefing = await screen.findByRole('dialog', { name: 'Cómo se juega' })
+    await userEvent.click(within(briefing).getByRole('button', { name: 'Saltar' }))
+    expect(screen.queryByRole('dialog', { name: 'Cómo se juega' })).not.toBeInTheDocument()
+    expect(briefingStore.seen()).toBe(true)
+    view.unmount()
+    renderDesk()
+    expect(await screen.findAllByRole('tab')).toHaveLength(4)
+    expect(screen.queryByRole('dialog', { name: 'Cómo se juega' })).not.toBeInTheDocument()
+  })
+
+  it('reopens the briefing from the header help icon, as a guide to come back to', async () => {
+    seat()
+    serve(() => state())
+    renderDesk()
+    await userEvent.click(await screen.findByRole('button', { name: 'Cómo se juega' }))
+    const briefing = screen.getByRole('dialog', { name: 'Cómo se juega' })
+    expect(within(briefing).queryByRole('button', { name: 'Saltar' })).not.toBeInTheDocument()
+    await userEvent.click(within(briefing).getByRole('button', { name: 'Cerrar la guía' }))
+    expect(screen.queryByRole('dialog', { name: 'Cómo se juega' })).not.toBeInTheDocument()
+  })
 
   it('shows the abandoned screen without a local seat and never opens the stream', () => {
     renderDesk()

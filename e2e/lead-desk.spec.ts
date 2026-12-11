@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test'
 import { expectHealthyLayout } from './support/checks'
 import { INVESTIGATION_ID } from './support/backend'
 import { expect, test } from './support/fixtures'
@@ -73,6 +74,43 @@ test.describe('desk layout and tabs', () => {
     await expect(leadApp.getByText('Tu cuenta no tiene permiso para hacer esto.').first()).toBeVisible()
   })
 })
+
+test.describe('briefing', () => {
+  test('opens over the live desk on a first visit, sets the room up and is back from the help icon', async ({ app }) => {
+    await signInAsLead(app, undefined, { firstVisit: true })
+    await openCase(app)
+    const briefing = dialog(app, 'Cómo se juega')
+    await expect(briefing.getByRole('heading', { level: 2, name: 'Tú diriges el caso' })).toBeVisible()
+    await expectNoScroll(briefing)
+    await briefing.getByRole('button', { name: 'Siguiente' }).click()
+    await expect(briefing.getByText('0481')).toBeVisible()
+    await expectNoScroll(briefing)
+    await briefing.getByRole('button', { name: 'Siguiente' }).click()
+    await expect(briefing.getByRole('button', { name: /generar código de invitación/i })).toBeVisible()
+    await expectNoScroll(briefing)
+    await briefing.getByRole('button', { name: 'Siguiente' }).click()
+    await expectNoScroll(briefing)
+    await briefing.getByRole('button', { name: 'Siguiente' }).click()
+    await expectNoScroll(briefing)
+    await briefing.getByRole('button', { name: 'Empezar el caso' }).click()
+    await expect(briefing).toBeHidden()
+    await expect(app.getByText('Etapa 1 de 3')).toBeVisible()
+
+    await app.reload()
+    await expect(app.getByText('Etapa 1 de 3')).toBeVisible()
+    await expect(briefing).toBeHidden()
+    await app.getByRole('button', { name: 'Cómo se juega' }).click()
+    await expect(briefing.getByRole('button', { name: 'Cerrar la guía' })).toBeVisible()
+    await app.keyboard.press('Escape')
+    await expect(briefing).toBeHidden()
+  })
+})
+
+/** Every step must fit its sheet without scrolling, on every viewport (docs/design-brief-lead-briefing.md). */
+async function expectNoScroll(briefing: Locator) {
+  const body = briefing.locator('.brief__body')
+  await expect.poll(() => body.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+}
 
 test.describe('invite panel', () => {
   test('issues a code into a small QR dialog with no countdown, closes and reopens it', async ({ app, backend }) => {

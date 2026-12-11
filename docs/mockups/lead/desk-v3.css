@@ -4,6 +4,10 @@
 .brand { font: 400 1.75rem/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
 .chips { display: flex; align-items: center; gap: var(--s-3); font: 400 0.8125rem/1 var(--font-mono); }
 .chip { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 2.25rem; padding: 0 var(--s-3); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+/* who is at the table: just the people icon and the count; "N en la mesa" stays as its name and tooltip */
+.chip--count { min-width: var(--tap); justify-content: center; background: none; color: var(--c-text); font: 700 0.9375rem/1 var(--font-mono); cursor: pointer; }
+.chip--count .icon { width: 18px; height: 18px; }
+.chip--count:hover { border-color: var(--c-text-muted); }
 .rail { border-right: 1px solid var(--c-rule); padding: var(--s-4) var(--s-3); }
 .nav { display: grid; gap: var(--s-1); }
 .nav a { position: relative; display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); color: var(--c-text); text-decoration: none; font-size: 0.9375rem; }

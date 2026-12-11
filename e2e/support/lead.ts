@@ -19,8 +19,12 @@ export const LEAD_SCOPES = [
 ]
 export const FULL_LEAD: TestUser = { ...LEAD_USER, permissions: LEAD_SCOPES }
 
-/** Signs in through the fake Auth0 round trip as a Lead holding every scope (later routes win over the fixture's). */
-export async function signInAsLead(page: Page, user: TestUser = FULL_LEAD) {
+/**
+ * Signs in through the fake Auth0 round trip as a Lead holding every scope (later routes win over the fixture's).
+ * The browser counts as a returning Lead, so the first-visit briefing stays shut; `firstVisit` opens it.
+ */
+export async function signInAsLead(page: Page, user: TestUser = FULL_LEAD, { firstVisit = false } = {}) {
+  if (!firstVisit) await page.addInitScript(() => localStorage.setItem('mystery.briefing.seen', '1'))
   await fakeAuth0(page, user)
   await page.goto('/signin')
   await page.getByRole('button', { name: 'Continuar con Google' }).click()
