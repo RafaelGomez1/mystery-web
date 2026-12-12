@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Briefing · barra superior: ahora vs propuesta</title>
+<!-- fonts, then the app's real styles: the only change on trial is the one rule under .fix -->
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/base.css">
+<link rel="stylesheet" href="../../../src/styles/components.css">
+<link rel="stylesheet" href="../../../src/styles/briefing.css">
+<style>
+  body { margin: 0; padding: var(--s-5) 0 var(--s-7); background: var(--c-desk); color: var(--c-text); font-family: var(--font-sans); }
+  .case { margin: 0 auto var(--s-6); }
+  .case > h1 { width: min(calc(100% - 2 * var(--s-5)), 52rem); margin: 0 auto var(--s-2); font: 700 var(--fs-xs)/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-muted); }
+  .case > h1 b { color: var(--c-brass); }
+  /* the mockup stacks dialogs, so they size to content instead of filling the window */
+  .brief[open] { position: relative; height: auto; }
+  .brief__body { padding-bottom: var(--s-5) !important; }
+  /* a dashed guide on the dialog's true centre */
+  .brief[open]::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed color-mix(in srgb, var(--c-string, #ff6b5e) 55%, transparent); pointer-events: none; }
+
+  /* ---- the proposed fix ---- */
+  @media (min-width: 760px) {
+    .fix .brief__top { grid-template-columns: minmax(max-content, 1fr) minmax(0, 26rem) minmax(max-content, 1fr); }
+  }
+</style>
+</head>
+<body class="lead">
+  <template id="dialog">
+    <div class="brief" open>
+      <div class="brief__top">
+        <span class="brief__name"></span>
+        <span class="brief__rail" aria-hidden="true"><i class="is-now"></i><i></i><i></i><i></i><i></i></span>
+        <button type="button" class="brief__skip">Saltar</button>
+      </div>
+      <div class="brief__body" data-step="1">
+        <section class="brief__step">
+          <span class="rule-red" aria-hidden="true"></span>
+          <h2 class="display brief__title">El caso es tuyo</h2>
+          <p class="brief__lede">Tres pantallas, una patrulla. Tú mandas desde este móvil.</p>
+        </section>
+      </div>
+    </div>
+  </template>
+
+  <div id="cases"></div>
+
+<script>
+  const cases = [
+    { title: '<b>Ahora</b> · etiqueta actual', label: 'Instrucciones de servicio', fix: false },
+    { title: '<b>Propuesta</b> · etiqueta actual: la barra se aparta, sin pisar el texto', label: 'Instrucciones de servicio', fix: true },
+    { title: '<b>Propuesta</b> · etiqueta corta: la barra sigue en el centro', label: 'Cómo se juega', fix: true },
+  ]
+  const tpl = document.getElementById('dialog')
+  const root = document.getElementById('cases')
+  for (const c of cases) {
+    const wrap = document.createElement('div')
+    wrap.className = 'case' + (c.fix ? ' fix' : '')
+    wrap.innerHTML = `<h1>${c.title}</h1>`
+    const d = tpl.content.cloneNode(true)
+    d.querySelector('.brief__name').textContent = c.label
+    wrap.append(d)
+    root.append(wrap)
+  }
+</script>
+</body>
+</html>

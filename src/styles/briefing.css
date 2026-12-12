@@ -218,8 +218,9 @@
 /* ---------- from 760px: a dialog over the dimmed desk ---------- */
 @media (min-width: 760px) {
   .brief { width: min(calc(100% - 2 * var(--s-5)), 52rem); height: min(48rem, calc(100dvh - 2 * var(--s-5))); margin: auto; border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: var(--shadow-lift); }
-  /* the step bar stands on the true centre at half the dialog's width; the ends stay put */
-  .brief__top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem) minmax(0, 1fr); align-items: center; column-gap: var(--s-5); padding: var(--s-3) var(--s-6); }
+  /* the step bar stands on the true centre at half the dialog's width; the ends stay put. The ends never shrink below
+     their content: with a long name the bar gives way to the right rather than running over it. */
+  .brief__top { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 26rem) minmax(max-content, 1fr); align-items: center; column-gap: var(--s-5); padding: var(--s-3) var(--s-6); }
   .brief__name { display: inline; grid-column: 1; justify-self: start; }
   .brief__rail { grid-column: 2; }
   .brief__rail i { height: 8px; }
