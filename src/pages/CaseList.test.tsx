@@ -46,7 +46,7 @@ describe('CaseList', () => {
     const items = screen.getAllByRole('listitem')
     expect(items).toHaveLength(previewCases.length)
     expect(within(items[0]).getByRole('heading', { name: previewCases[0].title })).toBeInTheDocument()
-    expect(within(items[0]).getByText('Comprado')).toBeInTheDocument()
+    expect(within(items[0]).getByText('Adquirido')).toBeInTheDocument()
     expect(within(items[0]).getByText('21 de noviembre de 2026')).toBeInTheDocument()
     expect(within(items[0]).getByRole('img', { name: `Portada de ${previewCases[0].title}` })).toBeInTheDocument()
   })
@@ -89,7 +89,7 @@ describe('CaseList', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(8_100)
       })
-      expect(screen.getByText('Está tardando más de lo normal.')).toBeInTheDocument()
+      expect(screen.getByText('El archivero va lento hoy.')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Volver a intentarlo' })).toBeInTheDocument()
     } finally {
       vi.useRealTimers()
@@ -99,7 +99,7 @@ describe('CaseList', () => {
   it('shows the empty state when there are no cases, with a way to the catalogue', async () => {
     server.use(http.get(api('/v1/api/cases'), () => HttpResponse.json([])))
     renderList()
-    expect(await screen.findByRole('heading', { name: 'Todavía no tienes casos' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Archivo vacío' })).toBeInTheDocument()
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Ver el catálogo' }))
     expect(screen.getByTestId('where')).toHaveTextContent('/lead/catalogo')
@@ -129,8 +129,8 @@ describe('CaseList', () => {
     )
     renderList()
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('No hemos podido abrir el archivo')
-    expect(alert).toHaveTextContent('Tu cuenta no tiene permiso para hacer esto.')
+    expect(alert).toHaveTextContent('El archivo está precintado')
+    expect(alert).toHaveTextContent('No tienes rango para esto.')
     await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
     expect(await screen.findByRole('heading', { name: 'Mis casos' })).toBeInTheDocument()
   })
@@ -138,7 +138,7 @@ describe('CaseList', () => {
   it('falls back to the generic message for an unknown error code', async () => {
     server.use(http.get(api('/v1/api/cases'), () => apiError(500, 'SOMETHING_NEW')))
     renderList()
-    expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido abrir el archivo')
+    expect(await screen.findByRole('alert')).toHaveTextContent('El archivo está precintado')
   })
 
   it('replaces a broken cover with a placeholder', async () => {
@@ -201,8 +201,8 @@ describe('CaseList', () => {
     renderList()
     await userEvent.click(await screen.findByRole('button', { name: `Abrir expediente: ${previewCases[0].title}` }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('No hemos podido abrir ese expediente')
-    expect(alert).toHaveTextContent('No encontramos ese caso en tu archivo.')
+    expect(alert).toHaveTextContent('Ese expediente se resiste')
+    expect(alert).toHaveTextContent('Ese caso no está en tu archivo.')
     // The error sits on the card the Lead tapped, not above the list.
     expect(within(screen.getAllByRole('listitem')[0]).getByRole('alert')).toBe(alert)
     expect(screen.getAllByRole('alert')).toHaveLength(1)

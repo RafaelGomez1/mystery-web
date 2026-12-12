@@ -111,14 +111,14 @@ for (const scheme of SCHEMES) {
           await openCase(leadApp)
           await expect(leadApp.getByText(/Etapa 1 de 3/).first()).toBeVisible()
           await shoot(leadApp, 'desk')
-          await leadApp.getByRole('tab', { name: 'Evidencias', exact: true }).click()
-          await expect(leadApp.getByRole('heading', { name: 'Evidencias', level: 2 })).toBeVisible()
+          await leadApp.getByRole('tab', { name: 'Pruebas', exact: true }).click()
+          await expect(leadApp.getByRole('heading', { name: 'Pruebas', level: 2 })).toBeVisible()
           await shoot(leadApp, 'desk-evidence')
-          await leadApp.getByRole('tab', { name: 'Tablero', exact: true }).click()
-          await expect(leadApp.getByRole('heading', { name: 'Tablero', level: 2 })).toBeVisible()
+          await leadApp.getByRole('tab', { name: 'Corcho', exact: true }).click()
+          await expect(leadApp.getByRole('heading', { name: 'Corcho', level: 2 })).toBeVisible()
           await shoot(leadApp, 'desk-board')
-          await leadApp.getByRole('tab', { name: 'Sala', exact: true }).click()
-          await expect(leadApp.getByRole('button', { name: 'Abandonar la investigación' })).toBeVisible()
+          await leadApp.getByRole('tab', { name: 'Patrulla', exact: true }).click()
+          await expect(leadApp.getByRole('button', { name: 'Dar carpetazo' })).toBeVisible()
           await shoot(leadApp, 'desk-room')
         })
 
@@ -143,7 +143,7 @@ for (const scheme of SCHEMES) {
           backend.accused = ['c2']
           backend.attemptsLeft = 2
           await app.goto('/display/join')
-          await app.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
+          await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
           await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
           await expect(app.getByRole('listitem', { name: 'Ramón el revisor, inocente' })).toBeVisible()
           await app.waitForTimeout(800)
@@ -157,7 +157,7 @@ for (const scheme of SCHEMES) {
           backend.accused = ['c2']
           backend.attemptsLeft = 2
           await app.goto('/display/join')
-          await app.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
+          await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
           await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
           await expect(app.getByRole('listitem', { name: 'Ramón el revisor, inocente' })).toBeVisible()
           await expect(app.getByText('En directo')).toBeVisible()
@@ -172,15 +172,15 @@ for (const scheme of SCHEMES) {
 
         test('detective-join', async ({ app }) => {
           await app.goto('/join')
-          await expect(app.getByLabel('Código de invitación')).toBeVisible()
+          await expect(app.getByLabel('Código del pase')).toBeVisible()
           await shoot(app, 'detective-join')
         })
 
         test('detective-welcome', async ({ app }) => {
           await app.goto('/join')
-          await app.getByLabel('Código de invitación').fill(INVITE_CODE)
+          await app.getByLabel('Código del pase').fill(INVITE_CODE)
           await app.getByRole('button', { name: 'Entrar' }).click()
-          await expect(app.getByText('Tu nombre en este caso es')).toBeVisible()
+          await expect(app.getByText('Tu nombre en clave:')).toBeVisible()
           await shoot(app, 'detective-welcome')
         })
 
@@ -196,7 +196,7 @@ for (const scheme of SCHEMES) {
 
         test('display-join', async ({ app }) => {
           await app.goto('/display/join')
-          await expect(app.getByLabel('Código de la pantalla')).toBeVisible()
+          await expect(app.getByLabel('Código del tablero')).toBeVisible()
           await shoot(app, 'display-join')
         })
 
@@ -209,9 +209,9 @@ for (const scheme of SCHEMES) {
             { id: 'n4', text: 'La llamada se hizo a las 3:12, justo antes de que llegara el tren.' },
           )
           await app.goto('/display/join')
-          await app.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
+          await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
           await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
-          await expect(app.getByRole('tab', { name: 'Tablero' })).toBeVisible()
+          await expect(app.getByRole('tab', { name: 'Corcho' })).toBeVisible()
           await expect(app.getByText('Nadie la vio subir al tren.').first()).toBeVisible()
           await app.waitForTimeout(500) // the desk fades in once
           await shoot(app, 'display-wall')

@@ -101,7 +101,7 @@ describe('CatalogueCase', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: /Comprar por 16,99/ }))
     expect(await screen.findByRole('button', { name: 'Abrir expediente' })).toBeInTheDocument()
     expect(body).toEqual({ caseReference: 'NBLA0451' })
-    expect(screen.getByRole('status')).toHaveTextContent('Caso añadido a tu archivo.')
+    expect(screen.getByRole('status')).toHaveTextContent('Archivado. Es tuyo.')
     expect(screen.getByText('Archivado')).toBeInTheDocument()
     expect(screen.getByText('Comprado el 11 de diciembre de 2026')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Comprar' })).not.toBeInTheDocument()
@@ -133,7 +133,7 @@ describe('CatalogueCase', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Comprar' }))
     await userEvent.click(screen.getByRole('button', { name: /Comprar por/ }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('No hemos podido completar la compra')
+    expect(alert).toHaveTextContent('La compra no se ha hecho')
     expect(alert).toHaveTextContent('Este caso ya no está a la venta.')
     expect(screen.getByRole('button', { name: 'Comprar' })).toBeInTheDocument()
   })
@@ -159,7 +159,7 @@ describe('CatalogueCase', () => {
     server.use(http.post(api('/v1/api/investigations'), () => apiError(404, 'CASE_NOT_FOUND')))
     renderCase('c1')
     await userEvent.click(await screen.findByRole('button', { name: 'Abrir expediente' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido abrir ese expediente')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ese expediente se resiste')
   })
 
   it('still opens an owned case that left the catalogue', async () => {
@@ -172,7 +172,7 @@ describe('CatalogueCase', () => {
 
   it('says when a case is not in the catalogue', async () => {
     renderCase('NOPE0000')
-    expect(await screen.findByRole('heading', { name: 'Este caso no está en el catálogo' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Caso retirado' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Volver al catálogo' }))
     expect(screen.getByTestId('where')).toHaveTextContent('/lead/catalogo')
   })
@@ -180,6 +180,6 @@ describe('CatalogueCase', () => {
   it('shows the catalogue error when the case cannot be found because of it', async () => {
     server.use(http.get(api('/v1/api/catalogue/cases'), () => apiError(500, 'INTERNAL_SERVER_ERROR')))
     renderCase('NBLA0451')
-    expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido abrir el catálogo')
+    expect(await screen.findByRole('alert')).toHaveTextContent('El catálogo no aparece')
   })
 })

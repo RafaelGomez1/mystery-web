@@ -22,7 +22,7 @@ describe('IdentityCheck', () => {
         <button type="button">Recargar</button>
       </IdentityCheck>,
     )
-    expect(screen.getByRole('alert')).toHaveTextContent('Esto está tardando demasiado')
+    expect(screen.getByRole('alert')).toHaveTextContent('El archivo no contesta')
     expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument()
     expect(document.querySelector('[aria-current]')).toBeNull()
   })

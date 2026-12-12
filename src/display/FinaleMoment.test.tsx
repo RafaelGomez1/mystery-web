@@ -107,7 +107,7 @@ describe('FinaleBoard', () => {
 
   it('says the story is on its way while it is read, and keeps the report empty while the print lands', () => {
     const { rerender } = render(<FinaleBoard {...props} loading live={false} />)
-    expect(screen.getByRole('status')).toHaveTextContent('Leyendo cómo fue…')
+    expect(screen.getByRole('status')).toHaveTextContent('Leyendo la confesión…')
     rerender(<FinaleBoard {...props} arriving live walkthrough="Uno." />)
     expect(document.querySelector('.fboard')).toHaveClass('is-arriving')
     expect(screen.queryByText('Uno.')).not.toBeInTheDocument()

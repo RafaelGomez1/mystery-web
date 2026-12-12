@@ -68,7 +68,7 @@ describe('EvidenceGallery', () => {
     fireEvent.error(img)
     await waitFor(() => expect(searchEvidences).toHaveBeenCalledTimes(2))
     fireEvent.error(document.querySelector('.evidence__thumb img') as HTMLImageElement)
-    expect(await screen.findByText(/no se puede mostrar/i)).toBeInTheDocument()
+    expect(await screen.findByText(/prueba dañada/i)).toBeInTheDocument()
     expect(searchEvidences).toHaveBeenCalledTimes(2)
   })
 })
@@ -105,7 +105,7 @@ describe('EvidenceGallery files variant (Lead desk)', () => {
     renderFiles(4)
     expect((await screen.findByRole('heading', { name: /Etapa 04/ })).textContent).toBe('Etapa 04 · actual')
     expect(screen.getByText('0 documentos')).toBeInTheDocument()
-    expect(screen.getByText('Esta etapa no tiene pruebas nuevas.')).toBeInTheDocument()
+    expect(screen.getByText('Nada nuevo en el depósito.')).toBeInTheDocument()
   })
 
   it('keeps the card and its number when an image cannot be shown, and opens the viewer', async () => {
@@ -116,7 +116,7 @@ describe('EvidenceGallery files variant (Lead desk)', () => {
     fireEvent.error(img)
     await waitFor(() => expect(searchEvidences).toHaveBeenCalledTimes(2))
     fireEvent.error((await screen.findByRole('button', { name: 'Doc 01 Registro' })).querySelector('img') as HTMLImageElement)
-    expect(await screen.findByText('No se puede mostrar')).toBeInTheDocument()
+    expect(await screen.findByText('Prueba dañada')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Registro/ }))
     expect(await screen.findByRole('dialog', { name: 'Registro' })).toBeInTheDocument()
   })

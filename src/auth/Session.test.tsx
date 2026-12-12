@@ -98,7 +98,7 @@ describe('Session gate', () => {
   it('shows the missing email state with sign out', async () => {
     registerUser.mockRejectedValue(new ApiError(400, 'MISSING_EMAIL'))
     renderGate()
-    expect(await screen.findByText(/no tiene un correo verificado/i)).toBeInTheDocument()
+    expect(await screen.findByText(/sin correo verificado/i)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /cerrar sesión/i }))
     expect(signOut).toHaveBeenCalled()
   })
@@ -225,7 +225,7 @@ describe('Session gate', () => {
       renderGate()
       expect(screen.getByText('Tomando tu huella…')).toBeInTheDocument()
       act(() => void vi.advanceTimersByTime(STALL_MS))
-      expect(screen.getByText('Esto está tardando demasiado')).toBeInTheDocument()
+      expect(screen.getByText('El archivo no contesta')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument()
     })
 
@@ -236,7 +236,7 @@ describe('Session gate', () => {
       vi.stubGlobal('location', { ...window.location, assign })
       renderGate()
       act(() => void vi.advanceTimersByTime(STALL_MS))
-      expect(screen.getByText('Esto está tardando demasiado')).toBeInTheDocument()
+      expect(screen.getByText('El archivo no contesta')).toBeInTheDocument()
       act(() => screen.getByRole('button', { name: 'Empezar de nuevo' }).click())
       expect(localStorage.getItem('mystery.seats.v2')).toBeNull()
       expect(assign).toHaveBeenCalledWith('/signin')
@@ -247,7 +247,7 @@ describe('Session gate', () => {
       authState = { configured: false, isLoading: true, isAuthenticated: false }
       renderGate()
       act(() => void vi.advanceTimersByTime(STALL_MS - 1))
-      expect(screen.queryByText('Esto está tardando demasiado')).not.toBeInTheDocument()
+      expect(screen.queryByText('El archivo no contesta')).not.toBeInTheDocument()
     })
   })
 })

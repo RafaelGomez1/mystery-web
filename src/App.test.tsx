@@ -54,7 +54,7 @@ describe('App routing', () => {
   // Also before the routes below load these chunks: each title names what is opening.
   it.each([
     ['/lead/inv-7', 'Abriendo el caso…', 'mesa inv-7'],
-    ['/display/join', 'Preparando la pantalla…', 'display join'],
+    ['/display/join', 'Montando el tablero…', 'display join'],
     ['/join', 'Abriendo el caso…', 'detective join'],
   ])('shows the fingerprint loader titled for %s while it loads', async (path, title, page) => {
     const { unmount } = go(path)
@@ -97,7 +97,7 @@ describe('App routing', () => {
 
   it('renders the real not-found page for unknown paths', async () => {
     go('/no/such/page')
-    expect(await screen.findByRole('heading', { name: 'Aquí no hay nada' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Pista falsa' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/lead')
   })
 })

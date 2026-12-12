@@ -19,16 +19,16 @@ describe('DetectiveJoin errors and states', () => {
     mountJoin()
     const enter = screen.getByRole('button', { name: 'Entrar' })
     expect(enter).toBeDisabled()
-    await userEvent.type(screen.getByLabelText('Código de invitación'), '   ')
+    await userEvent.type(screen.getByLabelText('Código del pase'), '   ')
     expect(enter).toBeDisabled()
   })
 
   it('explains a network failure, and focuses the code field for the fix', async () => {
     server.use(http.post(endpoint, () => HttpResponse.error()))
     mountJoin()
-    const input = screen.getByLabelText('Código de invitación')
+    const input = screen.getByLabelText('Código del pase')
     await userEvent.type(input, 'abc{Enter}')
-    expect(await screen.findByRole('alert')).toHaveTextContent('No hay conexión con el servidor')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Se ha cortado la línea')
     expect(input).toHaveFocus()
     expect(input).toHaveAttribute('aria-invalid', 'true')
     expect(input).toHaveAttribute('aria-describedby', 'invite-code-error')
@@ -37,16 +37,16 @@ describe('DetectiveJoin errors and states', () => {
   it('says the investigation is full', async () => {
     server.use(http.post(endpoint, () => apiError(409, 'INVESTIGATION_FULL')))
     mountJoin()
-    await userEvent.type(screen.getByLabelText('Código de invitación'), 'abc{Enter}')
-    expect(await screen.findByRole('alert')).toHaveTextContent('La investigación está completa')
+    await userEvent.type(screen.getByLabelText('Código del pase'), 'abc{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Patrulla completa')
   })
 
   it('clears the error as soon as the code is edited', async () => {
     server.use(http.post(endpoint, () => apiError(404, 'INVESTIGATION_NOT_JOINABLE')))
     mountJoin()
-    const input = screen.getByLabelText('Código de invitación')
+    const input = screen.getByLabelText('Código del pase')
     await userEvent.type(input, 'abc{Enter}')
-    await screen.findByText(/No se puede entrar/)
+    await screen.findByText(/Pase no válido/)
     await userEvent.type(input, 'd')
     expect(screen.getByRole('alert')).toBeEmptyDOMElement()
     expect(input).not.toHaveAttribute('aria-invalid')
@@ -62,7 +62,7 @@ describe('DetectiveJoin errors and states', () => {
       }),
     )
     mountJoin()
-    await userEvent.type(screen.getByLabelText('Código de invitación'), 'abc')
+    await userEvent.type(screen.getByLabelText('Código del pase'), 'abc')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('button', { name: 'Abriendo la puerta…' })).toBeDisabled()
     // A nameless member still gets a seat and a welcome.
@@ -75,6 +75,6 @@ describe('DetectiveJoin errors and states', () => {
   it('a link with an empty code falls back to the typed form', () => {
     window.history.replaceState(null, '', '/join#code=')
     mountJoin()
-    expect(screen.getByLabelText('Código de invitación')).toBeInTheDocument()
+    expect(screen.getByLabelText('Código del pase')).toBeInTheDocument()
   })
 })

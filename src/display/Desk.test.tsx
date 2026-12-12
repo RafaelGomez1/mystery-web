@@ -58,7 +58,7 @@ describe('Desk', () => {
     expect(onRetry).toHaveBeenCalled()
     rerender(<Desk {...props({ columns: [], general: [] })} />)
     expect(screen.getByText('El corcho está vacío')).toBeInTheDocument()
-    expect(screen.getByText('Todavía no hay notas generales.')).toBeInTheDocument()
+    expect(screen.getByText('Sin novedad.')).toBeInTheDocument()
   })
 
   it('marks the compact layout', () => {
@@ -72,14 +72,14 @@ describe('Desk', () => {
     await userEvent.click(photo)
     const dialog = screen.getByRole('dialog', { name: 'Notas de Elvira' })
     expect(within(dialog).getByText('Su billete se validó a las 2:58.')).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Volver al tablero' })).toHaveFocus()
+    expect(within(dialog).getByRole('button', { name: 'Volver al corcho' })).toHaveFocus()
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(photo).toHaveFocus()
 
     await userEvent.click(screen.getByRole('button', { name: 'Ver las notas de Ramón' }))
     expect(screen.getByText('Sin notas')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Volver al tablero' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Volver al corcho' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 

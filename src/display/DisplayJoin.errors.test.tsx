@@ -18,16 +18,16 @@ describe('DisplayJoin errors and states', () => {
   it('explains a network failure differently from a wrong code', async () => {
     server.use(http.post(endpoint, () => HttpResponse.error()))
     mountJoin()
-    await userEvent.type(screen.getByLabelText('Código de la pantalla'), '12345678')
-    expect(await screen.findByRole('alert')).toHaveTextContent('No hay conexión con el servidor')
+    await userEvent.type(screen.getByLabelText('Código del tablero'), '12345678')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Se ha cortado la línea')
   })
 
   it('clears the error when the code changes and lets the user try again', async () => {
     server.use(http.post(endpoint, () => apiError(404, 'INVESTIGATION_NOT_JOINABLE')))
     mountJoin()
-    const input = screen.getByLabelText('Código de la pantalla') as HTMLInputElement
+    const input = screen.getByLabelText('Código del tablero') as HTMLInputElement
     await userEvent.type(input, '12345678')
-    await screen.findByText(/No se puede entrar/)
+    await screen.findByText(/Código sin caso abierto/)
     expect(input).toHaveAttribute('aria-invalid', 'true')
     await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
     await waitFor(() => expect(screen.getByRole('alert')).toBeEmptyDOMElement())
@@ -43,7 +43,7 @@ describe('DisplayJoin errors and states', () => {
       }),
     )
     mountJoin()
-    const input = screen.getByLabelText('Código de la pantalla') as HTMLInputElement
+    const input = screen.getByLabelText('Código del tablero') as HTMLInputElement
     await userEvent.type(input, '12ab34-56')
     expect(input.value).toBe('123456')
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeDisabled()
@@ -63,9 +63,9 @@ describe('DisplayJoin errors and states', () => {
       }),
     )
     mountJoin()
-    await userEvent.type(screen.getByLabelText('Código de la pantalla'), '12345678')
+    await userEvent.type(screen.getByLabelText('Código del tablero'), '12345678')
     expect(await screen.findByRole('button', { name: 'Entrando…' })).toBeDisabled()
-    await screen.findByText(/No se puede entrar/)
+    await screen.findByText(/Código sin caso abierto/)
     expect(calls).toBe(1)
   })
 
@@ -78,9 +78,9 @@ describe('DisplayJoin errors and states', () => {
       }),
     )
     mountJoin()
-    const input = screen.getByLabelText('Código de la pantalla')
+    const input = screen.getByLabelText('Código del tablero')
     await userEvent.type(input, '12345678')
-    await screen.findByText(/No se puede entrar/)
+    await screen.findByText(/Código sin caso abierto/)
     await userEvent.type(input, '{Enter}')
     await waitFor(() => expect(calls).toBe(2))
   })
@@ -88,7 +88,7 @@ describe('DisplayJoin errors and states', () => {
   it('a short code in the link prefills the field without joining', () => {
     window.history.replaceState(null, '', '/display/join#code=0481')
     mountJoin()
-    expect((screen.getByLabelText('Código de la pantalla') as HTMLInputElement).value).toBe('0481')
+    expect((screen.getByLabelText('Código del tablero') as HTMLInputElement).value).toBe('0481')
     expect(window.location.hash).toBe('')
   })
 
@@ -102,10 +102,10 @@ describe('DisplayJoin errors and states', () => {
       }),
     )
     mountJoin()
-    const input = screen.getByLabelText('Código de la pantalla')
+    const input = screen.getByLabelText('Código del tablero')
     await userEvent.type(input, '12345678')
     await userEvent.type(input, '{Enter}{Enter}')
-    await screen.findByText(/No se puede entrar/)
+    await screen.findByText(/Código sin caso abierto/)
     expect(calls).toBe(1)
   })
 })

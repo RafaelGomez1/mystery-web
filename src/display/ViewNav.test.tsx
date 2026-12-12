@@ -6,7 +6,7 @@ import { ViewNav } from './ViewNav'
 describe('ViewNav', () => {
   it('exposes two tabs with the current one selected and focusable', () => {
     render(<ViewNav view="board" onSelect={() => undefined} legend={false} />)
-    const board = screen.getByRole('tab', { name: /Tablero/ })
+    const board = screen.getByRole('tab', { name: /Corcho/ })
     const proofs = screen.getByRole('tab', { name: /Pruebas/ })
     expect(board).toHaveAttribute('aria-selected', 'true')
     expect(board).toHaveAttribute('tabindex', '0')
@@ -31,7 +31,7 @@ describe('ViewNav', () => {
   it('moves with the arrow keys, wrapping around, and focuses the new tab', async () => {
     const onSelect = vi.fn()
     render(<ViewNav view="board" onSelect={onSelect} legend={false} />)
-    const board = screen.getByRole('tab', { name: /Tablero/ })
+    const board = screen.getByRole('tab', { name: /Corcho/ })
     board.focus()
     await userEvent.keyboard('{ArrowRight}')
     expect(onSelect).toHaveBeenLastCalledWith('evidences')
@@ -45,7 +45,7 @@ describe('ViewNav', () => {
   it('ignores other keys', async () => {
     const onSelect = vi.fn()
     render(<ViewNav view="board" onSelect={onSelect} legend={false} />)
-    screen.getByRole('tab', { name: /Tablero/ }).focus()
+    screen.getByRole('tab', { name: /Corcho/ }).focus()
     await userEvent.keyboard('a')
     expect(onSelect).not.toHaveBeenCalled()
   })
@@ -60,7 +60,7 @@ describe('ViewNav', () => {
         </div>
       </>,
     )
-    screen.getByRole('tab', { name: /Tablero/ }).focus()
+    screen.getByRole('tab', { name: /Corcho/ }).focus()
     await userEvent.keyboard('{ArrowDown}')
     expect(screen.getByRole('button', { name: 'entrar' })).toHaveFocus()
   })
@@ -75,7 +75,7 @@ describe('ViewNav', () => {
         </div>
       </>,
     )
-    screen.getByRole('tab', { name: /Tablero/ }).focus()
+    screen.getByRole('tab', { name: /Corcho/ }).focus()
     await userEvent.keyboard('{ArrowDown}')
     expect(screen.getByRole('button', { name: 'primero' })).toHaveFocus()
   })

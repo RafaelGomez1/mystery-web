@@ -23,7 +23,7 @@ async function accuse(page: Page, name: string) {
   await page.getByRole('button', { name: `Acusar a ${name}` }).click()
   const confirm = dialog(page, `¿Acusar a ${name}?`)
   await expect(confirm).toBeVisible()
-  await confirm.getByRole('button', { name: 'Sí, acusar' }).click()
+  await confirm.getByRole('button', { name: 'Acusar' }).click()
 }
 
 test.describe('accusation', () => {
@@ -96,7 +96,7 @@ test.describe('accusation', () => {
     await expectHealthyLayout(app)
     await sheet.getByRole('button', { name: 'Seguir' }).click()
     await expect(sheet).toBeHidden()
-    await expect(app.getByText('Se han gastado los 3 intentos.')).toBeVisible()
+    await expect(app.getByText('El culpable sigue suelto.')).toBeVisible()
     await expect(app.getByRole('link', { name: 'Ir a tus casos' })).toBeVisible()
   })
 
@@ -120,15 +120,15 @@ test.describe('accusation', () => {
     await openFinalStage(app, backend)
     backend.failures[`POST /v1/api/investigations/${INVESTIGATION_ID}/solve`] = { status: 409, code: 'INVESTIGATION_ALREADY_FINISHED' }
     await accuse(app, 'Elvira Montes')
-    const alert = app.getByRole('alert').filter({ hasText: 'No se ha podido enviar la acusación' })
-    await expect(alert).toContainText('Esta investigación ya ha terminado.')
+    const alert = app.getByRole('alert').filter({ hasText: 'La acusación no ha llegado' })
+    await expect(alert).toContainText('Caso cerrado.')
   })
 
   test('a failed start shows the mapped message and keeps the button', async ({ app, backend }) => {
     await openFinalStage(app, backend, { start: false })
     backend.failures[`POST /v1/api/investigations/${INVESTIGATION_ID}/accusation/start`] = { status: 409, code: 'STAGE_NOT_FINAL' }
     await app.getByRole('button', { name: 'Iniciar acusación' }).click()
-    const alert = app.getByRole('alert').filter({ hasText: 'No se ha podido iniciar la acusación' })
+    const alert = app.getByRole('alert').filter({ hasText: 'La acusación no ha empezado' })
     await expect(alert).toContainText('Aún no estáis en la última etapa.')
     await expect(app.getByRole('button', { name: 'Iniciar acusación' })).toBeEnabled()
   })
@@ -146,15 +146,15 @@ test.describe('abandoning', () => {
     await serveCanceledState(app, backend)
     await signInAsLead(app)
     await openCase(app)
-    await openSection(app, 'Sala')
-    await app.getByRole('button', { name: 'Abandonar la investigación' }).click()
-    const confirm = dialog(app, '¿Abandonar la investigación?')
+    await openSection(app, 'Patrulla')
+    await app.getByRole('button', { name: 'Dar carpetazo' }).click()
+    const confirm = dialog(app, '¿Dar carpetazo al caso?')
     await expect(confirm).toContainText('No se puede deshacer')
     expect(callsTo(backend, 'POST', /\/abandon$/)).toHaveLength(0)
-    await confirm.getByRole('button', { name: 'Abandonar', exact: true }).click()
+    await confirm.getByRole('button', { name: 'Dar carpetazo', exact: true }).click()
 
-    await expect(app.getByRole('heading', { level: 1, name: 'Investigación abandonada' })).toBeVisible()
-    await expect(app.getByText('Has cerrado este expediente.')).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: 'Carpetazo' })).toBeVisible()
+    await expect(app.getByText('Expediente archivado.')).toBeVisible()
     const calls = callsTo(backend, 'POST', /\/abandon$/)
     expect(calls).toHaveLength(1)
     expect(calls[0].auth).toMatch(/^Bearer /)
@@ -171,21 +171,21 @@ test.describe('abandoning', () => {
   test('cancelling the dialog keeps the case', async ({ app, backend }) => {
     await signInAsLead(app)
     await openCase(app)
-    await openSection(app, 'Sala')
-    await app.getByRole('button', { name: 'Abandonar la investigación' }).click()
-    const confirm = dialog(app, '¿Abandonar la investigación?')
+    await openSection(app, 'Patrulla')
+    await app.getByRole('button', { name: 'Dar carpetazo' }).click()
+    const confirm = dialog(app, '¿Dar carpetazo al caso?')
     await confirm.getByRole('button', { name: 'Cancelar' }).click()
     await expect(confirm).toBeHidden()
-    await expect(app.getByRole('button', { name: 'Abandonar la investigación' })).toBeEnabled()
+    await expect(app.getByRole('button', { name: 'Dar carpetazo' })).toBeEnabled()
     expect(callsTo(backend, 'POST', /\/abandon$/)).toHaveLength(0)
   })
 
   test('Escape closes the dialog without abandoning', async ({ app, backend }) => {
     await signInAsLead(app)
     await openCase(app)
-    await openSection(app, 'Sala')
-    await app.getByRole('button', { name: 'Abandonar la investigación' }).click()
-    const confirm = dialog(app, '¿Abandonar la investigación?')
+    await openSection(app, 'Patrulla')
+    await app.getByRole('button', { name: 'Dar carpetazo' }).click()
+    const confirm = dialog(app, '¿Dar carpetazo al caso?')
     await expect(confirm).toBeVisible()
     await app.keyboard.press('Escape')
     await expect(confirm).toBeHidden()
@@ -196,12 +196,12 @@ test.describe('abandoning', () => {
     await signInAsLead(app)
     await openCase(app)
     backend.failures[`POST /v1/api/investigations/${INVESTIGATION_ID}/abandon`] = { status: 409, code: 'INVESTIGATION_ALREADY_FINISHED' }
-    await openSection(app, 'Sala')
-    await app.getByRole('button', { name: 'Abandonar la investigación' }).click()
-    await dialog(app, '¿Abandonar la investigación?').getByRole('button', { name: 'Abandonar', exact: true }).click()
+    await openSection(app, 'Patrulla')
+    await app.getByRole('button', { name: 'Dar carpetazo' }).click()
+    await dialog(app, '¿Dar carpetazo al caso?').getByRole('button', { name: 'Dar carpetazo', exact: true }).click()
     const alert = app.getByRole('alert').filter({ hasText: 'No se ha podido abandonar la investigación' })
-    await expect(alert).toContainText('Esta investigación ya ha terminado.')
-    await expect(app.getByRole('button', { name: 'Abandonar la investigación' })).toBeVisible()
+    await expect(alert).toContainText('Caso cerrado.')
+    await expect(app.getByRole('button', { name: 'Dar carpetazo' })).toBeVisible()
   })
 
   test('the investigation.canceled event shows the canceled screen', async ({ app, backend }) => {
@@ -211,6 +211,6 @@ test.describe('abandoning', () => {
     await expect(app.getByText('En directo')).toBeVisible()
     backend.status = 'CANCELED'
     await backend.emit('investigation.canceled', {})
-    await expect(app.getByRole('heading', { level: 1, name: 'Investigación abandonada' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: 'Carpetazo' })).toBeVisible()
   })
 })

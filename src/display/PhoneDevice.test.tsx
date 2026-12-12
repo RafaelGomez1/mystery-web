@@ -271,10 +271,10 @@ describe('PhoneDevice: home and apps', () => {
   it('has empty states for messages and calls', async () => {
     await unlocked([])
     await userEvent.click(screen.getByRole('button', { name: 'Mensajes' }))
-    expect(screen.getByText('Aún no hay mensajes.')).toBeInTheDocument()
+    expect(screen.getByText('Línea en silencio.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Atrás' }))
     await userEvent.click(screen.getByRole('button', { name: 'Llamadas' }))
-    expect(screen.getByText('Aún no hay llamadas.')).toBeInTheDocument()
+    expect(screen.getByText('Línea en silencio.')).toBeInTheDocument()
   })
 
   it('lists recents and replays a recording from the Calls app, which stays until Back', async () => {
@@ -674,7 +674,7 @@ describe('PhoneDevice: remote and keyboard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mensajes' }), { advanceTimers: vi.advanceTimersByTime })
     expect(screen.getByRole('heading', { name: 'Mensajes' })).toBeInTheDocument()
     tick(20_000)
-    await userEvent.click(screen.getByText('Aún no hay mensajes.'), { advanceTimers: vi.advanceTimersByTime })
+    await userEvent.click(screen.getByText('Línea en silencio.'), { advanceTimers: vi.advanceTimersByTime })
     tick(20_000)
     expect(screen.getByRole('heading', { name: 'Mensajes' })).toBeInTheDocument()
     tick(11_000)

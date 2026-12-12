@@ -36,7 +36,7 @@ describe('AppHeader', () => {
   it('falls back to the default name', () => {
     userName = undefined
     inRouter(<AppHeader />)
-    expect(screen.getByText('Líder')).toBeInTheDocument()
+    expect(screen.getByText('Inspector')).toBeInTheDocument()
   })
 })
 

@@ -32,8 +32,8 @@ describe('DisplayJoin', () => {
   it('says one generic thing for every failed code and never echoes it', async () => {
     vi.mocked(fetch).mockResolvedValue(json(404, { code: 'INVESTIGATION_NOT_JOINABLE' }))
     mount()
-    await userEvent.type(screen.getByLabelText('Código de la pantalla'), '12345678')
-    expect(await screen.findByRole('alert')).toHaveTextContent('No se puede entrar con ese código')
+    await userEvent.type(screen.getByLabelText('Código del tablero'), '12345678')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Código sin caso abierto')
     expect(screen.getByRole('alert').textContent).not.toContain('12345678')
   })
 
@@ -41,7 +41,7 @@ describe('DisplayJoin', () => {
     mount()
     const groups = () => [...document.querySelectorAll('.djoin__group')].map((g) => g.textContent)
     expect(groups()).toEqual(['····', '····'])
-    await userEvent.type(screen.getByLabelText('Código de la pantalla'), '04817')
+    await userEvent.type(screen.getByLabelText('Código del tablero'), '04817')
     expect(groups()).toEqual(['0481', '7···'])
   })
 
@@ -50,7 +50,7 @@ describe('DisplayJoin', () => {
       json(201, { id: 'm1', investigationId: 'inv-1', role: 'DISPLAY', registeredAt: '2026-12-06T10:00:00Z' }),
     )
     mount()
-    await userEvent.type(screen.getByLabelText('Código de la pantalla'), '04817352')
+    await userEvent.type(screen.getByLabelText('Código del tablero'), '04817352')
     expect(await screen.findByText('live wall')).toBeInTheDocument()
     const [url, init] = vi.mocked(fetch).mock.calls[0]
     expect(String(url)).toContain('/v1/api/investigations/members/display')
@@ -60,7 +60,7 @@ describe('DisplayJoin', () => {
 
   it('accepts digits from the on-screen pad', async () => {
     mount()
-    const input = screen.getByLabelText('Código de la pantalla') as HTMLInputElement
+    const input = screen.getByLabelText('Código del tablero') as HTMLInputElement
     await userEvent.click(screen.getByRole('button', { name: '4' }))
     await userEvent.click(screen.getByRole('button', { name: '2' }))
     expect(input.value).toBe('42')

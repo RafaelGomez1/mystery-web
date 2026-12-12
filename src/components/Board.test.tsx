@@ -63,7 +63,7 @@ describe('Board', () => {
   it('adds a trimmed note with a client-generated id', async () => {
     wrap(<Board investigationId="inv" caseId="case" />)
     await userEvent.type(await screen.findByLabelText('Nueva nota'), '  Nueva pista  ')
-    await userEvent.click(screen.getByRole('button', { name: 'Archivar en el tablero' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Colgar en el corcho' }))
     await waitFor(() => expect(addNote).toHaveBeenCalled())
     const note = addNote.mock.calls[0][2]
     expect(note.text).toBe('Nueva pista')
@@ -74,14 +74,14 @@ describe('Board', () => {
     scopes = []
     wrap(<Board investigationId="inv" caseId="case" />)
     await screen.findByLabelText('Nueva nota')
-    expect(screen.getByRole('button', { name: 'Archivar en el tablero' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Colgar en el corcho' })).toBeDisabled()
   })
 
   it('confirms before removing a note', async () => {
     wrap(<Board investigationId="inv" caseId="case" />)
-    await userEvent.click(await screen.findByRole('button', { name: /Quitar la nota/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Arrancar la nota/ }))
     expect(removeNote).not.toHaveBeenCalled()
-    await userEvent.click(within(screen.getByRole('dialog', { hidden: true })).getByRole('button', { name: 'Quitar nota', hidden: true }))
+    await userEvent.click(within(screen.getByRole('dialog', { hidden: true })).getByRole('button', { name: 'Arrancar nota', hidden: true }))
     await waitFor(() => expect(removeNote).toHaveBeenCalledWith('access', 'inv', 'n1'))
   })
 })
@@ -89,11 +89,11 @@ describe('Board', () => {
 describe('MembersList removal', () => {
   it('has no remove button for the Lead and confirms for a detective', async () => {
     wrap(<MembersList investigationId="inv" />)
-    const buttons = await screen.findAllByRole('button', { name: /Quitar a/ })
+    const buttons = await screen.findAllByRole('button', { name: /Retirar a/ })
     expect(buttons).toHaveLength(1)
     await userEvent.click(buttons[0])
     expect(removeMember).not.toHaveBeenCalled()
-    await userEvent.click(within(screen.getByRole('dialog', { hidden: true })).getByRole('button', { name: 'Quitar', hidden: true }))
+    await userEvent.click(within(screen.getByRole('dialog', { hidden: true })).getByRole('button', { name: 'Retirar', hidden: true }))
     await waitFor(() => expect(removeMember).toHaveBeenCalledWith('access', 'inv', 'm2'))
   })
 })

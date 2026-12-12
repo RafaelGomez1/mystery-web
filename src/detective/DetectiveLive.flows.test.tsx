@@ -65,7 +65,7 @@ describe('DetectiveLive flows', () => {
     expect(await screen.findByText('Mira la hora.')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Ver a Ana Ruiz' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'La llamada' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /Evidencias/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /Pruebas/ })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByText('Etapa 1 de 3')).toBeInTheDocument()
   })
 
@@ -76,7 +76,7 @@ describe('DetectiveLive flows', () => {
     await screen.findByText('Mira la hora.')
     const tabs = within(screen.getByRole('tablist', { name: 'Secciones' }))
     expect(tabs.getAllByRole('tab')).toHaveLength(2)
-    const evidenceTab = tabs.getByRole('tab', { name: /Evidencias/ })
+    const evidenceTab = tabs.getByRole('tab', { name: /Pruebas/ })
     const peopleTab = tabs.getByRole('tab', { name: /Sospechosos/ })
     expect(evidenceTab).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(peopleTab)
@@ -91,7 +91,7 @@ describe('DetectiveLive flows', () => {
     await screen.findByText('Mira la hora.')
     await userEvent.click(screen.getByRole('tab', { name: /Sospechosos/ }))
     emit('stage.unlocked')
-    expect(await screen.findByText('Novedades en las evidencias')).toBeInTheDocument()
+    expect(await screen.findByText('Pruebas nuevas')).toBeInTheDocument()
     expect(screen.getByText('Nueva etapa del caso.')).toBeInTheDocument()
   })
 
@@ -101,7 +101,7 @@ describe('DetectiveLive flows', () => {
     await screen.findByText('Mira la hora.')
     emit('stage.hintRevealed')
     expect(await screen.findByText('Nueva pista revelada.')).toBeInTheDocument()
-    expect(screen.queryByText('Novedades en las evidencias')).not.toBeInTheDocument()
+    expect(screen.queryByText('Pruebas nuevas')).not.toBeInTheDocument()
     expect(await screen.findByText(/Nueva$/)).toBeInTheDocument()
   })
 
@@ -115,10 +115,10 @@ describe('DetectiveLive flows', () => {
     expect(await within(sheet).findByText('Bruno tenía la llave.')).toBeInTheDocument()
     expect(sheet).toHaveTextContent('Fue Bruno Gil.')
     expect(sheet).toHaveTextContent('Acertasteis al primer intento')
-    expect(screen.queryByText('¡Habéis dado con el culpable!')).not.toBeInTheDocument()
+    expect(screen.queryByText('Lo tenéis. Caso cerrado.')).not.toBeInTheDocument()
     await userEvent.click(within(sheet).getByRole('button', { name: 'Cerrar' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByText('Fue Bruno Gil. El caso está cerrado.')).toBeInTheDocument()
+    expect(screen.getByText('Fue Bruno Gil. Caso archivado.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Leer «Así fue»' }))
     expect(screen.getByRole('dialog', { name: 'Caso resuelto' })).not.toHaveClass('is-live')
   })
@@ -130,7 +130,7 @@ describe('DetectiveLive flows', () => {
     emit('accusation.failed', { payload: { characterId: 'c1' } })
     emit('accusation.attemptsExhausted', { payload: { characterId: 'zzz' } })
     const sheet = await screen.findByRole('dialog', { name: 'Caso sin resolver' })
-    expect(sheet).toHaveTextContent('Se han gastado los 3 intentos')
+    expect(sheet).toHaveTextContent('Tres tiros, tres fallos')
     expect(sheet).toHaveTextContent('Acusasteis a Ana Ruiz')
     expect(await within(sheet).findByText('Bruno tenía la llave.')).toBeInTheDocument()
   })
@@ -140,7 +140,7 @@ describe('DetectiveLive flows', () => {
     mount()
     await screen.findByText('Mira la hora.')
     emit('accusation.failed', { payload: { characterId: 'zzz' } })
-    expect(await screen.findByText('Esa no es la persona que buscáis.')).toBeInTheDocument()
+    expect(await screen.findByText('Tiene coartada.')).toBeInTheDocument()
   })
 
   it('the outcome sheet dismisses itself after a few seconds', async () => {
@@ -157,7 +157,7 @@ describe('DetectiveLive flows', () => {
   it('shows the closed-case page when the investigation is already finished, with no connection lamp', async () => {
     serve({ state: { ...investigation, status: 'FINISHED' } })
     mount()
-    expect(await screen.findByRole('heading', { name: 'La investigación ha terminado' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Fin de las diligencias' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Secciones' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1, name: 'Cuaderno de campo' })).not.toBeInTheDocument()
   })
@@ -172,7 +172,7 @@ describe('DetectiveLive flows', () => {
   it('offers a retry when the investigation cannot be read, and recovers', async () => {
     serve({ state: 500 })
     mount()
-    expect(await screen.findByText('No hemos podido abrir la mesa de investigación')).toBeInTheDocument()
+    expect(await screen.findByText('Tu mesa no responde')).toBeInTheDocument()
     serve()
     await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
     expect(await screen.findByText('Mira la hora.')).toBeInTheDocument()
@@ -200,8 +200,8 @@ describe('DetectiveLive flows', () => {
     act(() => FakeEventSource.last.open())
     serve({ state: 403 })
     act(() => FakeEventSource.last.fail(true))
-    expect(await screen.findByText('Has salido de la investigación')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('link', { name: 'Unirme con otro código' }))
+    expect(await screen.findByText('Te han retirado del caso')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Usar otro pase' }))
     expect(seatStore.get('inv-1', 'DETECTIVE')).toBeUndefined()
   })
 
@@ -212,7 +212,7 @@ describe('DetectiveLive flows', () => {
     act(() => FakeEventSource.last.open())
     act(() => FakeEventSource.last.fail(true))
     await waitFor(() => expect(screen.getByText('Mira la hora.')).toBeInTheDocument())
-    expect(screen.queryByText('Has salido de la investigación')).not.toBeInTheDocument()
+    expect(screen.queryByText('Te han retirado del caso')).not.toBeInTheDocument()
   })
 
   it('the abandoned page leads back to join and forgets the seat', async () => {
@@ -220,7 +220,7 @@ describe('DetectiveLive flows', () => {
     mount()
     await screen.findByText('Mira la hora.')
     emit('investigation.canceled')
-    await userEvent.click(await screen.findByRole('link', { name: 'Unirme con otro código' }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Usar otro pase' }))
     expect(seatStore.get('inv-1', 'DETECTIVE')).toBeUndefined()
   })
 
@@ -289,9 +289,9 @@ describe('DetectiveLive flows', () => {
     expect(await screen.findByText('Etapa 2 desbloqueada')).toBeInTheDocument()
     emit('stage.solutionRevealed')
     expect(await screen.findByText('Solución revelada')).toBeInTheDocument()
-    expect(screen.getByText('Mira la pantalla')).toBeInTheDocument()
+    expect(screen.getByText('Mira el tablero')).toBeInTheDocument()
     expect(screen.queryByText('Etapa 2 desbloqueada')).not.toBeInTheDocument()
-    expect(screen.getByText('Solución revelada. Mira la pantalla.')).toHaveAttribute('role', 'status')
+    expect(screen.getByText('Solución revelada. Mira el tablero.')).toHaveAttribute('role', 'status')
   })
 
   it('shows no strip for a replayed event', async () => {

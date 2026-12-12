@@ -13,13 +13,13 @@ async function showCharacters(page: Page) {
 test.describe('detective join', () => {
   test('a valid invite code assigns a name and opens the case', async ({ app, backend }) => {
     await app.goto('/join')
-    await expect(app.getByRole('heading', { name: 'Únete a la investigación' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()
     await expectHealthyLayout(app)
 
-    await app.getByLabel('Código de invitación').fill(INVITE_CODE)
+    await app.getByLabel('Código del pase').fill(INVITE_CODE)
     await app.getByRole('button', { name: 'Entrar' }).click()
 
-    await expect(app.getByText('Tu nombre en este caso es')).toBeVisible()
+    await expect(app.getByText('Tu nombre en clave:')).toBeVisible()
     await expect(app.getByText('Zorro Veloz')).toBeVisible()
     await app.getByRole('button', { name: 'Abrir el expediente' }).click()
 
@@ -38,11 +38,11 @@ test.describe('detective join', () => {
 
   test('an invalid code shows the generic failure and keeps the form', async ({ app, backend }) => {
     await app.goto('/join')
-    const input = app.getByLabel('Código de invitación')
+    const input = app.getByLabel('Código del pase')
     await input.fill('not-the-code')
     await app.getByRole('button', { name: 'Entrar' }).click()
 
-    await expect(app.getByRole('alert')).toHaveText('No se puede entrar con ese código. Pide uno nuevo a quien dirige el caso.')
+    await expect(app.getByRole('alert')).toHaveText('Pase no válido. Pide otro al inspector.')
     await expect(input).toBeFocused()
     await expect(input).toHaveAttribute('aria-invalid', 'true')
     expect(app.url()).toMatch(/\/join$/)
@@ -56,22 +56,22 @@ test.describe('detective join', () => {
   test('a full investigation and a dead network have their own messages', async ({ app, backend }) => {
     backend.failures['POST /v1/api/investigations/members/detective'] = { status: 409, code: 'INVESTIGATION_FULL' }
     await app.goto('/join')
-    await app.getByLabel('Código de invitación').fill(INVITE_CODE)
+    await app.getByLabel('Código del pase').fill(INVITE_CODE)
     await app.getByRole('button', { name: 'Entrar' }).click()
-    await expect(app.getByRole('alert')).toHaveText('La investigación está completa. Pregunta a quien dirige el caso.')
+    await expect(app.getByRole('alert')).toHaveText('Patrulla completa. Habla con el inspector.')
 
     backend.failures['POST /v1/api/investigations/members/detective'] = undefined
     await app.route('**/v1/api/investigations/members/detective', (route) => route.abort())
-    await app.getByLabel('Código de invitación').fill(`${INVITE_CODE}-2`)
+    await app.getByLabel('Código del pase').fill(`${INVITE_CODE}-2`)
     await app.getByRole('button', { name: 'Entrar' }).click()
-    await expect(app.getByRole('alert')).toHaveText('No hay conexión con el servidor. Comprueba tu red e inténtalo de nuevo.')
+    await expect(app.getByRole('alert')).toHaveText('Se ha cortado la línea. Comprueba tu conexión.')
   })
 
   test('the submit button stays disabled until there is a code', async ({ app }) => {
     await app.goto('/join')
     const enter = app.getByRole('button', { name: 'Entrar' })
     await expect(enter).toBeDisabled()
-    await app.getByLabel('Código de invitación').fill('x')
+    await app.getByLabel('Código del pase').fill('x')
     await expect(enter).toBeEnabled()
   })
 
@@ -86,7 +86,7 @@ test.describe('detective join', () => {
   test('the live route without a seat redirects to join', async ({ app }) => {
     await app.goto(`/detective/${INVESTIGATION_ID}`)
     await app.waitForURL('**/join')
-    await expect(app.getByRole('heading', { name: 'Únete a la investigación' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()
   })
 })
 
@@ -110,18 +110,18 @@ test.describe('detective case view', () => {
 
   test('says so when no hint has been revealed yet', async ({ app }) => {
     await joinDetective(app)
-    await expect(app.getByText('Todavía no se ha revelado ninguna pista.')).toBeVisible()
+    await expect(app.getByText('Ni una pista, de momento.')).toBeVisible()
     await expect(app.getByText('Mira la hora del registro.')).toHaveCount(0)
   })
 
   test('a failed state read offers a retry that recovers', async ({ app, backend }) => {
     backend.failures[`GET /v1/api/investigations/${INVESTIGATION_ID}`] = { status: 500, code: 'BOOM' }
     await app.goto('/join')
-    await app.getByLabel('Código de invitación').fill(INVITE_CODE)
+    await app.getByLabel('Código del pase').fill(INVITE_CODE)
     await app.getByRole('button', { name: 'Entrar' }).click()
     await app.getByRole('button', { name: 'Abrir el expediente' }).click()
 
-    await expect(app.getByRole('alert')).toContainText('No hemos podido abrir la mesa de investigación')
+    await expect(app.getByRole('alert')).toContainText('Tu mesa no responde')
     backend.failures[`GET /v1/api/investigations/${INVESTIGATION_ID}`] = undefined
     await app.getByRole('button', { name: 'Volver a intentarlo' }).click()
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
@@ -150,7 +150,7 @@ test.describe('detective characters view', () => {
   test('has no notes and no accusation controls', async ({ app }) => {
     await joinDetective(app)
     await showCharacters(app)
-    await expect(app.getByText('Archivar en el tablero')).toHaveCount(0)
+    await expect(app.getByText('Colgar en el corcho')).toHaveCount(0)
     await expect(app.getByText('Acusar')).toHaveCount(0)
   })
 
@@ -169,14 +169,14 @@ test.describe('detective characters view', () => {
   test('the tabs switch between Evidencias (the landing) and Sospechosos', async ({ app }) => {
     await joinDetective(app)
     const tabs = app.getByRole('tablist', { name: 'Secciones' })
-    await expect(tabs.getByRole('tab', { name: /Evidencias/ })).toHaveAttribute('aria-selected', 'true')
+    await expect(tabs.getByRole('tab', { name: /Pruebas/ })).toHaveAttribute('aria-selected', 'true')
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
     await expect(app.getByRole('heading', { name: 'Sospechosos' })).toBeHidden()
 
     await tabs.getByRole('tab', { name: /Sospechosos/ }).click()
     await expect(tabs.getByRole('tab', { name: /Sospechosos/ })).toHaveAttribute('aria-selected', 'true')
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeHidden()
-    await tabs.getByRole('tab', { name: /Evidencias/ }).click()
+    await tabs.getByRole('tab', { name: /Pruebas/ }).click()
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
   })
 })
@@ -184,13 +184,13 @@ test.describe('detective characters view', () => {
 test.describe('detective live events', () => {
   test('a revealed hint arrives over the stream, announced and without spoilers', async ({ app, backend }) => {
     await joinDetective(app)
-    await expect(app.getByText('Todavía no se ha revelado ninguna pista.')).toBeVisible()
+    await expect(app.getByText('Ni una pista, de momento.')).toBeVisible()
 
     backend.revealedHints = 1
     await backend.emit('stage.hintRevealed', { stageId: 's1', hintId: 'h0-1' })
 
     await expect(app.getByText('Mira la hora del registro.')).toBeVisible()
-    await expect(app.getByText('Todavía no se ha revelado ninguna pista.')).toHaveCount(0)
+    await expect(app.getByText('Ni una pista, de momento.')).toHaveCount(0)
     await expect(app.getByText('La cabina estaba junto al andén.')).toHaveCount(0)
     await expect(app.getByText('Nueva pista revelada.')).toHaveCount(1)
 
@@ -222,15 +222,15 @@ test.describe('detective live events', () => {
   test('the Evidencias tab shows a "new" mark when the stage changes behind it', async ({ app, backend }) => {
     await joinDetective(app)
     await showCharacters(app)
-    await expect(app.getByText('Novedades en las evidencias')).toHaveCount(0)
+    await expect(app.getByText('Pruebas nuevas')).toHaveCount(0)
 
     backend.revealedHints = 1
     await backend.emit('stage.hintRevealed', { stageId: 's1', hintId: 'h0-1' })
-    await expect(app.getByText('Novedades en las evidencias')).toHaveCount(1)
+    await expect(app.getByText('Pruebas nuevas')).toHaveCount(1)
 
-    await app.getByRole('tablist', { name: 'Secciones' }).getByRole('tab', { name: /Evidencias/ }).click()
+    await app.getByRole('tablist', { name: 'Secciones' }).getByRole('tab', { name: /Pruebas/ }).click()
     await expect(app.getByText('Mira la hora del registro.')).toBeVisible()
-    await expect(app.getByText('Novedades en las evidencias')).toHaveCount(0)
+    await expect(app.getByText('Pruebas nuevas')).toHaveCount(0)
   })
 
   test('replayed events refresh the state but do not mark, announce or stamp anything', async ({ app, backend }) => {
@@ -246,9 +246,9 @@ test.describe('detective live events', () => {
     await expect(app.getByText('Nueva pista revelada.')).toHaveCount(0)
     await expect(app.getByText('Acusación fallida.')).toHaveCount(0)
     await expect(app.getByText('Falso', { exact: true })).toHaveCount(0)
-    await expect(app.getByText('Novedades en las evidencias')).toHaveCount(0)
+    await expect(app.getByText('Pruebas nuevas')).toHaveCount(0)
 
-    await app.getByRole('tablist', { name: 'Secciones' }).getByRole('tab', { name: /Evidencias/ }).click()
+    await app.getByRole('tablist', { name: 'Secciones' }).getByRole('tab', { name: /Pruebas/ }).click()
     await expect(app.getByText('Mira la hora del registro.')).toBeVisible()
   })
 
@@ -257,7 +257,7 @@ test.describe('detective live events', () => {
     await backend.emit('accusation.failed', { characterId: 'c1' })
 
     await expect(app.getByText('Falso', { exact: true })).toBeVisible()
-    await expect(app.getByText('Habéis señalado a Elvira Montes, pero no es quien buscáis.')).toBeVisible()
+    await expect(app.getByText('Elvira Montes tiene coartada.')).toBeVisible()
     await expect(app.getByText('Acusación fallida.')).toHaveCount(1)
     await expectHealthyLayout(app)
 
@@ -270,20 +270,20 @@ test.describe('detective live events', () => {
   test('a wrong accusation with no known character falls back to the anonymous text; Escape closes it', async ({ app, backend }) => {
     await joinDetective(app)
     await backend.emit('accusation.attemptsExhausted', {})
-    await expect(app.getByText('Esa no es la persona que buscáis.')).toBeVisible()
+    await expect(app.getByText('Tiene coartada.')).toBeVisible()
     await app.keyboard.press('Escape')
-    await expect(app.getByText('Esa no es la persona que buscáis.')).toBeHidden()
+    await expect(app.getByText('Tiene coartada.')).toBeHidden()
   })
 
   test('a successful accusation opens the closing stamp and the end of the investigation replaces the case', async ({ app, backend }) => {
     await joinDetective(app)
     await backend.emit('accusation.succeeded', { characterId: 'c3' })
-    await expect(app.getByText('¡Habéis dado con el culpable!')).toBeVisible()
+    await expect(app.getByText('Lo tenéis. Caso cerrado.')).toBeVisible()
     await expect(app.getByText('Caso resuelto.')).toHaveCount(1)
 
     backend.status = 'FINISHED'
     await backend.emit('investigation.ended', {})
-    await expect(app.getByRole('heading', { name: 'La investigación ha terminado' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Fin de las diligencias' })).toBeVisible()
     await expect(app.getByText('Mirad la pantalla de la sala: allí se cuenta el final.')).toBeVisible()
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toHaveCount(0)
     await expect(app.getByText('En directo')).toHaveCount(0)
@@ -293,7 +293,7 @@ test.describe('detective live events', () => {
     await joinDetective(app)
     backend.status = 'FINISHED'
     await backend.emit('investigation.ended', {})
-    await expect(app.getByRole('heading', { name: 'La investigación ha terminado' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Fin de las diligencias' })).toBeVisible()
   })
 
   test('a canceled investigation sends the detective back to join, forgetting the seat', async ({ app, backend }) => {
@@ -302,11 +302,11 @@ test.describe('detective live events', () => {
     await backend.emit('investigation.canceled', {})
 
     await expect(app.getByRole('heading', { name: 'Investigación abandonada' })).toBeVisible()
-    await expect(app.getByText('Quien dirigía el caso ha cerrado este expediente.')).toBeVisible()
-    await app.getByRole('link', { name: 'Unirme con otro código' }).click()
+    await expect(app.getByText('El inspector ha dado carpetazo al caso.')).toBeVisible()
+    await app.getByRole('link', { name: 'Usar otro pase' }).click()
     await app.waitForURL('**/join')
-    await expect(app.getByRole('heading', { name: 'Únete a la investigación' })).toBeVisible()
-    await expect(app.getByLabel('Código de invitación')).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()
+    await expect(app.getByLabel('Código del pase')).toBeVisible()
   })
 })
 
@@ -340,7 +340,7 @@ test.describe('detective stream', () => {
     await joinDetective(app)
     backend.status = 'CANCELED' // the state read now answers 404: the seat is gone
     await dropStream(app)
-    await expect(app.getByRole('heading', { name: 'Has salido de la investigación' })).toBeVisible()
-    await expect(app.getByRole('link', { name: 'Unirme con otro código' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Te han retirado del caso' })).toBeVisible()
+    await expect(app.getByRole('link', { name: 'Usar otro pase' })).toBeVisible()
   })
 })

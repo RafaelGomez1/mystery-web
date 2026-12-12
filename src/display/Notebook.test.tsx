@@ -10,7 +10,7 @@ describe('Notebook', () => {
     const { rerender } = render(<Notebook notes={[]} phases={{}} status="loading" reduced={false} />)
     expect(screen.getByText('Colgando el corcho…')).toBeInTheDocument()
     rerender(<Notebook notes={[]} phases={{}} status="ready" reduced={false} />)
-    expect(screen.getByText('Todavía no hay notas generales.')).toBeInTheDocument()
+    expect(screen.getByText('Sin novedad.')).toBeInTheDocument()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   })
 

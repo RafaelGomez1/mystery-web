@@ -7,7 +7,7 @@ import { FULL_LEAD, signInAsLead } from './support/lead'
 test.describe('lead sign-in', () => {
   test('the sign-in screen offers Google and is accessible', async ({ app }) => {
     await app.goto('/signin')
-    await expect(app.getByRole('heading', { level: 1, name: 'Abre el expediente' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: 'Identifíquese' })).toBeVisible()
     await expect(app.getByRole('button', { name: 'Continuar con Google' })).toBeEnabled()
     await expectHealthyLayout(app)
   })
@@ -65,7 +65,7 @@ test.describe('signed-out access', () => {
     // No seat exists for this id in the browser, so the desk answers with its "can't access" screen.
     await app.goto('/lead/00000000-0000-4000-8000-000000000000')
     await app.waitForURL('**/lead/00000000-0000-4000-8000-000000000000')
-    await expect(app.getByRole('heading', { name: 'No podemos acceder a esta investigación' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Caso fuera de tu jurisdicción' })).toBeVisible()
     await app.getByRole('link', { name: 'Ir a tus casos' }).click()
     await expect(app.getByRole('heading', { level: 1, name: 'Mis casos' })).toBeVisible()
   })
@@ -81,7 +81,7 @@ test.describe('sign-in failures', () => {
 
     await app.goto('/signin')
     await app.getByRole('button', { name: 'Continuar con Google' }).click()
-    const error = app.getByRole('alert').filter({ hasText: 'No hemos podido iniciar sesión. Inténtalo de nuevo.' })
+    const error = app.getByRole('alert').filter({ hasText: 'No te tenemos fichado. Prueba otra vez.' })
     await expect(error).toBeVisible()
     await expect(app).toHaveURL(/\/callback/)
     await expectHealthyLayout(app)
@@ -95,7 +95,7 @@ test.describe('sign-in failures', () => {
     backend.failures['POST /v1/api/users'] = { status: 500, code: 'BOOM' }
     await app.goto('/signin')
     await app.getByRole('button', { name: 'Continuar con Google' }).click()
-    await expect(app.getByRole('heading', { name: 'No hemos podido preparar tu mesa' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'No hay mesa libre' })).toBeVisible()
     await expectHealthyLayout(app)
 
     backend.failures['POST /v1/api/users'] = undefined
@@ -107,7 +107,7 @@ test.describe('sign-in failures', () => {
     backend.failures['POST /v1/api/users'] = { status: 400, code: 'MISSING_EMAIL' }
     await app.goto('/signin')
     await app.getByRole('button', { name: 'Continuar con Google' }).click()
-    await expect(app.getByRole('heading', { name: 'Tu cuenta de Google no tiene un correo verificado' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Sin correo verificado, no hay ficha' })).toBeVisible()
     await expect(app.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible()
   })
 })

@@ -45,7 +45,7 @@ export async function openDesk(page: Page, stageLabel = 'Etapa 1 de 3') {
   await expect(page.getByText(stageLabel)).toBeVisible()
 }
 
-export type Section = 'Investigación' | 'Evidencias' | 'Tablero' | 'Sala'
+export type Section = 'Investigación' | 'Pruebas' | 'Corcho' | 'Patrulla'
 
 /** Switches the desk to a section. One tablist drives every viewport (bottom bar on phone, rail on laptop). */
 export async function openSection(page: Page, name: Section) {

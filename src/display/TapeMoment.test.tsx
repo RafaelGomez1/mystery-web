@@ -45,7 +45,7 @@ describe('TapeMoment', () => {
       expect(screen.getByRole('status')).toHaveTextContent('Etapa 3 de 3 desbloqueada: The Accusation')
       expect(screen.getByText('03')).toBeInTheDocument()
       expect(screen.getByRole('heading', { name: 'The Accusation' })).toBeInTheDocument()
-      expect(screen.getByText('de 3 · nuevas evidencias')).toBeInTheDocument()
+      expect(screen.getByText('de 3 · nuevas pruebas')).toBeInTheDocument()
       await run(1)
       expect(play).toHaveBeenCalledWith('tapeStretch')
       await run(900)

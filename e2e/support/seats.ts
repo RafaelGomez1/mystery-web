@@ -15,7 +15,7 @@ export const stateReads = (backend: { calls: { method: string; path: string }[] 
 /** Detective journey up to the live case view: join with the invite code, open the notebook, wait for the stream. */
 export async function joinDetective(page: Page) {
   await page.goto('/join')
-  await page.getByLabel('Código de invitación').fill(INVITE_CODE)
+  await page.getByLabel('Código del pase').fill(INVITE_CODE)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await page.getByRole('button', { name: 'Abrir el expediente' }).click()
   await page.waitForURL(`**/detective/${INVESTIGATION_ID}`)
@@ -29,9 +29,9 @@ export async function joinDetective(page: Page) {
  */
 export async function joinDisplay(page: Page, sound: 'skip' | 'on' | 'keep' = 'skip') {
   await page.goto('/display/join')
-  await page.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
+  await page.getByLabel('Código del tablero').fill(DISPLAY_CODE)
   await page.waitForURL(`**/display/${INVESTIGATION_ID}`)
-  const gate = page.getByRole('dialog', { name: '¿Encendemos el sonido?' })
+  const gate = page.getByRole('dialog', { name: '¿Con sonido?' })
   await expect(gate).toBeVisible()
   // Events pushed before the stream is open are lost by the fake: wait for the lamp.
   await expect(page.getByText('En directo')).toBeVisible()

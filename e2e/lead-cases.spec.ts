@@ -41,8 +41,8 @@ test.describe('case list', () => {
     backend.failures['POST /v1/api/investigations'] = { status: 409, code: 'CASE_WITHOUT_STAGES' }
     await app.getByRole('button', { name: `Abrir expediente: ${CASE_TITLE}` }).click()
 
-    const alert = app.getByRole('alert').filter({ hasText: 'No hemos podido abrir ese expediente' })
-    await expect(alert).toContainText('Este caso aún no tiene etapas y no se puede abrir.')
+    const alert = app.getByRole('alert').filter({ hasText: 'Ese expediente se resiste' })
+    await expect(alert).toContainText('Expediente en blanco: no se puede abrir.')
     await expect(app).toHaveURL(/\/lead$/)
     await expect(app.getByRole('button', { name: `Abrir expediente: ${CASE_TITLE}` })).toBeEnabled()
     await expectHealthyLayout(app)
@@ -55,8 +55,8 @@ test.describe('case list', () => {
     await signInAsLead(app)
     backend.failures['POST /v1/api/investigations'] = { status: 500, code: 'SOMETHING_NEW' }
     await app.getByRole('button', { name: `Abrir expediente: ${CASE_TITLE}` }).click()
-    await expect(app.getByRole('alert').filter({ hasText: 'No hemos podido abrir ese expediente' })).toContainText(
-      'Algo ha fallado. Inténtalo de nuevo.',
+    await expect(app.getByRole('alert').filter({ hasText: 'Ese expediente se resiste' })).toContainText(
+      'Algo no cuadra. Prueba otra vez.',
     )
   })
 
@@ -65,7 +65,7 @@ test.describe('case list', () => {
     await app.goto('/signin')
     await app.getByRole('button', { name: 'Continuar con Google' }).click()
     // The query client retries three times with back-off before it gives up.
-    await expect(app.getByRole('heading', { name: 'No hemos podido abrir el archivo' })).toBeVisible({ timeout: 20_000 })
+    await expect(app.getByRole('heading', { name: 'El archivo está precintado' })).toBeVisible({ timeout: 20_000 })
     await expectHealthyLayout(app)
 
     backend.failures['GET /v1/api/cases'] = undefined

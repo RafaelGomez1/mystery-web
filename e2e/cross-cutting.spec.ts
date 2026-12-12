@@ -5,14 +5,14 @@ import { expect, test } from './support/fixtures'
 import { CASE_TITLE, openCase, signInAsLead } from './support/lead'
 import { joinDisplay } from './support/seats'
 
-const NETWORK = 'No hay conexión con el servidor. Comprueba tu red e inténtalo de nuevo.'
+const NETWORK = 'Se ha cortado la línea. Comprueba tu conexión.'
 const SLOW = { timeout: 20_000 } // the case list retries three times with backoff before it shows the error
 
 test.describe('routing', () => {
   test('an unknown path shows the 404 page with a way back', async ({ app }) => {
     await app.goto('/esto/no/existe')
-    await expect(app.getByRole('heading', { name: 'Aquí no hay nada' })).toBeVisible()
-    await expect(app.getByText('Esa página no existe.')).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Pista falsa' })).toBeVisible()
+    await expect(app.getByText('Aquí no hay nada que ver.')).toBeVisible()
     await expectHealthyLayout(app)
 
     // Signed out, "home" is /lead, which goes straight through SSO (see lead-auth.spec) and lands on the cases.
@@ -28,7 +28,7 @@ test.describe('routing', () => {
       window.history.pushState({}, '', '/no-existe')
       window.dispatchEvent(new PopStateEvent('popstate'))
     })
-    await expect(leadApp.getByRole('heading', { name: 'Aquí no hay nada' })).toBeVisible()
+    await expect(leadApp.getByRole('heading', { name: 'Pista falsa' })).toBeVisible()
     await leadApp.getByRole('link', { name: 'Volver al inicio' }).click()
     await expect(leadApp).toHaveURL(/\/lead$/)
     await expect(leadApp.getByRole('heading', { name: 'Mis casos' })).toBeVisible()
@@ -51,11 +51,11 @@ test.describe('language', () => {
   test('the interface is in Spanish', async ({ app }) => {
     await app.goto('/signin')
     await expect(app.locator('html')).toHaveAttribute('lang', 'es')
-    await expect(app.getByRole('heading', { name: 'Abre el expediente' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Identifíquese' })).toBeVisible()
     await expect(app.getByRole('button', { name: 'Continuar con Google' })).toBeVisible()
 
     await app.goto('/join')
-    await expect(app.getByRole('heading', { name: 'Únete a la investigación' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()
     await expect(app.locator('html')).toHaveAttribute('lang', 'es')
   })
 
@@ -74,8 +74,8 @@ test.describe('API errors', () => {
     await app.waitForURL('**/lead')
 
     const alert = app.getByRole('alert')
-    await expect(alert.getByRole('heading', { name: 'No hemos podido abrir el archivo' })).toBeVisible(SLOW)
-    await expect(alert.getByText('Tu cuenta no tiene permiso para hacer esto.')).toBeVisible()
+    await expect(alert.getByRole('heading', { name: 'El archivo está precintado' })).toBeVisible(SLOW)
+    await expect(alert.getByText('No tienes rango para esto.')).toBeVisible()
     await expectHealthyLayout(app)
 
     backend.failures['GET /v1/api/cases'] = undefined
@@ -88,7 +88,7 @@ test.describe('API errors', () => {
     backend.failures['GET /v1/api/cases'] = { status: 500, code: 'SOMETHING_NEW' }
     await app.goto('/signin')
     await app.getByRole('button', { name: 'Continuar con Google' }).click()
-    await expect(app.getByRole('alert').getByText('Algo ha fallado. Inténtalo de nuevo.')).toBeVisible(SLOW)
+    await expect(app.getByRole('alert').getByText('Algo no cuadra. Prueba otra vez.')).toBeVisible(SLOW)
   })
 
   test('a network failure maps to the NETWORK message', async ({ app }) => {
@@ -101,7 +101,7 @@ test.describe('API errors', () => {
   test('a network failure while joining as a detective says so', async ({ app }) => {
     await app.route('**/v1/api/investigations/members/detective', (route) => route.abort('failed'))
     await app.goto('/join')
-    await app.getByLabel('Código de invitación').fill(INVITE_CODE)
+    await app.getByLabel('Código del pase').fill(INVITE_CODE)
     await app.getByRole('button', { name: 'Entrar' }).click()
     await expect(app.getByText(NETWORK)).toBeVisible()
   })
@@ -118,7 +118,7 @@ test.describe('API errors', () => {
     await app.getByRole('button', { name: 'Continuar con Google' }).click()
 
     // First 401 -> one automatic sign-in; the second 401 shows the error panel.
-    const failed = app.getByRole('alert').getByRole('heading', { name: 'No hemos podido preparar tu mesa' })
+    const failed = app.getByRole('alert').getByRole('heading', { name: 'No hay mesa libre' })
     await expect(failed).toBeVisible(SLOW)
     await expect(app).toHaveURL(/\/lead$/)
     expect(authorizeRequests).toHaveLength(2) // the click, plus exactly one automatic re-login
@@ -137,12 +137,12 @@ test.describe('API errors', () => {
 test.describe('join codes', () => {
   test('an invalid invite code is refused with one generic message', async ({ app, backend }) => {
     await app.goto('/join')
-    const code = app.getByLabel('Código de invitación')
+    const code = app.getByLabel('Código del pase')
     await expect(app.getByRole('button', { name: 'Entrar' })).toBeDisabled()
     await code.fill('codigo-que-no-vale')
     await app.getByRole('button', { name: 'Entrar' }).click()
 
-    await expect(app.getByRole('alert').getByText('No se puede entrar con ese código. Pide uno nuevo a quien dirige el caso.')).toBeVisible()
+    await expect(app.getByRole('alert').getByText('Pase no válido. Pide otro al inspector.')).toBeVisible()
     await expect(code).toHaveAttribute('aria-invalid', 'true')
     await expect(code).toBeFocused()
     await expect(app).toHaveURL(/\/join$/)
@@ -156,14 +156,14 @@ test.describe('join codes', () => {
 
   test('an invalid display code is refused; a short code cannot be submitted', async ({ app, backend }) => {
     await app.goto('/display/join')
-    const code = app.getByLabel('Código de la pantalla')
+    const code = app.getByLabel('Código del tablero')
     await code.fill('1234')
     await expect(app.getByRole('button', { name: 'Entrar' })).toBeDisabled()
     expect(backend.calls.filter((c) => c.path.endsWith('/members/display'))).toHaveLength(0)
 
     await code.fill('99999999') // eight digits submit by themselves
     await expect(
-      app.getByRole('alert').getByText('No se puede entrar con ese código. Comprueba que es el de una investigación en marcha.'),
+      app.getByRole('alert').getByText('Código sin caso abierto. Compruébalo.'),
     ).toBeVisible()
     await expect(code).toHaveAttribute('aria-invalid', 'true')
     await expect(app).toHaveURL(/\/display\/join$/)
@@ -173,15 +173,15 @@ test.describe('join codes', () => {
   test('a network failure while opening the display says so', async ({ app }) => {
     await app.route('**/v1/api/investigations/members/display', (route) => route.abort('failed'))
     await app.goto('/display/join')
-    await app.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
-    await expect(app.getByRole('alert').getByText('No hay conexión con el servidor. Inténtalo de nuevo.')).toBeVisible()
+    await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
+    await expect(app.getByRole('alert').getByText('Se ha cortado la línea. Prueba otra vez.')).toBeVisible()
   })
 })
 
 test.describe('replayed events', () => {
   test('on the wall a replayed event refreshes the state without a takeover', async ({ app, backend }) => {
     await app.goto('/display/join')
-    await app.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
+    await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
     await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
     await expect(app.getByText('Etapa 1 de 3')).toBeVisible()
@@ -191,19 +191,19 @@ test.describe('replayed events', () => {
     await backend.emit('stage.unlocked', {}, true)
     await expect(app.getByRole('heading', { name: 'El andén vacío' })).toBeVisible()
     await expect(app.getByText('Etapa 2 de 3')).toBeVisible()
-    await expect(app.getByRole('tab', { name: 'Tablero', selected: true })).toBeVisible()
+    await expect(app.getByRole('tab', { name: 'Corcho', selected: true })).toBeVisible()
 
     backend.revealedHints = 1
     await backend.emit('stage.hintRevealed', {}, true)
     await expect(app.getByText('Pistas: 1 de 1')).toBeVisible()
     // The state moved, yet the room was not interrupted.
     await expect(app.getByRole('button', { name: 'Cerrar' })).toHaveCount(0)
-    await expect(app.getByRole('tab', { name: 'Tablero', selected: true })).toBeVisible()
+    await expect(app.getByRole('tab', { name: 'Corcho', selected: true })).toBeVisible()
   })
 
   test('on a phone a replayed event refreshes the case without an announcement', async ({ app, backend }) => {
     await app.goto('/join')
-    await app.getByLabel('Código de invitación').fill(INVITE_CODE)
+    await app.getByLabel('Código del pase').fill(INVITE_CODE)
     await app.getByRole('button', { name: 'Entrar' }).click()
     await app.getByRole('button', { name: 'Abrir el expediente' }).click()
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
@@ -237,7 +237,7 @@ test.describe('lazy chunks', () => {
   test('opening /join does not download the Lead or Display chunks', async ({ app }) => {
     const urls = scripts(app)
     await app.goto('/join')
-    await expect(app.getByRole('heading', { name: 'Únete a la investigación' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()
     expect(urls.filter((u) => /\/assets\//.test(u)).length).toBeGreaterThan(0) // the listener really sees the bundle
     expect(urls.filter((u) => /\/assets\/DetectiveJoin-/.test(u))).not.toHaveLength(0)
     expect(urls.filter((u) => lead.test(u) || /\/assets\/Display(Join|Live)-/.test(u))).toEqual([])
@@ -246,7 +246,7 @@ test.describe('lazy chunks', () => {
   test('opening /display/join does not download the Lead or Detective chunks', async ({ app }) => {
     const urls = scripts(app)
     await app.goto('/display/join')
-    await expect(app.getByRole('heading', { name: 'Abre la pantalla de la sala' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Conectar el tablero' })).toBeVisible()
     expect(urls.filter((u) => /\/assets\/DisplayJoin-/.test(u))).not.toHaveLength(0)
     expect(urls.filter((u) => lead.test(u) || /\/assets\/Detective(Join|Live)-/.test(u))).toEqual([])
   })

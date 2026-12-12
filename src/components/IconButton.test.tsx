@@ -10,8 +10,8 @@ afterEach(() => vi.useRealTimers())
 describe('IconButton', () => {
   it('names the action and runs it on click', async () => {
     const onClick = vi.fn()
-    render(<IconButton icon={IconTrash} label="Quitar nota" onClick={onClick} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar nota' }))
+    render(<IconButton icon={IconTrash} label="Arrancar nota" onClick={onClick} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Arrancar nota' }))
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
@@ -23,9 +23,9 @@ describe('IconButton', () => {
   })
 
   it('explains a disabled button in its tooltip', () => {
-    render(<IconButton icon={IconTrash} label="Quitar" disabled reason="Tu cuenta no tiene permiso para hacer esto." />)
+    render(<IconButton icon={IconTrash} label="Quitar" disabled reason="No tienes rango para esto." />)
     expect(screen.getByRole('button', { name: 'Quitar' })).toBeDisabled()
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Tu cuenta no tiene permiso')
+    expect(screen.getByRole('tooltip')).toHaveTextContent('No tienes rango')
   })
 
   it('a long-press on touch shows the label and does not run the action', () => {

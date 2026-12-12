@@ -68,7 +68,7 @@ describe('DisplayLive flows', () => {
   it('after the sound question, focus rests on the selected view tab', async () => {
     serve()
     await ready()
-    expect(screen.getByRole('tab', { name: /Tablero/ })).toHaveFocus()
+    expect(screen.getByRole('tab', { name: /Corcho/ })).toHaveFocus()
   })
 
   it('shows the controller legend until the first input, then hides it', async () => {
@@ -92,10 +92,10 @@ describe('DisplayLive flows', () => {
     document.body.appendChild(input)
     input.focus()
     fireEvent.keyDown(input, { key: '2' })
-    expect(screen.getByRole('tab', { name: /Tablero/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /Corcho/ })).toHaveAttribute('aria-selected', 'true')
     key('2', { ctrlKey: true })
     key('3')
-    expect(screen.getByRole('tab', { name: /Tablero/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /Corcho/ })).toHaveAttribute('aria-selected', 'true')
     input.remove()
   })
 
@@ -230,7 +230,7 @@ describe('DisplayLive flows', () => {
     await ready()
     emit('investigation.ended')
     expect(await screen.findByText('Caso sin resolver')).toBeInTheDocument()
-    expect(screen.getByText('Se han gastado todos los intentos.')).toBeInTheDocument()
+    expect(screen.getByText('El culpable sigue suelto.')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Caso sin resolver' })).toBeInTheDocument()
   })
 
@@ -247,7 +247,7 @@ describe('DisplayLive flows', () => {
   it('offers a retry when the investigation cannot be read', async () => {
     serve({ state: 500 })
     mount()
-    expect(await screen.findByText('No hemos podido abrir la mesa de investigación')).toBeInTheDocument()
+    expect(await screen.findByText('Tu mesa no responde')).toBeInTheDocument()
     serve()
     await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
     expect(await screen.findByText('¿Desde dónde se llamó?')).toBeInTheDocument()
@@ -276,6 +276,6 @@ describe('DisplayLive flows', () => {
     serve()
     await ready()
     expect(document.querySelector('.dk-desk')).not.toHaveClass('dk-desk--compact')
-    expect(screen.getByRole('region', { name: 'Teléfono del caso' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Teléfono de la investigación' })).toBeInTheDocument()
   })
 })

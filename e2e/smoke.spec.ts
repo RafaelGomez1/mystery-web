@@ -7,7 +7,7 @@ const DISPLAY_CODE = '04817352'
 
 test('lead: sign in, case list, open a case, desk', async ({ page }) => {
   await page.goto('/signin')
-  await expect(page.getByRole('heading', { name: 'Abre el expediente' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Identifíquese' })).toBeVisible()
   await expectHealthyLayout(page)
 
   await page.getByRole('button', { name: 'Continuar con Google' }).click()
@@ -26,12 +26,12 @@ test('lead: sign in, case list, open a case, desk', async ({ page }) => {
 
 test('detective: join with the invite code and read the case', async ({ page }) => {
   await page.goto('/join')
-  await expect(page.getByRole('heading', { name: 'Únete a la investigación' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()
   await expectHealthyLayout(page)
 
-  await page.getByLabel('Código de invitación').fill(INVITE_CODE)
+  await page.getByLabel('Código del pase').fill(INVITE_CODE)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByText('Tu nombre en este caso es')).toBeVisible()
+  await expect(page.getByText('Tu nombre en clave:')).toBeVisible()
   await expectHealthyLayout(page)
 
   await page.getByRole('button', { name: 'Abrir el expediente' }).click()
@@ -42,13 +42,13 @@ test('detective: join with the invite code and read the case', async ({ page }) 
 
 test('display: join with the code and see the wall', async ({ page }) => {
   await page.goto('/display/join')
-  await expect(page.getByRole('heading', { name: 'Abre la pantalla de la sala' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Conectar el tablero' })).toBeVisible()
   await expectHealthyLayout(page)
 
-  await page.getByLabel('Código de la pantalla').fill(DISPLAY_CODE) // eight digits submit by themselves
+  await page.getByLabel('Código del tablero').fill(DISPLAY_CODE) // eight digits submit by themselves
   await expect(page).toHaveURL(/\/display\/[^/]+$/)
   await page.getByRole('button', { name: 'Seguir sin sonido' }).click()
   await expect(page.getByRole('heading', { name: 'El andén vacío' })).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Tablero', selected: true })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Corcho', selected: true })).toBeVisible()
   await expectHealthyLayout(page)
 })

@@ -103,30 +103,30 @@ describe('Desk', () => {
     seat()
     serve(() => state())
     const view = renderDesk()
-    const briefing = await screen.findByRole('dialog', { name: 'Cómo se juega' })
+    const briefing = await screen.findByRole('dialog', { name: 'Instrucciones de servicio' })
     await userEvent.click(within(briefing).getByRole('button', { name: 'Saltar' }))
-    expect(screen.queryByRole('dialog', { name: 'Cómo se juega' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Instrucciones de servicio' })).not.toBeInTheDocument()
     expect(briefingStore.seen()).toBe(true)
     view.unmount()
     renderDesk()
     expect(await screen.findAllByRole('tab')).toHaveLength(4)
-    expect(screen.queryByRole('dialog', { name: 'Cómo se juega' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Instrucciones de servicio' })).not.toBeInTheDocument()
   })
 
   it('reopens the briefing from the header help icon, as a guide to come back to', async () => {
     seat()
     serve(() => state())
     renderDesk()
-    await userEvent.click(await screen.findByRole('button', { name: 'Cómo se juega' }))
-    const briefing = screen.getByRole('dialog', { name: 'Cómo se juega' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Instrucciones de servicio' }))
+    const briefing = screen.getByRole('dialog', { name: 'Instrucciones de servicio' })
     expect(within(briefing).queryByRole('button', { name: 'Saltar' })).not.toBeInTheDocument()
     await userEvent.click(within(briefing).getByRole('button', { name: 'Cerrar la guía' }))
-    expect(screen.queryByRole('dialog', { name: 'Cómo se juega' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Instrucciones de servicio' })).not.toBeInTheDocument()
   })
 
   it('shows the abandoned screen without a local seat and never opens the stream', () => {
     renderDesk()
-    expect(screen.getByRole('heading', { name: 'No podemos acceder a esta investigación' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Caso fuera de tu jurisdicción' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ir a tus casos' })).toHaveAttribute('href', '/lead')
     expect(FakeEventSource.instances).toHaveLength(0)
   })
@@ -151,7 +151,7 @@ describe('Desk', () => {
     serve(() => (registered ? state() : apiError(401, 'UNAUTHORIZED')))
     renderDesk()
     expect(await screen.findByText('La llamada')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'No podemos acceder a esta investigación' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Caso fuera de tu jurisdicción' })).not.toBeInTheDocument()
   })
 
   it('does not try to retake the seat for a detective', async () => {
@@ -175,13 +175,13 @@ describe('Desk', () => {
     serve(() => (++calls === 1 ? apiError(500, 'SOMETHING_NEW') : state()))
     renderDesk()
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('No hemos podido abrir la mesa de investigación')
+    expect(alert).toHaveTextContent('Tu mesa no responde')
     await userEvent.click(within(alert).getByRole('button', { name: 'Volver a intentarlo' }))
     expect(await screen.findByRole('tablist')).toBeInTheDocument()
   })
 
   it.each([
-    ['CANCELED', 3, 'Investigación abandonada'],
+    ['CANCELED', 3, 'Carpetazo'],
     ['FINISHED', 0, 'Caso sin resolver'],
     ['FINISHED', 2, '¡Caso resuelto!'],
   ])('shows the end screen for %s with %i attempts left', async (status, attempts, title) => {
@@ -222,8 +222,8 @@ describe('Desk', () => {
     seat()
     serve(() => state())
     renderDesk()
-    expect(await screen.findByText(/Por seguridad, el código solo se muestra/)).toBeInTheDocument()
-    expect(screen.queryByText('Escríbelo en la pantalla de la sala', { exact: false })).not.toBeInTheDocument()
+    expect(await screen.findByText(/Clasificado. Solo se ve donde abriste el caso/)).toBeInTheDocument()
+    expect(screen.queryByText('Tecléalo en el tablero', { exact: false })).not.toBeInTheDocument()
   })
 
   it('switches tabs by click and with arrow keys, wrapping around', async () => {
@@ -290,11 +290,11 @@ describe('Desk', () => {
       }),
     )
     renderDesk()
-    await userEvent.click(await screen.findByRole('button', { name: 'Revelar la solución' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Destapar la solución' }))
     const dialog = screen.getByRole('dialog', { name: '¿Revelar la solución?' })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Revelar la solución' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Destapar la solución' }))
     expect(await screen.findByText('Fue el revisor')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Desbloquear la siguiente etapa' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Pasar a la siguiente etapa' }))
     await waitFor(() => expect(unlocked).toBe(true))
   })
 
@@ -306,7 +306,7 @@ describe('Desk', () => {
     )
     renderDesk()
     await userEvent.click(await screen.findByRole('button', { name: 'Revelar pista 2' }))
-    expect(await screen.findByText('Esa pista no es la siguiente. Revela primero la anterior.')).toBeInTheDocument()
+    expect(await screen.findByText('Por orden: primero la anterior.')).toBeInTheDocument()
   })
 
   it('disables stage controls the account has no scope for', async () => {
@@ -315,25 +315,25 @@ describe('Desk', () => {
     serve(() => state())
     renderDesk()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Revelar pista 2' })).toBeDisabled())
-    expect(screen.getByRole('button', { name: 'Abandonar la investigación' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Dar carpetazo' })).toBeDisabled()
   })
 
-  it('shows who is at the table as just a number, named "N en la mesa" for screen readers', async () => {
+  it('shows who is at the table as just a number, named "N de servicio" for screen readers', async () => {
     seat()
     serve(() => state())
     renderDesk()
-    const chip = await screen.findByRole('button', { name: /en la mesa$/ })
+    const chip = await screen.findByRole('button', { name: /^\d+ de servicio$/ })
     expect(chip).toHaveAccessibleName(chip.getAttribute('title') ?? '')
     expect(chip.textContent).toMatch(/^\d+$/)
     await userEvent.click(chip)
-    expect(await screen.findByRole('heading', { name: 'Invitar a los detectives' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Reclutar detectives' })).toBeVisible()
   })
 
   it('issues an invite code from the actions tab', async () => {
     seat()
     serve(() => state())
     renderDesk()
-    await userEvent.click(await screen.findByRole('button', { name: 'Generar código de invitación' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Expedir pase' }))
     // a laptop: the QR shows in Sala's card, with no window over the desk
     const inline = await waitFor(() => {
       const el = document.querySelector<HTMLElement>('.qr-inline')
@@ -342,7 +342,7 @@ describe('Desk', () => {
     })
     expect(await within(inline).findByAltText(/código qr/i)).toBeInTheDocument()
     expect(within(inline).getByText('Escanéalo con el móvil')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: 'Únete a la mesa' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Únete a la patrulla' })).not.toBeInTheDocument()
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
   })
 
@@ -351,8 +351,8 @@ describe('Desk', () => {
     serve(() => state())
     server.use(http.post(api(`/v1/api/investigations/${ID}/invite-code`), () => apiError(403, 'FORBIDDEN')))
     renderDesk()
-    await userEvent.click(await screen.findByRole('button', { name: 'Generar código de invitación' }))
-    expect(await screen.findByText('Tu cuenta no tiene permiso para hacer esto.')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Expedir pase' }))
+    expect(await screen.findByText('No tienes rango para esto.')).toBeInTheDocument()
   })
 
   it('abandons after confirming and then shows the end screen', async () => {
@@ -366,10 +366,10 @@ describe('Desk', () => {
       }),
     )
     renderDesk()
-    await userEvent.click(await screen.findByRole('button', { name: 'Abandonar la investigación' }))
-    const dialog = screen.getByRole('dialog', { name: '¿Abandonar la investigación?' })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Abandonar' }))
-    expect(await screen.findByRole('heading', { name: 'Investigación abandonada' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Dar carpetazo' }))
+    const dialog = screen.getByRole('dialog', { name: '¿Dar carpetazo al caso?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Dar carpetazo' }))
+    expect(await screen.findByRole('heading', { name: 'Carpetazo' })).toBeInTheDocument()
   })
 
   it('cancelling the abandon dialog does not call the API', async () => {
@@ -383,8 +383,8 @@ describe('Desk', () => {
       }),
     )
     renderDesk()
-    await userEvent.click(await screen.findByRole('button', { name: 'Abandonar la investigación' }))
-    const dialog = screen.getByRole('dialog', { name: '¿Abandonar la investigación?' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Dar carpetazo' }))
+    const dialog = screen.getByRole('dialog', { name: '¿Dar carpetazo al caso?' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
     expect(called).toBe(false)
     expect(screen.getByRole('tablist')).toBeInTheDocument()
@@ -407,7 +407,7 @@ describe('Desk', () => {
     const confirm = async (name: string) => {
       await userEvent.click(await (await suspects()).findByRole('radio', { name: new RegExp(name) }))
       await userEvent.click(screen.getByRole('button', { name: `Acusar a ${name}` }))
-      await userEvent.click(within(screen.getByRole('dialog', { name: `¿Acusar a ${name}?` })).getByRole('button', { name: 'Sí, acusar' }))
+      await userEvent.click(within(screen.getByRole('dialog', { name: `¿Acusar a ${name}?` })).getByRole('button', { name: 'Acusar' }))
     }
     const emitEvent = (type: string, payload: object = {}) =>
       act(() => FakeEventSource.last.emit(type, { type, payload, replayed: false, sequence: 1 }))
@@ -506,7 +506,7 @@ describe('Desk', () => {
       const sheet = await screen.findByRole('dialog', { name: 'Caso sin resolver' })
       expect(await within(sheet).findByText('La llave.')).toBeInTheDocument()
       expect(sheet).toHaveTextContent('Fue Don Aurelio.')
-      expect(sheet).toHaveTextContent('Se han gastado los 3 intentos')
+      expect(sheet).toHaveTextContent('Tres tiros, tres fallos')
       expect(sheet).toHaveTextContent('Acusasteis a Elvira Montes y Ramón el revisor')
     })
 
@@ -535,7 +535,7 @@ describe('Desk', () => {
       server.use(http.post(api(`/v1/api/investigations/${ID}/solve`), () => apiError(409, 'STAGE_NOT_FINAL')))
       renderDesk()
       await confirm('Elvira Montes')
-      expect(await screen.findByText('Aún no estáis en la última etapa. Todavía no se puede acusar.')).toBeInTheDocument()
+      expect(await screen.findByText('Aún no hay pruebas para acusar. Llega a la última etapa.')).toBeInTheDocument()
     })
   })
 
@@ -553,7 +553,7 @@ describe('Desk', () => {
     )
     FakeEventSource.last.open()
     FakeEventSource.last.emit('investigation.canceled', { sequence: 1, payload: {} })
-    expect(await screen.findByRole('heading', { name: 'Investigación abandonada' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Carpetazo' })).toBeInTheDocument()
     expect(reads).toBeGreaterThan(0)
     expect(FakeEventSource.last.closed).toBe(true)
   })

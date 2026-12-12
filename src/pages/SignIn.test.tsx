@@ -33,7 +33,7 @@ describe('SignIn', () => {
   it('offers Google sign in and starts it returning to /lead by default', async () => {
     signIn.mockResolvedValue(undefined)
     renderSignIn()
-    expect(screen.getByRole('heading', { name: 'Abre el expediente' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Identifíquese' })).toBeInTheDocument()
     await userEvent.click(googleButton())
     expect(signIn).toHaveBeenCalledWith('/lead')
   })
@@ -56,14 +56,14 @@ describe('SignIn', () => {
     signIn.mockRejectedValue(new Error('boom'))
     renderSignIn()
     await userEvent.click(googleButton())
-    expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido iniciar sesión')
+    expect(await screen.findByRole('alert')).toHaveTextContent('No te tenemos fichado')
     await waitFor(() => expect(googleButton()).toBeEnabled())
   })
 
   it('warns and disables sign in when auth is not configured', () => {
     authState = { configured: false, isAuthenticated: false, isLoading: false }
     renderSignIn()
-    expect(screen.getByRole('alert')).toHaveTextContent('El acceso no está disponible')
+    expect(screen.getByRole('alert')).toHaveTextContent('Comisaría cerrada')
     expect(googleButton()).toBeDisabled()
   })
 
@@ -104,7 +104,7 @@ describe('SignIn', () => {
       })
       expect(googleButton()).toBeEnabled()
       // A stalled redirect names its cause and the next step, unlike a rejected sign in.
-      expect(screen.getByRole('alert')).toHaveTextContent('la ventana de Google no se ha abierto. Pulsa el botón otra vez.')
+      expect(screen.getByRole('alert')).toHaveTextContent('La ventana de Google no se ha abierto. Pulsa otra vez.')
     } finally {
       vi.useRealTimers()
     }

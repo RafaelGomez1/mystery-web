@@ -88,7 +88,7 @@ describe('Catalogue', () => {
   it('shows the empty state and a way back to Mis casos', async () => {
     server.use(http.get(api('/v1/api/catalogue/cases'), () => HttpResponse.json([])))
     renderCatalogue()
-    expect(await screen.findByRole('heading', { name: 'El catálogo está vacío por ahora' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sin casos nuevos' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Volver a Mis casos' }))
     expect(screen.getByTestId('where')).toHaveTextContent('/lead')
   })
@@ -102,7 +102,7 @@ describe('Catalogue', () => {
       }),
     )
     renderCatalogue()
-    expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido abrir el catálogo')
+    expect(await screen.findByRole('alert')).toHaveTextContent('El catálogo no aparece')
     await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Catálogo' })).toBeInTheDocument()
   })

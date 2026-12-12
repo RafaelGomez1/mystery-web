@@ -106,13 +106,13 @@ describe('DisplayLive', () => {
     expect(screen.getByText('La llamada')).toBeInTheDocument()
     expect(screen.getByText('Etapa 1 de 3')).toBeInTheDocument()
     expect(screen.getByText('Pistas: 1 de 3'.replace('3', '2'))).toBeInTheDocument()
-    expect(screen.getByText('2 detectives dentro')).toBeInTheDocument()
+    expect(screen.getByText('2 de servicio')).toBeInTheDocument()
   })
 
   it('asks for the sound first, and any key turns it on', async () => {
     routes()
     mount()
-    expect(await screen.findByRole('dialog', { name: '¿Encendemos el sonido?' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: '¿Con sonido?' })).toBeInTheDocument()
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
     })
@@ -126,7 +126,7 @@ describe('DisplayLive', () => {
     act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: '2' })))
     expect(screen.getByRole('tab', { name: /Pruebas/ })).toHaveAttribute('aria-selected', 'true')
     act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' })))
-    expect(screen.getByRole('tab', { name: /Tablero/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /Corcho/ })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('shows the abandoned screen on the canceled event and does not call it a replaced display', async () => {
@@ -135,14 +135,14 @@ describe('DisplayLive', () => {
     await screen.findByText('¿Desde dónde se llamó?')
     act(() => stream().onopen?.())
     act(() => stream().emit('investigation.canceled'))
-    expect(await screen.findByText('Esta investigación ya no está activa')).toBeInTheDocument()
-    expect(screen.queryByText('Esta pantalla se ha cerrado')).not.toBeInTheDocument()
+    expect(await screen.findByText('Caso cerrado')).toBeInTheDocument()
+    expect(screen.queryByText('Tablero relevado del servicio')).not.toBeInTheDocument()
   })
 
   it('shows the abandoned screen when the seat read answers 401 (a canceled case after a reload)', async () => {
     routes({ '/investigations/inv-1': () => new Response('{"code":"UNAUTHORIZED"}', { status: 401 }) })
     mount()
-    expect(await screen.findByText('Esta investigación ya no está activa')).toBeInTheDocument()
+    expect(await screen.findByText('Caso cerrado')).toBeInTheDocument()
   })
 
   it('shows "this display was replaced" when the stream closes and the seat read answers 401', async () => {
@@ -155,7 +155,7 @@ describe('DisplayLive', () => {
       stream().readyState = 2
       stream().onerror?.()
     })
-    expect(await screen.findByText('Esta pantalla se ha cerrado')).toBeInTheDocument()
+    expect(await screen.findByText('Tablero relevado del servicio')).toBeInTheDocument()
   })
 
   it('keeps the wall and reconnects when the stream drops but the seat is still valid (network blip)', async () => {
@@ -168,7 +168,7 @@ describe('DisplayLive', () => {
       stream().onerror?.()
     })
     expect(await screen.findByText('Reconectando…')).toBeInTheDocument()
-    expect(screen.queryByText('Esta pantalla se ha cerrado')).not.toBeInTheDocument()
+    expect(screen.queryByText('Tablero relevado del servicio')).not.toBeInTheDocument()
     expect(screen.getByText('¿Desde dónde se llamó?')).toBeInTheDocument()
   })
 
@@ -181,6 +181,6 @@ describe('DisplayLive', () => {
     expect(await screen.findAllByText('Caso cerrado')).not.toHaveLength(0)
     expect(screen.getByText('Habéis resuelto el caso.')).toBeInTheDocument()
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Tablero de la investigación' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Corcho de la investigación' })).toBeInTheDocument()
   })
 })

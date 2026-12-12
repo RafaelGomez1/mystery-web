@@ -38,7 +38,7 @@ for (const scheme of ['dark'] as const) {
 
     test('detective join', async ({ app }) => {
       await app.goto('/join')
-      await expect(app.getByLabel('Código de invitación')).toBeVisible()
+      await expect(app.getByLabel('Código del pase')).toBeVisible()
       await expectNoHorizontalOverflow(app)
       await expectReadableText(app, { paragraphs: true })
       await expectTapTargets(app)
@@ -47,7 +47,7 @@ for (const scheme of ['dark'] as const) {
 
     test('display join', async ({ app }) => {
       await app.goto('/display/join')
-      await expect(app.getByLabel('Código de la pantalla')).toBeVisible()
+      await expect(app.getByLabel('Código del tablero')).toBeVisible()
       await expectNoHorizontalOverflow(app)
       await expectReadableText(app)
       await expectTapTargets(app)
@@ -55,9 +55,9 @@ for (const scheme of ['dark'] as const) {
 
     test('display wall', async ({ app }) => {
       await app.goto('/display/join')
-      await app.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
+      await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
       await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
-      await expect(app.getByRole('tab', { name: 'Tablero' })).toBeVisible()
+      await expect(app.getByRole('tab', { name: 'Corcho' })).toBeVisible()
       await expectNoHorizontalOverflow(app)
       await expectReadableText(app)
     })

@@ -25,7 +25,7 @@ describe('StageBand', () => {
     expect(screen.getByRole('heading', { name: 'El andén' })).toBeInTheDocument()
     expect(screen.getByText('¿Quién?')).toBeInTheDocument()
     expect(screen.getByText('Pistas: 1 de 2')).toBeInTheDocument()
-    expect(screen.getByText('1 detective dentro')).toBeInTheDocument()
+    expect(screen.getByText('1 de servicio')).toBeInTheDocument()
   })
 
   it('shows loading before the stage is known, and no detective badge until counted', () => {

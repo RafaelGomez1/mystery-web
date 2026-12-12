@@ -48,7 +48,7 @@ function setup(over: Over = {}) {
 /** The QR opens in its own window only on a phone (on a laptop it sits in the step); the test setup is a laptop. */
 const asPhone = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q }))
 
-const dialog = () => screen.getByRole('dialog', { name: 'Cómo se juega' })
+const dialog = () => screen.getByRole('dialog', { name: 'Instrucciones de servicio' })
 const next = () => userEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
 async function goTo(step: number) {
   for (let i = 1; i < step; i++) await next()
@@ -82,21 +82,21 @@ describe('Briefing', () => {
   it('opens as a modal on the first step, with skip and no way back', () => {
     setup()
     expect(dialog()).toHaveAttribute('open')
-    expect(within(dialog()).getByRole('heading', { level: 2, name: 'Tú diriges el caso' })).toBeInTheDocument()
+    expect(within(dialog()).getByRole('heading', { level: 2, name: 'El caso es tuyo' })).toBeInTheDocument()
     expect(screen.getByText('1 de 5')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Atrás' })).not.toBeInTheDocument()
-    expect(screen.getByText('La pantalla de la sala')).toBeInTheDocument()
+    expect(screen.getByText('El tablero')).toBeInTheDocument()
     expect(screen.getByText('Los detectives')).toBeInTheDocument()
   })
 
   it('steps forward and back, moving focus to each step heading', async () => {
     setup()
     await next()
-    const heading = screen.getByRole('heading', { level: 2, name: 'La pantalla de la sala' })
+    const heading = screen.getByRole('heading', { level: 2, name: 'El tablero' })
     expect(heading).toHaveFocus()
     expect(screen.getByText('2 de 5')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Atrás' }))
-    expect(screen.getByRole('heading', { level: 2, name: 'Tú diriges el caso' })).toHaveFocus()
+    expect(screen.getByRole('heading', { level: 2, name: 'El caso es tuyo' })).toHaveFocus()
   })
 
   it('shows the display code split in two, where to type it, and a waiting lamp', async () => {
@@ -105,21 +105,21 @@ describe('Briefing', () => {
     expect(screen.getByText('ABCD')).toBeInTheDocument()
     expect(screen.getByText('2345')).toBeInTheDocument()
     expect(screen.getByText(/\/display\/join$/)).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('Esperando a la pantalla…')
+    expect(screen.getByRole('status')).toHaveTextContent('Esperando señal del tablero…')
   })
 
   it('lights the lamp and drops the code once the room screen joins', async () => {
     const { rerender } = setup()
     await goTo(2)
     rerender({ members: [member('d', 'DISPLAY')] })
-    expect(screen.getByRole('status')).toHaveTextContent('Pantalla conectada')
+    expect(screen.getByRole('status')).toHaveTextContent('Tablero conectado')
     expect(screen.queryByText('ABCD')).not.toBeInTheDocument()
   })
 
   it('says where to find the code when this browser does not hold it', async () => {
     setup({ displayCode: undefined })
     await goTo(2)
-    expect(screen.getByText('El código no está en este dispositivo')).toBeInTheDocument()
+    expect(screen.getByText('El código no está en este aparato')).toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
@@ -139,8 +139,8 @@ describe('Briefing', () => {
     expect(joined.querySelector('.joined__n')).toHaveClass('is-bump')
     expect(screen.queryByText('Lince Astuto')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /generar código de invitación/i }))
-    expect(await screen.findByRole('dialog', { name: 'Únete a la mesa' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /expedir pase/i }))
+    expect(await screen.findByRole('dialog', { name: 'Únete a la patrulla' })).toBeInTheDocument()
     expect(issueInviteCode).toHaveBeenCalledWith('access', 'inv-1')
   })
 
@@ -149,8 +149,8 @@ describe('Briefing', () => {
     issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
     const { onClose } = setup()
     await goTo(3)
-    await userEvent.click(screen.getByRole('button', { name: /generar código de invitación/i }))
-    const qr = await screen.findByRole('dialog', { name: 'Únete a la mesa' })
+    await userEvent.click(screen.getByRole('button', { name: /expedir pase/i }))
+    const qr = await screen.findByRole('dialog', { name: 'Únete a la patrulla' })
     await userEvent.click(within(qr).getByRole('button', { name: 'Cerrar' }))
     expect(qr).not.toHaveAttribute('open')
     expect(onClose).not.toHaveBeenCalled()
@@ -163,7 +163,7 @@ describe('Briefing', () => {
     issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
     setup()
     await goTo(3)
-    await userEvent.click(screen.getByRole('button', { name: /generar código de invitación/i }))
+    await userEvent.click(screen.getByRole('button', { name: /expedir pase/i }))
     const inline = await waitFor(() => {
       const el = dialog().querySelector<HTMLElement>('.qr-inline')
       if (!el) throw new Error('no inline QR yet')
@@ -186,12 +186,12 @@ describe('Briefing', () => {
   it('walks through how a stage goes and the accusation, then starts the case', async () => {
     const { onClose } = setup()
     await goTo(4)
-    expect(screen.getByRole('heading', { level: 2, name: 'Así avanza una etapa' })).toBeInTheDocument()
-    expect(screen.getByText('¿Se atascan? Revela una pista')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'El procedimiento' })).toBeInTheDocument()
+    expect(screen.getByText('¿Atascados? Dales una pista')).toBeInTheDocument()
     await next()
     expect(screen.getByRole('heading', { level: 2, name: 'La acusación' })).toBeInTheDocument()
     expect(screen.getByText(/Puedes volver a esta guía/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Empezar el caso' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir diligencias' }))
     expect(onClose).toHaveBeenCalled()
   })
 

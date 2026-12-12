@@ -27,7 +27,7 @@ describe('CharactersView', () => {
 
   it('says the case has no characters once ready', () => {
     render(<CharactersView characters={[]} status="ready" onRetry={noop} />)
-    expect(screen.getByText('Este caso aún no tiene personajes.')).toBeInTheDocument()
+    expect(screen.getByText('Ningún sospechoso. De momento.')).toBeInTheDocument()
   })
 
   it('lists each character, with a portrait only when there is an image', () => {

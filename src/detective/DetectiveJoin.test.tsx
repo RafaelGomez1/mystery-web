@@ -33,16 +33,16 @@ describe('DetectiveJoin', () => {
   it('says one generic thing for every failed code and never echoes it', async () => {
     vi.mocked(fetch).mockResolvedValue(json(404, { code: 'INVESTIGATION_NOT_JOINABLE' }))
     mount()
-    await userEvent.type(screen.getByLabelText('Código de invitación'), 'secret-code')
+    await userEvent.type(screen.getByLabelText('Código del pase'), 'secret-code')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('No se puede entrar con ese código')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pase no válido')
     expect(screen.getByRole('alert').textContent).not.toContain('secret-code')
   })
 
   it('registers once, keeps the seat with the assigned name and shows the welcome before the notebook', async () => {
     vi.mocked(fetch).mockResolvedValue(json(201, member))
     mount()
-    await userEvent.type(screen.getByLabelText('Código de invitación'), 'abc')
+    await userEvent.type(screen.getByLabelText('Código del pase'), 'abc')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('heading', { name: /Lince Astuto/ })).toBeInTheDocument()
     expect(seatStore.get('inv-1', 'DETECTIVE')).toMatchObject({ role: 'DETECTIVE', name: 'Lince Astuto', memberId: 'm1' })

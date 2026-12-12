@@ -41,13 +41,13 @@ const tab = (page: Page, name: string) => page.getByRole('tab', { name })
 test.describe('display join', () => {
   test('a valid 8-digit code opens the wall', async ({ app, backend }) => {
     await app.goto('/display/join')
-    await expect(app.getByRole('heading', { name: 'Abre la pantalla de la sala' })).toBeVisible()
-    await expect(app.getByLabel('Código de la pantalla')).toBeFocused()
+    await expect(app.getByRole('heading', { name: 'Conectar el tablero' })).toBeVisible()
+    await expect(app.getByLabel('Código del tablero')).toBeFocused()
     await expectHealthyLayout(app)
 
-    await app.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
+    await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
     await app.waitForURL(`**/display/${INVESTIGATION_ID}`)
-    await expect(app.getByRole('dialog', { name: '¿Encendemos el sonido?' })).toBeVisible()
+    await expect(app.getByRole('dialog', { name: '¿Con sonido?' })).toBeVisible()
     expect(backend.seats.has('DISPLAY')).toBe(true)
     expect(backend.calls.find((c) => c.path === '/v1/api/investigations/members/display')?.body).toEqual({ displayCode: DISPLAY_CODE })
   })
@@ -55,7 +55,7 @@ test.describe('display join', () => {
   test('the on-screen pad types the code, and Borrar removes the last digit', async ({ app }) => {
     await app.goto('/display/join')
     const pad = app.getByRole('group', { name: 'Teclado numérico' })
-    const input = app.getByLabel('Código de la pantalla')
+    const input = app.getByLabel('Código del tablero')
     for (const d of '048') await pad.getByRole('button', { name: d, exact: true }).click()
     await expect(input).toHaveValue('048')
     await pad.getByRole('button', { name: 'Borrar' }).click()
@@ -68,7 +68,7 @@ test.describe('display join', () => {
 
   test('typing keeps digits only and caps the code at 8', async ({ app }) => {
     await app.goto('/display/join')
-    const input = app.getByLabel('Código de la pantalla')
+    const input = app.getByLabel('Código del tablero')
     await input.pressSequentially('04-81')
     await expect(input).toHaveValue('0481')
   })
@@ -81,10 +81,10 @@ test.describe('display join', () => {
 
   test('a wrong code shows the failure, keeps the page and clears when edited', async ({ app, backend }) => {
     await app.goto('/display/join')
-    const input = app.getByLabel('Código de la pantalla')
+    const input = app.getByLabel('Código del tablero')
     await input.fill('12345678')
 
-    await expect(app.getByRole('alert')).toHaveText('No se puede entrar con ese código. Comprueba que es el de una investigación en marcha.')
+    await expect(app.getByRole('alert')).toHaveText('Código sin caso abierto. Compruébalo.')
     await expect(input).toHaveAttribute('aria-invalid', 'true')
     expect(app.url()).toMatch(/\/display\/join$/)
     expect(backend.seats.has('DISPLAY')).toBe(false)
@@ -96,8 +96,8 @@ test.describe('display join', () => {
   test('a dead network has its own message', async ({ app }) => {
     await app.route('**/v1/api/investigations/members/display', (route) => route.abort())
     await app.goto('/display/join')
-    await app.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
-    await expect(app.getByRole('alert')).toHaveText('No hay conexión con el servidor. Inténtalo de nuevo.')
+    await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
+    await expect(app.getByRole('alert')).toHaveText('Se ha cortado la línea. Prueba otra vez.')
   })
 
   test('the wall route without a seat redirects to join', async ({ app }) => {
@@ -123,7 +123,7 @@ test.describe('display sound gate', () => {
     await joinDisplay(app, 'keep')
     await expect(app.getByRole('button', { name: 'Activar el sonido' })).toBeFocused()
     await app.keyboard.press('a')
-    await expect(app.getByRole('dialog', { name: '¿Encendemos el sonido?' })).toBeHidden()
+    await expect(app.getByRole('dialog', { name: '¿Con sonido?' })).toBeHidden()
     await expect(app.getByRole('button', { name: 'Sonido', exact: true })).toBeVisible()
   })
 
@@ -144,17 +144,17 @@ test.describe('display wall', () => {
     await expect(app.getByText('Etapa 1 de 3')).toBeVisible()
     await expect(app.getByText('¿Desde qué teléfono se hizo la llamada?')).toBeVisible()
     await expect(app.getByText('Pistas: 0 de 2')).toBeVisible()
-    await expect(app.getByText('1 detective dentro')).toBeVisible()
-    await expect(app.getByRole('region', { name: 'Tablero de la investigación' })).toBeVisible()
+    await expect(app.getByText('1 de servicio')).toBeVisible()
+    await expect(app.getByRole('region', { name: 'Corcho de la investigación' })).toBeVisible()
     await expectHealthyLayout(app)
   })
 
   test('a joining detective updates the counter', async ({ app, backend }) => {
     await joinDisplay(app)
-    await expect(app.getByText('1 detective dentro')).toBeVisible()
+    await expect(app.getByText('1 de servicio')).toBeVisible()
     backend.members.push({ id: 'm-d1', investigationId: INVESTIGATION_ID, role: 'DETECTIVE', registeredAt: '2026-12-06T18:06:00Z' })
     await backend.emit('member.joined', {})
-    await expect(app.getByText('2 detectives dentro')).toBeVisible()
+    await expect(app.getByText('2 de servicio')).toBeVisible()
   })
 
   test('the stage band follows hints, unlocked stages and the final question', async ({ app, backend }) => {
@@ -179,8 +179,8 @@ test.describe('display wall', () => {
   test('a failed state read shows the error panel', async ({ app, backend }) => {
     await app.goto('/display/join')
     backend.status = 'CANCELED' // the state read answers 404
-    await app.getByLabel('Código de la pantalla').fill(DISPLAY_CODE)
-    await expect(app.getByRole('alert')).toContainText('No hemos podido abrir la mesa de investigación')
+    await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
+    await expect(app.getByRole('alert')).toContainText('Tu mesa no responde')
     await expect(app.getByRole('button', { name: 'Volver a intentarlo' })).toBeVisible()
   })
 })
@@ -188,26 +188,26 @@ test.describe('display wall', () => {
 test.describe('display view navigation', () => {
   test('the board is the first view; tabs, keys and arrows switch views', async ({ app }) => {
     await joinDisplay(app)
-    await expect(app.getByRole('tablist', { name: 'Vistas de la pantalla' })).toBeVisible()
-    await expect(tab(app, 'Tablero')).toHaveAttribute('aria-selected', 'true')
+    await expect(app.getByRole('tablist', { name: 'Vistas del tablero' })).toBeVisible()
+    await expect(tab(app, 'Corcho')).toHaveAttribute('aria-selected', 'true')
     await expect(tab(app, 'Pruebas')).toHaveAttribute('aria-selected', 'false')
 
     await tab(app, 'Pruebas').click()
     await expect(tab(app, 'Pruebas')).toHaveAttribute('aria-selected', 'true')
-    await expect(app.getByRole('region', { name: 'Tablero de la investigación' })).toHaveCount(0)
+    await expect(app.getByRole('region', { name: 'Corcho de la investigación' })).toHaveCount(0)
     await expect(app.getByRole('tabpanel')).toBeVisible()
 
     await app.keyboard.press('1')
-    await expect(tab(app, 'Tablero')).toHaveAttribute('aria-selected', 'true')
-    await expect(app.getByRole('region', { name: 'Tablero de la investigación' })).toBeVisible()
+    await expect(tab(app, 'Corcho')).toHaveAttribute('aria-selected', 'true')
+    await expect(app.getByRole('region', { name: 'Corcho de la investigación' })).toBeVisible()
 
     await app.keyboard.press('2')
     await expect(tab(app, 'Pruebas')).toHaveAttribute('aria-selected', 'true')
 
     await tab(app, 'Pruebas').focus()
     await app.keyboard.press('ArrowLeft')
-    await expect(tab(app, 'Tablero')).toHaveAttribute('aria-selected', 'true')
-    await expect(tab(app, 'Tablero')).toBeFocused()
+    await expect(tab(app, 'Corcho')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab(app, 'Corcho')).toBeFocused()
     await app.keyboard.press('ArrowRight')
     await expect(tab(app, 'Pruebas')).toHaveAttribute('aria-selected', 'true')
     await expect(tab(app, 'Pruebas')).toBeFocused()
@@ -215,12 +215,12 @@ test.describe('display view navigation', () => {
 
   test('arrow down enters the board and arrow up goes back to the tabs', async ({ app }) => {
     await joinDisplay(app)
-    await expect(tab(app, 'Tablero')).toBeFocused()
+    await expect(tab(app, 'Corcho')).toBeFocused()
     await expect(app.getByRole('button', { name: 'Ver las notas de Elvira Montes' })).toBeVisible()
     await app.keyboard.press('ArrowDown')
     await expect(app.getByRole('button', { name: 'Ver las notas de Elvira Montes' })).toBeFocused()
     await app.keyboard.press('ArrowUp')
-    await expect(tab(app, 'Tablero')).toBeFocused()
+    await expect(tab(app, 'Corcho')).toBeFocused()
   })
 })
 
@@ -231,7 +231,7 @@ test.describe('display character board', () => {
       await expect(app.getByRole('button', { name: `Ver las notas de ${name}` })).toBeVisible()
     }
     await expect(app.getByRole('heading', { name: 'Cuaderno' })).toBeVisible()
-    await expect(app.getByText('Todavía no hay notas generales.')).toBeVisible()
+    await expect(app.getByText('Sin novedad.')).toBeVisible()
   })
 
   test('shows the notes of the board under their character and in the general sheet', async ({ app, backend }) => {
@@ -239,12 +239,12 @@ test.describe('display character board', () => {
     await joinDisplay(app)
     await expect(app.getByRole('list', { name: 'Notas de Elvira Montes' }).getByText('La llamada fue a las 3:12').first()).toBeVisible()
     await expect(app.getByText('Nadie vio el andén').first()).toBeVisible()
-    await expect(app.getByText('Todavía no hay notas generales.')).toHaveCount(0)
+    await expect(app.getByText('Sin novedad.')).toHaveCount(0)
   })
 
   test('a note added by the lead appears live', async ({ app, backend }) => {
     await joinDisplay(app)
-    await expect(app.getByText('Todavía no hay notas generales.')).toBeVisible()
+    await expect(app.getByText('Sin novedad.')).toBeVisible()
     backend.notes.push({ id: 'n3', text: 'El revisor mintió', characterId: 'c2' }, { id: 'n4', text: 'Revisar la cartera' })
     await backend.emit('board.noteAdded', { noteId: 'n3' })
     // New notes are written in by hand (a few seconds), so the words are checked as plain text, not as one match.
@@ -256,7 +256,7 @@ test.describe('display character board', () => {
     // The screen-reader announcement keeps the words on purpose, so only the board and the notebook are checked.
     await expect(app.locator('.dk-islands, .dk-book').getByText('El revisor mintió')).toHaveCount(0)
     await expect(app.locator('.dk-islands, .dk-book').getByText('Revisar la cartera')).toHaveCount(0)
-    await expect(app.getByText('Todavía no hay notas generales.')).toBeVisible()
+    await expect(app.getByText('Sin novedad.')).toBeVisible()
   })
 
   test('opens one character full size and goes back with the button or Escape', async ({ app, backend }) => {
@@ -268,8 +268,8 @@ test.describe('display character board', () => {
     const focus = app.getByRole('dialog', { name: 'Notas de Elvira Montes' })
     await expect(focus).toBeVisible()
     await expect(focus.getByText('La llamada fue a las 3:12')).toBeVisible()
-    await expect(focus.getByRole('button', { name: 'Volver al tablero' })).toBeFocused()
-    await focus.getByRole('button', { name: 'Volver al tablero' }).click()
+    await expect(focus.getByRole('button', { name: 'Volver al corcho' })).toBeFocused()
+    await focus.getByRole('button', { name: 'Volver al corcho' }).click()
     await expect(focus).toBeHidden()
     await expect(opener).toBeFocused()
 
@@ -319,7 +319,7 @@ test.describe('display takeovers', () => {
   test('nothing but the board and the evidences until the Lead opens the accusation', async ({ app, backend }) => {
     await joinDisplay(app)
     await expect(app.getByRole('tab')).toHaveCount(2)
-    await expect(tab(app, 'Tablero')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab(app, 'Corcho')).toHaveAttribute('aria-selected', 'true')
     backend.stage = 2
     backend.accusationStartedAt = '2026-12-06T19:00:00Z'
     await backend.emit('accusation.started')
@@ -353,7 +353,7 @@ test.describe('display takeovers', () => {
     backend.attemptsLeft = 2
     await joinDisplay(app)
     await expect(tab(app, 'Acusación')).toHaveAttribute('aria-selected', 'true')
-    await tab(app, 'Tablero').click()
+    await tab(app, 'Corcho').click()
     await expect(app.getByRole('list', { name: 'Sospechosos' })).toHaveCount(0)
     await app.keyboard.press('3')
     await expect(app.getByRole('listitem', { name: 'Elvira Montes, inocente' })).toBeVisible()
@@ -365,7 +365,7 @@ test.describe('display takeovers', () => {
     backend.revealedHints = 0
     await backend.emit('stage.unlocked', { stageId: 's2' })
     await expect(tab(app, 'Pruebas')).toHaveAttribute('aria-selected', 'true', { timeout: TAKEOVER_TIMEOUT })
-    await expect(tab(app, 'Tablero')).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 })
+    await expect(tab(app, 'Corcho')).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 })
   })
 
   test('replayed events change the numbers but never take over', async ({ app, backend }) => {
@@ -381,7 +381,7 @@ test.describe('display takeovers', () => {
     await expect(app.getByText('Pistas: 1 de 2')).toBeVisible()
     await expect(app.getByText('Pista 1', { exact: true })).toHaveCount(0)
     await expect(app.getByText('Falso', { exact: true })).toHaveCount(0)
-    await expect(tab(app, 'Tablero')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab(app, 'Corcho')).toHaveAttribute('aria-selected', 'true')
   })
 })
 
@@ -449,7 +449,7 @@ test.describe('display ending', () => {
     await expect(end.getByRole('heading', { name: 'Así fue' })).toBeVisible()
     await expect(end.getByText('Fue Elvira.')).toBeVisible()
     await expect(app.getByText('Habéis resuelto el caso.')).toBeVisible()
-    await expect(app.getByRole('tablist', { name: 'Vistas de la pantalla' })).toHaveCount(0)
+    await expect(app.getByRole('tablist', { name: 'Vistas del tablero' })).toHaveCount(0)
     await expect(app.getByText('Sin conexión')).toBeVisible()
   })
 
@@ -470,7 +470,7 @@ test.describe('display ending', () => {
     await expect(end.getByText('Caso sin resolver', { exact: true })).toBeVisible()
     await expect(end.getByRole('listitem', { name: 'Don Aurelio, culpable' })).toBeVisible()
     await expect(end.getByText('Fue Elvira.')).toBeVisible()
-    await expect(app.getByText('Se han gastado todos los intentos.', { exact: true })).toBeVisible()
+    await expect(app.getByText('El culpable sigue suelto.', { exact: true })).toBeVisible()
   })
 
   test('a case that ended before the wall opened keeps the closing stamp when nobody can say who did it', async ({ app, backend }) => {
@@ -487,11 +487,11 @@ test.describe('display ending', () => {
     backend.status = 'CANCELED'
     await backend.emit('investigation.canceled', {})
 
-    await expect(app.getByRole('heading', { name: 'Esta investigación ya no está activa' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Caso cerrado' })).toBeVisible()
     await expect(app.getByText('Sin conexión')).toHaveCount(0) // the wall (and its lamp) is gone
     await app.getByRole('link', { name: 'Introducir otro código' }).click()
     await app.waitForURL('**/display/join')
-    await expect(app.getByLabel('Código de la pantalla')).toBeVisible()
+    await expect(app.getByLabel('Código del tablero')).toBeVisible()
   })
 })
 
@@ -511,7 +511,7 @@ test.describe('display stream', () => {
     await joinDisplay(app)
     backend.status = 'CANCELED' // the state read answers 404 once the stream is gone
     await dropStream(app)
-    await expect(app.getByRole('heading', { name: 'Esta pantalla se ha cerrado' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Tablero relevado del servicio' })).toBeVisible()
     await expect(app.getByRole('link', { name: 'Introducir otro código' })).toBeVisible()
   })
 })

@@ -52,9 +52,9 @@ beforeEach(() => {
 describe('AbandonButton', () => {
   it('confirms before abandoning', async () => {
     wrap(<AbandonButton investigationId="inv" />)
-    await userEvent.click(screen.getByRole('button', { name: 'Abandonar la investigación' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Dar carpetazo' }))
     expect(abandon).not.toHaveBeenCalled()
-    await userEvent.click(dialogButton('Abandonar'))
+    await userEvent.click(dialogButton('Dar carpetazo'))
     await waitFor(() => expect(abandon).toHaveBeenCalledWith('access', 'inv'))
   })
 })

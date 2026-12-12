@@ -112,9 +112,9 @@ describe('DetectiveLive', () => {
     await screen.findByText('Mira la hora.')
     await userEvent.click(screen.getByRole('tab', { name: /Sospechosos/ }))
     act(() => FakeEventSource.instances[0].emit('stage.hintRevealed'))
-    expect(await screen.findByText('Novedades en las evidencias')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('tab', { name: /Evidencias/ }))
-    expect(screen.queryByText('Novedades en las evidencias')).not.toBeInTheDocument()
+    expect(await screen.findByText('Pruebas nuevas')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: /Pruebas/ }))
+    expect(screen.queryByText('Pruebas nuevas')).not.toBeInTheDocument()
   })
 
   it('stays silent for a replayed event: no dot, no announcement, no stamp', async () => {
@@ -127,7 +127,7 @@ describe('DetectiveLive', () => {
       FakeEventSource.instances[0].emit('stage.hintRevealed', { replayed: true })
       FakeEventSource.instances[0].emit('accusation.failed', { replayed: true, payload: { characterId: 'c1' } })
     })
-    expect(screen.queryByText('Novedades en las evidencias')).not.toBeInTheDocument()
+    expect(screen.queryByText('Pruebas nuevas')).not.toBeInTheDocument()
     expect(screen.queryByText('Falso')).not.toBeInTheDocument()
     expect(screen.queryByText('Nueva pista revelada.')).not.toBeInTheDocument()
   })
@@ -139,7 +139,7 @@ describe('DetectiveLive', () => {
     await screen.findByText('Ana Ruiz')
     act(() => FakeEventSource.instances[0].emit('accusation.failed', { payload: { characterId: 'c1' } }))
     expect(await screen.findByText('Falso')).toBeInTheDocument()
-    expect(screen.getByText(/Habéis señalado a Ana Ruiz/)).toBeInTheDocument()
+    expect(screen.getByText(/Ana Ruiz tiene coartada/)).toBeInTheDocument()
     expect(screen.queryByText(/intentos/)).not.toBeInTheDocument()
   })
 
@@ -161,6 +161,6 @@ describe('DetectiveLive', () => {
     mount()
     await screen.findByText('Mira la hora.')
     act(() => FakeEventSource.instances[0].emit('investigation.ended'))
-    expect(await screen.findByRole('heading', { name: 'La investigación ha terminado' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Fin de las diligencias' })).toBeInTheDocument()
   })
 })

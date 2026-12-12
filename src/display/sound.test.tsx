@@ -277,7 +277,7 @@ describe('SoundGate', () => {
         <Probe />
       </>,
     )
-    expect(screen.getByRole('dialog', { name: '¿Encendemos el sonido?' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: '¿Con sonido?' })).toBeInTheDocument()
     const on = screen.getByRole('button', { name: 'Activar el sonido' })
     expect(on).toHaveFocus()
     await userEvent.click(on)

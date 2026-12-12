@@ -116,34 +116,34 @@ describe('StageActions', () => {
 
   it('confirms before revealing the solution', async () => {
     setup(stage())
-    await userEvent.click(screen.getByRole('button', { name: 'Revelar la solución' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Destapar la solución' }))
     const dialog = await screen.findByRole('dialog')
     expect(revealSolution).not.toHaveBeenCalled()
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Revelar la solución' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Destapar la solución' }))
     expect(revealSolution).toHaveBeenCalledWith('access', 'inv', 's2')
   })
 
   it('keeps unlock disabled while the stage is live, and enables it once the solution is revealed', () => {
     const revealedHints = [{ id: 'h1', number: 1, text: 'Primera', revealed: true }]
     const { unmount } = setup(stage({ hints: revealedHints }))
-    expect(screen.getByRole('heading', { name: '¿Lo tiene la sala?' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Revelar la solución' })).toBeEnabled()
-    const locked = screen.getByRole('button', { name: /desbloquear la siguiente etapa/i })
+    expect(screen.getByRole('heading', { name: '¿Lo tiene la patrulla?' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Destapar la solución' })).toBeEnabled()
+    const locked = screen.getByRole('button', { name: /pasar a la siguiente etapa/i })
     expect(locked).toBeDisabled()
-    expect(locked).toHaveAccessibleDescription('Revela antes la solución para desbloquear la siguiente etapa.')
+    expect(locked).toHaveAccessibleDescription('Primero, la solución.')
     expect(screen.getByText('1 de 1 pistas reveladas · solución sellada')).toBeInTheDocument()
     unmount()
     setup(stage({ hints: revealedHints, solutionRevealed: true, solution: 'Fue el jefe' }))
     expect(screen.getByRole('heading', { name: 'Etapa resuelta' })).toBeInTheDocument()
     expect(screen.getByText('Fue el jefe')).toBeInTheDocument()
-    expect(screen.getByText('La solución ya está en la pantalla. Pasa a la etapa 3 cuando la mesa esté lista.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /desbloquear la siguiente etapa/i })).toBeEnabled()
+    expect(screen.getByText('Solución en el tablero. Etapa 3 cuando la patrulla diga.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /pasar a la siguiente etapa/i })).toBeEnabled()
   })
 
   it('marks hints after the next one as waiting their turn', () => {
     setup(stage())
     expect(screen.getByText('Después de la pista 2')).toBeInTheDocument()
-    expect(screen.getAllByText('Visible en la pantalla').length).toBe(1)
+    expect(screen.getAllByText('Visible en el tablero').length).toBe(1)
   })
 
   it('says there are no hints when the stage has none', () => {
@@ -156,7 +156,7 @@ describe('StageActions', () => {
 
     it('offers to start the accusation instead of unlocking', () => {
       setup(last())
-      expect(screen.queryByRole('button', { name: /desbloquear la siguiente etapa/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /pasar a la siguiente etapa/i })).not.toBeInTheDocument()
       expect(screen.getByRole('heading', { name: 'Hora de acusar' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Iniciar acusación' })).toBeEnabled()
     })
@@ -179,7 +179,7 @@ describe('StageActions', () => {
       startAccusation.mockReturnValue(new Promise(() => undefined))
       setup(last())
       await userEvent.click(screen.getByRole('button', { name: 'Iniciar acusación' }))
-      expect(await screen.findByRole('button', { name: 'Abriendo la acusación…' })).toBeDisabled()
+      expect(await screen.findByRole('button', { name: 'Trayendo a los sospechosos…' })).toBeDisabled()
     })
 
     it('names the problem when the start is rejected', async () => {
@@ -187,8 +187,8 @@ describe('StageActions', () => {
       startAccusation.mockRejectedValue(new ApiError(409, 'STAGE_NOT_FINAL'))
       setup(last())
       await userEvent.click(screen.getByRole('button', { name: 'Iniciar acusación' }))
-      expect(await screen.findByText('No se ha podido iniciar la acusación')).toBeInTheDocument()
-      expect(screen.getByRole('alert')).toHaveTextContent('Aún no estáis en la última etapa')
+      expect(await screen.findByText('La acusación no ha empezado')).toBeInTheDocument()
+      expect(screen.getByRole('alert')).toHaveTextContent('Aún no hay pruebas para acusar')
     })
 
     it('is disabled with its reason when the token cannot start the accusation', () => {
@@ -204,8 +204,8 @@ describe('StageActions', () => {
     scopes = []
     setup(stage())
     expect(screen.getByRole('button', { name: 'Revelar pista 2' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Revelar la solución' })).toBeDisabled()
-    expect(screen.getAllByText(/no tiene permiso/i).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Destapar la solución' })).toBeDisabled()
+    expect(screen.getAllByText(/no tienes rango/i).length).toBeGreaterThan(0)
   })
 
   it('shows the cause when an action fails', async () => {
@@ -213,7 +213,7 @@ describe('StageActions', () => {
     revealHint.mockImplementation(() => Promise.reject(new ApiError(409, 'HINT_OUT_OF_ORDER')))
     setup(stage())
     await userEvent.click(screen.getByRole('button', { name: 'Revelar pista 2' }))
-    expect(await screen.findByText(/no es la siguiente/i)).toBeInTheDocument()
+    expect(await screen.findByText(/primero la anterior/i)).toBeInTheDocument()
   })
 
   it('refreshes the stage after the action (stale clicks fix themselves)', async () => {
@@ -224,7 +224,7 @@ describe('StageActions', () => {
         <StageActions investigationId="inv" stage={stage({ solutionRevealed: true, hints: [] })} />
       </QueryClientProvider>,
     )
-    await userEvent.click(screen.getByRole('button', { name: /desbloquear la siguiente etapa/i }))
+    await userEvent.click(screen.getByRole('button', { name: /pasar a la siguiente etapa/i }))
     await vi.waitFor(() => expect(unlockNextStage).toHaveBeenCalled())
     await vi.waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['evidences', 'inv'] }))
     expect(spy).toHaveBeenCalledWith({ queryKey: ['investigation', 'inv'] })

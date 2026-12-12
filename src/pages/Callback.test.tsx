@@ -34,7 +34,7 @@ describe('Callback', () => {
     renderCallback()
     expect(screen.getByRole('heading', { name: 'Tomando tu huella…' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Huella recibida')
-    expect(screen.getByText('Estamos comprobando tu identidad.')).toBeInTheDocument()
+    expect(screen.getByText('Comprobando tus huellas.')).toBeInTheDocument()
   })
 
   it('goes to the lead area once authenticated', () => {
@@ -52,7 +52,7 @@ describe('Callback', () => {
   it('shows the failure and lets the user retry the sign in', async () => {
     authState = { isAuthenticated: false, isLoading: false, error: new Error('access_denied') }
     renderCallback()
-    expect(screen.getByRole('alert')).toHaveTextContent('No hemos podido iniciar sesión')
+    expect(screen.getByRole('alert')).toHaveTextContent('No te tenemos fichado')
     await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
     expect(signIn).toHaveBeenCalledTimes(1)
   })

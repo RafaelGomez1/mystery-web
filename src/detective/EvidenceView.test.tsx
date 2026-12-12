@@ -34,7 +34,7 @@ describe('EvidenceView', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'El andén' })).toBeInTheDocument()
     expect(screen.getByText('Etapa 2 de 4')).toBeInTheDocument()
     expect(screen.getByText('¿Quién?')).toBeInTheDocument()
-    expect(screen.getByText('Todavía no se ha revelado ninguna pista.')).toBeInTheDocument()
+    expect(screen.getByText('Ni una pista, de momento.')).toBeInTheDocument()
   })
 
   it('shows every hint a detective receives, even though the API leaves `revealed` out', () => {

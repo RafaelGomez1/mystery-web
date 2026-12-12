@@ -14,7 +14,7 @@ describe('OutcomeSheet', () => {
     const { container } = render(<OutcomeSheet outcome={{ kind: 'wrong', characterId: 'c1' }} accused={ana} onDismiss={() => undefined} />)
     expect(screen.getByText('Falso')).toHaveClass('dstamp--wrong')
     expect(screen.getByText('Ana Ruiz')).toBeInTheDocument()
-    expect(screen.getByText('Habéis señalado a Ana Ruiz, pero no es quien buscáis.')).toBeInTheDocument()
+    expect(screen.getByText('Ana Ruiz tiene coartada.')).toBeInTheDocument()
     expect(container.querySelector('img')).toHaveAttribute('src', 'ana.png')
   })
 
@@ -26,13 +26,13 @@ describe('OutcomeSheet', () => {
 
   it('uses an anonymous message when the accused is unknown', () => {
     render(<OutcomeSheet outcome={{ kind: 'wrong' }} onDismiss={() => undefined} />)
-    expect(screen.getByText('Esa no es la persona que buscáis.')).toBeInTheDocument()
+    expect(screen.getByText('Tiene coartada.')).toBeInTheDocument()
   })
 
   it('celebrates a solved case', () => {
     render(<OutcomeSheet outcome={{ kind: 'solved', characterId: 'c1' }} accused={ana} onDismiss={() => undefined} />)
     expect(screen.getByText('Caso resuelto')).toHaveClass('dstamp--ok')
-    expect(screen.getByText('¡Habéis dado con el culpable!')).toBeInTheDocument()
+    expect(screen.getByText('Lo tenéis. Caso cerrado.')).toBeInTheDocument()
   })
 
   it('focuses the close button, and restores focus on unmount', () => {
