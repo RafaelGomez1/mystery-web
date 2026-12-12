@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { seatStore } from '../seat/seatStore'
+import { arrival } from './arrival'
 import DisplayJoin from './DisplayJoin'
 
 function mount() {
@@ -49,9 +50,16 @@ describe('DisplayJoin', () => {
     vi.mocked(fetch).mockResolvedValue(
       json(201, { id: 'm1', investigationId: 'inv-1', role: 'DISPLAY', registeredAt: '2026-12-06T10:00:00Z' }),
     )
+    arrival.clear()
     mount()
     await userEvent.type(screen.getByLabelText('Código del tablero'), '04817352')
+    // The accepted code holds in brass for a moment, then the wall opens and plays its arrival.
+    expect(await screen.findByRole('status')).toHaveTextContent('Acceso concedido')
+    expect(document.querySelector('.djoin__field')).toHaveClass('is-granted')
+    expect(screen.getByRole('button', { name: 'Entrando…' })).toBeDisabled()
+    expect(arrival.peek()).toBe(true)
     expect(await screen.findByText('live wall')).toBeInTheDocument()
+    arrival.clear()
     const [url, init] = vi.mocked(fetch).mock.calls[0]
     expect(String(url)).toContain('/v1/api/investigations/members/display')
     expect(init).toMatchObject({ method: 'POST', credentials: 'include', body: JSON.stringify({ displayCode: '04817352' }) })

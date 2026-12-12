@@ -7,11 +7,14 @@ import { IconKey } from '../components/Icons'
 import { APP_NAME } from '../config'
 import { seatStore } from '../seat/seatStore'
 import '../styles/display.css'
+import { arrival } from './arrival'
 import { useWallRoot } from './useWallRoot'
 
 const CODE_LENGTH = 8
 const GROUP = CODE_LENGTH / 2
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
+/** How long "Acceso concedido" holds on the brass code before the wall opens. */
+export const GRANTED_MS = 650
 
 /**
  * Join step of the Display: the 8-digit display code, typed on a keyboard, with a remote (digit keys
@@ -25,17 +28,26 @@ export default function DisplayJoin() {
   const input = useRef<HTMLInputElement>(null)
   const [code, setCode] = useState('')
   const autoSubmitted = useRef(false)
+  // The investigation the accepted code opened: the code goes brass for a moment, then the wall opens on it.
+  const [granted, setGranted] = useState<string | null>(null)
 
   const join = useMutation({
     mutationFn: (value: string) => api.registerDisplay(value),
     onSuccess: (member) => {
       seatStore.save({ investigationId: member.investigationId, memberId: member.id, role: 'DISPLAY' })
-      navigate(`/display/${member.investigationId}`, { replace: true })
+      arrival.mark()
+      setGranted(member.investigationId)
     },
   })
 
+  useEffect(() => {
+    if (!granted) return
+    const timer = setTimeout(() => navigate(`/display/${granted}`, { replace: true }), GRANTED_MS)
+    return () => clearTimeout(timer)
+  }, [granted, navigate])
+
   const submit = (value: string) => {
-    if (value.length === CODE_LENGTH && !join.isPending) join.mutate(value)
+    if (value.length === CODE_LENGTH && !join.isPending && !granted) join.mutate(value)
   }
 
   // Link from the Lead: the code travels in the fragment so it stays out of server logs.
@@ -54,6 +66,7 @@ export default function DisplayJoin() {
   }, [])
 
   const change = (next: string) => {
+    if (granted) return
     const digits = next.replace(/\D/g, '').slice(0, CODE_LENGTH)
     setCode(digits)
     if (join.isError) join.reset()
@@ -85,7 +98,7 @@ export default function DisplayJoin() {
           {t('display.join.codeLabel')}
         </label>
         {/* One real input (paste, keyboard, fragment and keypad all use it) lies over two groups of four slots, like the Lead's code. */}
-        <div className="djoin__field">
+        <div className={`djoin__field${granted ? ' is-granted' : ''}`}>
           <div className="djoin__slots" aria-hidden="true">
             {[0, 4].map((from) => (
               <span className="djoin__group" key={from}>
@@ -113,9 +126,15 @@ export default function DisplayJoin() {
             onChange={(e) => change(e.target.value)}
           />
         </div>
-        <p className="djoin__error" id="display-code-error" role="alert">
-          {failure}
-        </p>
+        {granted ? (
+          <p className="djoin__granted" role="status">
+            {t('display.join.granted')}
+          </p>
+        ) : (
+          <p className="djoin__error" id="display-code-error" role="alert">
+            {failure}
+          </p>
+        )}
 
         <div className="pad" role="group" aria-label={t('display.join.pad')}>
           {DIGITS.map((d) => (
@@ -129,8 +148,8 @@ export default function DisplayJoin() {
           <button type="button" className="pad__key" onClick={() => change(code + '0')}>
             0
           </button>
-          <button type="submit" className="pad__key pad__key--go" disabled={code.length !== CODE_LENGTH || join.isPending}>
-            {join.isPending ? t('display.join.entering') : t('display.join.enter')}
+          <button type="submit" className="pad__key pad__key--go" disabled={code.length !== CODE_LENGTH || join.isPending || Boolean(granted)}>
+            {join.isPending || granted ? t('display.join.entering') : t('display.join.enter')}
           </button>
         </div>
       </form>

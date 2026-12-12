@@ -12,6 +12,8 @@ import { TERMINAL_EVENTS, useInvestigationStream, type StreamEvent } from '../li
 import { seatStore } from '../seat/seatStore'
 import '../styles/display.css'
 import { AccusationView } from './AccusationView'
+import { arrival } from './arrival'
+import { ArrivalMoment } from './ArrivalMoment'
 import { Desk } from './Desk'
 import { buildColumns, homeView, viewsFor, type ViewId } from './displayModel'
 import { FinaleMoment } from './FinaleMoment'
@@ -62,6 +64,9 @@ export default function DisplayLive() {
   const [finale, setFinale] = useState<{ kind: FinaleKind; phase: 'wait' | 'play' | 'land'; at: number } | null>(null)
   const [finaleLive, setFinaleLive] = useState(false)
   const compact = useMediaQuery('(max-width: 899px)')
+  // Straight in from an accepted code (not a refresh): the teletype arrival covers the wall's first reads.
+  const [arriving, setArriving] = useState(arrival.peek)
+  useEffect(() => arrival.clear(), [])
 
   const state = useQuery({
     queryKey: ['investigation', investigationId],
@@ -325,7 +330,7 @@ export default function DisplayLive() {
             signal={phoneSignal}
             hints={hints}
             hintSignal={hintSignal}
-            suspended={((moment !== null || momentPending) && !closing) || finale !== null || cardOpen}
+            suspended={((moment !== null || momentPending) && !closing) || finale !== null || cardOpen || arriving}
             compact={compact}
           />
         </aside>
@@ -338,7 +343,8 @@ export default function DisplayLive() {
           onDone={() => setFinale(null)}
         />
       )}
-      {!closing && moment && (
+      {arriving && !closing && <ArrivalMoment held={gate} stage={liveStage} detectives={detectives} onDone={() => setArriving(false)} />}
+      {!closing && moment && !arriving && (
         <TapeMoment
           key={moment.id}
           kind={moment.kind}

@@ -6,7 +6,8 @@ import { useSyncExternalStore } from 'react'
  * `message` is the phone's text tone. The `tape*` cues voice the barrier tape of the stage, solution and accusation moments:
  * pulled taut, torn, peeled off, slapped on, and the wide strip landing. The finale has its own: the print lifted off the
  * board, a red string snapping taut, the lamp failing, a spotlight coming on, the low sting of an unsolved case, and the
- * typewriter keys of the report. The call ringtone is a loop: see `sound.startRing`.
+ * typewriter keys of the report. The arrival has the teleprinter's hammering and its paper torn off. The call ringtone is
+ * a loop: see `sound.startRing`.
  */
 export type Cue =
   | 'pin'
@@ -30,6 +31,8 @@ export type Cue =
   | 'spotlight'
   | 'sting'
   | 'key'
+  | 'teletype'
+  | 'tear'
 export type SoundSettings = { muted: boolean }
 export type SoundSnapshot = SoundSettings & { unlocked: boolean }
 
@@ -237,6 +240,18 @@ const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
   },
   // One typewriter key.
   key: { length: 0.03, make: (c, o, t) => { burst(c, o, t, 0.018, 0.12 + Math.random() * 0.06, 2200 + Math.random() * 900, 2) } },
+  // The teleprinter typing a line: fast, even hammer strikes with a dull mechanical thump, for the whole `length`.
+  teletype: {
+    length: 0.4,
+    make: (c, o, t, length) => {
+      for (let at = t; at < t + length - 0.02; at += 0.034 + Math.random() * 0.012) {
+        burst(c, o, at, 0.014, 0.14 + Math.random() * 0.06, 1500 + Math.random() * 700, 1.6)
+        tone(c, o, 95, at, 0.02, 0.05, 'square')
+      }
+    },
+  },
+  // The message torn off along the platen: a short, papery rip.
+  tear: { length: 0.32, make: (c, o, t) => { crackle(c, o, t, 0.28, 18, 0.35, 2200); burst(c, o, t, 0.26, 0.28, 1300, 0.7) } },
 }
 
 /** The call: a two-burst electronic ring, once per cycle. */

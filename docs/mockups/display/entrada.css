@@ -26,12 +26,16 @@ body { overflow: hidden; height: 100dvh; }
 .join.is-accepted .join__slots { border-color: var(--c-brass); }
 .join.is-accepted .join__slot { color: var(--c-brass); }
 .join.is-accepted .join__status::before { content: ''; width: 0.9em; height: 0.5em; border: solid currentColor; border-width: 0 0 2px 2px; rotate: -45deg; translate: 0 -0.15em; }
-body:not([data-phase="join"]) .join { opacity: 0; pointer-events: none; }
+/* The code screen stays up under a scene until that scene covers the whole screen, then it is cut (never crossfaded,
+   or the board would show through for a frame). F is the exception: its scene is the board, so the card fades off it. */
+body[data-join="off"] .join, body[data-phase="end"] .join { opacity: 0; pointer-events: none; }
+body[data-join="off"]:not([data-variant="f"]) .join { transition: none; }
 
 /* ---------- 2A · Luz en la sala ---------- */
-.lamp-scene, .door-scene { position: fixed; inset: 0; z-index: 20; pointer-events: none; display: none; }
-body[data-variant="a"]:not([data-phase="join"]):not([data-phase="end"]) .lamp-scene { display: block; }
-body[data-variant="b"]:not([data-phase="join"]):not([data-phase="end"]) .door-scene { display: block; }
+.scene { position: fixed; inset: 0; z-index: 20; pointer-events: none; display: none; }
+body[data-phase="moment"][data-variant="a"] .scene--a, body[data-phase="moment"][data-variant="b"] .scene--b,
+body[data-phase="moment"][data-variant="c"] .scene--c, body[data-phase="moment"][data-variant="d"] .scene--d,
+body[data-phase="moment"][data-variant="e"] .scene--e, body[data-phase="moment"][data-variant="g"] .scene--g { display: block; }
 
 /* The dark room. A radial mask is the lamp's pool of light: JS moves it with the swing and widens it. */
 .lamp-dark {
@@ -104,6 +108,82 @@ body[data-variant="b"]:not([data-phase="join"]):not([data-phase="end"]) .door-sc
 .leaf__keyplate span { width: 1.6cqi; height: 1.6cqi; border-radius: 50%; background: #3a3b3e; }
 .leaf__keyplate span:first-child { background: var(--c-brass); box-shadow: 0 0 1.6cqi var(--c-brass); }
 
+/* ---------- 2C · Persianas ---------- */
+.blinds { position: absolute; inset: 0; }
+.blinds__slats { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(var(--n, 16), 1fr); }
+/* One slat: a curved aluminium strip lit from above. --k is how much of its band it covers (0.97 shut, 0.12 open). */
+.blinds__slats i { display: block; transform: scaleY(var(--k, 0.97)); transform-origin: 50% 50%;
+  background: linear-gradient(#262729, #3b3d40 30%, #232426 70%, #111213); box-shadow: 0 0.35rem 0.6rem rgb(0 0 0 / 0.65); }
+.blinds__rail { position: absolute; top: 0; left: 0; right: 0; height: 1.4rem; background: linear-gradient(#2c2d30, #18191b); box-shadow: 0 0.3rem 0.6rem rgb(0 0 0 / 0.6); }
+/* Night outside: what shows between shut slats is a cold streetlight, not the room yet. */
+.blinds-scene { background: transparent; }
+.blinds__glow { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 70% 30%, rgb(255 226 170 / 0.22), transparent 70%); mix-blend-mode: soft-light; opacity: 0; }
+.blinds__cord { position: absolute; top: 1.4rem; right: 8%; width: 2px; height: 48vh; background: #8a8a8a; }
+.blinds__cord i { position: absolute; left: 50%; bottom: -1.3rem; width: 0.7rem; height: 1.4rem; translate: -50% 0; border-radius: 40% 40% 0.2rem 0.2rem; background: linear-gradient(90deg, #6e5a22, #c9a53e 45%, #7a6426); }
+
+/* ---------- 2D · Teletipo ---------- */
+.tty-scene { background: #0b0b0b; }
+.tty-scene::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 50% 60% at 50% 45%, rgb(255 226 170 / 0.08), transparent 70%); }
+.tty { position: absolute; left: 50%; bottom: 14vh; width: min(36rem, 92vw); translate: -50% 0; }
+/* Paper comes up out of the platen: the window is bottom-anchored so new lines push the sheet up. */
+.tty__window { position: absolute; left: 6%; right: 6%; bottom: 100%; height: 72vh; display: flex; flex-direction: column; justify-content: flex-end; }
+.tty__sheet { position: relative; padding: 2.2rem 2.4rem 0.8rem; background: #ece6d6; color: #1d160c; box-shadow: 0 1rem 2.2rem rgb(0 0 0 / 0.55);
+  /* tractor-feed holes down both margins */
+  background-image: radial-gradient(circle, #0b0b0b 0 0.22rem, transparent 0.26rem), radial-gradient(circle, #0b0b0b 0 0.22rem, transparent 0.26rem);
+  background-size: 1rem 1.25rem; background-position: 0.25rem 0.4rem, right 0.25rem top 0.4rem; background-repeat: repeat-y; }
+.tty__sheet.is-torn { clip-path: polygon(0 0, 100% 0, 100% 100%, 95% 98.4%, 90% 100%, 85% 98.2%, 80% 100%, 75% 98.6%, 70% 100%, 65% 98.3%, 60% 100%, 55% 98.5%, 50% 100%, 45% 98.2%, 40% 100%, 35% 98.6%, 30% 100%, 25% 98.3%, 20% 100%, 15% 98.5%, 10% 100%, 5% 98.3%, 0 100%); }
+.tty__lines { font: 700 clamp(0.72rem, 2.9vw, 1.05rem)/1.55 var(--font-mono); letter-spacing: 0.02em; text-transform: uppercase; white-space: pre; overflow: hidden; }
+.tty__lines p { overflow: hidden; }
+.tty__lines p.is-head { color: #a3221b; }
+.tty__val { border-radius: 1px; }
+/* The torn message in flight to the board (D, look up). */
+.tty__float { position: fixed; z-index: 40; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+.tty__float .tty__sheet { height: 100%; }
+/* A printed value in flight to the board's header (D, "Al encabezado"). */
+.tty__flyer { position: fixed; z-index: 40; pointer-events: none; transform-origin: 0 50%; text-transform: uppercase; white-space: nowrap; line-height: 1; display: grid; will-change: transform; }
+.tty__flyer i { grid-area: 1 / 1; font-style: normal; }
+.tty__lines .caret { display: inline-block; width: 0.6em; height: 1.05em; vertical-align: -0.15em; background: #1d160c; }
+.tty__pin { position: absolute; top: 0.6rem; left: 50%; width: 1rem; height: 1rem; translate: -50% 0; border-radius: 50%; scale: 0;
+  background: radial-gradient(circle at 35% 35%, #f6dc86, #9c7a26 70%); box-shadow: 0 0.25rem 0.4rem rgb(0 0 0 / 0.5); }
+.tty__platen { position: relative; height: 4.2rem; border-radius: 0.5rem 0.5rem 0.2rem 0.2rem; background: linear-gradient(#3a3c40, #1b1c1e 55%, #0f1011); box-shadow: 0 1rem 2rem rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.08); display: grid; place-items: center; }
+.tty__platen::before { content: ''; position: absolute; left: 4%; right: 4%; top: -0.55rem; height: 1.1rem; border-radius: 0.55rem; background: linear-gradient(#151515, #2e2e2e 50%, #0c0c0c); }
+.tty__brand { font: 400 0.8125rem/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: #8a8a8a; }
+
+/* ---------- 2E · Taquilla de pruebas ---------- */
+.locker-scene { perspective: 1600px; }
+.locker-wall { position: absolute; inset: 0; transform-origin: 50% 50%; }
+.locker-frame { position: absolute; left: 50%; top: 50%; width: var(--lw, 20rem); height: var(--lh, 32rem); translate: -50% -50%; container-type: inline-size; perspective: 1400px;
+  box-shadow: 0 0 0 0.6rem #1c1d1f, 0 0 0 0.75rem #0a0a0b, 0 0 0 300vmax #0b0b0b; }
+.locker-frame::before { content: ''; position: absolute; left: 50%; top: -20%; width: 300%; height: 140%; translate: -50% 0; pointer-events: none; z-index: 3;
+  background: radial-gradient(ellipse 40% 45% at 50% 20%, rgb(255 225 160 / 0.08), transparent 70%); }
+.locker { position: absolute; inset: 0; z-index: 2; transform-origin: 0 50%;
+  background: linear-gradient(100deg, #2b2d30, #3c3f43 35%, #2f3134 65%, #232527); border: 1px solid #0c0c0d; box-shadow: inset 0 0 0 0.8cqi rgb(255 255 255 / 0.04); }
+.locker::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--shade, 0); pointer-events: none; }
+.locker__vents { position: absolute; left: 22cqi; right: 22cqi; top: 10cqi; display: grid; gap: 2.4cqi; }
+.locker__vents i { height: 2.2cqi; border-radius: 1.1cqi; background: #0c0c0d; box-shadow: inset 0 0.5cqi 0.6cqi rgb(0 0 0 / 0.9), 0 0.3cqi 0 rgb(255 255 255 / 0.06); }
+.locker__plate { position: absolute; left: 50%; top: 31cqi; translate: -50% 0; padding: 1.6cqi 4cqi; background: #ece6d6; color: #1d160c; font: 700 4.4cqi/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; border: 0.4cqi solid #9a9ba0; }
+.locker__dial { position: absolute; left: 50%; top: 72cqi; width: 50cqi; aspect-ratio: 1; translate: -50% -50%; }
+.locker__face { position: absolute; inset: 0; width: 100%; height: 100%; }
+.locker__knob { position: absolute; inset: 34%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #5a5c61, #1a1b1d 70%); box-shadow: 0 0.8cqi 1.4cqi rgb(0 0 0 / 0.6); }
+.locker__mark { position: absolute; left: 50%; top: calc(72cqi - 27.5cqi); translate: -50% -100%; width: 0; height: 0; border-left: 1.8cqi solid transparent; border-right: 1.8cqi solid transparent; border-top: 2.6cqi solid var(--c-brass); }
+.locker__code { position: absolute; left: 50%; top: 102cqi; translate: -50% 0; display: flex; gap: 1.2cqi; padding: 1.6cqi 2.4cqi; background: #0f0f10; border: 0.4cqi solid #4a4b4e; border-radius: 0.8cqi; font: 700 4.6cqi/1 var(--font-mono); color: #5a5b5e; }
+.locker__code span:nth-child(4) { margin-right: 2cqi; }
+.locker__code span.is-set { color: var(--c-brass); }
+.locker__handle { position: absolute; right: 9cqi; top: 72cqi; width: 7cqi; height: 7cqi; translate: 0 -50%; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #8a8c91, #2a2b2e 70%); box-shadow: 0 0.6cqi 1cqi rgb(0 0 0 / 0.6); }
+.locker__handle i { position: absolute; left: 50%; top: 50%; width: 3cqi; height: 22cqi; translate: -50% -15%; transform-origin: 50% 15%; border-radius: 1.5cqi; background: linear-gradient(90deg, #4a4c50, #8a8c91 45%, #3a3c40); box-shadow: 0 0.6cqi 1cqi rgb(0 0 0 / 0.5); }
+.locker__rivet { position: absolute; width: 2.4cqi; height: 2.4cqi; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #7a7c81, #1c1d1f 75%); }
+.locker__bolt { position: absolute; right: -4cqi; width: 10cqi; height: 3cqi; z-index: 1; border-radius: 0.6cqi; background: linear-gradient(#8a8c91, #4a4c50); }
+.locker__bolt--top { top: 20%; } .locker__bolt--bottom { bottom: 20%; }
+
+/* ---------- 2G · Espejo ---------- */
+.mirror { position: absolute; inset: 0; overflow: hidden; }
+.mirror__dark { position: absolute; inset: 0; background: linear-gradient(160deg, #0b0d0f, #050607 60%, #090a0c); }
+.mirror__reflect { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--s-5); transform: scaleX(-1); opacity: 0.22; filter: blur(0.5px) grayscale(0.4); }
+.mirror__reflect .join__card { background: transparent; }
+.mirror__sheen { position: absolute; inset: -20%; background: linear-gradient(115deg, transparent 32%, rgb(220 230 240 / 0.07) 40%, rgb(220 230 240 / 0.02) 46%, transparent 52%, transparent 62%, rgb(220 230 240 / 0.05) 66%, transparent 70%); }
+.mirror__frame { position: absolute; inset: 0; border: clamp(0.9rem, 2.2vmin, 1.6rem) solid #2a2b2e; box-shadow: inset 0 0 0 2px #4a4b4f, inset 0 0 2.5rem rgb(0 0 0 / 0.7); transform-origin: 50% 50%; }
+.mirror__plate { position: absolute; left: 50%; bottom: calc(-1 * clamp(0.9rem, 2.2vmin, 1.6rem)); translate: -50% 30%; padding: 0.3rem 0.8rem; background: #3a3b3e; border: 1px solid #5a5b5f; font: 400 0.75rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: #c8c8c8; white-space: nowrap; }
+
 /* ---------- Mockup chrome ---------- */
 .cue { position: fixed; left: var(--s-4); bottom: var(--s-4); z-index: 60; font: 400 0.8125rem/1.3 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase;
   color: var(--c-text-muted); padding: var(--s-1) var(--s-2); border: 1px dashed var(--c-line); background: rgb(15 15 15 / 0.85); opacity: 0; transition: opacity 200ms; }
@@ -111,7 +191,9 @@ body[data-variant="b"]:not([data-phase="join"]):not([data-phase="end"]) .door-sc
 .mock { position: fixed; right: var(--s-3); bottom: var(--s-3); z-index: 70; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); max-width: calc(100vw - 2 * var(--s-3));
   padding: var(--s-2); background: rgb(15 15 15 / 0.92); border: 1px dashed var(--c-line); font: 400 12px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
 .mock__label { color: var(--c-text-muted); }
-.mock__seg { display: flex; }
+.mock__seg--end { display: none; align-items: center; gap: 6px; }
+body[data-variant="d"] .mock__seg--end { display: flex; }
+.mock__seg { display: flex; flex-wrap: wrap; }
 .mock button { font: inherit; letter-spacing: inherit; text-transform: inherit; min-height: 32px; padding: 0 10px; background: transparent; color: var(--c-text); border: 1px solid var(--c-line); cursor: pointer; }
 .mock__seg button[aria-checked="true"] { background: var(--c-brass); color: var(--c-on-brass); border-color: var(--c-brass); }
 .mock__rm { display: flex; align-items: center; gap: 6px; color: var(--c-text-muted); }

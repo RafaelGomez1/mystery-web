@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { seatStore } from '../seat/seatStore'
+import { arrival } from './arrival'
 import DisplayLive from './DisplayLive'
 import { sound } from './sound'
 
@@ -117,6 +118,26 @@ describe('DisplayLive', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
     })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('plays the teletype arrival straight after a join, once the sound question is answered', async () => {
+    arrival.mark()
+    routes()
+    mount()
+    expect(await screen.findByRole('dialog', { name: '¿Con sonido?' })).toBeInTheDocument()
+    expect(document.querySelector('.arrival')).toBeInTheDocument()
+    expect(arrival.peek()).toBe(false)
+    expect(screen.queryByText('Tablero conectado.')).not.toBeInTheDocument()
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' })))
+    expect(screen.getByText('Tablero conectado.')).toBeInTheDocument()
+    expect(await screen.findByText('La llamada', { selector: '.arrival__value' })).toBeInTheDocument()
+  })
+
+  it('opens straight on the wall on a refresh (no arrival)', async () => {
+    routes()
+    mount()
+    await screen.findByText('¿Desde dónde se llamó?')
+    expect(document.querySelector('.arrival')).toBeNull()
   })
 
   it('switches views with the number keys and the nav', async () => {

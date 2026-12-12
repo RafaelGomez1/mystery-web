@@ -10,7 +10,8 @@
 </head>
 <!-- Mockup: the moment between an accepted display code and the board.
      ?v=a  A · Luz en la sala (the lamp)        ?v=b  B · La puerta de la brigada
-     ?rm=1 reduced motion    ?chrome=0 hide the mockup controls    ?at=end skip to the board -->
+     ?v=c  C · Persianas     ?v=d  D · Teletipo     ?v=e  E · Taquilla de pruebas     ?v=f  F · Montando el tablero     ?v=g  G · Espejo
+     ?end=fade|tilt|morph D's ending    ?rm=1 reduced motion    ?chrome=0 hide the mockup controls    ?at=end skip to the board -->
 <body data-variant="a" data-phase="join">
 
 <!-- The real board, behind everything: the moment covers its loading and then gives way to it. -->
@@ -38,7 +39,7 @@
 </main>
 
 <!-- 2A · Luz en la sala: the room goes dark, a pull chain is tugged, a hanging lamp swings on and its light opens the board. -->
-<div class="lamp-scene" aria-hidden="true">
+<div class="scene scene--a lamp-scene" aria-hidden="true">
   <div class="lamp-dark"></div>
   <div class="lamp-warm"></div>
   <div class="chain"><i></i></div>
@@ -63,7 +64,7 @@
 </div>
 
 <!-- 2B · La puerta de la brigada: a frosted glass door with gold-leaf lettering; the lock goes, the door swings open, we walk in. -->
-<div class="door-scene" aria-hidden="true">
+<div class="scene scene--b door-scene" aria-hidden="true">
   <div class="corridor">
     <div class="doorway">
       <div class="doorway__spill"></div>
@@ -83,6 +84,52 @@
   </div>
 </div>
 
+
+<!-- 2C · Persianas: the room is seen through closed venetian blinds; the cord tilts the slats open top to bottom, then the blind goes up. -->
+<div class="scene scene--c blinds-scene" aria-hidden="true">
+  <div class="blinds"><div class="blinds__slats"></div><div class="blinds__rail"></div></div>
+  <div class="blinds__glow"></div>
+  <div class="blinds__cord"><i></i></div>
+</div>
+
+<!-- 2D · Teletipo: Central sends the case down the line; the message prints, is torn off and pinned. Uses the case's own data. -->
+<div class="scene scene--d tty-scene" aria-hidden="true">
+  <div class="tty">
+    <div class="tty__window"><div class="tty__sheet"><span class="tty__pin"></span><div class="tty__lines"></div></div></div>
+    <div class="tty__platen"><span class="tty__brand">Central · Teletipo 08</span></div>
+  </div>
+</div>
+
+<!-- 2E · Taquilla de pruebas: the code is dialled into the evidence locker's combination lock, the bolts go back, the door opens. -->
+<div class="scene scene--e locker-scene" aria-hidden="true">
+  <div class="locker-wall">
+    <div class="locker-frame">
+      <div class="locker">
+        <div class="locker__vents"><i></i><i></i><i></i><i></i></div>
+        <p class="locker__plate">Pruebas · Nº 08</p>
+        <div class="locker__dial">
+          <svg viewBox="-50 -50 100 100" class="locker__face"></svg>
+          <span class="locker__knob"></span>
+        </div>
+        <span class="locker__mark"></span>
+        <div class="locker__code"></div>
+        <div class="locker__handle"><i></i></div>
+        <span class="locker__rivet" style="left:5cqi;top:5cqi"></span><span class="locker__rivet" style="right:5cqi;top:5cqi"></span>
+        <span class="locker__rivet" style="left:5cqi;bottom:5cqi"></span><span class="locker__rivet" style="right:5cqi;bottom:5cqi"></span>
+      </div>
+      <span class="locker__bolt locker__bolt--top"></span><span class="locker__bolt locker__bolt--bottom"></span>
+    </div>
+  </div>
+</div>
+
+<!-- 2F · Montando el tablero: no scene of its own; the board's own pieces arrive one by one (see entrada.js). -->
+
+<!-- 2G · Espejo: the screen turns into the observation room's one-way mirror; a light comes on behind it and the glass goes clear. -->
+<div class="scene scene--g mirror-scene" aria-hidden="true">
+  <div class="mirror"><div class="mirror__dark"></div><div class="mirror__reflect"></div><div class="mirror__sheen"></div></div>
+  <div class="mirror__frame"><p class="mirror__plate">Observación · Sala 2</p></div>
+</div>
+
 <!-- Mockup annotation: which sound plays when (sound is mocked as captions). -->
 <p class="cue" aria-live="polite"></p>
 
@@ -92,6 +139,17 @@
   <div class="mock__seg" role="radiogroup" aria-label="Variante">
     <button type="button" role="radio" data-v="a">A · Luz</button>
     <button type="button" role="radio" data-v="b">B · Puerta</button>
+    <button type="button" role="radio" data-v="c">C · Persianas</button>
+    <button type="button" role="radio" data-v="d">D · Teletipo</button>
+    <button type="button" role="radio" data-v="e">E · Taquilla</button>
+    <button type="button" role="radio" data-v="f">F · Montaje</button>
+    <button type="button" role="radio" data-v="g">G · Espejo</button>
+  </div>
+  <div class="mock__seg mock__seg--end" role="radiogroup" aria-label="Final de D">
+    <span class="mock__label">Final D:</span>
+    <button type="button" role="radio" data-end="fade">Actual</button>
+    <button type="button" role="radio" data-end="tilt">Mirar arriba</button>
+    <button type="button" role="radio" data-end="morph">Al encabezado</button>
   </div>
   <button type="button" class="mock__play" id="play">Reproducir</button>
   <label class="mock__rm"><input type="checkbox" id="rm"> Movimiento reducido</label>
