@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla · Entrada al tablero (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="entrada.css">
+<script type="module" src="entrada.js"></script>
+</head>
+<!-- Mockup: the moment between an accepted display code and the board.
+     ?v=a  A · Luz en la sala (the lamp)        ?v=b  B · La puerta de la brigada
+     ?rm=1 reduced motion    ?chrome=0 hide the mockup controls    ?at=end skip to the board -->
+<body data-variant="a" data-phase="join">
+
+<!-- The real board, behind everything: the moment covers its loading and then gives way to it. -->
+<iframe class="stage-board" src="tablero.html" title="Tablero" tabindex="-1"></iframe>
+
+<!-- 1 · Join (as today), ends in the accepted state -->
+<main class="join" aria-hidden="false">
+  <form class="join__card" onsubmit="return false">
+    <p class="join__tab"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg> Mystery</p>
+    <h1 class="join__title">Conectar el tablero</h1>
+    <p class="join__lead">El código de 8 cifras está en el móvil del inspector.</p>
+    <p class="join__label">Código del tablero</p>
+    <div class="join__slots" aria-hidden="true">
+      <span class="join__group"><span class="join__slot">·</span><span class="join__slot">·</span><span class="join__slot">·</span><span class="join__slot">·</span></span>
+      <span class="join__group"><span class="join__slot">·</span><span class="join__slot">·</span><span class="join__slot">·</span><span class="join__slot">·</span></span>
+    </div>
+    <p class="join__status" role="status"></p>
+    <div class="pad">
+      <span class="pad__key">1</span><span class="pad__key">2</span><span class="pad__key">3</span>
+      <span class="pad__key">4</span><span class="pad__key">5</span><span class="pad__key">6</span>
+      <span class="pad__key">7</span><span class="pad__key">8</span><span class="pad__key">9</span>
+      <span class="pad__key pad__key--aux">Borrar</span><span class="pad__key">0</span><span class="pad__key pad__key--go" id="go">Entrar</span>
+    </div>
+  </form>
+</main>
+
+<!-- 2A · Luz en la sala: the room goes dark, a pull chain is tugged, a hanging lamp swings on and its light opens the board. -->
+<div class="lamp-scene" aria-hidden="true">
+  <div class="lamp-dark"></div>
+  <div class="lamp-warm"></div>
+  <div class="chain"><i></i></div>
+  <div class="lamp">
+    <div class="lamp__cone"></div>
+    <svg class="lamp__body" viewBox="0 0 120 150">
+      <defs>
+        <linearGradient id="shade" x1="0" x2="1">
+          <stop offset="0" stop-color="#121314"/><stop offset="0.38" stop-color="#3a3c40"/><stop offset="0.55" stop-color="#2a2c2f"/><stop offset="1" stop-color="#0d0e0f"/>
+        </linearGradient>
+        <radialGradient id="bulb" cx="50%" cy="40%" r="60%">
+          <stop offset="0" stop-color="#fffaf0"/><stop offset="0.5" stop-color="#ffe4a3"/><stop offset="1" stop-color="#d9a441"/>
+        </radialGradient>
+      </defs>
+      <rect x="57" y="0" width="6" height="36" fill="#1a1a1b"/>
+      <rect x="50" y="34" width="20" height="16" rx="2" fill="#2b2c2f"/>
+      <path d="M48 50 L72 50 L114 118 Q60 128 6 118 Z" fill="url(#shade)"/>
+      <path d="M6 118 Q60 128 114 118" fill="none" stroke="#5a5c61" stroke-width="2.2"/>
+      <ellipse class="lamp__bulb" cx="60" cy="121" rx="20" ry="9" fill="url(#bulb)"/>
+    </svg>
+  </div>
+</div>
+
+<!-- 2B · La puerta de la brigada: a frosted glass door with gold-leaf lettering; the lock goes, the door swings open, we walk in. -->
+<div class="door-scene" aria-hidden="true">
+  <div class="corridor">
+    <div class="doorway">
+      <div class="doorway__spill"></div>
+      <div class="leaf">
+        <div class="leaf__glass">
+          <p class="leaf__word leaf__word--small">Brigada de</p>
+          <p class="leaf__word">Investigación</p>
+          <p class="leaf__rule"></p>
+          <p class="leaf__word leaf__word--room">Sala del tablero</p>
+          <p class="leaf__private">Privado · Llamen antes de entrar</p>
+        </div>
+        <div class="leaf__panel"><i></i><i></i></div>
+        <div class="leaf__handle"><i></i></div>
+        <div class="leaf__keyplate"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Mockup annotation: which sound plays when (sound is mocked as captions). -->
+<p class="cue" aria-live="polite"></p>
+
+<!-- Mockup controls (not part of the design). -->
+<nav class="mock" aria-label="Controles de la maqueta">
+  <span class="mock__label">Maqueta</span>
+  <div class="mock__seg" role="radiogroup" aria-label="Variante">
+    <button type="button" role="radio" data-v="a">A · Luz</button>
+    <button type="button" role="radio" data-v="b">B · Puerta</button>
+  </div>
+  <button type="button" class="mock__play" id="play">Reproducir</button>
+  <label class="mock__rm"><input type="checkbox" id="rm"> Movimiento reducido</label>
+</nav>
+
+</body>
+</html>

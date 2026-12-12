@@ -13,7 +13,7 @@ test.describe('desk layout and tabs', () => {
     await expect(app.getByRole('heading', { level: 1, name: 'La llamada de madrugada' })).toBeVisible()
     await expect(app.getByText('¿Desde qué teléfono se hizo la llamada?')).toBeVisible()
     await expect(app.getByText('En directo')).toBeVisible()
-    await expect(app.getByRole('button', { name: /de servicio/ })).toBeVisible()
+    await expect(app.getByRole('button', { name: /^\d+ de servicio$/ })).toBeVisible()
     await expectHealthyLayout(app)
   })
 
@@ -42,7 +42,7 @@ test.describe('desk layout and tabs', () => {
 
   test('the room chip opens Sala', async ({ app }) => {
     await openDesk(app)
-    await app.getByRole('button', { name: /de servicio/ }).click()
+    await app.getByRole('button', { name: /^\d+ de servicio$/ }).click()
     await expect(app.getByRole('tab', { name: 'Patrulla', exact: true })).toHaveAttribute('aria-selected', 'true')
     await expect(app.getByRole('tabpanel', { name: 'Patrulla' })).toBeVisible()
   })
@@ -216,7 +216,7 @@ test.describe('stage controls', () => {
     await app.getByRole('button', { name: 'Destapar la solución' }).click()
     const confirm = dialog(app, '¿Revelar la solución?')
     await expect(confirm).toBeVisible()
-    await expect(confirm).toContainText('no se puede volver a ocultar')
+    await expect(confirm).toContainText('No hay vuelta atrás')
     expect(callsTo(backend, 'POST', /\/reveal$/)).toHaveLength(0)
     await confirm.getByRole('button', { name: 'Destapar la solución' }).click()
 
@@ -249,7 +249,7 @@ test.describe('stage controls', () => {
     backend.failures[`POST ${base}/stages/s1/hints/h0-1/reveal`] = { status: 409, code: 'STAGE_NOT_CURRENT' }
     await app.getByRole('button', { name: 'Revelar pista 1' }).click()
     const alert = app.getByRole('alert').filter({ hasText: 'La orden no ha llegado' })
-    await expect(alert).toContainText('La investigación ya ha cambiado de etapa.')
+    await expect(alert).toContainText('El caso ya avanzó.')
   })
 
   test('the last stage offers to start the accusation instead of unlocking', async ({ app, backend }) => {
@@ -313,7 +313,7 @@ test.describe('members', () => {
 
     await app.getByRole('button', { name: 'Retirar a Zorro Veloz' }).click()
     const confirm = dialog(app, '¿Retirar del caso?')
-    await expect(confirm).toContainText('Zorro Veloz saldrá de la investigación')
+    await expect(confirm).toContainText('Zorro Veloz sale del caso')
     await confirm.getByRole('button', { name: 'Retirar', exact: true }).click()
 
     await expect(app.getByText('Zorro Veloz', { exact: true })).toHaveCount(0)
@@ -363,7 +363,7 @@ test.describe('members', () => {
     await app.getByRole('button', { name: 'Retirar a Zorro Veloz' }).click()
     await dialog(app, '¿Retirar del caso?').getByRole('button', { name: 'Retirar', exact: true }).click()
     await expect(app.getByRole('alert').filter({ hasText: 'Se resiste a irse. Prueba otra vez.' })).toContainText(
-      'Esa persona ya no está en la investigación.',
+      'Ya no está de servicio.',
     )
   })
 })
@@ -481,7 +481,7 @@ test('Evidencias shows numbered document cards in stage strips, each image whole
   await openSection(app, 'Pruebas')
   await expect(app.getByRole('heading', { level: 2, name: 'Pruebas', exact: true })).toBeVisible()
   await expect(app.getByRole('heading', { level: 3, name: /Etapa 01/ })).toBeVisible()
-  await expect(app.getByRole('heading', { name: 'Pruebas' })).toHaveCount(0)
+  await expect(app.getByRole('heading', { name: 'Pruebas' })).toHaveCount(1)
   await expect(app.getByRole('button', { name: /Doc 01.*Ticket del café/ })).toBeVisible()
   const map = app.getByRole('button', { name: /Doc 02.*Plano de la estación/ })
   await expect(map).toBeVisible()

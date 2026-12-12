@@ -269,22 +269,28 @@ test.describe('detective live events', () => {
 
   test('a wrong accusation with no known character falls back to the anonymous text; Escape closes it', async ({ app, backend }) => {
     await joinDetective(app)
-    await backend.emit('accusation.attemptsExhausted', {})
+    await backend.emit('accusation.failed', { characterId: 'zzz' })
     await expect(app.getByText('Tiene coartada.')).toBeVisible()
     await app.keyboard.press('Escape')
     await expect(app.getByText('Tiene coartada.')).toBeHidden()
   })
 
-  test('a successful accusation opens the closing stamp and the end of the investigation replaces the case', async ({ app, backend }) => {
+  test('a successful accusation opens the finale sheet and the end of the investigation replaces the case', async ({ app, backend }) => {
     await joinDetective(app)
-    await backend.emit('accusation.succeeded', { characterId: 'c3' })
-    await expect(app.getByText('Lo tenéis. Caso cerrado.')).toBeVisible()
-    await expect(app.getByText('Caso resuelto.')).toHaveCount(1)
-
+    // Like the real API, the case is already finished when the success arrives: the sheet reads the culprit.
     backend.status = 'FINISHED'
+    await backend.emit('accusation.succeeded', { characterId: 'c3' })
+    const sheet = app.getByRole('dialog', { name: 'Caso resuelto' })
+    await expect(sheet).toContainText('Fue Don Aurelio.')
+    await expect(sheet).toContainText('Acertasteis al primer intento')
+    await expect(app.getByText('Lo tenéis. Caso cerrado.')).toHaveCount(0)
+    await sheet.getByRole('button', { name: 'Cerrar' }).click()
+    await expect(sheet).toBeHidden()
+
     await backend.emit('investigation.ended', {})
     await expect(app.getByRole('heading', { name: 'Fin de las diligencias' })).toBeVisible()
-    await expect(app.getByText('Mirad la pantalla de la sala: allí se cuenta el final.')).toBeVisible()
+    await expect(app.getByText('Fue Don Aurelio. Caso archivado.')).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Leer «Así fue»' })).toBeVisible()
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toHaveCount(0)
     await expect(app.getByText('En directo')).toHaveCount(0)
   })

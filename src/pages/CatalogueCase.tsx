@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, type CaseSummary, type CatalogueCase } from '../api/client'
@@ -84,20 +84,28 @@ function Ficha({ reference, item, owned }: { reference: string; item?: Catalogue
   const open = useOpenCase()
   const openButton = useRef<HTMLButtonElement>(null)
   const [confirming, setConfirming] = useState(false)
+  // Set when a purchase lands: focus moves to "Abrir expediente" once the dialog has closed (a modal blocks it before).
+  const focusOpen = useRef(false)
 
   const buy = useMutation({
     mutationFn: async () => api.createCase((await getTokens()).accessToken, reference),
     // Stay "Comprando…" until Mis casos has the copy, so the page can show its purchase date and open it.
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['cases'] })
+      focusOpen.current = true
       setConfirming(false)
-      requestAnimationFrame(() => openButton.current?.focus())
     },
     onError: () => setConfirming(false),
   })
 
   const title = item?.title ?? owned?.title ?? reference
   const caseId = owned?.id ?? buy.data?.id
+  // Children's effects run first, so the dialog has closed (and handed focus back) before this moves it on.
+  useEffect(() => {
+    if (!focusOpen.current || confirming || !openButton.current) return
+    focusOpen.current = false
+    openButton.current.focus()
+  }, [confirming, caseId])
   const bought = buy.isSuccess
   const price = item ? formatPrice(item.price, i18n.language) : undefined
   const day = (iso: string, options: Intl.DateTimeFormatOptions) =>

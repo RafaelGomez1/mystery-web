@@ -159,6 +159,7 @@ export function Desk({
   const board = useRef<HTMLDivElement>(null)
   const size = useRemSize(board)
   const [focusId, setFocusId] = useState<string | null>(null)
+  const closeFocus = useCallback(() => setFocusId(null), [])
   const [heard, setHeard] = useState('')
   const opener = useRef<HTMLElement | null>(null)
 
@@ -312,7 +313,7 @@ export function Desk({
         <canvas className="dk-paperfx" ref={canvas} aria-hidden="true" />
         <div className="dk-fx" ref={layer} aria-hidden="true" />
         <Wastebasket binRef={bin} label={t('display.desk.bin')} />
-        {focused && <Focused column={focused} onBack={() => setFocusId(null)} />}
+        {focused && <Focused column={focused} onBack={closeFocus} />}
       </div>
       <Notebook notes={staged.notes[GENERAL] ?? general} phases={staged.phases} status={status} reduced={reduced} />
       <p className="sr-only" role="status" aria-live="polite">

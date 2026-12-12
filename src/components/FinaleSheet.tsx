@@ -41,7 +41,8 @@ export function FinaleSheet({ kind, culprit, accused, walkthrough, loading, fail
 
   return (
     <dialog ref={ref} className={`fsheet fsheet--${kind}${live ? ' is-live' : ''}`} aria-label={title} onClose={onClose} onCancel={onClose}>
-      <div className="fsheet__scroll">
+      {/* Scrolls on a short phone: focusable so the keyboard can read the whole story (it holds no controls above the fold). */}
+      <div className="fsheet__scroll" tabIndex={0}>
         <div className="fsheet__hero">
           <CulpritPrint kind={kind} name={culprit?.name} imageUrl={culprit?.imageUrl} />
           {culprit && <p className="sr-only">{t('finale.who', { name: culprit.name })}</p>}

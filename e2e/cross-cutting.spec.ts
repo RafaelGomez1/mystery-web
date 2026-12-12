@@ -81,7 +81,7 @@ test.describe('API errors', () => {
     backend.failures['GET /v1/api/cases'] = undefined
     await app.getByRole('button', { name: 'Volver a intentarlo' }).click()
     await expect(app.getByRole('heading', { name: 'Mis casos' })).toBeVisible()
-    await expect(app.getByText('El último tren a Chamartín')).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'El último tren a Chamartín' })).toBeVisible()
   })
 
   test('an unknown error code falls back to the generic message', async ({ app, backend }) => {
@@ -273,11 +273,10 @@ test.describe('one browser, several seats', () => {
     await expect(app.getByText(CASE_TITLE).first()).toBeVisible()
     await expect(app.getByRole('button', { name: 'Volver a intentarlo' })).toHaveCount(0)
 
-    const reads = backend.calls.filter((c) => c.method === 'GET' && c.path.endsWith('/members'))
-    expect(reads.length).toBeGreaterThan(0)
-    const urls = await app.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name))
-    expect(urls.some((u) => /\/investigations\/[^/]+\/members\?seat=lead$/.test(u))).toBe(true)
-    expect(urls.some((u) => /\/investigations\/[^/]+\?seat=display$/.test(u))).toBe(true)
-    expect(urls.some((u) => /\/investigations\/[^/]+\?seat=lead$/.test(u))).toBe(true)
+    // Every read across the three page loads, as the fake API saw it (the browser's resource timeline resets on each load).
+    const reads = (path: RegExp, seat: string) => backend.calls.some((c) => c.method === 'GET' && path.test(c.path) && c.seat === seat)
+    expect(reads(/\/investigations\/[^/]+\/members$/, 'lead')).toBe(true)
+    expect(reads(/\/investigations\/[^/]+$/, 'display')).toBe(true)
+    expect(reads(/\/investigations\/[^/]+$/, 'lead')).toBe(true)
   })
 })

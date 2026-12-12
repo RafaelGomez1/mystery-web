@@ -85,6 +85,7 @@
 .fsheet[open] { display: flex; flex-direction: column; }
 .fsheet::backdrop { background: rgb(15 15 15 / 0.96); }
 .fsheet__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--c-line) transparent; }
+.fsheet__scroll:focus-visible { outline: 3px solid var(--c-focus); outline-offset: -3px; }
 .fsheet__hero { position: relative; display: grid; justify-items: center; gap: var(--s-3); padding: var(--s-7) var(--s-4) var(--s-5); text-align: center; overflow: hidden;
   background: radial-gradient(85% 70% at 50% 38%, #2a2b28, var(--c-board) 60%, #141513); border-bottom: 1px solid var(--c-board-edge); }
 .fsheet--exhausted .fsheet__hero { background: radial-gradient(52% 48% at 50% 40%, #3a352d 0, #1b1b19 60%, #0b0b0a); }

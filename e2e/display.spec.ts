@@ -158,6 +158,8 @@ test.describe('display wall', () => {
   })
 
   test('the stage band follows hints, unlocked stages and the final question', async ({ app, backend }) => {
+    // Answering the sound gate is controller input: the unlock moment (and the new stage behind it) waits up to 10 s.
+    test.setTimeout(60_000)
     await joinDisplay(app)
     backend.revealedHints = 1
     await backend.emit('stage.hintRevealed', { stageId: 's1', hintId: 'h0-1' })
@@ -166,14 +168,14 @@ test.describe('display wall', () => {
     backend.stage = 1
     backend.revealedHints = 0
     await backend.emit('stage.unlocked', { stageId: 's2' })
-    await expect(app.getByRole('heading', { name: 'El andén vacío' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'El andén vacío' })).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
     await expect(app.getByText('Etapa 2 de 3')).toBeVisible()
     await expect(app.getByText('¿Quién validó el billete de Elvira?')).toBeVisible()
 
     backend.stage = 2
     await backend.emit('stage.unlocked', { stageId: 's3' })
-    await expect(app.getByText('Etapa 3 de 3')).toBeVisible()
-    await expect(app.getByText('¿Quién fue?')).toBeVisible()
+    await expect(app.getByText('Etapa 3 de 3')).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
+    await expect(app.getByText('¿Quién fue?').first()).toBeVisible()
   })
 
   test('a failed state read shows the error panel', async ({ app, backend }) => {
@@ -254,8 +256,9 @@ test.describe('display character board', () => {
     backend.notes = []
     await backend.emit('board.noteRemoved', { noteId: 'n3' })
     // The screen-reader announcement keeps the words on purpose, so only the board and the notebook are checked.
-    await expect(app.locator('.dk-islands, .dk-book').getByText('El revisor mintió')).toHaveCount(0)
-    await expect(app.locator('.dk-islands, .dk-book').getByText('Revisar la cartera')).toHaveCount(0)
+    // A removal is peeled, crumpled and rubbed out (seconds), and the eraser leaves a hidden ghost of the words: count visible ones.
+    await expect(app.locator('.dk-islands, .dk-book').getByText('El revisor mintió').filter({ visible: true })).toHaveCount(0, { timeout: 10_000 })
+    await expect(app.locator('.dk-islands, .dk-book').getByText('Revisar la cartera').filter({ visible: true })).toHaveCount(0, { timeout: 10_000 })
     await expect(app.getByText('Sin novedad.')).toBeVisible()
   })
 
@@ -276,6 +279,8 @@ test.describe('display character board', () => {
     await app.getByRole('button', { name: 'Ver las notas de Don Aurelio' }).click()
     const empty = app.getByRole('dialog', { name: 'Notas de Don Aurelio' })
     await expect(empty.getByText('Sin notas')).toBeVisible()
+    // Escape is read on the window: make sure focus sits on the card (not, say, the docked phone) before pressing it.
+    await expect(empty.getByRole('button', { name: 'Volver al corcho' })).toBeFocused()
     await app.keyboard.press('Escape')
     await expect(empty).toBeHidden()
   })
@@ -295,22 +300,21 @@ test.describe('display takeovers', () => {
   // Answering the sound gate is controller input: the wall holds a takeover back for 10 s, then shows it.
   test.describe.configure({ timeout: 60_000 })
 
-  test('a revealed hint takes over the wall, then can be dismissed', async ({ app, backend }) => {
+  test('a revealed hint arrives as a text from the Comisario on the case phone, not as a takeover', async ({ app, backend }) => {
     await joinDisplay(app)
     backend.revealedHints = 1
     await backend.emit('stage.hintRevealed', { stageId: 's1', hintId: 'h0-1' })
 
-    await expect(app.getByText('Pista 1', { exact: true })).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
-    await expect(app.getByText('Mira la hora del registro.')).toBeVisible()
-    await app.getByRole('button', { name: 'Cerrar' }).click()
-    await expect(app.getByText('Pista 1', { exact: true })).toBeHidden()
+    await expect(app.getByRole('button', { name: 'Comisario Mira la hora del registro.', exact: true })).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
+    await expect(app.getByText('Pista 1', { exact: true })).toHaveCount(0)
   })
 
   test('a revealed solution is shown to the room', async ({ app, backend }) => {
     await joinDisplay(app)
     backend.solutionRevealed = true
     await backend.emit('stage.solutionRevealed', { stageId: 's1' })
-    await expect(app.getByText('Solución', { exact: true })).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
+    // The tape moment: the sheet is peeled open on the answer.
+    await expect(app.getByText('Solución · Etapa 1 de 3')).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
     await expect(app.getByText('Desde la cabina del andén 4.')).toBeVisible()
     await app.keyboard.press('Escape')
     await expect(app.getByText('Desde la cabina del andén 4.')).toBeHidden()
@@ -433,6 +437,9 @@ test.describe('display phone', () => {
 })
 
 test.describe('display ending', () => {
+  /** The live finale waits out the input grace after the sound gate (10 s), lands the print, then types the report. */
+  const FINALE_TIMEOUT = 30_000
+  test.describe.configure({ timeout: 90_000 })
   test('a solved case lights the culprit on the suspects board and tells the walkthrough', async ({ app, backend }) => {
     backend.stage = 2
     backend.solutionRevealed = true
@@ -442,12 +449,13 @@ test.describe('display ending', () => {
     await backend.emit('accusation.succeeded', { characterId: 'c3' })
     await backend.emit('investigation.ended', {})
 
+    // The finale moment stamps the culprit's print, then types the report out: generous waits.
     const end = app.getByRole('region', { name: 'Caso cerrado' })
-    await expect(end).toBeVisible()
-    await expect(end.getByText('Caso resuelto', { exact: true })).toBeVisible()
-    await expect(end.getByRole('listitem', { name: 'Don Aurelio, culpable' })).toBeVisible()
-    await expect(end.getByRole('heading', { name: 'Así fue' })).toBeVisible()
-    await expect(end.getByText('Fue Elvira.')).toBeVisible()
+    await expect(end).toBeVisible({ timeout: FINALE_TIMEOUT })
+    await expect(end.getByText('Culpable', { exact: true })).toBeVisible({ timeout: FINALE_TIMEOUT })
+    await expect(end.getByText('Acertasteis al primer intento')).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Así fue' })).toBeVisible()
+    await expect(app.getByText('Fue Elvira.', { exact: true })).toBeVisible({ timeout: FINALE_TIMEOUT })
     await expect(app.getByText('Habéis resuelto el caso.')).toBeVisible()
     await expect(app.getByRole('tablist', { name: 'Vistas del tablero' })).toHaveCount(0)
     await expect(app.getByText('Sin conexión')).toBeVisible()
@@ -466,10 +474,9 @@ test.describe('display ending', () => {
     await backend.emit('investigation.ended', {})
 
     const end = app.getByRole('region', { name: 'Caso sin resolver' })
-    await expect(end).toBeVisible()
-    await expect(end.getByText('Caso sin resolver', { exact: true })).toBeVisible()
-    await expect(end.getByRole('listitem', { name: 'Don Aurelio, culpable' })).toBeVisible()
-    await expect(end.getByText('Fue Elvira.')).toBeVisible()
+    await expect(end).toBeVisible({ timeout: FINALE_TIMEOUT })
+    await expect(end.getByText(/^Acusasteis a Elvira Montes/)).toBeVisible({ timeout: FINALE_TIMEOUT })
+    await expect(app.getByText('Fue Elvira.', { exact: true })).toBeVisible({ timeout: FINALE_TIMEOUT })
     await expect(app.getByText('El culpable sigue suelto.', { exact: true })).toBeVisible()
   })
 

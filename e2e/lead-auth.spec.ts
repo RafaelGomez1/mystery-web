@@ -13,7 +13,7 @@ test.describe('lead sign-in', () => {
   })
 
   test('lead signs in through the Auth0 round trip and sees their cases', async ({ leadApp, backend }) => {
-    await expect(leadApp.getByText('El último tren a Chamartín')).toBeVisible()
+    await expect(leadApp.getByRole('heading', { name: 'El último tren a Chamartín' })).toBeVisible()
     await expect(leadApp.getByText('Lucía')).toBeVisible()
     expect(backend.calls.some((c) => c.method === 'POST' && c.path === '/v1/api/users')).toBe(true)
     expect(backend.calls.find((c) => c.path === '/v1/api/cases')?.auth).toMatch(/^Bearer /)
@@ -22,7 +22,8 @@ test.describe('lead sign-in', () => {
   test('signing out returns to the sign-in screen', async ({ app }) => {
     await app.route(`https://${AUTH0.domain}/v2/logout*`, async (route) => {
       const back = new URL(route.request().url()).searchParams.get('returnTo') ?? `${E2E_ORIGIN}/signin`
-      await route.fulfill({ status: 302, headers: { location: back } })
+      // WebKit refuses a faked redirect: a tiny page that moves on does the same job everywhere.
+      await route.fulfill({ status: 200, contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(back)})</script>` })
     })
     await signInAsLead(app)
     await app.getByRole('button', { name: 'Cerrar sesión' }).click()

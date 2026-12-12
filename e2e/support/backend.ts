@@ -49,7 +49,7 @@ export class FakeBackend {
   members: Member[] = [{ id: 'm-lead', investigationId: INVESTIGATION_ID, role: 'LEAD', registeredAt: '2026-12-06T18:00:00Z' }]
   /** Per-path overrides: `failures['POST /v1/api/investigations'] = { status: 500, code: 'BOOM' }`. */
   failures: Record<string, { status: number; code: string } | undefined> = {}
-  calls: { method: string; path: string; body?: unknown; auth?: string }[] = []
+  calls: { method: string; path: string; body?: unknown; auth?: string; seat?: string }[] = []
   /** Hint for the display seat cookie: seat routes need a registered member. */
   seats = new Set<string>()
   /** Catalogue cases bought in this test (POST /v1/api/cases), added to the archive. */
@@ -122,7 +122,7 @@ export class FakeBackend {
     const path = url.pathname
     const method = req.method()
     const body = req.postData() ? JSON.parse(req.postData()!) : undefined
-    this.calls.push({ method, path, body, auth: req.headers()['authorization'] })
+    this.calls.push({ method, path, body, auth: req.headers()['authorization'], seat: url.searchParams.get('seat') ?? undefined })
     const fail = this.failures[`${method} ${path}`]
     if (fail) return this.json(route, { code: fail.code }, fail.status)
     const err = (status: number, code: string) => this.json(route, { code }, status)

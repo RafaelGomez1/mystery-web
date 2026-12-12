@@ -78,7 +78,8 @@ export function DeskShell<Id extends string>({
         </div>
       </aside>
 
-      <main className="desk__main" id="main">
+      {/* From 1024px the main column scrolls on its own: focusable so the keyboard can scroll it (it may hold no controls). */}
+      <main className="desk__main" id="main" tabIndex={0}>
         {children}
       </main>
     </div>

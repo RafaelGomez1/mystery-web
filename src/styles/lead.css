@@ -509,6 +509,7 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
   .lead .tab[aria-selected='true']::before { top: 50%; left: 0; width: 3px; height: 1.25rem; margin: -0.625rem 0 0; }
   /* The app fills the window and only the main area scrolls, so a panel can fill the height (the accusation). */
   .lead .desk__main { grid-column: 2; grid-row: 2; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; max-width: none; margin: 0; padding: var(--s-5) var(--s-6) var(--s-4); }
+  .lead .desk__main:focus-visible { outline-offset: -3px; }
   .lead .panel.is-active { display: flex; flex-direction: column; flex: 1 0 auto; width: 100%; max-width: 96rem; margin-inline: auto; }
   .lead .panel--investigation.is-accusing { flex: 1 1 0; min-height: 0; padding-bottom: 0; }
   .lead .display { font-size: clamp(3.5rem, 5vw, 5.25rem); }
