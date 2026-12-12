@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acceso v4 · Puerta o cajón · movimiento</title>
+<style>
+  body { margin: 0; padding: 24px 28px 48px; background: #070707; color: #d4d4d4; font: 400 14px/1.45 ui-monospace, monospace; }
+  h1 { margin: 0 0 4px; font-size: 16px; letter-spacing: .06em; text-transform: uppercase; }
+  .intro { margin: 0 0 8px; color: #a3a3a3; max-width: 110ch; }
+  section { margin-top: 28px; padding-top: 20px; border-top: 1px solid #262626; }
+  h2 { margin: 0 0 12px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #e8c547; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
+  .controls button { padding: 8px 12px; border: 1px solid #6b6b6b; border-radius: 2px; background: #151515; color: #d4d4d4; font: inherit; cursor: pointer; }
+  .controls button:hover { border-color: #d4d4d4; }
+  .controls button:focus-visible { outline: 2px solid #e8c547; outline-offset: 2px; }
+  .controls label { display: inline-flex; gap: 6px; align-items: center; margin-left: 8px; color: #a3a3a3; cursor: pointer; }
+  .row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { margin-top: 6px; color: #a3a3a3; font-size: 12px; }
+  .frame { overflow: hidden; border: 1px solid #333; }
+  .frame iframe { border: 0; transform-origin: 0 0; display: block; }
+  .laptop { width: 864px; height: 540px; } .laptop iframe { width: 1440px; height: 900px; transform: scale(.6); }
+  .phone { width: 273px; height: 591px; } .phone iframe { width: 390px; height: 844px; transform: scale(.7); }
+  ol { margin: 14px 0 0; padding-left: 20px; color: #a3a3a3; max-width: 120ch; }
+  ol li { margin-top: 4px; } ol b { color: #d4d4d4; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Acceso v4 · Puerta o cajón</h1>
+<p class="intro">Each frame is live. Move the pointer over a frame for the light touch, hover the Google button, or click it. The button is usable from the first frame: the arrival never blocks it. Nothing loops while you wait, because the noir theme allows no idle loop.</p>
+
+<section data-set="puerta">
+  <h2>La puerta del archivo</h2>
+  <div class="controls">
+    <button type="button" data-act="replay">Repetir llegada</button>
+    <button type="button" data-act="signIn">Iniciar sesión</button>
+    <button type="button" data-act="fail">Error de inicio</button>
+    <button type="button" data-act="stall">Sin respuesta (8 s)</button>
+    <label><input type="checkbox" data-act="reduced"> Movimiento reducido</label>
+  </div>
+  <div class="row">
+    <figure><div class="frame phone"><iframe src="acceso-v4-puerta.html?v=10" title="Puerta · móvil"></iframe></div><figcaption>Phone 390×844</figcaption></figure>
+    <figure><div class="frame laptop"><iframe src="acceso-v4-puerta.html?v=10" title="Puerta · portátil"></iframe></div><figcaption>Laptop 1440×900</figcaption></figure>
+  </div>
+  <ol>
+    <li><b>Arrival, about 1.5 s, once:</b> the light behind the frosted glass flickers on, a uniformed officer walks in behind it and stops, then "Identifíquese" and "Solo personal autorizado" are painted onto the glass left to right.</li>
+    <li><b>Idle:</b> the officer's shadow turns toward your pointer, or toward the last tap on a phone. Hovering or focusing the button makes him step up to the glass. Nothing loops.</li>
+    <li><b>Sign-in, about 2 s:</b> the bell button goes in, the light comes up and he comes to the door, the lever turns, and the door swings fully open into the room, taking the lettering and the button with it. Inside is a dark office: one desk lamp and faint light through the blinds. The officer steps aside against it, and the view walks through the doorway into the dark. The button reads "Abriendo la puerta…" (existing copy).</li>
+    <li><b>Error or no response:</b> the view backs out, the door swings shut with a thud, the lever springs back, he returns behind the glass, and the message appears on the bell plate.</li>
+  </ol>
+</section>
+
+<section data-set="cajon">
+  <h2>El cajón de fichas</h2>
+  <div class="controls">
+    <button type="button" data-act="replay">Repetir llegada</button>
+    <button type="button" data-act="signIn">Iniciar sesión</button>
+    <button type="button" data-act="fail">Error de inicio</button>
+    <button type="button" data-act="stall">Sin respuesta (8 s)</button>
+    <label><input type="checkbox" data-act="reduced"> Movimiento reducido</label>
+  </div>
+  <div class="row">
+    <figure><div class="frame phone"><iframe src="acceso-v4-cajon.html?v=10" title="Cajón · móvil"></iframe></div><figcaption>Phone 390×844</figcaption></figure>
+    <figure><div class="frame laptop"><iframe src="acceso-v4-cajon.html?v=10" title="Cajón · portátil"></iframe></div><figcaption>Laptop 1440×900</figcaption></figure>
+  </div>
+  <ol>
+    <li><b>Arrival, about 1.2 s, once:</b> the drawer slides out toward you, the cards settle back to front with a small sway, then your card rises out of the rank and its red rule and status line come in.</li>
+    <li><b>Idle:</b> the tabs nearest your pointer lean up as it passes, or under a dragging finger on a phone, and your card tilts slightly toward the pointer. Hovering or focusing the button lifts the card a little further.</li>
+    <li><b>Sign-in:</b> your card straightens and comes fully out of the drawer, the drawer slides shut and dims behind it, and the button reads "Abriendo el expediente…" (existing copy, used today on the callback).</li>
+    <li><b>Error or no response:</b> the drawer comes back out, the cards settle, the card drops back into its place, and the message appears on the card.</li>
+  </ol>
+</section>
+
+<script>
+  for (const set of document.querySelectorAll('section[data-set]')) {
+    const frames = () => [...set.querySelectorAll('iframe')].map((f) => f.contentWindow.mock).filter(Boolean)
+    set.querySelector('.controls').addEventListener('click', (e) => {
+      const act = e.target.closest('button')?.dataset.act
+      if (act) frames().forEach((m) => m[act]())
+    })
+    set.querySelector('[data-act="reduced"]').addEventListener('change', (e) => {
+      frames().forEach((m) => { m.setReduced(e.target.checked); m.replay() })
+    })
+  }
+</script>
+</body>
+</html>

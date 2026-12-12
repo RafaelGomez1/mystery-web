@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acceso v4 · El cajón de fichas</title>
+<link rel="stylesheet" href="acceso-v4.css">
+<style>
+  .stage { position: relative; flex: 1; overflow: hidden; background: radial-gradient(60% 55% at 50% 25%, rgb(255 244 214 / .08), transparent 70%), var(--c-desk); }
+
+  /* ---------- the drawer: flat stack on a phone, seen from above in perspective on wider screens ---------- */
+  .drawer { position: absolute; left: 10px; right: 10px; top: 0; bottom: 0; transition: transform var(--t-slow) var(--ease), opacity var(--t-slow) var(--ease); }
+  .box { position: absolute; inset: 0; background: #1c1d1f; border: 1px solid var(--c-metal-edge); border-top: 0; overflow: hidden; }
+  .box::before { content: ''; position: absolute; inset: 0 14px; background: #0d0d0d; }
+  .cards { position: absolute; inset: 0 14px; display: grid; grid-auto-rows: 40px; padding-top: 18px; }
+  .card { position: relative; background: var(--c-manila-inner); border-top: 1px solid var(--c-manila-edge); box-shadow: 0 -5px 8px rgb(0 0 0 / .35);
+    transition: transform var(--t-state) var(--ease); }
+  .card:nth-child(odd) { background: var(--c-manila); }
+  .tab { position: absolute; top: -14px; height: 20px; width: 128px; background: inherit; border-radius: 4px 4px 0 0; padding: 4px 8px;
+    font: 700 12px/1 var(--font-mono); color: var(--c-manila-ink); text-transform: uppercase; display: flex; gap: 6px; align-items: center; }
+  .tab i { flex: 1; height: 8px; background: #000; }
+  .card:nth-child(3n+1) .tab { left: 14px; } .card:nth-child(3n+2) .tab { left: 32%; } .card:nth-child(3n) .tab { right: 14px; }
+  .front { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: var(--c-metal); border-top: 1px solid var(--c-metal-edge); display: grid; place-items: center; z-index: 2; }
+  .holder { width: 140px; height: 28px; background: var(--c-file-paper); border: 2px solid var(--c-metal-edge); font: 700 12px/24px var(--font-mono); letter-spacing: .1em; text-align: center; color: var(--c-manila-ink); text-transform: uppercase; }
+
+  /* ---------- your card: slot (clips the rise) > tilt (pointer) > lift (rise, hover, sign-in) ---------- */
+  .slot { position: absolute; z-index: 4; left: 18px; right: 18px; top: 170px; padding: 0 0 40px; margin-bottom: -40px; }
+  .arrive .slot { overflow: hidden; padding-top: 60px; margin-top: -60px; }
+  .tilt { transform: rotate(var(--tilt, -1deg)) translate(var(--tx, 0px), var(--ty, 0px)); transition: transform var(--t-slow) var(--ease); }
+  .lift { position: relative; transition: transform var(--t-slow) var(--ease); }
+  .lift::after { content: ''; position: absolute; inset: 34px 0 0; box-shadow: var(--shadow-lift); opacity: .55; z-index: -1; transition: opacity var(--t-slow) var(--ease); }
+  .tabtop { width: 150px; height: 30px; margin-left: 22px; background: var(--c-file-paper); border-radius: 4px 4px 0 0; padding: 9px 12px;
+    font: 700 12px/1 var(--font-mono); letter-spacing: .08em; color: var(--c-manila-ink); text-transform: uppercase; }
+  .sheet { position: relative; background: var(--c-file-paper); color: var(--c-manila-ink); padding: 22px 20px 24px;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 27px, rgb(29 22 12 / .10) 27px 28px); background-position: 0 92px; }
+  .typed { display: flex; justify-content: flex-end; }
+  .typed .label { color: var(--c-manila-ink); }
+  .sheet .rule-red { margin-top: 14px; background: var(--c-stamp-ink); }
+  .sheet h1 { margin-top: 10px; font: 400 clamp(3.6rem, 17vw, 6rem)/.92 var(--font-display); text-transform: uppercase; letter-spacing: .01em; }
+  .sheet p { margin-top: 10px; font-size: 1.0625rem; }
+  .sheet .btn { margin-top: 22px; border-color: var(--c-manila-ink); max-width: 360px; }
+  .sheet .note { color: var(--c-stamp-ink); font-weight: 700; }
+
+  @media (min-width: 768px) {
+    .drawer { left: 50%; right: auto; width: 980px; max-width: calc(100% - 48px); bottom: -40px; transform: translateX(-50%); perspective: 1400px; }
+    .box { transform: rotateX(28deg); transform-origin: 50% 100%; }
+    .box::before, .cards { inset: 0 34px; }
+    .cards { grid-auto-rows: 54px; padding-top: 10px; }
+    .tab { top: -18px; height: 24px; width: 190px; padding: 5px 12px; }
+    .card:nth-child(3n+1) .tab { left: 40px; } .card:nth-child(3n) .tab { right: 40px; }
+    .front { height: 88px; }
+    .slot { left: 50%; right: auto; width: 640px; transform: translateX(-50%); top: 84px; }
+    .tilt { --tilt: -1.2deg; }
+    .tabtop { margin-left: 52px; width: 230px; height: 34px; font-size: 13px; }
+    .sheet { padding: 30px 52px 38px; background-position: 0 110px; }
+  }
+
+  /* ---------- arrival: the drawer slides out, the cards settle, your card rises out of the rank ---------- */
+  .arrive .drawer { animation: pull 720ms var(--ease) backwards; }
+  .arrive .card { animation: settle 460ms var(--ease) calc(420ms + var(--i) * 26ms) backwards; }
+  .arrive .lift { animation: rise var(--t-slow) var(--ease) 520ms backwards; }
+  .arrive .sheet .rule-red { animation: rule 420ms var(--ease) 1000ms backwards; }
+  .arrive .typed { animation: fade 420ms var(--ease) 1050ms backwards; }
+  @keyframes pull { from { translate: 0 -34%; } }
+  @keyframes settle { 0% { transform: translateY(-9px) } 60% { transform: translateY(2px) } }
+  @keyframes rise { from { transform: translateY(105%) } }
+  @keyframes rule { from { transform: scaleX(0) } }
+  @keyframes fade { from { opacity: 0 } }
+
+  /* hover / focus on the button: your card comes up a little further */
+  .is-near .lift { transform: translateY(-8px); }
+  .is-near .lift::after { opacity: .8; }
+
+  /* ---------- signing in: your card comes out of the drawer, the drawer slides shut behind it ---------- */
+  .is-opening .tilt { --tilt: 0deg; --tx: 0px; --ty: 0px; }
+  .is-opening .lift { transform: translateY(-26px) scale(1.035); }
+  .is-opening .lift::after { opacity: 1; }
+  .is-opening .drawer { translate: 0 -40%; opacity: .35; transition: translate var(--t-slow) var(--ease) 120ms, opacity var(--t-slow) var(--ease) 120ms; }
+  .drawer { transition: translate var(--t-slow) var(--ease), opacity var(--t-slow) var(--ease); }
+  /* refused: the drawer comes back out and the card drops back into its place */
+  .is-shut .card { animation: settle 420ms var(--ease) calc(420ms + var(--i) * 18ms) backwards; }
+
+  /* ---------- reduced motion: nothing travels; the drawer dims instead of closing ---------- */
+  .rm *, .rm *::before, .rm *::after { animation: none !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .rm .is-opening .drawer, .rm.is-opening .drawer { translate: none; }
+  .rm .lift, .rm .tilt { transform: none !important; }
+</style>
+</head>
+<body>
+<div class="room" id="room">
+  <header class="bar">
+    <p class="brand" translate="no">Mystery</p>
+    <p class="label" aria-hidden="true">Archivo central</p>
+  </header>
+  <main class="stage" id="main">
+    <div class="drawer" id="drawer" aria-hidden="true">
+      <div class="box"><div class="cards" id="cards"></div></div>
+      <div class="front"><span class="holder">Archivo · A–Z</span></div>
+    </div>
+    <div class="slot">
+      <div class="tilt" id="tilt">
+        <div class="lift">
+          <div class="tabtop" aria-hidden="true">Expediente</div>
+          <section class="sheet" aria-labelledby="title">
+            <div class="typed" aria-hidden="true"><span class="label">Estado · Sin resolver</span></div>
+            <span class="rule-red" aria-hidden="true"></span>
+            <h1 id="title">Identifíquese</h1>
+            <p>Solo personal autorizado.</p>
+            <button type="button" class="btn" id="google">
+              <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+              <span id="google-label">Continuar con Google</span>
+            </button>
+            <p class="note" id="note" role="alert" hidden></p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+  const room = document.getElementById('room')
+  const btn = document.getElementById('google')
+  const label = document.getElementById('google-label')
+  const note = document.getElementById('note')
+  const tilt = document.getElementById('tilt')
+  const cardsEl = document.getElementById('cards')
+  const COPY = { idle: 'Continuar con Google', busy: 'Abriendo el expediente…', failed: 'No te tenemos fichado. Prueba otra vez.', stalled: 'La ventana de Google no se ha abierto. Pulsa otra vez.' }
+  let stallTimer, arriveTimer
+
+  for (let i = 0; i < 22; i++) {
+    const c = document.createElement('div')
+    c.className = 'card'; c.style.setProperty('--i', 21 - i)
+    c.innerHTML = '<span class="tab">Caso <i></i></span>'
+    cardsEl.append(c)
+  }
+  const cards = [...cardsEl.children]
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) room.classList.add('rm')
+
+  function replay() {
+    reset()
+    room.classList.remove('arrive'); void room.offsetWidth; room.classList.add('arrive')
+    clearTimeout(arriveTimer); arriveTimer = setTimeout(() => room.classList.remove('arrive'), 1500)
+  }
+  function reset() {
+    clearTimeout(stallTimer)
+    room.classList.remove('is-opening', 'is-shut', 'is-near')
+    btn.removeAttribute('aria-busy'); label.textContent = COPY.idle; note.hidden = true
+  }
+  function signIn() {
+    if (btn.getAttribute('aria-busy') === 'true') return
+    room.classList.remove('is-shut', 'arrive'); note.hidden = true
+    cards.forEach((c) => (c.style.transform = ''))
+    room.classList.add('is-opening')
+    btn.setAttribute('aria-busy', 'true'); label.textContent = COPY.busy
+    stallTimer = setTimeout(() => fail('stalled'), 8000)
+  }
+  function fail(kind = 'failed') {
+    clearTimeout(stallTimer)
+    room.classList.remove('is-opening'); void room.offsetWidth; room.classList.add('is-shut')
+    btn.removeAttribute('aria-busy'); label.textContent = COPY.idle
+    note.textContent = COPY[kind]; note.hidden = false
+  }
+  function setReduced(on) { room.classList.toggle('rm', on) }
+
+  btn.addEventListener('click', signIn)
+  btn.addEventListener('pointerenter', () => room.classList.add('is-near'))
+  btn.addEventListener('pointerleave', () => room.classList.remove('is-near'))
+  btn.addEventListener('focus', () => room.classList.add('is-near'))
+  btn.addEventListener('blur', () => room.classList.remove('is-near'))
+
+  // light touch: the tabs nearest the pointer (or a dragging finger) lean up; your card tilts toward it
+  function riffle(x, y) {
+    if (room.classList.contains('is-opening') || room.classList.contains('rm')) return
+    for (const c of cards) {
+      const r = c.getBoundingClientRect()
+      const d = Math.abs(y - (r.top + 10))
+      const lift = Math.max(0, 1 - d / 70)
+      c.style.transform = lift ? `translateY(${(-lift * 9).toFixed(1)}px)` : ''
+    }
+    const nx = (x / innerWidth) * 2 - 1, ny = (y / innerHeight) * 2 - 1
+    tilt.style.setProperty('--tilt', `${(-1.2 + nx * 0.9).toFixed(2)}deg`)
+    tilt.style.setProperty('--tx', `${(nx * 6).toFixed(1)}px`)
+    tilt.style.setProperty('--ty', `${(ny * 4).toFixed(1)}px`)
+  }
+  addEventListener('pointermove', (e) => riffle(e.clientX, e.clientY))
+  addEventListener('pointerleave', () => cards.forEach((c) => (c.style.transform = '')))
+  document.documentElement.addEventListener('pointerleave', () => cards.forEach((c) => (c.style.transform = '')))
+
+  window.mock = { replay, signIn, fail: () => fail('failed'), stall: () => fail('stalled'), setReduced }
+  replay()
+</script>
+</body>
+</html>

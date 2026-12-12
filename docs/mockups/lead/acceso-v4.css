@@ -1,0 +1,48 @@
+/* Acceso v4 mockups (puerta, cajón): shared fonts, tokens, header, button and note. Noir theme values. */
+@font-face { font-family: "League Gothic"; font-weight: 400; font-display: block;
+  src: url("../../../node_modules/@fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; font-display: swap;
+  src: url("../../../node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 700; font-display: swap;
+  src: url("../../../node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: swap;
+  src: url("../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 700; font-display: swap;
+  src: url("../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+
+:root {
+  color-scheme: dark;
+  --c-desk: #0f0f0f; --c-surface: #171717; --c-raised: #202020; --c-line: #6b6b6b; --c-rule: #333;
+  --c-text: #d4d4d4; --c-text-muted: #a3a3a3; --c-brass: #e8c547; --c-string: #ff6a6a; --c-string-solid: #ff2d2d;
+  --c-metal: #2a2b2d; --c-metal-edge: #4a4b4e;
+  --c-manila: #d3b47c; --c-manila-deep: #b8955a; --c-manila-inner: #c7a76d; --c-manila-edge: rgb(70 45 10 / .35);
+  --c-manila-ink: #1d160c; --c-file-paper: #ece6d6; --c-stamp-ink: #a3221b;
+  --font-display: "League Gothic", "Arial Narrow", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --t-press: 140ms; --t-state: 260ms; --t-slow: 640ms;
+  --shadow-lift: 0 16px 40px rgb(0 0 0 / .6);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { background: var(--c-desk); color: var(--c-text); font: 400 1rem/1.45 var(--font-sans); overflow: hidden; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--c-brass); color: var(--c-desk); }
+
+.room { position: relative; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.bar { position: relative; z-index: 20; flex: none; height: 56px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 max(16px, calc((100% - 72rem) / 2 + 24px)); border-bottom: 1px solid var(--c-rule); background: var(--c-desk); }
+.brand { font: 400 28px/1 var(--font-display); text-transform: uppercase; letter-spacing: .02em; }
+.label { font: 500 13px/1 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--c-text-muted); }
+@media (min-width: 768px) { .bar { height: 60px; } .brand { font-size: 30px; } }
+
+.btn { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 20px;
+  background: #fff; color: #1f1f1f; border: 2px solid #fff; border-radius: 4px; cursor: pointer;
+  font: 700 17px/1 var(--font-sans); transition: transform var(--t-press) var(--ease); }
+.btn:active { transform: scale(.98); }
+.btn:focus-visible { outline: 2px solid var(--c-brass); outline-offset: 3px; }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn svg { flex: none; }
+.note { margin-top: 12px; font-size: 1rem; color: var(--c-string); }
+.note[hidden] { display: none; }
+.rule-red { display: block; width: 48px; height: 3px; background: var(--c-string-solid); transform-origin: left; }

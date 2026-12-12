@@ -12,8 +12,7 @@ for (const scheme of ['dark'] as const) {
       await app.goto('/signin')
       await expect(app.getByRole('button', { name: /google/i })).toBeVisible()
       await expectNoHorizontalOverflow(app)
-      // The case folder beside the sign-in is an aria-hidden illustration: its typed lines are texture.
-      await expectReadableText(app, { skip: '[aria-hidden="true"] .dossier' })
+      await expectReadableText(app)
       await expectTapTargets(app)
     })
 

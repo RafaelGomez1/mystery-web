@@ -84,6 +84,8 @@ for (const scheme of SCHEMES) {
         test('sign-in', async ({ app }) => {
           await app.goto('/signin')
           await expect(app.getByRole('button', { name: /google/i })).toBeVisible()
+          // Let the door's arrival (light, officer, lettering) finish so the capture is the resting scene.
+          await app.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
           await shoot(app, 'sign-in')
         })
 

@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acceso v4 · La puerta del archivo</title>
+<link rel="stylesheet" href="acceso-v4.css?v=4">
+<style>
+  /* ==========================================================================
+     Corridor: plaster wall over a dark wainscot. The walk-through scales this
+     whole box, so the door, the office and the man travel together.
+     ========================================================================== */
+  .corridor {
+    --door-w: calc(100% - 20px);
+    --casing: 10px;
+    --door-pad: 12px;
+    --glass-h: clamp(250px, 42dvh, 420px);
+    --rail-h: 96px;
+    position: relative; flex: 1; overflow: hidden; transform-origin: 50% 52%;
+    background: radial-gradient(70% 45% at 50% 0%, rgb(255 238 205 / .05), transparent 70%), linear-gradient(#141312, #101010);
+    transition: scale var(--t-slow) var(--ease);
+  }
+  .wainscot { position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
+    background: repeating-linear-gradient(90deg, #15110e 0 238px, #0f0c0a 238px 240px), #15110e;
+    border-top: 7px solid #211a14; box-shadow: 0 -1px 0 #2d241b, inset 0 1px 0 rgb(0 0 0 / .6); }
+
+  /* ---------- casing: a moulded wood frame round the doorway ---------- */
+  .frame { position: absolute; z-index: 2; left: 50%; top: 14px; bottom: 0; width: var(--door-w); translate: -50% 0;
+    padding: var(--casing) var(--casing) 0; perspective: 1100px;
+    background: linear-gradient(90deg, #120e0b, #251d16 12%, #1a1410 50%, #251d16 88%, #120e0b);
+    box-shadow: inset 0 0 0 1px #2f261d, inset 0 0 0 3px #110d0a, 10px 0 28px rgb(0 0 0 / .55), -10px 0 28px rgb(0 0 0 / .55); }
+
+  /* ---------- the office behind the door: lamp-lit wall, blind shadows, a desk, the man ---------- */
+  .office { position: absolute; inset: var(--casing) var(--casing) 0; overflow: hidden;
+    background:
+      linear-gradient(to bottom, transparent 72%, #130e0a 72%, #0a0806 100%),
+      radial-gradient(55% 40% at 28% 64%, rgb(255 205 140 / .22), transparent 70%),
+      linear-gradient(#18130e, #120e0a); }
+  .office > i { position: absolute; }
+  .office__blinds { inset: 6% 0 26% 30%; background: repeating-linear-gradient(-14deg, rgb(255 222 165 / .17) 0 12px, transparent 12px 34px);
+    -webkit-mask-image: radial-gradient(60% 60% at 60% 45%, #000 35%, transparent 75%); mask-image: radial-gradient(60% 60% at 60% 45%, #000 35%, transparent 75%); }
+  .office__glow { left: 4%; bottom: 15%; width: 44%; height: 26%; background: radial-gradient(45% 55% at 50% 30%, rgb(255 214 150 / .38), transparent 70%); }
+  .office__desk { left: 6%; bottom: 20%; width: 44%; height: 13%; background: #0c0907; border-top: 2px solid #3a2a18; }
+  .office__lamp { left: 18%; bottom: 33%; width: 54px; height: 36px; background: #070504; clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); }
+  .office__bright { inset: 0; opacity: 0; background: radial-gradient(40% 35% at 28% 62%, rgb(255 214 150 / .18), transparent 75%); transition: opacity var(--t-state) var(--ease); }
+
+  /* ---------- the man: one drawing, sharp in the office and soft through the frosted glass ---------- */
+  .walker { position: absolute; left: 50%; aspect-ratio: 300 / 640; translate: calc(-50% + var(--px, 0px)) 0; transition: translate 900ms var(--ease); }
+  .glass .walker { top: 41%; height: 112%; }
+  .office .walker { top: calc(var(--door-pad) + 6px + (var(--glass-h) - 12px) * .41); height: calc((var(--glass-h) - 12px) * 1.12); }
+  .figure { position: absolute; inset: 0; transform-origin: 50% 30%;
+    transition: scale var(--t-slow) var(--ease), translate var(--t-slow) var(--ease) 150ms, opacity 200ms linear 700ms; }
+  .figure > span { position: absolute; inset: 0; }
+  .figure svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .glass .figure svg { fill: #1b140d; }
+  .figure__far { filter: blur(3.2px); opacity: .9; }
+  .figure__near { filter: blur(1.4px); opacity: 0; transition: opacity var(--t-slow) var(--ease); }
+  .office .figure svg { fill: #050403; }
+
+  /* ---------- the door: dark stained wood, hinged on the left ---------- */
+  .door { position: relative; z-index: 1; height: 100%; transform-origin: 0 50%; rotate: y 0deg;
+    transition: rotate 560ms cubic-bezier(.55, 0, .75, .2) 300ms; }
+  .door__body { position: relative; height: 100%; padding: var(--door-pad) var(--door-pad) 0;
+    display: grid; grid-template-rows: var(--glass-h) var(--rail-h) 1fr;
+    background:
+      repeating-linear-gradient(90deg, rgb(255 255 255 / .014) 0 2px, transparent 2px 7px, rgb(0 0 0 / .06) 7px 9px, transparent 9px 16px),
+      linear-gradient(180deg, #231b15, #19130f);
+    box-shadow: inset 0 0 0 1px #30261d, inset -2px 0 0 #0d0a08; }
+
+  /* frosted glass in a wood bead: lit from behind, his shadow, the painted lettering on the outside face */
+  .bead { position: relative; padding: 6px; background: linear-gradient(135deg, #3a2e23, #1a140f 60%, #2b221a); box-shadow: inset 0 0 0 1px #0e0b08, 0 0 0 1px #0f0b08; }
+  .glass { position: relative; height: 100%; overflow: hidden; background: #2a2116; }
+  .glass > i { position: absolute; inset: 0; }
+  .glass__lit { background: radial-gradient(80% 75% at 55% 40%, #cdb27c, #a08352 45%, #644f33 80%, #3c2f1f); }
+  .glass__bright { opacity: 0; background: radial-gradient(75% 70% at 55% 42%, #dcc48e, #b09160 50%, #6c5536); transition: opacity var(--t-state) var(--ease); }
+  .glass__frost { opacity: .22; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .05  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  .glass__edge { box-shadow: inset 0 0 22px rgb(0 0 0 / .55); }
+  .glass__sheen { background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .07) 42%, transparent 52%); }
+
+  .sign { position: absolute; z-index: 2; left: 6%; right: 6%; top: 8%; text-align: center; color: #120d08; }
+  .sign .rule-red { margin: 0 auto; width: 44px; background: #9e1f17; }
+  .sign h1 { margin-top: 16px; font: 400 clamp(3.1rem, 15.5vw, 5.4rem)/.9 var(--font-display); text-transform: uppercase; letter-spacing: .03em;
+    -webkit-text-stroke: 1.2px #a8843f; paint-order: stroke fill; text-shadow: 0 1px 0 rgb(255 240 205 / .25); }
+  .sign p { margin-top: 10px; font: 400 clamp(1.25rem, 5.6vw, 1.6rem)/1 var(--font-display); text-transform: uppercase; letter-spacing: .14em; }
+
+  /* lock rail with a lever handle on a tall nickel plate */
+  .rail { position: relative; }
+  .handle { position: absolute; right: 12px; top: 6px; width: 34px; height: 170px; scale: .5; transform-origin: 100% 0; filter: drop-shadow(0 4px 4px rgb(0 0 0 / .65)); }
+  .handle__plate { display: block; width: 34px; height: 170px; }
+  .lever { position: absolute; left: -64px; top: 35px; width: 96px; height: 30px; transform-origin: 84.4% 50%; rotate: 0deg; transition: rotate 160ms ease-out; }
+  .lever svg { display: block; width: 100%; height: 100%; }
+
+  /* lower panel with the bell plate: nickel bezel, black enamel face, the Google button as the push */
+  .panel { position: relative; margin: 0 3%; padding-top: 16px; background: linear-gradient(180deg, #1e1712, #18120e);
+    box-shadow: 0 0 0 1px #0d0a08, 0 0 0 4px #251c15, 0 0 0 5px #0d0a08, inset 0 1px 0 rgb(255 255 255 / .04); }
+  .plate { position: relative; width: min(100% - 20px, 380px); margin: 0 auto; padding: 11px; border-radius: 5px;
+    background: linear-gradient(160deg, #d2d4d6, #9a9da0 22%, #6a6d70 55%, #a7aaad 82%, #6f7275);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -1px 0 rgb(0 0 0 / .35), 0 6px 14px rgb(0 0 0 / .6); }
+  .plate__face { border-radius: 2px; padding: 12px 8px; background: linear-gradient(180deg, #111, #191919); box-shadow: inset 0 2px 6px rgb(0 0 0 / .9), inset 0 0 0 1px #000; }
+  .screw { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f1f2f3, #8a8d90 55%, #3c3e40); box-shadow: 0 1px 1px rgb(0 0 0 / .5); }
+  .screw::after { content: ''; position: absolute; left: 1px; right: 1px; top: 3.3px; height: 1.4px; background: #2a2b2d; rotate: var(--r, 30deg); }
+  .screw:nth-of-type(1) { left: 3px; top: 3px; --r: 20deg; } .screw:nth-of-type(2) { right: 3px; top: 3px; --r: -40deg; }
+  .screw:nth-of-type(3) { left: 3px; bottom: 3px; --r: 75deg; } .screw:nth-of-type(4) { right: 3px; bottom: 3px; --r: 5deg; }
+  .plate .btn { padding: 0 14px; gap: 10px; white-space: nowrap; border: 1px solid #747775; box-shadow: 0 2px 3px rgb(0 0 0 / .7); transition: translate var(--t-press) var(--ease), box-shadow var(--t-press) var(--ease); }
+  .plate .btn:active, .plate .btn[aria-busy="true"] { transform: none; translate: 0 1px; box-shadow: 0 1px 1px rgb(0 0 0 / .7); }
+  .plate .note { margin-top: 10px; }
+
+  /* the light you walk into, and the header fading behind you */
+  .flood { position: absolute; inset: 0; z-index: 30; pointer-events: none; opacity: 0;
+    background: radial-gradient(55% 45% at 50% 55%, #1a140e, #0f0f0f 70%); transition: opacity 200ms linear; }
+  .bar { transition: opacity var(--t-state) var(--ease); }
+
+  @media (min-width: 768px) {
+    .corridor { --door-w: 600px; --casing: 16px; --door-pad: 30px; --glass-h: clamp(300px, 46dvh, 420px); --rail-h: 110px; }
+    .frame { top: 20px; }
+    .handle { right: 20px; scale: .78; }
+    .panel { margin: 0 9%; padding-top: 22px; }
+    .plate { padding: 14px; }
+    .plate__face { padding: 14px 12px; }
+    .sign h1 { font-size: 5.6rem; }
+    .sign p { font-size: 1.7rem; }
+  }
+
+  /* ==========================================================================
+     Arrival: the light flickers on, the man walks in, the lettering is painted.
+     ========================================================================== */
+  .arrive .glass__lit, .arrive .office__glow { animation: flicker 700ms linear 120ms backwards; }
+  .arrive .figure { animation: walk 1100ms var(--ease) 420ms backwards; }
+  .arrive .sign h1 { animation: paint 720ms cubic-bezier(.6, 0, .3, 1) 700ms backwards; }
+  .arrive .sign .rule-red { animation: rule 420ms var(--ease) 1150ms backwards; }
+  .arrive .sign p { animation: paint 520ms cubic-bezier(.6, 0, .3, 1) 1250ms backwards; }
+  @keyframes flicker { 0% { opacity: 0 } 10% { opacity: .55 } 18% { opacity: .06 } 30% { opacity: .85 } 38% { opacity: .2 } 55%, 100% { opacity: 1 } }
+  @keyframes walk { from { transform: translateX(150%) } }
+  @keyframes paint { from { clip-path: inset(-20% 100% -20% 0) } to { clip-path: inset(-20% 0 -20% 0) } }
+  @keyframes rule { from { transform: scaleX(0) } }
+
+  /* hover / focus on the button: he steps up to the glass */
+  .is-near .glass .figure { scale: 1.08; }
+  .is-near .figure__near { opacity: .6; }
+
+  /* ==========================================================================
+     Signing in: he comes to the door, the lever turns, the door swings fully
+     open, he steps aside, and the view walks through the doorway into the light.
+     ========================================================================== */
+  .is-opening .figure { scale: 1.08; transition: scale 320ms var(--ease), translate 700ms var(--ease) 850ms, opacity 180ms linear 440ms; }
+  .is-opening .figure__near { opacity: .8; }
+  .is-opening .glass .figure { opacity: 0; }
+  .is-opening .office .figure { translate: 72% 0; }
+  .is-opening .glass__bright { opacity: 1; transition-delay: 100ms; }
+  .is-opening .office__bright { opacity: 1; transition-delay: 300ms; }
+  .is-opening .lever { rotate: -32deg; transition: rotate 220ms var(--ease) 220ms; }
+  .is-opening .door { rotate: y 86deg; transition: rotate 950ms cubic-bezier(.33, 0, .2, 1) 400ms; }
+  .is-opening .corridor { scale: 2.4; transition: scale 820ms cubic-bezier(.55, 0, .35, 1) 1150ms; }
+  .is-opening .bar { opacity: 0; transition: opacity 300ms linear 1150ms; }
+  .is-opening .flood { opacity: 1; transition: opacity 500ms ease-in 1500ms; }
+  /* refused: walk back out, the door swings shut with a thud, the lever springs back, he returns to the glass */
+  .is-shut .door__body { animation: thud 240ms var(--ease) 860ms backwards; }
+  @keyframes thud { from { translate: -3px 0 } }
+
+  /* reduced motion: nothing travels; the light comes up and the office light fades over the screen */
+  .rm *, .rm *::before, .rm *::after { animation: none !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .rm .door, .rm.is-opening .door { rotate: none; }
+  .rm.is-opening .corridor { scale: none; }
+  .rm .figure { scale: none !important; translate: none !important; }
+  .rm.is-opening .lever { rotate: none; }
+  .rm.is-opening .flood { opacity: .85; transition: opacity 400ms linear 250ms !important; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- a police officer seen from the front, hands on hips: peaked cap with visor, ears, broad shoulders,
+         bent arms (the gaps between arm and body are cut out), duty belt with holster and pouch, legs apart -->
+    <symbol id="man" viewBox="0 0 300 640">
+      <path fill-rule="evenodd" d="M150 30 C166 30 182 31 188 35 C191 37 190 41 186 45 L177 56 L178 62 C182 64 182 68 178 70 C175 72 172 73 169 73 C172 76 174 80 174 84 C177 84 179 88 178 93 C177 98 175 99 172 99 C171 106 167 112 161 115 L164 126 C175 130 192 135 208 141 C218 145 224 155 225 168 C230 196 252 226 268 244 C274 251 272 264 262 268 C246 274 226 282 212 287 C206 289 200 288 197 286 L197 293 C204 294 206 308 199 311 C198 318 198 326 197 336 C198 380 202 430 205 480 C208 540 214 580 218 605 C228 606 237 612 236 621 C236 627 231 630 222 630 L192 630 C188 630 186 627 187 622 L188 606 C184 570 174 520 168 480 C162 430 157 380 153 352 C152 344 148 344 147 352 C143 380 138 430 132 480 C126 520 116 570 112 606 L113 622 C114 627 112 630 108 630 L78 630 C69 630 64 627 64 621 C64 612 72 606 82 605 C86 580 92 540 95 480 C98 430 102 380 103 336 C102 330 101 322 100 316 C92 318 86 312 87 300 C88 292 94 290 101 291 L103 286 C100 288 94 289 88 287 C74 282 54 274 38 268 C28 264 26 251 32 244 C48 226 70 196 75 168 C76 155 82 145 92 141 C108 135 125 130 136 126 L139 115 C133 112 129 106 128 99 C125 99 123 98 122 93 C121 88 123 84 126 84 C126 80 128 76 131 73 C128 73 125 72 122 70 C118 68 118 64 122 62 L123 56 L114 45 C110 41 109 37 112 35 C118 31 134 30 150 30 Z M194 196 C206 214 224 232 240 246 C230 254 216 264 206 272 C201 250 197 224 194 196 Z M106 196 C94 214 76 232 60 246 C70 254 84 264 94 272 C99 250 103 224 106 196 Z"/>
+    </symbol>
+    <!-- nickel, brushed, lit from the upper left -->
+    <linearGradient id="ni-plate" x1="0" x2="1">
+      <stop offset="0" stop-color="#55585b"/><stop offset=".2" stop-color="#cfd1d3"/><stop offset=".48" stop-color="#8f9295"/><stop offset=".82" stop-color="#4c4f52"/><stop offset="1" stop-color="#2e3032"/>
+    </linearGradient>
+    <linearGradient id="ni-arm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3e5e6"/><stop offset=".35" stop-color="#a3a6a9"/><stop offset=".7" stop-color="#5f6265"/><stop offset="1" stop-color="#36383a"/>
+    </linearGradient>
+    <radialGradient id="ni-rose" cx=".38" cy=".32" r=".75">
+      <stop offset="0" stop-color="#f2f3f4"/><stop offset=".45" stop-color="#9a9da0"/><stop offset="1" stop-color="#3a3c3e"/>
+    </radialGradient>
+  </defs>
+</svg>
+
+<div class="room" id="room">
+  <header class="bar">
+    <p class="brand" translate="no">Mystery</p>
+    <p class="label" aria-hidden="true">Archivo central</p>
+  </header>
+  <main class="corridor" id="main">
+    <div class="wainscot" aria-hidden="true"></div>
+    <div class="frame" id="frame">
+      <div class="office" aria-hidden="true">
+        <i class="office__blinds"></i><i class="office__glow"></i><i class="office__desk"></i><i class="office__lamp"></i>
+        <i class="office__bright"></i>
+        <span class="walker"><span class="figure"><span><svg viewBox="0 0 300 640" preserveAspectRatio="xMidYMin meet"><use href="#man"/></svg></span></span></span>
+      </div>
+      <div class="door">
+        <div class="door__body">
+          <div class="bead">
+            <div class="glass">
+              <i class="glass__lit"></i><i class="glass__bright"></i>
+              <span class="walker" aria-hidden="true"><span class="figure">
+                <span class="figure__far"><svg viewBox="0 0 300 640" preserveAspectRatio="xMidYMin meet"><use href="#man"/></svg></span>
+                <span class="figure__near"><svg viewBox="0 0 300 640" preserveAspectRatio="xMidYMin meet"><use href="#man"/></svg></span>
+              </span></span>
+              <i class="glass__frost"></i><i class="glass__edge"></i><i class="glass__sheen"></i>
+              <section class="sign" aria-labelledby="title">
+                <span class="rule-red" aria-hidden="true"></span>
+                <h1 id="title">Identifíquese</h1>
+                <p>Solo personal autorizado.</p>
+              </section>
+            </div>
+          </div>
+          <div class="rail">
+            <div class="handle" aria-hidden="true">
+              <svg class="handle__plate" viewBox="0 0 34 170">
+                <rect x="1" y="1" width="32" height="168" rx="16" fill="url(#ni-plate)" stroke="#202224"/>
+                <rect x="4.5" y="4.5" width="25" height="161" rx="12.5" fill="none" stroke="#fff" stroke-opacity=".22"/>
+                <circle cx="17" cy="16" r="2.6" fill="#3b3d3f"/><path d="M15 16h4" stroke="#1c1d1e" stroke-width="1"/>
+                <circle cx="17" cy="154" r="2.6" fill="#3b3d3f"/><path d="M15.5 152.6l3 2.8" stroke="#1c1d1e" stroke-width="1"/>
+                <circle cx="17" cy="120" r="4.4" fill="#0c0c0c"/><path d="M14.4 122h5.2l1.3 12.5h-7.8z" fill="#0c0c0c"/>
+              </svg>
+              <span class="lever"><svg viewBox="0 0 96 30">
+                <path d="M81 9 C60 8 32 7.5 12 9 C5 9.6 2 12 2 15 C2 18 5 20.4 12 21 C32 22.5 60 22 81 21 Z" fill="url(#ni-arm)" stroke="#2a2c2e" stroke-width=".8"/>
+                <path d="M14 11.6 C34 10.4 58 10.4 77 11" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>
+                <circle cx="81" cy="15" r="13" fill="url(#ni-rose)" stroke="#2a2c2e" stroke-width=".8"/>
+                <circle cx="81" cy="15" r="8.5" fill="none" stroke="#fff" stroke-opacity=".25"/>
+              </svg></span>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="plate">
+              <i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
+              <div class="plate__face">
+                <button type="button" class="btn" id="google">
+                  <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+                  <span id="google-label">Continuar con Google</span>
+                </button>
+                <p class="note" id="note" role="alert" hidden></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div class="flood" aria-hidden="true"></div>
+</div>
+<script>
+  const room = document.getElementById('room')
+  const frame = document.getElementById('frame')
+  const btn = document.getElementById('google')
+  const label = document.getElementById('google-label')
+  const note = document.getElementById('note')
+  const COPY = { idle: 'Continuar con Google', busy: 'Abriendo la puerta…', failed: 'No te tenemos fichado. Prueba otra vez.', stalled: 'La ventana de Google no se ha abierto. Pulsa otra vez.' }
+  let stallTimer
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) room.classList.add('rm')
+
+  function replay() {
+    reset()
+    room.classList.remove('arrive'); void room.offsetWidth; room.classList.add('arrive')
+  }
+  function reset() {
+    clearTimeout(stallTimer)
+    room.classList.remove('is-opening', 'is-shut', 'is-near')
+    btn.removeAttribute('aria-busy'); label.textContent = COPY.idle; note.hidden = true
+  }
+  function signIn() {
+    if (btn.getAttribute('aria-busy') === 'true') return
+    room.classList.remove('is-shut', 'arrive'); note.hidden = true
+    room.classList.add('is-opening')
+    btn.setAttribute('aria-busy', 'true'); label.textContent = COPY.busy
+    // the real page leaves for Google during this; if it never does, the redirect has stalled
+    stallTimer = setTimeout(() => fail('stalled'), 8000)
+  }
+  function fail(kind = 'failed') {
+    clearTimeout(stallTimer)
+    room.classList.remove('is-opening'); void room.offsetWidth; room.classList.add('is-shut')
+    btn.removeAttribute('aria-busy'); label.textContent = COPY.idle
+    note.textContent = COPY[kind]; note.hidden = false
+  }
+  function setReduced(on) { room.classList.toggle('rm', on) }
+
+  btn.addEventListener('click', signIn)
+  btn.addEventListener('pointerenter', () => room.classList.add('is-near'))
+  btn.addEventListener('pointerleave', () => room.classList.remove('is-near'))
+  btn.addEventListener('focus', () => room.classList.add('is-near'))
+  btn.addEventListener('blur', () => room.classList.remove('is-near'))
+  // light touch: he turns toward the pointer, or toward the last tap
+  addEventListener('pointermove', (e) => {
+    if (room.classList.contains('is-opening')) return
+    const r = frame.getBoundingClientRect()
+    const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (innerWidth / 2)))
+    frame.style.setProperty('--px', `${(x * r.width * 0.16).toFixed(1)}px`)
+  })
+  addEventListener('pointerdown', (e) => dispatchEvent(new PointerEvent('pointermove', { clientX: e.clientX, clientY: e.clientY })))
+
+  window.mock = { replay, signIn, fail: () => fail('failed'), stall: () => fail('stalled'), setReduced }
+  replay()
+</script>
+</body>
+</html>
