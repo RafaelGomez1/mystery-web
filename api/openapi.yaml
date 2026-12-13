@@ -30,6 +30,9 @@ tags:
   - name: SearchCatalogueCases
     x-displayName: List the live catalogue cases
     description: List the catalogue cases that are live, with their price.
+  - name: FindCatalogueCase
+    x-displayName: Get a live catalogue case
+    description: Read the public sheet of a live catalogue case (price, genre, difficulty, players, duration and synopsis).
   - name: StoreDocument
     x-displayName: Store a document of a catalogue case
     description: Store the cover, a character portrait, an evidence image or a phone recording of a catalogue case.
@@ -120,6 +123,7 @@ x-tagGroups:
       - PublishCatalogueCase
       - DeleteCatalogueCase
       - SearchCatalogueCases
+      - FindCatalogueCase
       - StoreDocument
       - DeleteDocument
   - name: Investigations
@@ -226,6 +230,7 @@ paths:
         the price in the minor unit of `price.currency` (an ISO 4217 code) and must be greater than zero. A case needs
         at least one stage and one character, and its last stage, and only that one, is the culprit selection. Media
         (`recording`, image and voice-note `key`) are object keys in the media storage, never URLs.
+      x-callers: [admin]
       x-required-scopes:
         - catalogue:create
       security:
@@ -260,7 +265,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          description: The token is not the admin token or does not carry the scope the operation requires (`FORBIDDEN`).
           content:
             application/json:
               schema:
@@ -302,7 +307,9 @@ paths:
       summary: List the live catalogue cases.
       description: >
         Returns the catalogue cases that are live, with their price. Drafts and deleted cases are not listed. A
-        catalogue without live cases gives an empty list.
+        catalogue without live cases gives an empty list. Each summary carries `coverUrl`, a signed URL the cover can
+        be downloaded from; it expires after 4 hours.
+      x-callers: [user, admin]
       x-required-scopes:
         - catalogue:search
       security:
@@ -335,6 +342,58 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
   /v1/api/catalogue/cases/{catalogueCaseId}:
+    get:
+      tags:
+        - FindCatalogueCase
+      operationId: findCatalogueCase
+      summary: Get a live catalogue case.
+      description: >
+        Returns the public sheet of a live catalogue case: price, genre, difficulty, players, estimated duration and
+        synopsis, plus `coverUrl`, a signed URL the cover can be downloaded from; it expires after 4 hours. It never
+        carries stages, solutions, the culprit or characters. A draft, a deleted or an unknown catalogue case is `404`.
+      x-required-scopes:
+        - catalogue:find
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CatalogueCaseIdPath'
+      responses:
+        '200':
+          description: The live catalogue case.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueCaseDetailResponse'
+        '400':
+          description: The catalogue case id is not a UUID (`INVALID_CATALOGUE_CASE_ID`, `CatalogueCaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The catalogue case is not live or does not exist (`CATALOGUE_CASE_NOT_FOUND`, `CatalogueCaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueCaseErrorResponse'
+        '500':
+          description: Unexpected failure (`INTERNAL_SERVER_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     delete:
       tags:
         - DeleteCatalogueCase
@@ -344,6 +403,7 @@ paths:
         Soft deletes the catalogue case, whether it is a draft or live. A deleted case is no longer listed and users
         cannot get a copy of it. The copies users already have, and the stored documents, are not touched. Deleting a
         case that is already deleted changes nothing and answers `204` too.
+      x-callers: [admin]
       x-required-scopes:
         - catalogue:delete
       security:
@@ -366,7 +426,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          description: The token is not the admin token or does not carry the scope the operation requires (`FORBIDDEN`).
           content:
             application/json:
               schema:
@@ -392,6 +452,7 @@ paths:
       description: >
         Makes a draft catalogue case live, so it is listed and users can get a copy. Publishing a case that is
         already live changes nothing and answers `204` too. A deleted case cannot be published and is reported as not found.
+      x-callers: [admin]
       x-required-scopes:
         - catalogue:publish
       security:
@@ -414,7 +475,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          description: The token is not the admin token or does not carry the scope the operation requires (`FORBIDDEN`).
           content:
             application/json:
               schema:
@@ -2373,10 +2434,14 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: >
-        Access token issued by the identity provider for this API's audience. It must carry the application's
-        user id claim. Operations that list `x-required-scopes` also need those values in the token's `permissions`
+        Access token issued by the identity provider for this API's audience. A user token must carry the
+        application's user id claim. Operations that list `x-required-scopes` also need those values in the token's `permissions`
         claim; a token without them is answered `403` (`FORBIDDEN`). Operations without `x-required-scopes` need only a
-        valid token (`registerUser` and `recordInvestigationEvent` until they get their own rules).
+        valid token (`registerUser` and `recordInvestigationEvent` until they get their own rules). Operations whose
+        `x-callers` include `admin` also accept the admin token: an access token for the same API audience obtained by
+        the admin application with the client credentials grant. It has no user id claim and carries its scopes in the
+        space separated `scope` claim. Operations without `x-callers` accept only a user token, and an operation whose
+        `x-callers` is only `admin` answers a user token `403` (`FORBIDDEN`), whatever its `permissions`.
   parameters:
     CatalogueCaseIdPath:
       name: catalogueCaseId
@@ -2630,6 +2695,11 @@ components:
         - caseReference
         - title
         - price
+        - genre
+        - difficulty
+        - players
+        - durationMinutes
+        - coverUrl
       properties:
         id:
           type: string
@@ -2641,6 +2711,88 @@ components:
           type: string
         price:
           $ref: '#/components/schemas/PriceResponse'
+        genre:
+          type: string
+          description: One of `MURDER`, `KIDNAPPING`, `MISSING_PERSON`, `THEFT`.
+        difficulty:
+          type: string
+          description: One of `EASY`, `MEDIUM`, `HARD`.
+        players:
+          $ref: '#/components/schemas/PlayersResponse'
+        durationMinutes:
+          type: integer
+          format: int32
+          description: Estimated duration in minutes.
+        coverUrl:
+          type: string
+          description: Signed URL of the cover image (image/png). It expires after 4 hours and is signed again on every read.
+    CatalogueCaseDetailResponse:
+      type: object
+      required:
+        - id
+        - caseReference
+        - title
+        - price
+        - genre
+        - difficulty
+        - players
+        - durationMinutes
+        - synopsis
+        - coverUrl
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseReference:
+          type: string
+          description: Public id of the case (8 characters, `A-Z` and `0-9`).
+        title:
+          type: string
+        price:
+          $ref: '#/components/schemas/PriceResponse'
+        genre:
+          type: string
+          description: One of `MURDER`, `KIDNAPPING`, `MISSING_PERSON`, `THEFT`.
+        difficulty:
+          type: string
+          description: One of `EASY`, `MEDIUM`, `HARD`.
+        players:
+          $ref: '#/components/schemas/PlayersResponse'
+        durationMinutes:
+          type: integer
+          format: int32
+          description: Estimated duration in minutes.
+        synopsis:
+          type: string
+        coverUrl:
+          type: string
+          description: Signed URL of the cover image (image/png). It expires after 4 hours and is signed again on every read.
+    PlayersResponse:
+      type: object
+      required:
+        - min
+        - max
+      properties:
+        min:
+          type: integer
+          format: int32
+        max:
+          type: integer
+          format: int32
+    PlayersRequest:
+      type: object
+      required:
+        - min
+        - max
+      properties:
+        min:
+          type: integer
+          format: int32
+          description: Fewest players, at least 1. Validated by the domain.
+        max:
+          type: integer
+          format: int32
+          description: Most players, at least `min` and at most 12. Validated by the domain.
     PriceResponse:
       type: object
       required:
@@ -2660,6 +2812,8 @@ components:
         - id
         - caseReference
         - title
+        - genre
+        - durationMinutes
         - purchasedAt
         - coverUrl
       properties:
@@ -2671,6 +2825,13 @@ components:
           description: Public id of the catalogue case this one is a copy of (8 characters, `A-Z` and `0-9`).
         title:
           type: string
+        genre:
+          type: string
+          description: One of `MURDER`, `KIDNAPPING`, `MISSING_PERSON`, `THEFT`.
+        durationMinutes:
+          type: integer
+          format: int32
+          description: Estimated duration in minutes.
         purchasedAt:
           type: string
           format: date-time
@@ -2704,6 +2865,11 @@ components:
       required:
         - title
         - price
+        - genre
+        - difficulty
+        - players
+        - durationMinutes
+        - synopsis
         - stages
         - characters
         - phoneEvents
@@ -2712,6 +2878,21 @@ components:
           type: string
         price:
           $ref: '#/components/schemas/PriceRequest'
+        genre:
+          type: string
+          description: One of `MURDER`, `KIDNAPPING`, `MISSING_PERSON`, `THEFT`. Validated by the domain.
+        difficulty:
+          type: string
+          description: One of `EASY`, `MEDIUM`, `HARD`. Validated by the domain.
+        players:
+          $ref: '#/components/schemas/PlayersRequest'
+        durationMinutes:
+          type: integer
+          format: int32
+          description: Estimated duration in minutes, from 1 to 1440. Validated by the domain.
+        synopsis:
+          type: string
+          description: Public teaser of the case, 1 to 2000 characters after trimming. It must not reveal the culprit. Validated by the domain.
         stages:
           type: array
           items:

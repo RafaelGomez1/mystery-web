@@ -1,11 +1,11 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { config } from '../config'
-import { previewCases, previewCatalogue } from '../preview/fixtures'
+import { previewCases, previewCatalogue, previewCatalogueDetails } from '../preview/fixtures'
 import { server } from '../test/server'
 import { apiError } from '../test/handlers'
 import CatalogueCase from './CatalogueCase'
@@ -20,13 +20,14 @@ function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>
 }
 
-function renderCase(reference: string) {
+function renderCase(catalogueCaseId: string, seed?: (client: QueryClient) => void) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  seed?.(client)
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[`/lead/catalogo/${reference}`]}>
+      <MemoryRouter initialEntries={[`/lead/catalogo/${catalogueCaseId}`]}>
         <Routes>
-          <Route path="/lead/catalogo/:caseReference" element={<CatalogueCase />} />
+          <Route path="/lead/catalogo/:catalogueCaseId" element={<CatalogueCase />} />
           <Route path="*" element={<Where />} />
         </Routes>
       </MemoryRouter>
@@ -34,7 +35,8 @@ function renderCase(reference: string) {
   )
 }
 
-const port = previewCatalogue.find((c) => c.caseReference === 'NBLA0451')!
+const port = previewCatalogueDetails.find((c) => c.caseReference === 'NBLA0451')!
+const train = previewCatalogueDetails.find((c) => c.caseReference === 'c1')!
 
 describe('CatalogueCase', () => {
   beforeEach(() => {
@@ -50,14 +52,26 @@ describe('CatalogueCase', () => {
     }
   })
 
-  it('shows the title, genre, facts, synopsis and price', async () => {
-    renderCase('NBLA0451')
+  it('shows the title, genre, facts, synopsis, cover and price from the case endpoint', async () => {
+    const asked = vi.fn()
+    server.use(
+      http.get(api('/v1/api/catalogue/cases/:id'), ({ params }) => {
+        asked(params.id)
+        return HttpResponse.json(port)
+      }),
+    )
+    renderCase(port.id)
     expect(await screen.findByRole('heading', { level: 1, name: port.title })).toBeInTheDocument()
+    expect(asked).toHaveBeenCalledWith(port.id)
+    expect(screen.getAllByText('Asesinato').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('img', { name: `Portada de ${port.title}` })[0]).toHaveAttribute('src', port.coverUrl)
     const label = screen.getByText('Jugadores').closest('dl')!
     expect(within(label).getByText('Jugadores')).toBeInTheDocument()
     expect(within(label).getByText('4–6')).toBeInTheDocument()
     expect(within(label).getByText('~2 h 30')).toBeInTheDocument()
     expect(within(label).getByText('Difícil')).toBeInTheDocument()
+    expect(within(label).getByText('Difícil').closest('div')).toHaveAttribute('data-level', '3')
+    expect(label.querySelector('[data-fact="difficulty"] .fact-meter')).not.toBeNull()
     expect(within(label).getByText('NBLA0451')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Sinopsis' })).toHaveTextContent('Vigo, noviembre de 1954.')
     // The price shows on the page and in the (closed) purchase dialog.
@@ -66,13 +80,13 @@ describe('CatalogueCase', () => {
   })
 
   it('has no tab bar: the back link is the way out', async () => {
-    renderCase('NBLA0451')
+    renderCase(port.id)
     await screen.findByRole('heading', { level: 1, name: port.title })
     expect(document.querySelector('.app-header--no-bar')).not.toBeNull()
   })
 
   it('reveals the rest of a long synopsis', async () => {
-    renderCase('NBLA0451')
+    renderCase(port.id)
     await userEvent.click(await screen.findByRole('button', { name: 'Leer más' }))
     expect(screen.queryByRole('button', { name: 'Leer más' })).not.toBeInTheDocument()
   })
@@ -94,7 +108,7 @@ describe('CatalogueCase', () => {
         ),
       ),
     )
-    renderCase('NBLA0451')
+    renderCase(port.id)
     await userEvent.click(await screen.findByRole('button', { name: 'Comprar' }))
     const dialog = screen.getByRole('dialog', { name: '¿Comprar este caso?' })
     expect(within(dialog).getByText(port.title)).toBeInTheDocument()
@@ -109,7 +123,7 @@ describe('CatalogueCase', () => {
 
   it('keeps the dialog busy while buying', async () => {
     server.use(http.post(api('/v1/api/cases'), () => new Promise(() => undefined)))
-    renderCase('NBLA0451')
+    renderCase(port.id)
     await userEvent.click(await screen.findByRole('button', { name: 'Comprar' }))
     const dialog = screen.getByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: /Comprar por/ }))
@@ -120,7 +134,7 @@ describe('CatalogueCase', () => {
   it('cancels without buying', async () => {
     const buy = vi.fn()
     server.use(http.post(api('/v1/api/cases'), () => (buy(), HttpResponse.json({ id: 'x' }))))
-    renderCase('NBLA0451')
+    renderCase(port.id)
     await userEvent.click(await screen.findByRole('button', { name: 'Comprar' }))
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(screen.getByRole('dialog', { hidden: true })).not.toHaveAttribute('open')
@@ -129,7 +143,7 @@ describe('CatalogueCase', () => {
 
   it('explains a failed purchase', async () => {
     server.use(http.post(api('/v1/api/cases'), () => apiError(404, 'CATALOGUE_CASE_NOT_FOUND')))
-    renderCase('NBLA0451')
+    renderCase(port.id)
     await userEvent.click(await screen.findByRole('button', { name: 'Comprar' }))
     await userEvent.click(screen.getByRole('button', { name: /Comprar por/ }))
     const alert = await screen.findByRole('alert')
@@ -147,7 +161,7 @@ describe('CatalogueCase', () => {
         HttpResponse.json({ id: 'm1', investigationId: 'inv-9', role: 'LEAD', registeredAt: '2026-12-11T10:00:00Z' }),
       ),
     )
-    renderCase('c1')
+    renderCase(train.id)
     expect(await screen.findByText('En tu archivo')).toBeInTheDocument()
     expect(screen.getByText('Comprado el 21 de noviembre de 2026')).toBeInTheDocument()
     expect(screen.queryByText('Archivado')).not.toBeInTheDocument()
@@ -157,29 +171,94 @@ describe('CatalogueCase', () => {
 
   it('reports a case that fails to open', async () => {
     server.use(http.post(api('/v1/api/investigations'), () => apiError(404, 'CASE_NOT_FOUND')))
-    renderCase('c1')
+    renderCase(train.id)
     await userEvent.click(await screen.findByRole('button', { name: 'Abrir expediente' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Ese expediente se resiste')
   })
 
-  it('still opens an owned case that left the catalogue', async () => {
-    server.use(http.get(api('/v1/api/catalogue/cases'), () => HttpResponse.json([])))
-    renderCase('c3')
-    expect(await screen.findByRole('heading', { level: 1, name: previewCases[2].title })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Abrir expediente' })).toBeInTheDocument()
-    expect(screen.queryByText(/€/)).not.toBeInTheDocument()
+  it('paints the catalogue entry while the case loads, then the full sheet', async () => {
+    let answer: (() => void) | undefined
+    server.use(
+      http.get(
+        api('/v1/api/catalogue/cases/:id'),
+        () => new Promise<Response>((resolve) => (answer = () => resolve(HttpResponse.json(port)))),
+      ),
+    )
+    renderCase(port.id, (client) => client.setQueryData(['catalogue'], previewCatalogue))
+    expect(await screen.findByRole('heading', { level: 1, name: port.title })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Sinopsis' })).not.toBeInTheDocument()
+    await waitFor(() => expect(answer).toBeDefined())
+    act(() => answer!())
+    expect(await screen.findByRole('region', { name: 'Sinopsis' })).toHaveTextContent('Vigo, noviembre de 1954.')
   })
 
-  it('says when a case is not in the catalogue', async () => {
-    renderCase('NOPE0000')
+  it('keeps the list cover while the detail signs the same image again, and takes a different image', async () => {
+    let answer: ((url: string) => void) | undefined
+    server.use(
+      http.get(
+        api('/v1/api/catalogue/cases/:id'),
+        () => new Promise<Response>((resolve) => (answer = (coverUrl) => resolve(HttpResponse.json({ ...port, coverUrl })))),
+      ),
+    )
+    const listed = previewCatalogue.map((c) => (c.id === port.id ? { ...c, coverUrl: 'https://media.test/covers/NBLA0451.png?sig=old' } : c))
+    const { unmount } = renderCase(port.id, (client) => client.setQueryData(['catalogue'], listed))
+    const cover = () => screen.getAllByRole('img', { name: `Portada de ${port.title}` })[0]
+    expect(await screen.findByRole('heading', { level: 1, name: port.title })).toBeInTheDocument()
+    await waitFor(() => expect(answer).toBeDefined())
+    act(() => answer!('https://media.test/covers/NBLA0451.png?sig=new'))
+    expect(await screen.findByRole('region', { name: 'Sinopsis' })).toBeInTheDocument()
+    expect(cover()).toHaveAttribute('src', 'https://media.test/covers/NBLA0451.png?sig=old')
+    unmount()
+
+    answer = undefined
+    renderCase(port.id, (client) => client.setQueryData(['catalogue'], listed))
+    await waitFor(() => expect(answer).toBeDefined())
+    act(() => answer!('https://media.test/covers/NBLA0451-v2.png?sig=new'))
+    await waitFor(() => expect(cover()).toHaveAttribute('src', 'https://media.test/covers/NBLA0451-v2.png?sig=new'))
+  })
+
+  it('says when a case is not live any more', async () => {
+    renderCase('a1000000-0000-4000-8000-0000000000ff')
     expect(await screen.findByRole('heading', { name: 'Caso retirado' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Volver al catálogo' }))
     expect(screen.getByTestId('where')).toHaveTextContent('/lead/catalogo')
   })
 
-  it('shows the catalogue error when the case cannot be found because of it', async () => {
-    server.use(http.get(api('/v1/api/catalogue/cases'), () => apiError(500, 'INTERNAL_SERVER_ERROR')))
+  it('treats an id that is not a UUID as a case that is not there, without retrying', async () => {
+    const asked = vi.fn()
+    server.use(http.get(api('/v1/api/catalogue/cases/:id'), () => (asked(), apiError(400, 'INVALID_CATALOGUE_CASE_ID'))))
     renderCase('NBLA0451')
-    expect(await screen.findByRole('alert')).toHaveTextContent('El catálogo no aparece')
+    expect(await screen.findByRole('heading', { name: 'Caso retirado' })).toBeInTheDocument()
+    expect(asked).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the error when the case cannot be read, and retries', async () => {
+    let calls = 0
+    server.use(
+      http.get(api('/v1/api/catalogue/cases/:id'), () => {
+        calls += 1
+        // The page retries a server error once by itself before it shows the error.
+        return calls <= 2 ? apiError(500, 'INTERNAL_SERVER_ERROR') : HttpResponse.json(port)
+      }),
+    )
+    renderCase(port.id)
+    expect(await screen.findByRole('alert', {}, { timeout: 3_000 })).toHaveTextContent('El catálogo no aparece')
+    expect(calls).toBe(2)
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a intentarlo' }))
+    expect(await screen.findByRole('heading', { level: 1, name: port.title })).toBeInTheDocument()
+  })
+
+  it('offers a retry when the case is slow to load', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      server.use(http.get(api('/v1/api/catalogue/cases/:id'), () => new Promise(() => undefined)))
+      renderCase(port.id)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(8_100)
+      })
+      expect(screen.getByRole('button', { name: 'Volver a intentarlo' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

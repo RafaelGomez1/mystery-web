@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLeadAuth } from '../auth/useLeadAuth'
-import { api } from './client'
+import { ApiError, api, type CatalogueCase, type CatalogueCaseDetail } from './client'
 
 type GetTokens = ReturnType<typeof useLeadAuth>['getTokens']
 
@@ -23,4 +23,24 @@ export function catalogueQuery(getTokens: GetTokens) {
 export function useCatalogue() {
   const { getTokens } = useLeadAuth()
   return useQuery(catalogueQuery(getTokens))
+}
+
+/** A case page's content: the detail, or while it loads the list entry (no synopsis yet). */
+export type CatalogueSheet = CatalogueCase & Partial<Pick<CatalogueCaseDetail, 'synopsis'>>
+
+/**
+ * One live catalogue case from its own endpoint. While it loads, the case's entry in the cached catalogue list
+ * stands in (`isPlaceholderData`), so a page opened from the catalogue paints at once.
+ */
+export function useCatalogueCase(catalogueCaseId: string) {
+  const { getTokens } = useLeadAuth()
+  const queryClient = useQueryClient()
+  return useQuery<CatalogueSheet>({
+    queryKey: ['catalogue', catalogueCaseId],
+    queryFn: async () => api.findCatalogueCase((await getTokens()).accessToken, catalogueCaseId),
+    // A case that is not live (404) or an id that is not a UUID (400) will not change on a second try.
+    retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 1,
+    placeholderData: () =>
+      queryClient.getQueryData<CatalogueCase[]>(['catalogue'])?.find((c) => c.id === catalogueCaseId),
+  })
 }

@@ -174,8 +174,6 @@
 .lead .case .btn { flex: 1; justify-content: center; }
 .lead .case .btn::after { content: ''; position: absolute; inset: 0; }
 /* Above the folder's hit area, so the case page stays reachable. */
-.lead .case__details { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-2); color: var(--c-text-muted); font: 700 var(--fs-sm)/1 var(--font-sans); text-decoration: underline; text-decoration-color: var(--c-line); text-underline-offset: 3px; white-space: nowrap; }
-.lead .case__details:hover { color: var(--c-text); text-decoration-color: currentColor; }
 .lead .case .notice { margin-top: var(--s-3); position: relative; z-index: 1; }
 /* Brand, title and folders share one left edge. */
 .lead .case-room .app-header { padding-inline: max(var(--s-4), calc((100% - 64rem) / 2 + var(--s-4))); }
@@ -187,7 +185,6 @@
   .lead .case__cover { border-width: 6px; border-bottom-width: 22px; }
   .lead .case__title { font-size: 1.75rem; }
   .lead .case__actions { grid-column: auto; flex-direction: column; align-items: stretch; gap: var(--s-2); }
-  .lead .case__details { justify-content: center; }
 }
 @media (min-width: 1024px) {
   .lead .case-room .app-header { padding-inline: max(var(--s-6), calc((100% - 64rem) / 2 + var(--s-6))); }
@@ -612,6 +609,29 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
 .lead .ficha-label dd svg { flex: none; color: var(--c-text-muted); }
 .lead .ficha-label .ficha-label__ref { grid-column: 1 / -1; border-bottom: 0; }
 .lead .ficha-label__ref dd { font: 400 var(--fs-sm)/1.4 var(--font-mono); letter-spacing: 0.08em; }
+
+/* Facts that get louder as a case gets harder (Catálogo folders and the case page's filing label).
+   Difficulty: the bar glyph is a meter filled to the level; Fácil muted, Media plain, Difícil bold alarm red (red's one
+   use outside alarms). The word always names the level, so colour is never the only signal.
+   Duration: weight only, no colour. Under 90 min muted, up to 2 h plain, beyond bold with a brighter clock. */
+.lead .fact-meter path { stroke: var(--c-line); }
+.lead [data-level="1"] .fact-meter path:nth-child(-n + 1),
+.lead [data-level="2"] .fact-meter path:nth-child(-n + 2),
+.lead [data-level="3"] .fact-meter path:nth-child(-n + 3) { stroke: currentColor; }
+.lead [data-fact="difficulty"][data-level="1"] { color: var(--c-text-muted); }
+.lead [data-fact="difficulty"][data-level="2"] { color: var(--c-text); }
+.lead [data-fact="difficulty"][data-level="3"] { color: var(--c-string); font-weight: 700; }
+.lead [data-fact="duration"][data-level="1"] { color: var(--c-text-muted); }
+.lead .cat-facts [data-fact="duration"][data-level="3"] dd { font-weight: 700; }
+.lead .cat-facts [data-fact="duration"][data-level="3"] dt { color: var(--c-text); }
+.lead .ficha-label [data-fact="duration"][data-level="3"] dd svg { color: var(--c-text); }
+/* the label sets every value bold, so there the step is regular for short and mid, bold only when long */
+.lead .ficha-label [data-fact="duration"]:is([data-level="1"], [data-level="2"]) dd { font-weight: 400; }
+/* the icon takes the level's colour instead of the facts' muted grey */
+.lead .cat-facts [data-fact="difficulty"][data-level] dt,
+.lead .ficha-label [data-fact="difficulty"][data-level] dd svg,
+.lead .cat-facts [data-fact="duration"][data-level="1"] dt,
+.lead .ficha-label [data-fact="duration"][data-level="1"] dd svg { color: inherit; }
 /* The synopsis: a ruled sheet of paper, a desk object (tilted a little from 760px). */
 .lead .ficha-sheet { position: relative; padding: var(--s-6) var(--s-4) var(--s-5); background: var(--c-sheet); color: var(--c-ink); border-radius: var(--r-sm); box-shadow: var(--shadow-lift); font-size: 1.0625rem;
   background-image: repeating-linear-gradient(180deg, transparent 0 calc(1.7em - 1px), var(--c-sheet-rule) calc(1.7em - 1px) 1.7em); background-origin: content-box; }

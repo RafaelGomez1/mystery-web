@@ -2,6 +2,7 @@ import { config } from '../config'
 import {
   previewCases,
   previewCatalogue,
+  previewFindCatalogueCase,
   previewBuyCase,
   previewGame,
   previewInviteCode,
@@ -22,20 +23,10 @@ import type { components } from './schema'
 export type CaseSummary = components['schemas']['CaseSummaryResponse']
 export type CaseCreated = components['schemas']['CaseCreatedResponse']
 export type Price = components['schemas']['PriceResponse']
-/**
- * A live catalogue case as the UI reads it. The API sends only `id`, `caseReference`, `title` and `price` today; the
- * other fields are the ones `docs/design-brief-catalogue.md` asks the backend for, optional until they ship. Genre
- * and difficulty are shown as the backend words them.
- */
-export type CatalogueCase = components['schemas']['CatalogueCaseSummaryResponse'] & {
-  coverUrl?: string
-  genre?: string
-  players?: { min: number; max: number }
-  durationMinutes?: number
-  difficulty?: string
-  /** Paragraphs separated by blank lines. */
-  synopsis?: string
-}
+/** A live catalogue case as the list sends it. Genre and difficulty are codes (`MURDER`, `HARD`): see catalogueFormat. */
+export type CatalogueCase = components['schemas']['CatalogueCaseSummaryResponse']
+/** The public sheet of one live catalogue case, from its own endpoint: the summary plus the synopsis. */
+export type CatalogueCaseDetail = components['schemas']['CatalogueCaseDetailResponse']
 export type UserResponse = components['schemas']['UserResponse']
 export type InvestigationResponse = components['schemas']['InvestigationResponse']
 export type InvestigationState = components['schemas']['InvestigationStateResponse']
@@ -125,6 +116,8 @@ const realApi = {
     bearerFetch<UserResponse>('/v1/api/users', token, { method: 'POST', headers: { 'X-Id-Token': idToken } }),
   searchCases: (token: string) => bearerFetch<CaseSummary[]>('/v1/api/cases', token),
   searchCatalogue: (token: string) => bearerFetch<CatalogueCase[]>('/v1/api/catalogue/cases', token),
+  findCatalogueCase: (token: string, catalogueCaseId: string) =>
+    bearerFetch<CatalogueCaseDetail>(`/v1/api/catalogue/cases/${encodeURIComponent(catalogueCaseId)}`, token),
   /** Buying, for now: the API gives the user a copy (201), or answers 200 with the copy they already have. */
   createCase: (token: string, caseReference: string) =>
     bearerFetch<CaseCreated>('/v1/api/cases', token, { method: 'POST', body: { caseReference } }),
@@ -193,6 +186,7 @@ const previewApi: typeof realApi = {
   // A copy, like a real response: the preview purchase adds to the array in place.
   searchCases: async () => [...previewCases],
   searchCatalogue: async () => previewCatalogue,
+  findCatalogueCase: async (_token, catalogueCaseId) => previewFindCatalogueCase(catalogueCaseId),
   createCase: async (_token, caseReference) => previewBuyCase(caseReference),
   createInvestigation: async (_token, caseId) => previewInvestigation(caseId),
   registerLead: async (_token, investigationId) => previewMember(investigationId),

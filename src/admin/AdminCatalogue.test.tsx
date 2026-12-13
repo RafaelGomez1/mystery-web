@@ -423,6 +423,25 @@ describe('AdminCatalogue', () => {
     expect(screen.getByText(/No token/)).toBeInTheDocument()
   })
 
+  it('sends a pasted "Bearer …" token once and dates its expiry', async () => {
+    const seen: (string | null)[] = []
+    server.use(
+      http.get(`${LOCAL}/v1/api/catalogue/cases`, ({ request }) => {
+        seen.push(request.headers.get('Authorization'))
+        return HttpResponse.json([])
+      }),
+    )
+    const user = mount()
+    const jwt = (claims: unknown) => `h.${btoa(JSON.stringify(claims))}.s`
+    const later = jwt({ exp: Math.floor(Date.now() / 1000) + 3600 })
+    await user.type(token(), `Bearer ${later}`)
+    await waitFor(() => expect(seen.at(-1)).toBe(`Bearer ${later}`))
+    expect(screen.getByText(/^Expires /)).toBeInTheDocument()
+    await user.clear(token())
+    await user.type(token(), jwt({ exp: 1 }))
+    expect(screen.getByText(/^Expired /)).toBeInTheDocument()
+  })
+
   it('warns when the backend cannot be reached and offers the CORS setting', async () => {
     server.use(http.get(`${LOCAL}/v1/api/catalogue/cases`, () => HttpResponse.error()))
     const user = mount()

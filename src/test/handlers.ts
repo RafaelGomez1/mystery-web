@@ -4,6 +4,7 @@ import {
   previewBoard,
   previewCases,
   previewCatalogue,
+  previewCatalogueDetails,
   previewCharacters,
   previewInvestigation,
   previewInviteCode,
@@ -22,6 +23,10 @@ export const handlers = [
   http.post(url('/v1/api/users'), () => HttpResponse.json(previewUser)),
   http.get(url('/v1/api/cases'), () => HttpResponse.json(previewCases)),
   http.get(url('/v1/api/catalogue/cases'), () => HttpResponse.json(previewCatalogue)),
+  http.get(url('/v1/api/catalogue/cases/:id'), ({ params }) => {
+    const item = previewCatalogueDetails.find((c) => c.id === params.id)
+    return item ? HttpResponse.json(item) : apiError(404, 'CATALOGUE_CASE_NOT_FOUND')
+  }),
   http.post(url('/v1/api/cases'), () => HttpResponse.json({ id: 'b0000000-0000-4000-8000-000000000001' }, { status: 201 })),
   http.post(url('/v1/api/investigations'), async ({ request }) => {
     const { caseId } = (await request.json()) as { caseId: string }

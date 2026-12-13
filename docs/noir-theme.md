@@ -17,7 +17,7 @@ The noir values are the global defaults for the token names (`--c-*`, `--font-*`
 ## Principles
 
 - **Dark only.** No light scheme anywhere (`color-scheme: dark`, no `data-theme`).
-- **One accent per screen.** Yellow is the only colour that asks for an action. Red is the alarm and nothing else.
+- **One accent per screen.** Yellow is the only colour that asks for an action. Red is the alarm, and marks the hardest difficulty (Difícil); nothing else.
 - **One primary action per panel.** Everything else is secondary (bordered, no fill).
 - **Flat.** No shadows except on dialogs and lifted objects. Depth comes from the surface steps below and from 1px borders.
 - **Editorial type.** Big uppercase League Gothic titles, small uppercase mono labels, plain Atkinson for reading.
@@ -82,9 +82,11 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 **Archive sections (Lead Mis casos, Catálogo, case page).** `AppHeader` carries the two sections. From 760px they are text links after the brand; the current one has a 3px brass rule on the header's bottom edge. On a phone the same nav is a bottom tab bar like the desk's (icon + label, current tab brass with the 3px top rule); the case page drops it (`tabBar={false}`) because its "← Catálogo" back link and the buy bar own that space.
 
-**Catalogue folder (Lead Catálogo).** The case folder again: flat surface, a `--c-raised` mono tab holding the genre (no tab and four round corners when the catalogue sends none), the cover as the only desk object. Then the title, one line of facts (players, duration, difficulty: an icon each, the label for screen readers) and, under a dashed rule, the price in League Gothic or a brass mono "En tu archivo" with a check. The title link stretches over the folder; keyboard focus draws the 3px focus ring around the folder. One column on a phone, two from 760px.
+**Catalogue folder (Lead Catálogo).** The case folder again: flat surface, a `--c-raised` mono tab holding the genre (no tab and four round corners when the catalogue sends none), the cover as the only desk object. Then the title, one line of facts (players, duration, difficulty: an icon each, the label for screen readers; see **Fact levels**) and, under a dashed rule, the price in League Gothic or a brass mono "En tu archivo" with a check. The title link stretches over the folder; keyboard focus draws the 3px focus ring around the folder. One column on a phone, two from 760px.
 
-**Case page (Lead).** Masthead (red rule, League Gothic title, a raised mono genre chip), the cover large, the facts as a filing label (`<dl>`, two columns on a phone, one ruled column beside the cover from 760px, where the cover and label stay put while the page scrolls), the synopsis on a ruled `--c-sheet` sheet with ink text (a desk object: lifted, tilted -0.4deg from 760px; a phone shows the first paragraph until "Leer más"), a muted line on how the case is played, then the buy panel: price and the one yellow "Comprar", or once owned "En tu archivo", the purchase date and "Abrir expediente". On a phone the buy panel is a bar fixed at the foot. "Comprar" opens the confirm dialog (cover thumbnail, title, price, "Comprar por 16,99 €"; both buttons disabled while "Comprando…"). After a purchase a brass "Archivado" stamp with the date lands on the cover once (`--t-slow`, so reduced motion just shows it) and focus moves to "Abrir expediente".
+**Case page (Lead).** Masthead (red rule, League Gothic title, a raised mono genre chip), the cover large, the facts as a filing label (`<dl>`, levels as in **Fact levels**, two columns on a phone, one ruled column beside the cover from 760px, where the cover and label stay put while the page scrolls), the synopsis on a ruled `--c-sheet` sheet with ink text (a desk object: lifted, tilted -0.4deg from 760px; a phone shows the first paragraph until "Leer más"), a muted line on how the case is played, then the buy panel: price and the one yellow "Comprar", or once owned "En tu archivo", the purchase date and "Abrir expediente". On a phone the buy panel is a bar fixed at the foot. "Comprar" opens the confirm dialog (cover thumbnail, title, price, "Comprar por 16,99 €"; both buttons disabled while "Comprando…"). After a purchase a brass "Archivado" stamp with the date lands on the cover once (`--t-slow`, so reduced motion just shows it) and focus moves to "Abrir expediente".
+
+**Fact levels (Catálogo folders and the case page).** Difficulty and duration get louder as a case gets harder (`data-fact` + `data-level` 1–3, set by `facts()`). Difficulty: the bar glyph is a meter (`IconDifficultyMeter`, 2.5px stroke) whose bars fill to the level, empty bars in `--c-line`; Fácil muted, Media `--c-text`, Difícil bold `--c-string`, word and bars. An unknown difficulty code keeps the plain glyph and colour. Duration has no colour, only weight: under 90 min muted, up to 2 h plain, beyond bold with a `--c-text` clock (in the filing label, where every value is bold, short and mid drop to regular). The word always names the level, so colour is never the only signal.
 
  `--c-surface`, 1px `--c-line`, `--r-md`, no shadow. The status panel (loading, error, empty) is the template: centred, 2rem uppercase League Gothic title, muted text, **no flicker animation**. Error and empty show a brass icon (alarm colour for errors). Loading shows the fingerprint loader instead of an icon, on every surface.
 
@@ -153,7 +155,7 @@ Do:
 
 Don't:
 - Use paper fills, rotation, soft shadows or pill shapes on panels and dialogs.
-- Use red for decoration or for anything that is not an alarm.
+- Use red for decoration or for anything that is not an alarm (the one exception is the Difícil fact level).
 - Put a second yellow button in a panel.
 - Hard-code hex values or the legacy brown and brass (`#e0b95f`, Special Elite).
 - Show unrevealed hint or solution text on the Lead.

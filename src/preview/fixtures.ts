@@ -5,6 +5,7 @@ import type {
   CaseSummary,
   CaseCreated,
   CatalogueCase,
+  CatalogueCaseDetail,
   PhoneEntry,
   Character,
   Evidence,
@@ -30,24 +31,39 @@ function cover(accent: string, title: string, subtitle: string): string {
 }
 
 export const previewCases: CaseSummary[] = [
-  { id: '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed', caseReference: 'c1', title: 'El último tren a Chamartín', purchasedAt: '2026-11-21T18:30:00Z', coverUrl: cover('#e8c547', 'ÚLTIMO', 'TREN') },
-  { id: '2c1e7cde-ccfe-4c3e-8c6e-bc9e0cce5cfe', caseReference: 'c2', title: 'Veneno en el Teatro Real', purchasedAt: '2026-10-03T10:00:00Z', coverUrl: cover('#d4d4d4', 'VENENO', 'TEATRO REAL') },
-  { id: '3d2f8def-ddff-4d4f-9d7f-cdaf0ddf6dff', caseReference: 'c3', title: 'La herencia de los Villaverde', purchasedAt: '2026-08-14T09:15:00Z', coverUrl: cover('#a3a3a3', 'LA HERENCIA', 'VILLAVERDE') },
+  { id: '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed', caseReference: 'c1', title: 'El último tren a Chamartín', genre: 'MISSING_PERSON', durationMinutes: 90, purchasedAt: '2026-11-21T18:30:00Z', coverUrl: cover('#e8c547', 'ÚLTIMO', 'TREN') },
+  { id: '2c1e7cde-ccfe-4c3e-8c6e-bc9e0cce5cfe', caseReference: 'c2', title: 'Veneno en el Teatro Real', genre: 'MURDER', durationMinutes: 120, purchasedAt: '2026-10-03T10:00:00Z', coverUrl: cover('#d4d4d4', 'VENENO', 'TEATRO REAL') },
+  { id: '3d2f8def-ddff-4d4f-9d7f-cdaf0ddf6dff', caseReference: 'c3', title: 'La herencia de los Villaverde', genre: 'THEFT', durationMinutes: 120, purchasedAt: '2026-08-14T09:15:00Z', coverUrl: cover('#a3a3a3', 'LA HERENCIA', 'VILLAVERDE') },
 ]
 
 const SYNOPSIS_TRAIN =
   'Madrid, diciembre de 1961. El expreso nocturno de Irún llega a Chamartín con un vagón cama cerrado por dentro y un pasajero que ya no respira. El revisor jura que nadie entró ni salió en toda la noche.\n\n' +
   'Tenéis hasta que el tren vuelva a salir para reconstruir el viaje: quién subió en Ávila, quién cambió de compartimento y qué llevaba la maleta que nadie reclama.'
 
-/** The live catalogue. `c1` and `c2` are already in the Lead's archive (`previewCases`). */
-export const previewCatalogue: CatalogueCase[] = [
-  { id: 'a1000000-0000-4000-8000-000000000001', caseReference: 'c1', title: 'El último tren a Chamartín', price: { amountMinor: 1299, currency: 'EUR' }, coverUrl: cover('#e8c547', 'ÚLTIMO', 'TREN'), genre: 'Misterio de época', players: { min: 3, max: 6 }, durationMinutes: 90, difficulty: 'Fácil', synopsis: SYNOPSIS_TRAIN },
-  { id: 'a1000000-0000-4000-8000-000000000002', caseReference: 'c2', title: 'Veneno en el Teatro Real', price: { amountMinor: 1499, currency: 'EUR' }, coverUrl: cover('#d4d4d4', 'VENENO', 'TEATRO REAL'), genre: 'Misterio clásico', players: { min: 4, max: 8 }, durationMinutes: 120, difficulty: 'Media', synopsis: 'La noche del estreno, la soprano cae fulminada en el segundo acto. En el camerino hay seis tazas de té y una sola nota sin firmar.' },
-  { id: 'a1000000-0000-4000-8000-000000000004', caseReference: 'NBLA0451', title: 'Niebla en el puerto', price: { amountMinor: 1699, currency: 'EUR' }, coverUrl: cover('#7a8a90', 'NIEBLA', 'EN EL PUERTO'), genre: 'Noir', players: { min: 4, max: 6 }, durationMinutes: 150, difficulty: 'Difícil', synopsis: 'Vigo, noviembre de 1954. La sirena del muelle de Bouzas suena a las tres de la madrugada y, cuando la niebla se levanta, el capataz Anselmo Ferreira aparece flotando junto a la grúa número cuatro. El parte oficial habla de un accidente. Su hija no se lo cree.\n\nTenéis una noche para reconstruir lo que pasó entre la taberna, la lonja y el carguero «Santa Comba», que zarpa al amanecer. Seis personas tenían motivos y casi todas mienten por algo más pequeño que un asesinato.\n\nUn caso largo, con muchas pistas cruzadas, para grupos que disfrutan atando cabos.' },
-  { id: 'a1000000-0000-4000-8000-000000000005', caseReference: 'HB313XQ7', title: 'Habitación 313', price: { amountMinor: 1499, currency: 'EUR' }, coverUrl: cover('#b8954a', 'HABITACIÓN', '313'), genre: 'Suspense', players: { min: 3, max: 5 }, durationMinutes: 120, difficulty: 'Media', synopsis: 'Un hotel de carretera, una tormenta y una habitación que el recepcionista asegura que lleva años cerrada.' },
-  // A case that only has what the API sends today: no cover, genre, facts or synopsis.
-  { id: 'a1000000-0000-4000-8000-000000000006', caseReference: 'TLNU8832', title: 'Telón: la última función', price: { amountMinor: 1699, currency: 'EUR' } },
+/** The live catalogue as each case's own endpoint sends it. `c1` and `c2` are already in the Lead's archive (`previewCases`). */
+export const previewCatalogueDetails: CatalogueCaseDetail[] = [
+  { id: 'a1000000-0000-4000-8000-000000000001', caseReference: 'c1', title: 'El último tren a Chamartín', price: { amountMinor: 1299, currency: 'EUR' }, coverUrl: cover('#e8c547', 'ÚLTIMO', 'TREN'), genre: 'MISSING_PERSON', players: { min: 3, max: 6 }, durationMinutes: 90, difficulty: 'EASY', synopsis: SYNOPSIS_TRAIN },
+  { id: 'a1000000-0000-4000-8000-000000000002', caseReference: 'c2', title: 'Veneno en el Teatro Real', price: { amountMinor: 1499, currency: 'EUR' }, coverUrl: cover('#d4d4d4', 'VENENO', 'TEATRO REAL'), genre: 'MURDER', players: { min: 4, max: 8 }, durationMinutes: 120, difficulty: 'MEDIUM', synopsis: 'La noche del estreno, la soprano cae fulminada en el segundo acto. En el camerino hay seis tazas de té y una sola nota sin firmar.' },
+  { id: 'a1000000-0000-4000-8000-000000000004', caseReference: 'NBLA0451', title: 'Niebla en el puerto', price: { amountMinor: 1699, currency: 'EUR' }, coverUrl: cover('#7a8a90', 'NIEBLA', 'EN EL PUERTO'), genre: 'MURDER', players: { min: 4, max: 6 }, durationMinutes: 150, difficulty: 'HARD', synopsis: 'Vigo, noviembre de 1954. La sirena del muelle de Bouzas suena a las tres de la madrugada y, cuando la niebla se levanta, el capataz Anselmo Ferreira aparece flotando junto a la grúa número cuatro. El parte oficial habla de un accidente. Su hija no se lo cree.\n\nTenéis una noche para reconstruir lo que pasó entre la taberna, la lonja y el carguero «Santa Comba», que zarpa al amanecer. Seis personas tenían motivos y casi todas mienten por algo más pequeño que un asesinato.\n\nUn caso largo, con muchas pistas cruzadas, para grupos que disfrutan atando cabos.' },
+  { id: 'a1000000-0000-4000-8000-000000000005', caseReference: 'HB313XQ7', title: 'Habitación 313', price: { amountMinor: 1499, currency: 'EUR' }, coverUrl: cover('#b8954a', 'HABITACIÓN', '313'), genre: 'KIDNAPPING', players: { min: 3, max: 5 }, durationMinutes: 120, difficulty: 'MEDIUM', synopsis: 'Un hotel de carretera, una tormenta y una habitación que el recepcionista asegura que lleva años cerrada.' },
+  // A case whose cover has not been uploaded (an empty URL) and without a synopsis yet.
+  { id: 'a1000000-0000-4000-8000-000000000006', caseReference: 'TLNU8832', title: 'Telón: la última función', price: { amountMinor: 1699, currency: 'EUR' }, coverUrl: '', genre: 'THEFT', players: { min: 3, max: 6 }, durationMinutes: 90, difficulty: 'MEDIUM', synopsis: '' },
 ]
+
+/** The live catalogue as the list sends it: every case without its synopsis. */
+export const previewCatalogue: CatalogueCase[] = previewCatalogueDetails.map(({ synopsis: _synopsis, ...summary }) => {
+  void _synopsis
+  return summary
+})
+
+/** Preview detail read: a case that is not live is `404`, like the API. */
+export function previewFindCatalogueCase(catalogueCaseId: string): CatalogueCaseDetail {
+  const item = previewCatalogueDetails.find((c) => c.id === catalogueCaseId)
+  if (!item) throw new ApiError(404, 'CATALOGUE_CASE_NOT_FOUND')
+  return item
+}
+
+
 
 /** Preview purchase: adds a copy to the archive the first time, like the API. */
 export function previewBuyCase(caseReference: string): CaseCreated {
@@ -56,7 +72,7 @@ export function previewBuyCase(caseReference: string): CaseCreated {
   const item = previewCatalogue.find((c) => c.caseReference === caseReference)
   if (!item) throw new ApiError(404, 'CATALOGUE_CASE_NOT_FOUND')
   const id = `b${previewCases.length}000000-0000-4000-8000-${caseReference.padStart(12, '0').slice(-12).toLowerCase()}`
-  previewCases.unshift({ id, caseReference, title: item.title, purchasedAt: new Date().toISOString(), coverUrl: item.coverUrl ?? '' })
+  previewCases.unshift({ id, caseReference, title: item.title, genre: item.genre, durationMinutes: item.durationMinutes, purchasedAt: new Date().toISOString(), coverUrl: item.coverUrl })
   return { id }
 }
 

@@ -10,14 +10,19 @@ type Props = {
   token: string
   onToken: (token: string) => void
   scopes: string[]
+  /** The token's `exp`, in ms, when it carries one. */
+  expiresAt: number | null
+  /** The moment the expiry is compared with (when the token was entered). */
+  checkedAt: number
   reach: 'checking' | 'up' | 'down' | 'invalid'
   isLocal: boolean
 }
 
 const LAMP: Record<Props['reach'], string> = { checking: 'Checking…', up: 'Connected', down: 'Unreachable', invalid: 'Invalid URL' }
+const EXPIRY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const REQUIRED = ['catalogue:create', 'catalogue:publish']
 
-export function ConnectionBar({ target, onTarget, token, onToken, scopes, reach, isLocal }: Props) {
+export function ConnectionBar({ target, onTarget, token, onToken, scopes, expiresAt, checkedAt, reach, isLocal }: Props) {
   const [shown, setShown] = useState(false)
   const [open, setOpen] = useState(false)
   const hasToken = token.trim() !== ''
@@ -97,12 +102,22 @@ export function ConnectionBar({ target, onTarget, token, onToken, scopes, reach,
           </div>
           <div className="adm-scopes">
             {hasToken ? (
-              REQUIRED.map((scope) => (
-                <span key={scope} className={`adm-chip ${scopes.includes(scope) ? 'adm-chip--ok' : 'adm-chip--miss'}`}>
-                  {scopes.includes(scope) ? <Check className="adm-icon adm-icon--sm" aria-label="granted" /> : <X className="adm-icon adm-icon--sm" aria-label="not in the token" />}
-                  {scope}
-                </span>
-              ))
+              <>
+                {REQUIRED.map((scope) => (
+                  <span key={scope} className={`adm-chip ${scopes.includes(scope) ? 'adm-chip--ok' : 'adm-chip--miss'}`}>
+                    {scopes.includes(scope) ? <Check className="adm-icon adm-icon--sm" aria-label="granted" /> : <X className="adm-icon adm-icon--sm" aria-label="not in the token" />}
+                    {scope}
+                  </span>
+                ))}
+                {expiresAt === null ? null : expiresAt <= checkedAt ? (
+                  <span className="adm-chip adm-chip--miss">
+                    <X className="adm-icon adm-icon--sm" aria-hidden="true" />
+                    Expired {EXPIRY.format(expiresAt)}
+                  </span>
+                ) : (
+                  <span className="adm-chip">Expires {EXPIRY.format(expiresAt)}</span>
+                )}
+              </>
             ) : (
               <span className="adm-chip adm-chip--miss">No token · listing, create, publish and delete are off</span>
             )}

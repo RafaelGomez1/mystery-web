@@ -66,7 +66,7 @@ export default function App() {
                 <Route element={<LeadLayout />}>
                   <Route index element={<CaseList />} />
                   <Route path="catalogo" element={<Catalogue />} />
-                  <Route path="catalogo/:caseReference" element={<CatalogueCase />} />
+                  <Route path="catalogo/:catalogueCaseId" element={<CatalogueCase />} />
                   <Route path=":investigationId" element={<Desk />} />
                 </Route>
               </Route>

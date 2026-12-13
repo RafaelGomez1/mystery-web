@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dificultad y duración: ahora vs propuesta</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<style>
+  body { margin: 0; padding: var(--s-5); background: #050505; color: var(--c-text); font-family: var(--font-sans); }
+  h1 { margin: 0 0 var(--s-2); font: 400 2rem/1 var(--font-display); text-transform: uppercase; }
+  p { max-width: 70ch; color: var(--c-text-muted); }
+  h2 { margin: var(--s-6) 0 var(--s-3); font: 700 var(--fs-xs)/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-muted); }
+  h2 b { color: var(--c-brass); }
+  .row { display: flex; gap: var(--s-5); flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: var(--s-2); font: 700 0.75rem/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  figcaption small { display: block; font-weight: 400; color: var(--c-text-muted); }
+  iframe { display: block; border: 1px solid var(--c-line); background: var(--c-desk); }
+</style>
+</head>
+<body>
+<h1>Dificultad y duración: ahora vs propuesta</h1>
+<p>La dificultad pasa a ser un medidor de 1 a 3 barras: Fácil en gris apagado, Media en texto normal, Difícil en rojo y negrita. La duración solo cambia de peso: menos de 90 min apagada, hasta 2 h normal, más de 2 h en negrita. El amarillo sigue siendo solo para «Comprar».</p>
+
+<h2>Catálogo · teléfono · <b>375×812</b></h2>
+<div class="row">
+  <figure><figcaption>Ahora</figcaption><iframe src="dificultad.html?v=now&screen=catalogo" width="375" height="812"></iframe></figure>
+  <figure><figcaption>Propuesta</figcaption><iframe src="dificultad.html?v=new&screen=catalogo" width="375" height="812"></iframe></figure>
+</div>
+
+<h2>Ficha · teléfono · <b>375×812</b> (desplazada hasta la etiqueta)</h2>
+<div class="row">
+  <figure><figcaption>Ahora · Difícil<small>~2 h 30</small></figcaption><iframe class="to-label" src="dificultad.html?v=now&screen=ficha&case=2" width="375" height="812"></iframe></figure>
+  <figure><figcaption>Propuesta · Fácil<small>~60 min</small></figcaption><iframe class="to-label" src="dificultad.html?v=new&screen=ficha&case=0" width="375" height="812"></iframe></figure>
+  <figure><figcaption>Propuesta · Media<small>~2 h</small></figcaption><iframe class="to-label" src="dificultad.html?v=new&screen=ficha&case=1" width="375" height="812"></iframe></figure>
+  <figure><figcaption>Propuesta · Difícil<small>~2 h 30</small></figcaption><iframe class="to-label" src="dificultad.html?v=new&screen=ficha&case=2" width="375" height="812"></iframe></figure>
+</div>
+
+<h2>Catálogo · portátil · <b>1280×720</b></h2>
+<div class="row">
+  <figure><figcaption>Ahora</figcaption><iframe src="dificultad.html?v=now&screen=catalogo" width="1280" height="720"></iframe></figure>
+  <figure><figcaption>Propuesta</figcaption><iframe src="dificultad.html?v=new&screen=catalogo" width="1280" height="720"></iframe></figure>
+</div>
+
+<h2>Ficha · portátil · <b>1280×720</b></h2>
+<div class="row">
+  <figure><figcaption>Ahora · Difícil</figcaption><iframe src="dificultad.html?v=now&screen=ficha&case=2" width="1280" height="720"></iframe></figure>
+  <figure><figcaption>Propuesta · Difícil</figcaption><iframe src="dificultad.html?v=new&screen=ficha&case=2" width="1280" height="720"></iframe></figure>
+  <figure><figcaption>Propuesta · Fácil</figcaption><iframe src="dificultad.html?v=new&screen=ficha&case=0" width="1280" height="720"></iframe></figure>
+</div>
+
+<script>
+  // Phone case pages: scroll each frame to its filing label, under the cover.
+  for (const f of document.querySelectorAll('iframe.to-label')) {
+    // Scroll inside the frame only (scrollIntoView would scroll this page too).
+    f.addEventListener('load', () => {
+      const doc = f.contentDocument
+      const label = doc.querySelector('.ficha-label')
+      if (label) doc.scrollingElement.scrollTop = label.getBoundingClientRect().top + doc.scrollingElement.scrollTop - 220
+    })
+  }
+</script>
+</body>
+</html>

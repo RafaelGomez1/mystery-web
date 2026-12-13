@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * List the live catalogue cases.
-         * @description Returns the catalogue cases that are live, with their price. Drafts and deleted cases are not listed. A catalogue without live cases gives an empty list.
+         * @description Returns the catalogue cases that are live, with their price. Drafts and deleted cases are not listed. A catalogue without live cases gives an empty list. Each summary carries `coverUrl`, a signed URL the cover can be downloaded from; it expires after 4 hours.
          */
         get: operations["searchCatalogueCases"];
         put?: never;
@@ -55,7 +55,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Get a live catalogue case.
+         * @description Returns the public sheet of a live catalogue case: price, genre, difficulty, players, estimated duration and synopsis, plus `coverUrl`, a signed URL the cover can be downloaded from; it expires after 4 hours. It never carries stages, solutions, the culprit or characters. A draft, a deleted or an unknown catalogue case is `404`.
+         */
+        get: operations["findCatalogueCase"];
         put?: never;
         post?: never;
         /**
@@ -682,6 +686,57 @@ export interface components {
             caseReference: string;
             title: string;
             price: components["schemas"]["PriceResponse"];
+            /** @description One of `MURDER`, `KIDNAPPING`, `MISSING_PERSON`, `THEFT`. */
+            genre: string;
+            /** @description One of `EASY`, `MEDIUM`, `HARD`. */
+            difficulty: string;
+            players: components["schemas"]["PlayersResponse"];
+            /**
+             * Format: int32
+             * @description Estimated duration in minutes.
+             */
+            durationMinutes: number;
+            /** @description Signed URL of the cover image (image/png). It expires after 4 hours and is signed again on every read. */
+            coverUrl: string;
+        };
+        CatalogueCaseDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            /** @description Public id of the case (8 characters, `A-Z` and `0-9`). */
+            caseReference: string;
+            title: string;
+            price: components["schemas"]["PriceResponse"];
+            /** @description One of `MURDER`, `KIDNAPPING`, `MISSING_PERSON`, `THEFT`. */
+            genre: string;
+            /** @description One of `EASY`, `MEDIUM`, `HARD`. */
+            difficulty: string;
+            players: components["schemas"]["PlayersResponse"];
+            /**
+             * Format: int32
+             * @description Estimated duration in minutes.
+             */
+            durationMinutes: number;
+            synopsis: string;
+            /** @description Signed URL of the cover image (image/png). It expires after 4 hours and is signed again on every read. */
+            coverUrl: string;
+        };
+        PlayersResponse: {
+            /** Format: int32 */
+            min: number;
+            /** Format: int32 */
+            max: number;
+        };
+        PlayersRequest: {
+            /**
+             * Format: int32
+             * @description Fewest players, at least 1. Validated by the domain.
+             */
+            min: number;
+            /**
+             * Format: int32
+             * @description Most players, at least `min` and at most 12. Validated by the domain.
+             */
+            max: number;
         };
         PriceResponse: {
             /**
@@ -698,6 +753,13 @@ export interface components {
             /** @description Public id of the catalogue case this one is a copy of (8 characters, `A-Z` and `0-9`). */
             caseReference: string;
             title: string;
+            /** @description One of `MURDER`, `KIDNAPPING`, `MISSING_PERSON`, `THEFT`. */
+            genre: string;
+            /**
+             * Format: int32
+             * @description Estimated duration in minutes.
+             */
+            durationMinutes: number;
             /** Format: date-time */
             purchasedAt: string;
             /** @description Signed URL of the cover image (image/png). It expires after 4 hours and is signed again on every read. */
@@ -716,6 +778,18 @@ export interface components {
         CreateCatalogueCaseRequest: {
             title: string;
             price: components["schemas"]["PriceRequest"];
+            /** @description One of `MURDER`, `KIDNAPPING`, `MISSING_PERSON`, `THEFT`. Validated by the domain. */
+            genre: string;
+            /** @description One of `EASY`, `MEDIUM`, `HARD`. Validated by the domain. */
+            difficulty: string;
+            players: components["schemas"]["PlayersRequest"];
+            /**
+             * Format: int32
+             * @description Estimated duration in minutes, from 1 to 1440. Validated by the domain.
+             */
+            durationMinutes: number;
+            /** @description Public teaser of the case, 1 to 2000 characters after trimming. It must not reveal the culprit. Validated by the domain. */
+            synopsis: string;
             stages: components["schemas"]["CaseStageRequest"][];
             characters: components["schemas"]["CaseCharacterRequest"][];
             phoneEvents: components["schemas"]["CasePhoneEventRequest"][];
@@ -1487,7 +1561,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
+            /** @description The token is not the admin token or does not carry the scope the operation requires (`FORBIDDEN`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1516,6 +1590,74 @@ export interface operations {
             };
             /** @description The case breaks a rule (`CatalogueCaseErrorResponse`): `CASE_WITHOUT_STAGES`, `CASE_WITHOUT_CHARACTERS`, `CASE_WITHOUT_CULPRIT_SELECTION`, `DUPLICATE_STAGE_ID`, `DUPLICATE_STAGE_NUMBER`, `STAGE_NUMBERS_NOT_CONSECUTIVE`, `DUPLICATE_CHARACTER_ID`, `DUPLICATE_HINT_ID`, `DUPLICATE_HINT_NUMBER`, `HINT_NUMBERS_NOT_CONSECUTIVE`, `DUPLICATE_EVIDENCE_ID`, `DUPLICATE_PHONE_EVENT_ID`, `CULPRIT_SELECTION_NOT_ON_LAST_STAGE`, `CULPRIT_NOT_A_CHARACTER`, `PHONE_EVENT_REFERENCES_UNKNOWN_STAGE`, `PHONE_EVENT_REFERENCES_UNKNOWN_HINT` or `PHONE_EVENT_REFERENCES_UNKNOWN_CHARACTER`. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    findCatalogueCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier (UUID) of the catalogue case. Validated by the domain. */
+                catalogueCaseId: components["parameters"]["CatalogueCaseIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The live catalogue case. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseDetailResponse"];
+                };
+            };
+            /** @description The catalogue case id is not a UUID (`INVALID_CATALOGUE_CASE_ID`, `CatalogueCaseErrorResponse`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseErrorResponse"];
+                };
+            };
+            /** @description The access token is missing, expired or not accepted (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The catalogue case is not live or does not exist (`CATALOGUE_CASE_NOT_FOUND`, `CatalogueCaseErrorResponse`). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1571,7 +1713,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
+            /** @description The token is not the admin token or does not carry the scope the operation requires (`FORBIDDEN`). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1637,7 +1779,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
+            /** @description The token is not the admin token or does not carry the scope the operation requires (`FORBIDDEN`). */
             403: {
                 headers: {
                     [name: string]: unknown;

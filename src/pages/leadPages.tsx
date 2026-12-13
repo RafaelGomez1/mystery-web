@@ -41,7 +41,7 @@ export const loadCatalogueCase = shared(() => import('./CatalogueCase'))
 
 /**
  * The page module a Lead path renders: the case list on `/lead`, the catalogue on `/lead/catalogo`, a case page on
- * `/lead/catalogo/:caseReference` and the desk on `/lead/:investigationId`.
+ * `/lead/catalogo/:catalogueCaseId` and the desk on `/lead/:investigationId`.
  */
 export function loadLeadPage(pathname: string) {
   const path = pathname.replace(/\/+$/, '')

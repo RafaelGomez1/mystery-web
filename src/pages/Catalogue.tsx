@@ -11,7 +11,7 @@ import { CaseRoom } from '../components/CaseRoom'
 import { IconCheck, IconNext } from '../components/Icons'
 import { StatusPanel } from '../components/StatusPanel'
 import { CaseFacts } from './CaseFacts'
-import { formatPrice } from './catalogueFormat'
+import { formatPrice, genreLabel } from './catalogueFormat'
 
 /** How long the catalogue may load before offering a retry. */
 const SLOW_MS = 8_000
@@ -21,11 +21,11 @@ function CatalogueFolder({ item, owned, eager }: { item: CatalogueCase; owned: b
   const { t, i18n } = useTranslation()
   return (
     <li className={`cat-folder${item.genre ? '' : ' cat-folder--untabbed'}`}>
-      {item.genre && <span className="cat-folder__tab">{item.genre}</span>}
+      {item.genre && <span className="cat-folder__tab">{genreLabel(item.genre, t)}</span>}
       <CaseCover title={item.title} url={item.coverUrl} eager={eager} />
       <div className="cat-folder__body">
         <h2 className="cat-folder__title">
-          <Link className="cat-folder__link" to={`/lead/catalogo/${encodeURIComponent(item.caseReference)}`}>
+          <Link className="cat-folder__link" to={`/lead/catalogo/${encodeURIComponent(item.id)}`}>
             {item.title}
           </Link>
         </h2>
