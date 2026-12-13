@@ -55,7 +55,7 @@ export function durationLevel(minutes: number): FactLevel {
 }
 
 /** The practical facts a group decides on, in a fixed order; a fact the catalogue does not send is left out. */
-export function facts(item: CatalogueCase, t: TFunction): Fact[] {
+export function facts(item: Partial<Pick<CatalogueCase, 'players' | 'durationMinutes' | 'difficulty'>>, t: TFunction): Fact[] {
   const rows: Fact[] = []
   if (item.players) rows.push({ key: 'players', label: t('catalogue.players'), value: formatPlayers(item.players, t) })
   if (item.durationMinutes) {

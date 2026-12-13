@@ -2811,6 +2811,7 @@ components:
       required:
         - id
         - caseReference
+        - catalogueCaseId
         - title
         - genre
         - durationMinutes
@@ -2823,6 +2824,10 @@ components:
         caseReference:
           type: string
           description: Public id of the catalogue case this one is a copy of (8 characters, `A-Z` and `0-9`).
+        catalogueCaseId:
+          type: string
+          format: uuid
+          description: Id of the catalogue case this one is a copy of.
         title:
           type: string
         genre:

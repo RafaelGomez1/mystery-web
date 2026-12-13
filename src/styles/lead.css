@@ -171,6 +171,8 @@
 .lead .case:has(.btn:not(:disabled)):hover { cursor: pointer; border-color: var(--c-line); }
 .lead .case:has(.btn:focus-visible) { border-color: var(--c-brass); }
 .lead .case__actions { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s-3); }
+.lead .case__details { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-2); color: var(--c-text-muted); font: 700 var(--fs-sm)/1 var(--font-sans); text-decoration: underline; text-decoration-color: var(--c-line); text-underline-offset: 3px; white-space: nowrap; }
+.lead .case__details:hover { color: var(--c-text); text-decoration-color: currentColor; }
 .lead .case .btn { flex: 1; justify-content: center; }
 .lead .case .btn::after { content: ''; position: absolute; inset: 0; }
 /* Above the folder's hit area, so the case page stays reachable. */
@@ -185,6 +187,7 @@
   .lead .case__cover { border-width: 6px; border-bottom-width: 22px; }
   .lead .case__title { font-size: 1.75rem; }
   .lead .case__actions { grid-column: auto; flex-direction: column; align-items: stretch; gap: var(--s-2); }
+  .lead .case__details { justify-content: center; }
 }
 @media (min-width: 1024px) {
   .lead .case-room .app-header { padding-inline: max(var(--s-6), calc((100% - 64rem) / 2 + var(--s-6))); }

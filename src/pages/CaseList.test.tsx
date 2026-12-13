@@ -105,10 +105,10 @@ describe('CaseList', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/lead/catalogo')
   })
 
-  it('has no link to the catalogue page: a copy does not carry its catalogue case id', async () => {
+  it('links each case to its page in the catalogue by its catalogue case id', async () => {
     renderList()
-    await screen.findByRole('heading', { name: 'Mis casos' })
-    expect(screen.queryByRole('link', { name: /Ver ficha/ })).not.toBeInTheDocument()
+    const link = await screen.findByRole('link', { name: `Ver ficha de ${previewCases[0].title}` })
+    expect(link).toHaveAttribute('href', `/lead/catalogo/${previewCases[0].catalogueCaseId}`)
   })
 
   it('names both sections in the header, Mis casos as the current one', async () => {

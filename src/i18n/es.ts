@@ -62,6 +62,8 @@ export const es = {
     number: 'Caso Nº\u00a0{{number}}',
     purchasedLabel: 'Adquirido',
     open: 'Abrir expediente',
+    details: 'Ver ficha',
+    detailsLabel: 'Ver ficha de {{title}}',
     browseCatalogue: 'Ver el catálogo',
     opening: 'Abriendo…',
     coverAlt: 'Portada de {{title}}',

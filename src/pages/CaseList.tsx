@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import type { CaseSummary } from '../api/client'
 import { useCases } from '../api/hooks'
 import { useStalled } from '../auth/useStalled'
@@ -64,6 +64,13 @@ function CaseCard({
         >
           {busy ? t('cases.opening') : t('cases.open')}
         </button>
+        <Link
+          className="case__details"
+          to={`/lead/catalogo/${encodeURIComponent(item.catalogueCaseId)}`}
+          aria-label={t('cases.detailsLabel', { title: item.title })}
+        >
+          {t('cases.details')}
+        </Link>
       </div>
     </li>
   )
