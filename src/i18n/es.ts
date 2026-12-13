@@ -13,7 +13,7 @@ export const es = {
     title: 'Identifíquese',
     lead: 'Solo personal autorizado.',
     google: 'Continuar con Google',
-    starting: 'Abriendo la puerta…',
+    starting: 'Tomando tu huella…',
     notConfigured: 'Comisaría cerrada. Vuelve en un rato.',
     failed: 'No te tenemos fichado. Prueba otra vez.',
     stalled: 'La ventana de Google no se ha abierto. Pulsa otra vez.',

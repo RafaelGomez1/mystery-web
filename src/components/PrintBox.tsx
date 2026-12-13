@@ -8,8 +8,9 @@ import { buildPrint, FINGER } from './fingerprint'
  * - `match`: scan plus blinking marks on ridge endings (sign-in: compared against the archive).
  * - `identified`: the print goes brass, the marks lock and the stamp lands.
  * - `frozen`: the wait ran past its limit; the print dims and stops.
+ * - `blank`: no print taken yet, only its ghost (sign-in, before the Lead presses Google).
  */
-export type PrintMode = 'scan' | 'draw' | 'match' | 'identified' | 'frozen'
+export type PrintMode = 'scan' | 'draw' | 'match' | 'identified' | 'frozen' | 'blank'
 
 const PRINT = buildPrint()
 /** A remount within this window (one loader handing over to the next) continues the print instead of redrawing it. */
@@ -21,12 +22,14 @@ export function PrintBox({ mode }: { mode: PrintMode }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   const clipId = useId()
+  // A blank print (sign-in) has nothing to continue: when it is taken later, it must draw from the start.
+  const blankAtMount = useRef(mode === 'blank')
 
   // Loaders follow each other across routes (callback -> gate, page download -> its data), so this remounts. Offset
   // the animations by the time already spent so the print keeps drawing where it left off.
   useLayoutEffect(() => {
     const now = performance.now()
-    if (now - clock.leftAt > CONTINUE_MS) clock.start = now
+    if (blankAtMount.current || now - clock.leftAt > CONTINUE_MS) clock.start = now
     ref.current?.style.setProperty('--elapsed', `${Math.round(now - clock.start)}ms`)
     return () => {
       clock.leftAt = performance.now()

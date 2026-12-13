@@ -1,5 +1,7 @@
 # Design brief: sign-in, "La puerta del archivo"
 
+> Superseded by `docs/design-brief-lead-signin-ficha.md` (the blank card). `ArchiveDoor` was removed; kept for history.
+
 Replaces the manila dossier on `/signin`. Approved mockup: `docs/mockups/lead/acceso-v4-puerta.html` (side by side at phone and laptop size in `acceso-v4-compare.html`). Theme: `docs/noir-theme.md`. Copy: `docs/copy-noir.md`.
 
 ## 1. Job and audience

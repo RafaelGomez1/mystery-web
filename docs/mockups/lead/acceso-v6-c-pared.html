@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acceso v6 · C · Puerta y pared del caso</title>
+<link rel="stylesheet" href="acceso-v4.css?v=6">
+<link rel="stylesheet" href="acceso-v6.css?v=6">
+<style>
+
+.group { position: absolute; inset: 0; left: 50%; width: 1220px; translate: -50% 0; }
+.board { left: 0; top: 70px; }
+.door { --door-w: 440px; --glass-h: 44%; left: 432px; }
+.rail { min-height: 136px; }
+.sign h1 { --sign-size: 3.8rem; }
+.cabinets { position: absolute; right: 0; bottom: 0; display: flex; gap: 6px; align-items: flex-end; }
+.cabinet { width: 150px; padding: 8px 8px 0; display: grid; gap: 7px; background: var(--noise), linear-gradient(90deg, #2a2c2a, #353735 30%, #2c2e2c 80%, #222422);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 14px 30px rgb(0 0 0 / .6); }
+.drawer { position: relative; height: 92px; background: linear-gradient(180deg, #343634, #2a2c2a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), inset 0 -2px 0 rgb(0 0 0 / .45), 0 0 0 1px #161716; }
+.drawer .lbl { position: absolute; left: 50%; top: 16px; translate: -50% 0; width: 64px; height: 20px; display: grid; place-items: center;
+  font: 500 9px/1 var(--font-mono); color: var(--ink); background: linear-gradient(#e9e3d4, #d9d2c0); box-shadow: 0 0 0 2px #7d807f, 0 0 0 3px #2a2a2a; }
+.drawer .pull { position: absolute; left: 50%; top: 48px; translate: -50% 0; width: 54px; height: 12px; border-radius: 0 0 6px 6px;
+  background: linear-gradient(#c9cbcc, #6f7273); box-shadow: 0 3px 4px rgb(0 0 0 / .6); }
+.drawer:nth-child(2) { translate: 0 -2px; }
+.stack { position: absolute; display: flex; flex-direction: column; align-items: center; }
+.box { position: relative; background: var(--noise), linear-gradient(180deg, #4a4740, #3a3832); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 4px 8px rgb(0 0 0 / .5), 0 0 0 1px #1d1c19; }
+.box span { position: absolute; left: 12px; top: 50%; translate: 0 -50%; padding: 4px 8px; font: 500 10px/1 var(--font-mono); letter-spacing: .04em; color: var(--ink); background: #e4ddca; }
+.lamp-desk { position: absolute; }
+.scene { --light-x: 50%; }
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="man" viewBox="0 0 300 640">
+      <path fill-rule="evenodd" d="M150 30 C166 30 182 31 188 35 C191 37 190 41 186 45 L177 56 L178 62 C182 64 182 68 178 70 C175 72 172 73 169 73 C172 76 174 80 174 84 C177 84 179 88 178 93 C177 98 175 99 172 99 C171 106 167 112 161 115 L164 126 C175 130 192 135 208 141 C218 145 224 155 225 168 C230 196 252 226 268 244 C274 251 272 264 262 268 C246 274 226 282 212 287 C206 289 200 288 197 286 L197 293 C204 294 206 308 199 311 C198 318 198 326 197 336 C198 380 202 430 205 480 C208 540 214 580 218 605 C228 606 237 612 236 621 C236 627 231 630 222 630 L192 630 C188 630 186 627 187 622 L188 606 C184 570 174 520 168 480 C162 430 157 380 153 352 C152 344 148 344 147 352 C143 380 138 430 132 480 C126 520 116 570 112 606 L113 622 C114 627 112 630 108 630 L78 630 C69 630 64 627 64 621 C64 612 72 606 82 605 C86 580 92 540 95 480 C98 430 102 380 103 336 C102 330 101 322 100 316 C92 318 86 312 87 300 C88 292 94 290 101 291 L103 286 C100 288 94 289 88 287 C74 282 54 274 38 268 C28 264 26 251 32 244 C48 226 70 196 75 168 C76 155 82 145 92 141 C108 135 125 130 136 126 L139 115 C133 112 129 106 128 99 C125 99 123 98 122 93 C121 88 123 84 126 84 C126 80 128 76 131 73 C128 73 125 72 122 70 C118 68 118 64 122 62 L123 56 L114 45 C110 41 109 37 112 35 C118 31 134 30 150 30 Z M194 196 C206 214 224 232 240 246 C230 254 216 264 206 272 C201 250 197 224 194 196 Z M106 196 C94 214 76 232 60 246 C70 254 84 264 94 272 C99 250 103 224 106 196 Z"/>
+    </symbol>
+<linearGradient id="ni-plate" x1="0" x2="1">
+      <stop offset="0" stop-color="#55585b"/><stop offset=".2" stop-color="#cfd1d3"/><stop offset=".48" stop-color="#8f9295"/><stop offset=".82" stop-color="#4c4f52"/><stop offset="1" stop-color="#2e3032"/>
+    </linearGradient>
+    <linearGradient id="ni-arm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3e5e6"/><stop offset=".35" stop-color="#a3a6a9"/><stop offset=".7" stop-color="#5f6265"/><stop offset="1" stop-color="#36383a"/>
+    </linearGradient>
+    <radialGradient id="ni-rose" cx=".38" cy=".32" r=".75">
+      <stop offset="0" stop-color="#f2f3f4"/><stop offset=".45" stop-color="#9a9da0"/><stop offset="1" stop-color="#3a3c3e"/>
+    </radialGradient>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="t"/><feColorMatrix in="t" values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .55 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<symbol id="ph-suspect" viewBox="0 0 100 80">
+  <rect width="100" height="80" fill="#8d8a83"/>
+  <g stroke="#5f5c56" stroke-width=".6"><path d="M0 8h100"/><path d="M0 16h100"/><path d="M0 24h100"/><path d="M0 32h100"/><path d="M0 40h100"/><path d="M0 48h100"/><path d="M0 56h100"/><path d="M0 64h100"/><path d="M0 72h100"/></g>
+  <path d="M50 18c9 0 14 7 14 16 0 6-2 10-5 13l1 6c12 3 22 8 24 27H16c2-19 12-24 24-27l1-6c-3-3-5-7-5-13 0-9 5-16 14-16z" fill="#1f1d1a"/>
+  <rect x="34" y="66" width="32" height="9" fill="#111"/><path d="M38 71h24" stroke="#ddd" stroke-width="1.2" stroke-dasharray="2 1.5"/>
+  <rect width="100" height="80" filter="url(#grain)" fill="#fff"/>
+</symbol>
+<symbol id="ph-street" viewBox="0 0 100 80">
+  <rect width="100" height="80" fill="#1a1a19"/>
+  <radialGradient id="pl" cx=".3" cy=".18" r=".5"><stop offset="0" stop-color="#d8d4c8"/><stop offset=".25" stop-color="#6f6c66"/><stop offset="1" stop-color="#1a1a19" stop-opacity="0"/></radialGradient>
+  <rect width="100" height="80" fill="url(#pl)"/>
+  <path d="M30 14v66" stroke="#0b0b0b" stroke-width="2.4"/><path d="M24 14h12l-2 4h-8z" fill="#0b0b0b"/>
+  <path d="M62 0h38v80H62z" fill="#0f0f0f"/><rect x="70" y="14" width="9" height="12" fill="#b9ab88"/><rect x="85" y="14" width="9" height="12" fill="#2a2a28"/><rect x="70" y="36" width="9" height="12" fill="#2a2a28"/>
+  <path d="M44 80c1-12 3-20 6-22 3 2 5 10 6 22z" fill="#050505"/><circle cx="50" cy="54" r="4" fill="#050505"/><path d="M44 51h12l-2-4h-8z" fill="#050505"/>
+  <path d="M0 72h100v8H0z" fill="#262624"/>
+  <rect width="100" height="80" filter="url(#grain)" fill="#fff"/>
+</symbol>
+<symbol id="ph-car" viewBox="0 0 100 80">
+  <rect width="100" height="80" fill="#5a5751"/><rect y="50" width="100" height="30" fill="#2f2d2a"/>
+  <path d="M12 58c2-7 8-9 14-10l10-9c4-3 9-4 18-4 10 0 15 2 19 6l7 7c8 1 11 3 12 10v4H12z" fill="#121110"/>
+  <path d="M40 41l-6 7h16v-9c-4 0-7 0-10 2zM54 39v9h17l-5-6c-3-2-7-3-12-3z" fill="#4d4a45"/>
+  <circle cx="30" cy="62" r="7" fill="#0a0a0a"/><circle cx="76" cy="62" r="7" fill="#0a0a0a"/><circle cx="30" cy="62" r="3" fill="#3a3936"/><circle cx="76" cy="62" r="3" fill="#3a3936"/>
+  <rect width="100" height="80" filter="url(#grain)" fill="#fff"/>
+</symbol>
+<symbol id="ph-hotel" viewBox="0 0 100 80">
+  <rect width="100" height="80" fill="#a7a39a"/>
+  <path d="M14 8h72v72H14z" fill="#3b3935"/>
+  <g fill="#1d1c1a"><rect x="21" y="14" width="9" height="11"/><rect x="21" y="32" width="9" height="11"/><rect x="21" y="50" width="9" height="11"/><rect x="37" y="14" width="9" height="11"/><rect x="37" y="32" width="9" height="11"/><rect x="37" y="50" width="9" height="11"/><rect x="53" y="14" width="9" height="11"/><rect x="53" y="32" width="9" height="11"/><rect x="53" y="50" width="9" height="11"/><rect x="69" y="14" width="9" height="11"/><rect x="69" y="32" width="9" height="11"/><rect x="69" y="50" width="9" height="11"/></g>
+  <rect x="53" y="32" width="9" height="11" fill="#e0d6b8"/>
+  <path d="M40 68h20v12H40z" fill="#111"/><path d="M30 64h40v3H30z" fill="#222"/>
+  <rect width="100" height="80" filter="url(#grain)" fill="#fff"/>
+</symbol>
+<symbol id="ph-knife" viewBox="0 0 100 80">
+  <rect width="100" height="80" fill="#cfcbc1"/>
+  <path d="M18 52l50-14c4-1 9 0 10 2-1 2-5 4-9 5L20 56z" fill="#55534f"/><path d="M20 56l-10 4c-3 1-4-2-1-4l9-4z" fill="#1b1a18"/>
+  <rect x="62" y="18" width="20" height="12" fill="#fff" stroke="#333" stroke-width=".8"/><text x="72" y="27" font-size="8" text-anchor="middle" font-family="monospace" fill="#111">7</text>
+  <path d="M8 70h84" stroke="#333" stroke-width=".8"/><g stroke="#333" stroke-width=".6"><path d="M8 70v6"/><path d="M14 70v3"/><path d="M20 70v3"/><path d="M26 70v3"/><path d="M32 70v3"/><path d="M38 70v6"/><path d="M44 70v3"/><path d="M50 70v3"/><path d="M56 70v3"/><path d="M62 70v3"/><path d="M68 70v6"/><path d="M74 70v3"/><path d="M80 70v3"/><path d="M86 70v3"/><path d="M92 70v3"/></g>
+  <rect width="100" height="80" filter="url(#grain)" fill="#fff"/>
+</symbol>
+</defs></svg>
+<div class="room">
+  <header class="bar">
+    <p class="brand" translate="no">Mystery</p>
+    <p class="label" aria-hidden="true">Archivo central</p>
+  </header>
+  <main class="scene">
+    <div class="dado" aria-hidden="true"></div>
+    <div class="group">
+      <div class="board" style="width:390px;height:520px" aria-hidden="true">
+      <div class="pinned polaroid" style="left:30px;top:40px;width:128px;--r:-5deg;"><svg viewBox="0 0 100 80"><use href="#ph-suspect"/></svg><figcaption>Sra. Valls</figcaption></div><div class="pinned polaroid" style="left:190px;top:30px;width:128px;--r:4deg;"><svg viewBox="0 0 100 80"><use href="#ph-street"/></svg><figcaption>c/ Cádiz, 23 h</figcaption></div><div class="pinned clip" style="left:40px;top:228px;width:176px;--r:-2deg;"><h3>Hallan muerto al huésped de la 312</h3><div class="ph"></div><p>La policía investiga la muerte de un viajante hallado anoche en una habitación del Hotel Regina. El recepcionista declaró no haber visto entrar a nadie después de las once. La puerta estaba cerrada por dentro y la ventana, según los agentes, no se había abierto en años. Fuentes de la comisaría no descartan ninguna hipótesis.</p></div><div class="pinned card" style="left:232px;top:222px;width:150px;--r:3deg;"><b>COARTADAS</b>Sra. Valls — teatro, sin entrada<br>Dr. Ferrer — cena, confirmado<br>Botones — ¿?</div><div class="pinned polaroid" style="left:236px;top:372px;width:120px;--r:-4deg;"><svg viewBox="0 0 100 80"><use href="#ph-hotel"/></svg></div>
+      <svg class="strings" viewBox="0 0 390 520"><path d="M94 46 Q174.0 59.0 254 36"/><path d="M94 46 Q111.0 148.0 128 234"/><path d="M254 36 Q280.5 150.0 307 228"/><path d="M128 234 Q212.0 326.0 296 378"/></svg>
+    </div>
+      <div class="door ">
+      <div class="door__leaf">
+        <div class="door__bead"><div class="glass">
+          <i class="glass__lit" aria-hidden="true"></i>
+          <span class="officer" aria-hidden="true"><svg viewBox="0 0 300 640" preserveAspectRatio="xMidYMin meet"><use href="#man"/></svg></span>
+          <i class="glass__frost" aria-hidden="true"></i><i class="glass__edge" aria-hidden="true"></i><i class="glass__sheen" aria-hidden="true"></i>
+          <section class="sign" aria-labelledby="title">
+            <span class="rule-red" aria-hidden="true"></span>
+            <h1 id="title">Solo personal <span class="nb">autorizado</span></h1>
+          </section>
+        </div></div>
+        <div class="rail"><div class="handle" aria-hidden="true"><svg viewBox="0 0 34 170">
+                  <rect x="1" y="1" width="32" height="168" rx="16" fill="url(#ni-plate)" stroke="#202224"/>
+                  <rect x="4.5" y="4.5" width="25" height="161" rx="12.5" fill="none" stroke="#fff" stroke-opacity=".22"/>
+                  <circle cx="17" cy="16" r="2.6" fill="#3b3d3f"/><path d="M15 16h4" stroke="#1c1d1e" stroke-width="1"/>
+                  <circle cx="17" cy="154" r="2.6" fill="#3b3d3f"/><path d="M15.5 152.6l3 2.8" stroke="#1c1d1e" stroke-width="1"/>
+                  <circle cx="17" cy="120" r="4.4" fill="#0c0c0c"/><path d="M14.4 122h5.2l1.3 12.5h-7.8z" fill="#0c0c0c"/>
+                </svg>
+                <span class="lever"><svg viewBox="0 0 96 30">
+                  <path d="M81 9 C60 8 32 7.5 12 9 C5 9.6 2 12 2 15 C2 18 5 20.4 12 21 C32 22.5 60 22 81 21 Z" fill="url(#ni-arm)" stroke="#2a2c2e" stroke-width=".8"/>
+                  <path d="M14 11.6 C34 10.4 58 10.4 77 11" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>
+                  <circle cx="81" cy="15" r="13" fill="url(#ni-rose)" stroke="#2a2c2e" stroke-width=".8"/>
+                  <circle cx="81" cy="15" r="8.5" fill="none" stroke="#fff" stroke-opacity=".25"/>
+                </svg></span></div></div>
+        <div class="door__panel"><div class="plate"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
+            <div class="plate__face"><button type="button" class="btn"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Continuar con Google</span></button></div></div></div>
+      </div>
+      
+    </div>
+      <div class="cabinets" aria-hidden="true">
+        <div style="position:relative">
+          <div class="stack" style="left:6px;bottom:100%;">
+            <div class="box" style="width:130px;height:46px;rotate:-2deg;translate:6px 2px"><span>EXP. 0398</span></div>
+            <div class="box" style="width:140px;height:50px;"><span>EXP. 0402</span></div>
+            <div class="box" style="width:138px;height:54px;rotate:1deg"><span>EXP. 0417</span></div>
+          </div>
+          <div class="cabinet"><div class="drawer"><span class="lbl">1946</span><i class="pull"></i></div><div class="drawer"><span class="lbl">1947</span><i class="pull"></i></div><div class="drawer"><span class="lbl">1948</span><i class="pull"></i></div><div class="drawer"><span class="lbl">1949</span><i class="pull"></i></div></div>
+        </div>
+        <div style="position:relative">
+          <div class="stack" style="left:14px;bottom:100%;"><div class="box" style="width:120px;height:60px;"><span>PRUEBAS</span></div></div>
+          <div class="cabinet"><div class="drawer"><span class="lbl">A–F</span><i class="pull"></i></div><div class="drawer"><span class="lbl">G–M</span><i class="pull"></i></div><div class="drawer"><span class="lbl">N–R</span><i class="pull"></i></div><div class="drawer"><span class="lbl">S–Z</span><i class="pull"></i></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="floor-shadow" aria-hidden="true"></div>
+  </main>
+</div>
+</body>
+</html>

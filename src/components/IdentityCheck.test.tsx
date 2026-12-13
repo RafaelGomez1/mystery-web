@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { buildPrint } from './fingerprint'
 import { IdentityCheck } from './IdentityCheck'
+import { PrintBox } from './PrintBox'
 
 describe('IdentityCheck', () => {
   it('follows the real state in its steps', () => {
@@ -41,6 +42,20 @@ describe('IdentityCheck', () => {
     now.mockReturnValue(20_000)
     const third = render(<IdentityCheck phase="print" />)
     expect(third.container.querySelector<HTMLElement>('.printbox')?.style.getPropertyValue('--elapsed')).toBe('0ms')
+    now.mockRestore()
+  })
+
+  it('starts a blank print fresh even right after another loader, so taking it later draws it whole', () => {
+    const now = vi.spyOn(performance, 'now')
+    now.mockReturnValue(30_000)
+    const loader = render(<PrintBox mode="scan" />)
+    now.mockReturnValue(30_900)
+    loader.unmount()
+    now.mockReturnValue(31_000)
+    const blank = render(<PrintBox mode="blank" />)
+    const box = blank.container.querySelector<HTMLElement>('.printbox')
+    expect(box).toHaveAttribute('data-mode', 'blank')
+    expect(box?.style.getPropertyValue('--elapsed')).toBe('0ms')
     now.mockRestore()
   })
 })

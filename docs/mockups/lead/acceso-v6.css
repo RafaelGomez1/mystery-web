@@ -1,0 +1,109 @@
+/* Acceso v6 mockups (laptop): three scenes for the sign-in. Shared wall, door, evidence board, paper props.
+   Builds on acceso-v4.css (fonts, tokens, header, Google button). Decorative layers are aria-hidden. */
+
+:root {
+  --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --grain-dark: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --felt: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --paper: #e6e0d0;
+  --paper-2: #d8d1bf;
+  --ink: #1d1a15;
+  --pin: #b8362c;
+  --string: #c23a2e;
+  --tape: #e8c547;
+}
+
+/* ---------- the wall: plaster in a pool of ceiling light, dark painted dado ---------- */
+.scene { position: relative; flex: 1; overflow: hidden;
+  background:
+    radial-gradient(60% 70% at var(--light-x, 50%) -5%, rgb(255 246 228 / .085), transparent 70%),
+    radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(0 0 0 / .55)),
+    var(--noise),
+    linear-gradient(#191919, #131313); }
+.dado { position: absolute; left: 0; right: 0; bottom: 0; height: 24%;
+  background: var(--noise), repeating-linear-gradient(90deg, #0f0f0f 0 278px, #0b0b0b 278px 280px), #0f0f0f;
+  border-top: 5px solid #232323; box-shadow: 0 -1px 0 #333, inset 0 10px 18px rgb(0 0 0 / .5); }
+.floor-shadow { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: linear-gradient(transparent, rgb(0 0 0 / .6)); }
+
+/* ---------- the door: ebonised wood (near-black, faint grain), frosted glass, nickel lever ---------- */
+.door { position: absolute; bottom: 0; width: var(--door-w, 460px); height: var(--door-h, calc(100% - 28px));
+  padding: 14px 14px 0;
+  background: linear-gradient(90deg, #121110, #232120 12%, #1a1918 50%, #232120 88%, #121110);
+  box-shadow: inset 0 0 0 1px #2c2a28, inset 0 0 0 3px #0c0b0b, 0 0 40px rgb(0 0 0 / .6), 12px 0 30px rgb(0 0 0 / .5); }
+.door__leaf { position: relative; height: 100%; padding: 26px 26px 0; display: grid; grid-template-rows: var(--glass-h, 46%) 108px 1fr;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / .012) 0 2px, transparent 2px 7px, rgb(0 0 0 / .07) 7px 9px, transparent 9px 17px),
+    var(--grain-dark),
+    linear-gradient(180deg, #1d1b1a, #161514);
+  box-shadow: inset 0 0 0 1px #2b2826, inset -2px 0 0 #0a0909, inset 0 1px 0 rgb(255 255 255 / .05); }
+.door__bead { position: relative; padding: 6px; background: linear-gradient(135deg, #34302d, #151413 60%, #2a2725); box-shadow: inset 0 0 0 1px #0a0909, 0 0 0 1px #0a0909; }
+.glass { position: relative; height: 100%; overflow: hidden; background: #2a2116; }
+.glass > i { position: absolute; inset: 0; }
+.glass__lit { background: radial-gradient(80% 75% at 55% 40%, #cdb27c, #a08352 45%, #644f33 80%, #3c2f1f); }
+.glass__frost { opacity: .22; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .05  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.glass__edge { box-shadow: inset 0 0 22px rgb(0 0 0 / .55); }
+.glass__sheen { background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .07) 42%, transparent 52%); }
+.officer { position: absolute; left: 50%; top: 46%; height: 112%; aspect-ratio: 300 / 640; translate: -50% 0; filter: blur(3px); opacity: .9; }
+.officer svg { width: 100%; height: 100%; fill: #1b140d; }
+.sign { position: absolute; z-index: 2; left: 6%; right: 6%; top: 9%; text-align: center; color: #120d08; }
+.sign .rule-red { margin: 0 auto; width: 44px; background: #9e1f17; }
+.sign h1 { margin-top: 16px; font: 400 var(--sign-size, 4rem)/.92 var(--font-display); text-transform: uppercase; letter-spacing: .045em;
+  -webkit-text-stroke: 1.2px #a8843f; paint-order: stroke fill; text-shadow: 0 1px 0 rgb(255 240 205 / .25); }
+.sign .nb { display: inline-block; }
+
+.rail { position: relative; }
+.handle { position: absolute; right: 6px; top: 12px; width: 34px; height: 170px; scale: .72; transform-origin: 100% 0; filter: drop-shadow(0 4px 4px rgb(0 0 0 / .65)); }
+.handle > svg { display: block; width: 34px; height: 170px; }
+.lever { position: absolute; left: -64px; top: 35px; width: 96px; height: 30px; }
+.lever svg { display: block; width: 100%; height: 100%; }
+.door__panel { position: relative; margin: 0 6% 0; padding-top: 26px;
+  background: linear-gradient(180deg, #1b1918, #171615);
+  box-shadow: 0 0 0 1px #0b0a0a, 0 0 0 4px #211f1d, 0 0 0 5px #0b0a0a, inset 0 1px 0 rgb(255 255 255 / .04); }
+
+/* nickel bell plate holding the Google button (v4) */
+.plate { position: relative; width: min(100% - 28px, 360px); margin: 0 auto; padding: 12px; border-radius: 5px;
+  background: linear-gradient(160deg, #d2d4d6, #9a9da0 22%, #6a6d70 55%, #a7aaad 82%, #6f7275);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -1px 0 rgb(0 0 0 / .35), 0 8px 16px rgb(0 0 0 / .6); }
+.plate__face { border-radius: 2px; padding: 12px 10px; background: linear-gradient(180deg, #111, #191919); box-shadow: inset 0 2px 6px rgb(0 0 0 / .9), inset 0 0 0 1px #000; }
+.screw { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f1f2f3, #8a8d90 55%, #3c3e40); box-shadow: 0 1px 1px rgb(0 0 0 / .5); }
+.screw:nth-of-type(1) { left: 3px; top: 3px; } .screw:nth-of-type(2) { right: 3px; top: 3px; }
+.screw:nth-of-type(3) { left: 3px; bottom: 3px; } .screw:nth-of-type(4) { right: 3px; bottom: 3px; }
+.btn { white-space: nowrap; border: 1px solid #747775; box-shadow: 0 2px 3px rgb(0 0 0 / .7); }
+
+/* ---------- evidence board: charcoal felt (the Display's board), thin black frame ---------- */
+.board { position: absolute; background: var(--felt), radial-gradient(90% 80% at 50% 30%, #252624, #1a1b19);
+  box-shadow: 0 0 0 6px #0d0d0d, 0 0 0 7px #2a2a2a, 0 22px 40px rgb(0 0 0 / .6), 0 4px 8px rgb(0 0 0 / .5); }
+.board > * { position: absolute; }
+.strings { inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 5; pointer-events: none; }
+.strings path { fill: none; stroke: var(--string); stroke-width: 1.6; vector-effect: non-scaling-stroke; filter: drop-shadow(0 2px 1.5px rgb(0 0 0 / .6)); }
+
+/* pinned things: slight rotation, real offset shadows */
+.pinned { z-index: 2; rotate: var(--r, 0deg); box-shadow: 0 6px 10px rgb(0 0 0 / .55), 0 1px 2px rgb(0 0 0 / .5); }
+.pinned::before { content: ''; position: absolute; z-index: 6; left: calc(50% - 6px); top: 6px; width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff9b8f, var(--pin) 55%, #5e140f); box-shadow: 2px 4px 3px rgb(0 0 0 / .55); }
+
+.polaroid { padding: 8px 8px 30px; background: linear-gradient(170deg, #efebe1, #ddd7c8); }
+.polaroid svg { display: block; width: 100%; height: auto; }
+.polaroid figcaption { position: absolute; left: 10px; right: 10px; bottom: 7px; font: 400 15px/1 var(--font-hand); color: #2c2a26; text-align: center; }
+
+.card { padding: 18px 14px 12px; background: var(--grain-dark), linear-gradient(#efe9db, #e4dccb);
+  background-size: 160px, auto; color: var(--ink); font: 500 10px/1.55 var(--font-mono); }
+.card::after { content: ''; position: absolute; left: 0; right: 0; top: 30px; height: 1px; background: rgb(184 54 44 / .55); }
+.card b { display: block; font-weight: 700; margin-bottom: 10px; letter-spacing: .04em; }
+
+.clip { padding: 10px 10px 12px; background: var(--grain-dark), linear-gradient(#ddd6c4, #cfc7b2); color: #26221b;
+  clip-path: polygon(0 2%, 8% 0, 22% 1.5%, 40% 0, 63% 1%, 80% 0, 100% 2%, 99% 40%, 100% 70%, 98% 100%, 70% 98.5%, 45% 100%, 20% 98.5%, 0 100%, 1% 60%); }
+.clip h3 { font: 400 22px/.95 var(--font-display); text-transform: uppercase; letter-spacing: .01em; }
+.clip p { margin-top: 6px; font: 400 7.5px/1.35 Georgia, 'Times New Roman', serif; column-count: 2; column-gap: 8px; text-align: justify; hyphens: auto; }
+.clip .ph { height: 54px; margin-top: 6px; background: var(--grain-dark), linear-gradient(160deg, #6b665c, #2e2b26); }
+
+.note-hand { padding: 12px 12px 14px; background: linear-gradient(#e9d77c, #dcc865); color: #2b2510; font: 400 17px/1.1 var(--font-hand); }
+
+/* ---------- police tape ---------- */
+.tape { position: absolute; z-index: 8; height: 34px; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
+  background: linear-gradient(180deg, #f0d35e, var(--tape) 40%, #c9a935); color: #121212;
+  font: 400 21px/1 var(--font-display); letter-spacing: .14em; text-transform: uppercase;
+  box-shadow: 0 8px 14px rgb(0 0 0 / .55), 0 2px 3px rgb(0 0 0 / .5), inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -1px 0 rgb(0 0 0 / .2); }
+.tape span { padding-left: 18px; }
+.tape span::after { content: '·'; padding-left: 18px; }

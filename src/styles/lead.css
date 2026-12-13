@@ -27,201 +27,66 @@
 .lead .reason, .lead .muted-note { color: var(--c-text-muted); font-size: var(--fs-sm); max-width: 44ch; }
 .lead .form-note { color: var(--c-string); }
 
-/* ---------- sign in: the archive's office door ---------- */
-/* The page is one scene seen from a dark corridor. The heading, the line under it and the sign-in button are real
-   content riding on the door; everything else is aria-hidden scenery. While the Google redirect starts, the door
-   swings open into a dark office and the view walks through; on failure it all reverses. Material colours (wood,
-   nickel, lit glass) are scoped to this scene. See docs/design-brief-lead-signin-door.md. */
-.lead.signin { display: flex; flex-direction: column; overflow: clip; } /* clips the walk-through zoom */
-.lead .signin__bar { position: relative; z-index: 20; flex: none; display: flex; justify-content: space-between; align-items: center; padding: var(--s-2) max(var(--s-4), calc((100% - 72rem) / 2 + var(--s-4))); border-bottom: 1px solid var(--c-rule); background: var(--c-desk); transition: opacity var(--t-base) var(--ease-out); }
-.lead.signin:has(.door-scene.is-opening) .signin__bar { opacity: 0; transition: opacity 300ms linear 1150ms; }
+/* ---------- sign in: the blank card ---------- */
+/* The identity check's card before anything is taken: a ghost print in the slot (PrintBox `blank`), the heading and
+   the Google button. Motion is one idea, the scanner: on arrival a brass reading head reads the heading in; on press
+   the print is drawn and scanned (PrintBox `scan`) until Google takes over. See docs/design-brief-lead-signin-ficha.md. */
+.lead.signin { display: flex; flex-direction: column; }
+.lead .signin__bar { flex: none; display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); padding: var(--s-2) max(var(--s-4), calc((100% - 72rem) / 2 + var(--s-4))); border-bottom: 1px solid var(--c-rule); background: var(--c-desk); }
+.lead .signin__stage { flex: 1; display: grid; place-items: center; padding: var(--s-5) var(--s-4) var(--s-7); }
+.lead .signin__card { width: min(100%, 24rem); display: grid; gap: var(--s-5); padding: var(--s-5); text-align: center; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.lead .signin__card .printbox { justify-self: center; width: min(100%, 13.5rem); }
+.lead .signin__readout { display: grid; justify-items: center; min-width: 0; }
+.lead .signin__readout .rule-red { transform-origin: 50% 50%; }
+.lead .signin__title { position: relative; display: inline-block; max-width: 100%; margin: var(--s-4) 0 0; font: 400 clamp(3rem, 14vw, 3.75rem)/0.95 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; overflow-wrap: break-word; clip-path: inset(-0.2em 0 -0.2em 0); }
+/* the scanner's reading head: rides the leading edge while the heading is read in */
+.lead .signin__title::after { content: ''; position: absolute; inset: -0.08em 0; border-right: 2px solid var(--c-brass); opacity: 0; translate: -100% 0; pointer-events: none; }
+.lead .signin__lead { margin: var(--s-2) 0 0; color: var(--c-text-muted); text-wrap: pretty; }
+.lead .signin__act { width: 100%; margin-top: var(--s-5); padding-top: var(--s-5); border-top: 1px dashed var(--c-rule); }
+.lead .signin__act .btn--google { width: 100%; min-height: 3.25rem; padding: 0 var(--s-4); gap: 0.625rem; white-space: nowrap; font-size: 1.0625rem; border: 1px solid #747775; transition: background-color var(--t-fast), translate var(--t-fast) var(--ease-out); }
+.lead .signin__act .btn--google:active:not(:disabled), .lead .signin__act .btn--google[aria-busy='true'] { transform: none; translate: 0 1px; }
+.lead .signin__act .btn--google[aria-busy='true']:disabled { opacity: 1; }
+.lead .signin__act .form-note { margin: var(--s-3) 0 0; padding: var(--s-3) var(--s-4); text-align: left; border: 1px solid var(--c-string-solid); border-radius: var(--r-md); }
+/* the ghost print lifts while the button is hovered or focused, as if the reader is waiting for a finger */
+.lead .signin__card:has(.btn--google:hover:not(:disabled), .btn--google:focus-visible) .printbox[data-mode='blank'] .printbox__ridge { opacity: 0.26; }
 
-.lead .door-scene {
-  --door-w: calc(100% - 1.25rem);
-  --casing: 10px;
-  --door-pad: 12px;
-  --glass-h: clamp(15.5rem, 42dvh, 26rem);
-  --rail-h: 5.5rem;
-  --wood: #231b15;
-  --wood-low: #19130f;
-  --wood-edge: #30261d;
-  --wood-dark: #0d0a08;
-  --wood-frame: #251d16;
-  --glass-ink: #120d08;       /* sign-painter's black on the glass */
-  --glass-gilt: #a8843f;      /* the lettering's gold outline: ornament, not the brass action accent */
-  --glass-rule: #9e1f17;      /* the red rule, painted */
-  --officer-glass: #1b140d;
-  --officer-room: #050403;
-  --swing: cubic-bezier(0.33, 0, 0.2, 1);
-  flex: 1; display: flex; flex-direction: column;
-}
-.lead .door-scene__corridor {
-  position: relative; flex: 1; display: flex; flex-direction: column; transform-origin: 50% 52%;
-  background: radial-gradient(70% 45% at 50% 0%, rgb(255 238 205 / 0.05), transparent 70%), linear-gradient(#141312, var(--c-desk));
-  transition: scale var(--t-slow) var(--ease-out);
-}
-.lead .door-scene__wainscot {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
-  background: repeating-linear-gradient(90deg, #15110e 0 238px, #0f0c0a 238px 240px), #15110e;
-  border-top: 7px solid #211a14; box-shadow: 0 -1px 0 #2d241b, inset 0 1px 0 rgb(0 0 0 / 0.6);
-}
-
-/* Casing: a moulded wood frame round the doorway. Hinged perspective for the swing. */
-.lead .door-scene__frame {
-  position: relative; z-index: 1; flex: 1; display: flex; width: var(--door-w); margin: 14px auto 0;
-  padding: var(--casing) var(--casing) 0; perspective: 1100px;
-  background: linear-gradient(90deg, #120e0b, var(--wood-frame) 12%, #1a1410 50%, var(--wood-frame) 88%, #120e0b);
-  box-shadow: inset 0 0 0 1px #2f261d, inset 0 0 0 3px #110d0a, 10px 0 28px rgb(0 0 0 / 0.55), -10px 0 28px rgb(0 0 0 / 0.55);
-}
-
-/* The office behind the door: one desk lamp, faint light through the blinds, the officer. */
-.lead .door-scene__office {
-  position: absolute; inset: var(--casing) var(--casing) 0; overflow: hidden;
-  background: linear-gradient(to bottom, transparent 72%, #130e0a 72%, #0a0806 100%), radial-gradient(55% 40% at 28% 64%, rgb(255 205 140 / 0.22), transparent 70%), linear-gradient(#18130e, #120e0a);
-}
-.lead .door-scene__office > i { position: absolute; }
-.lead .door-scene__blinds {
-  inset: 6% 0 26% 30%; background: repeating-linear-gradient(-14deg, rgb(255 222 165 / 0.17) 0 12px, transparent 12px 34px);
-  mask-image: radial-gradient(60% 60% at 60% 45%, #000 35%, transparent 75%);
-}
-.lead .door-scene__lamplight { left: 4%; bottom: 15%; width: 44%; height: 26%; background: radial-gradient(45% 55% at 50% 30%, rgb(255 214 150 / 0.38), transparent 70%); }
-.lead .door-scene__desk { left: 6%; bottom: 20%; width: 44%; height: 13%; background: #0c0907; border-top: 2px solid #3a2a18; }
-.lead .door-scene__lamp { left: 18%; bottom: 33%; width: 54px; height: 36px; background: #070504; clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); }
-.lead .door-scene__brighter { inset: 0; opacity: 0; background: radial-gradient(40% 35% at 28% 62%, rgb(255 214 150 / 0.18), transparent 75%); transition: opacity var(--t-base) var(--ease-out); }
-
-/* The officer: one drawing, sharp in the office and soft through the frosted glass. Drifts with --door-drift. */
-.lead .door-scene__walker { position: absolute; left: 50%; aspect-ratio: 300 / 640; translate: calc(-50% + var(--door-drift, 0px)) 0; transition: translate 900ms var(--ease-out); }
-.lead .door-scene__glass .door-scene__walker { top: 41%; height: 112%; }
-.lead .door-scene__office .door-scene__walker { top: calc(var(--door-pad) + 6px + (var(--glass-h) - 12px) * 0.41); height: calc((var(--glass-h) - 12px) * 1.12); }
-.lead .door-scene__figure { position: absolute; inset: 0; transform-origin: 50% 30%; transition: scale var(--t-slow) var(--ease-out), translate var(--t-slow) var(--ease-out) 150ms, opacity 200ms linear 700ms; }
-.lead .door-scene__figure > span { position: absolute; inset: 0; }
-.lead .door-scene__figure svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.lead .door-scene__glass .door-scene__figure svg { fill: var(--officer-glass); }
-.lead .door-scene__office .door-scene__figure svg { fill: var(--officer-room); }
-.lead .door-scene__far { filter: blur(3.2px); opacity: 0.9; }
-.lead .door-scene__near { filter: blur(1.4px); opacity: 0; transition: opacity var(--t-slow) var(--ease-out); }
-
-/* The door: dark stained wood, hinged on the left. Glass, lock rail, lower panel. */
-.lead .door-scene__door { position: relative; z-index: 1; flex: 1; display: flex; transform-origin: 0 50%; rotate: y 0deg; transition: rotate 560ms cubic-bezier(0.55, 0, 0.75, 0.2) 300ms; }
-.lead .door-scene__body {
-  position: relative; flex: 1; display: grid; grid-template-rows: var(--glass-h) var(--rail-h) 1fr; padding: var(--door-pad) var(--door-pad) 0;
-  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.014) 0 2px, transparent 2px 7px, rgb(0 0 0 / 0.06) 7px 9px, transparent 9px 16px), linear-gradient(180deg, var(--wood), var(--wood-low));
-  box-shadow: inset 0 0 0 1px var(--wood-edge), inset -2px 0 0 var(--wood-dark);
-}
-
-/* Frosted glass in a wood bead, lit from behind, the lettering painted on its outer face. */
-.lead .door-scene__bead { position: relative; padding: 6px; background: linear-gradient(135deg, #3a2e23, #1a140f 60%, #2b221a); box-shadow: inset 0 0 0 1px #0e0b08, 0 0 0 1px #0f0b08; }
-.lead .door-scene__glass { position: relative; height: 100%; overflow: hidden; background: #2a2116; }
-.lead .door-scene__glass > i { position: absolute; inset: 0; }
-.lead .door-scene__lit { background: radial-gradient(95% 85% at 50% 32%, #cdb27c, #a08352 50%, #644f33 85%, #3c2f1f); } /* brightest behind the lettering, so its edges keep 4.5:1 */
-.lead .door-scene__lit-up { opacity: 0; background: radial-gradient(95% 85% at 50% 34%, #dcc48e, #b09160 55%, #6c5536); transition: opacity var(--t-base) var(--ease-out); }
-.lead .door-scene__frost {
-  opacity: 0.22; mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .05 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-.lead .door-scene__edge { box-shadow: inset 0 0 22px rgb(0 0 0 / 0.55); }
-.lead .door-scene__sheen { background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.07) 42%, transparent 52%); }
-
-.lead .door-scene__sign { position: absolute; z-index: 2; left: 6%; right: 6%; top: 8%; text-align: center; color: var(--glass-ink); }
-.lead .door-scene__sign .rule-red { margin: 0 auto; width: 2.75rem; background: var(--glass-rule); transform-origin: center; }
-.lead .door-scene__sign h1 {
-  margin: var(--s-4) 0 0; font: 400 clamp(3.1rem, 15.5vw, 5.4rem)/0.9 var(--font-display); text-transform: uppercase; letter-spacing: 0.03em;
-  -webkit-text-stroke: 1.2px var(--glass-gilt); paint-order: stroke fill; text-shadow: 0 1px 0 rgb(255 240 205 / 0.25);
-}
-.lead .door-scene__sign p { margin: 0.625rem 0 0; font: 400 clamp(1.25rem, 5.6vw, 1.6rem)/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; }
-
-/* Lock rail: a lever on a tall nickel plate. */
-.lead .door-scene__rail { position: relative; }
-.lead .door-scene__handle { position: absolute; right: 12px; top: 2px; width: 34px; height: 170px; scale: 0.5; transform-origin: 100% 0; filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.65)); }
-.lead .door-scene__plate { display: block; width: 34px; height: 170px; }
-.lead .door-scene__lever { position: absolute; left: -64px; top: 35px; width: 96px; height: 30px; transform-origin: 84.4% 50%; rotate: 0deg; transition: rotate 160ms ease-out; }
-.lead .door-scene__lever svg { display: block; width: 100%; height: 100%; }
-
-/* Lower panel with the bell plate: nickel bezel, black enamel face, the Google button as the push. */
-.lead .door-scene__panel {
-  position: relative; margin: 0 3%; padding: var(--s-4) 0 var(--s-3);
-  background: linear-gradient(180deg, #1e1712, #18120e);
-  box-shadow: 0 0 0 1px var(--wood-dark), 0 0 0 4px var(--wood-frame), 0 0 0 5px var(--wood-dark), inset 0 1px 0 rgb(255 255 255 / 0.04);
-}
-.lead .door-scene__bell {
-  position: relative; width: min(100% - 1.25rem, 24rem); margin: 0 auto; padding: 11px; border-radius: var(--r-md);
-  background: linear-gradient(160deg, #d2d4d6, #9a9da0 22%, #6a6d70 55%, #a7aaad 82%, #6f7275);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(0 0 0 / 0.35), 0 6px 14px rgb(0 0 0 / 0.6);
-}
-.lead .door-scene__face { border-radius: var(--r-sm); padding: var(--s-3) var(--s-2); background: linear-gradient(180deg, #111, #191919); box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.9), inset 0 0 0 1px #000; }
-.lead .door-scene__screw { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f1f2f3, #8a8d90 55%, #3c3e40); box-shadow: 0 1px 1px rgb(0 0 0 / 0.5); }
-.lead .door-scene__screw::after { content: ''; position: absolute; left: 1px; right: 1px; top: 3.3px; height: 1.4px; background: #2a2b2d; rotate: var(--slot, 30deg); }
-.lead .door-scene__screw:nth-of-type(1) { left: 3px; top: 3px; --slot: 20deg; }
-.lead .door-scene__screw:nth-of-type(2) { right: 3px; top: 3px; --slot: -40deg; }
-.lead .door-scene__screw:nth-of-type(3) { left: 3px; bottom: 3px; --slot: 75deg; }
-.lead .door-scene__screw:nth-of-type(4) { right: 3px; bottom: 3px; --slot: 5deg; }
-/* Google's light-theme button: white, #747775 outline, standard G. It sits proud of the enamel and presses in. */
-.lead .door-scene__face .btn--google {
-  width: 100%; min-height: 3.25rem; padding: 0 var(--s-3); gap: 0.625rem; white-space: nowrap; font-size: 1.0625rem;
-  border: 1px solid #747775; box-shadow: 0 2px 3px rgb(0 0 0 / 0.7);
-  transition: translate var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), background-color var(--t-fast);
-}
-.lead .door-scene__face .btn--google:active:not(:disabled), .lead .door-scene__face .btn--google[aria-busy='true'] { transform: none; translate: 0 1px; box-shadow: 0 1px 1px rgb(0 0 0 / 0.7); }
-.lead .door-scene__face .btn--google[aria-busy='true']:disabled { opacity: 1; }
-.lead .door-scene__face .form-note { margin: var(--s-3) 0 0; }
-
-/* The dark you walk into. */
-.lead .door-scene__flood { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; background: radial-gradient(55% 45% at 50% 55%, #1a140e, var(--c-desk) 70%); transition: opacity 200ms linear; }
-
-@media (min-width: 760px) {
+@media (min-width: 768px) {
   .lead .signin__bar { padding-inline: max(var(--s-6), calc((100% - 72rem) / 2 + var(--s-6))); }
-  .lead .door-scene { --door-w: 37.5rem; --casing: 16px; --door-pad: 30px; --glass-h: clamp(18.75rem, 46dvh, 26.25rem); --rail-h: 6.875rem; }
-  .lead .door-scene__frame { margin-top: 20px; }
-  .lead .door-scene__handle { top: 6px; right: 20px; scale: 0.78; }
-  .lead .door-scene__panel { margin: 0 9%; padding: 22px 0 var(--s-5); }
-  .lead .door-scene__bell { padding: 14px; }
-  .lead .door-scene__face { padding: 14px 12px; }
-  .lead .door-scene__sign h1 { font-size: 5.6rem; }
-  .lead .door-scene__sign p { font-size: 1.7rem; }
+  .lead .signin__stage { padding: var(--s-6) var(--s-6) var(--s-8); }
+  .lead .signin__card { width: min(100%, 48rem); grid-template-columns: 15rem minmax(0, 1fr); align-items: center; gap: var(--s-7); padding: var(--s-6); text-align: left; }
+  .lead .signin__card .printbox { width: 100%; }
+  .lead .signin__readout { justify-items: start; }
+  .lead .signin__readout .rule-red { transform-origin: 0 50%; }
+  .lead .signin__title { font-size: clamp(3.75rem, 6.4vw, 4.75rem); }
+  .lead .signin__lead { font-size: 1.125rem; }
 }
-
-/* Hover or focus on the button: he steps up to the glass. */
-.lead .door-scene:has(.btn--google:hover:not(:disabled), .btn--google:focus-visible) .door-scene__glass .door-scene__figure { scale: 1.08; }
-.lead .door-scene:has(.btn--google:hover:not(:disabled), .btn--google:focus-visible) .door-scene__near { opacity: 0.6; }
-
-/* Opening (about 2 s): the bell goes in, the light rises and he comes to the door, the lever turns, the door swings
-   fully open taking the sign and the button with it, he steps aside in the office, the view walks through into the
-   dark. Google usually takes over during the first beats. */
-.lead .door-scene.is-opening .door-scene__figure { scale: 1.08; transition: scale 320ms var(--ease-out), translate 700ms var(--ease-out) 850ms, opacity 180ms linear 440ms; }
-.lead .door-scene.is-opening .door-scene__near { opacity: 0.8; }
-.lead .door-scene.is-opening .door-scene__glass .door-scene__figure { opacity: 0; }
-.lead .door-scene.is-opening .door-scene__office .door-scene__figure { translate: 72% 0; }
-.lead .door-scene.is-opening .door-scene__lit-up { opacity: 1; transition-delay: 100ms; }
-.lead .door-scene.is-opening .door-scene__brighter { opacity: 1; transition-delay: 300ms; }
-.lead .door-scene.is-opening .door-scene__lever { rotate: -32deg; transition: rotate 220ms var(--ease-out) 220ms; }
-.lead .door-scene.is-opening .door-scene__door { rotate: y 86deg; transition: rotate 950ms var(--swing) 400ms; }
-.lead .door-scene.is-opening .door-scene__corridor { scale: 2.4; transition: scale 820ms cubic-bezier(0.55, 0, 0.35, 1) 1150ms; }
-.lead .door-scene.is-opening .door-scene__flood { opacity: 1; transition: opacity 500ms ease-in 1500ms; }
+/* short phones (360x640): the button stays on screen, with a note, without scrolling */
+@media (max-width: 767px) and (max-height: 700px) {
+  .lead .signin__stage { padding-block: var(--s-4); }
+  .lead .signin__card { gap: var(--s-4); padding: var(--s-4); }
+  .lead .signin__card .printbox { width: min(100%, 8.5rem); }
+  .lead .signin__card .printbox__ref { display: none; }
+  .lead .signin__act { margin-top: var(--s-4); padding-top: var(--s-4); }
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Arrival, once: the light flickers on (two dips), he walks in and stops, the lettering is painted left to right. */
-  .lead .door-scene__lit, .lead .door-scene__lamplight { animation: door-flicker 700ms linear 120ms backwards; }
-  .lead .door-scene__figure { animation: door-walk 1100ms var(--ease-out) 420ms backwards; }
-  .lead .door-scene__sign h1 { animation: door-paint 720ms cubic-bezier(0.6, 0, 0.3, 1) 700ms backwards; }
-  .lead .door-scene__sign .rule-red { animation: door-rule 420ms var(--ease-out) 1150ms backwards; }
-  .lead .door-scene__sign p { animation: door-paint 520ms cubic-bezier(0.6, 0, 0.3, 1) 1250ms backwards; }
-  /* Refused: the door swings shut and lands with a thud. */
-  .lead .door-scene.is-shut .door-scene__body { animation: door-thud 240ms var(--ease-out) 860ms backwards; }
+  /* Arrival, once (about 1.2 s): the card settles, the slot's corners lock on, the ghost fades in from the core
+     (components.css), the rule draws, the reading head reads the heading in, then the line and the button rise. */
+  .lead .signin__card { animation: signin-in 520ms var(--ease-out) backwards; }
+  .lead .signin__card .printbox__ticks { animation: signin-ticks 520ms var(--ease-out) 120ms backwards; }
+  .lead .signin__readout .rule-red { animation: signin-rule 360ms var(--ease-out) 260ms backwards; }
+  .lead .signin__title { animation: signin-read 560ms cubic-bezier(0.65, 0, 0.35, 1) 340ms backwards; }
+  .lead .signin__title::after { animation: signin-head 560ms cubic-bezier(0.65, 0, 0.35, 1) 340ms both; }
+  .lead .signin__lead { animation: signin-rise 420ms var(--ease-out) 760ms backwards; }
+  .lead .signin__act { animation: signin-rise 420ms var(--ease-out) 860ms backwards; }
+  .lead .signin__act .form-note { animation: signin-rise var(--t-base) var(--ease-out); }
 }
-@keyframes door-flicker { 0% { opacity: 0; } 10% { opacity: 0.55; } 18% { opacity: 0.06; } 30% { opacity: 0.85; } 38% { opacity: 0.2; } 55%, 100% { opacity: 1; } }
-@keyframes door-walk { from { transform: translateX(150%); } }
-@keyframes door-paint { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
-@keyframes door-rule { from { transform: scaleX(0); } }
-@keyframes door-thud { from { translate: -3px 0; } }
-
-/* Reduced motion: nothing travels. The light rises and the screen dims to the dark; a failure switches back. */
-@media (prefers-reduced-motion: reduce) {
-  .lead .door-scene__figure { translate: none !important; scale: none !important; }
-  .lead .door-scene.is-opening .door-scene__door, .lead .door-scene.is-opening .door-scene__lever { rotate: none; }
-  .lead .door-scene.is-opening .door-scene__corridor { scale: none; }
-  .lead .door-scene.is-opening .door-scene__flood { opacity: 0.85; transition-delay: 150ms; }
-  .lead .door-scene.is-opening *, .lead.signin:has(.door-scene.is-opening) .signin__bar { transition-delay: 0ms; }
-}
+@keyframes signin-in { from { opacity: 0; translate: 0 14px; filter: blur(6px); } }
+@keyframes signin-ticks { from { opacity: 0; scale: 1.12; } }
+@keyframes signin-rule { from { scale: 0 1; } }
+@keyframes signin-read { from { clip-path: inset(-0.2em 100% -0.2em 0); } to { clip-path: inset(-0.2em 0 -0.2em 0); } }
+@keyframes signin-head { 0% { opacity: 1; translate: -100% 0; } 88% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }
+@keyframes signin-rise { from { opacity: 0; translate: 0 8px; } }
 
 /* Desk backdrop (case list, status screens): diagonal stripes plus a lamp spot top right.
    Static, behind the content only. The nested rule stops a status panel inside the case list doubling it. */

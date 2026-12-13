@@ -22,7 +22,7 @@ function renderSignIn(state?: unknown) {
   )
 }
 
-const googleButton = () => screen.getByRole('button', { name: /Continuar con Google|Abriendo la puerta/ })
+const googleButton = () => screen.getByRole('button', { name: /Continuar con Google|Tomando tu huella/ })
 
 describe('SignIn', () => {
   beforeEach(() => {
@@ -49,7 +49,7 @@ describe('SignIn', () => {
     signIn.mockReturnValue(new Promise(() => undefined))
     renderSignIn()
     await userEvent.click(googleButton())
-    expect(screen.getByRole('button', { name: /Abriendo la puerta/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Tomando tu huella/ })).toBeDisabled()
   })
 
   it('shows an error and re-enables the button when sign in fails', async () => {
@@ -79,72 +79,44 @@ describe('SignIn', () => {
     expect(screen.queryByText('¿Cómo funciona?')).not.toBeInTheDocument()
   })
 
-  it('opens the door while redirecting and shuts it again when sign in fails', async () => {
+  it('takes the print while redirecting and leaves the card blank again when sign in fails', async () => {
     let reject: (e: Error) => void = () => undefined
     signIn.mockReturnValue(new Promise((_, r) => (reject = r)))
     const { container } = renderSignIn()
-    const door = container.querySelector('.door-scene')
-    expect(door).not.toHaveClass('is-opening')
-    // The sign and the button ride on the door; the rest of the scene is hidden from assistive tech.
-    expect(door?.querySelector('.door-scene__office')).toHaveAttribute('aria-hidden', 'true')
-    expect(door).toContainElement(screen.getByRole('heading', { name: 'Identifíquese' }))
-    expect(door).toContainElement(googleButton())
+    const print = container.querySelector('.printbox')
+    // The print slot is decoration; the heading and the button carry the page.
+    expect(print).toHaveAttribute('aria-hidden', 'true')
+    expect(print).toHaveAttribute('data-mode', 'blank')
     await userEvent.click(googleButton())
-    expect(door).toHaveClass('is-opening')
+    expect(print).toHaveAttribute('data-mode', 'scan')
     await act(async () => reject(new Error('boom')))
-    expect(door).not.toHaveClass('is-opening')
-    expect(door).toHaveClass('is-shut')
+    expect(print).toHaveAttribute('data-mode', 'blank')
   })
 
-  it('keeps the door shut while the session is still loading', () => {
+  it('keeps the card blank while the session is still loading', () => {
     authState = { configured: true, isAuthenticated: false, isLoading: true }
     const { container } = renderSignIn()
-    expect(googleButton()).toHaveTextContent('Abriendo la puerta')
-    expect(container.querySelector('.door-scene')).not.toHaveClass('is-opening')
+    expect(googleButton()).toHaveTextContent('Tomando tu huella')
+    expect(container.querySelector('.printbox')).toHaveAttribute('data-mode', 'blank')
   })
 
-  it('shows the shut door again when the browser restores the page from its cache', async () => {
+  it('shows the blank card again when the browser restores the page from its cache', async () => {
     signIn.mockReturnValue(new Promise(() => undefined))
     const { container } = renderSignIn()
     await userEvent.click(googleButton())
-    expect(container.querySelector('.door-scene')).toHaveClass('is-opening')
-    // A normal page show changes nothing; a restored one resets the door and the button.
+    const print = container.querySelector('.printbox')
+    expect(print).toHaveAttribute('data-mode', 'scan')
+    // A normal page show changes nothing; a restored one resets the print and the button.
     act(() => {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }))
     })
-    expect(container.querySelector('.door-scene')).toHaveClass('is-opening')
+    expect(print).toHaveAttribute('data-mode', 'scan')
     act(() => {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
     })
-    expect(container.querySelector('.door-scene')).not.toHaveClass('is-opening')
+    expect(print).toHaveAttribute('data-mode', 'blank')
     expect(googleButton()).toBeEnabled()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  })
-
-  it('turns the officer toward the pointer, except while the door opens or motion is reduced', async () => {
-    const matchMedia = window.matchMedia
-    window.matchMedia = ((query: string) => ({ ...matchMedia(query), matches: false })) as typeof window.matchMedia
-    try {
-      signIn.mockReturnValue(new Promise(() => undefined))
-      const { container, unmount } = renderSignIn()
-      const frame = container.querySelector<HTMLElement>('.door-scene__frame')!
-      vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 800))
-      const pointAt = async (type: 'pointermove' | 'pointerdown', clientX: number) => {
-        window.dispatchEvent(new MouseEvent(type, { clientX }))
-        await act(() => new Promise((done) => requestAnimationFrame(() => done(undefined))))
-      }
-      await pointAt('pointermove', window.innerWidth)
-      expect(frame.style.getPropertyValue('--door-drift')).toBe('96.0px')
-      await pointAt('pointerdown', -window.innerWidth)
-      expect(frame.style.getPropertyValue('--door-drift')).toBe('-96.0px')
-      await userEvent.click(googleButton())
-      const atPress = frame.style.getPropertyValue('--door-drift')
-      await pointAt('pointermove', window.innerWidth)
-      expect(frame.style.getPropertyValue('--door-drift')).toBe(atPress)
-      unmount()
-    } finally {
-      window.matchMedia = matchMedia
-    }
   })
 
   it('re-enables sign in with an error when the redirect never leaves', async () => {
@@ -160,7 +132,7 @@ describe('SignIn', () => {
       expect(googleButton()).toBeEnabled()
       // A stalled redirect names its cause and the next step, unlike a rejected sign in.
       expect(screen.getByRole('alert')).toHaveTextContent('La ventana de Google no se ha abierto. Pulsa otra vez.')
-      // Pressing again opens the door again and starts a fresh wait.
+      // Pressing again takes the print again and starts a fresh wait.
       await userEvent.click(googleButton())
       expect(googleButton()).toBeDisabled()
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()

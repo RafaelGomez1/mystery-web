@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acceso v9 · El expediente</title>
+<link rel="stylesheet" href="acceso-v4.css?v=8">
+<style>
+  @font-face { font-family: "Caveat"; font-weight: 400; src: url("../../../node_modules/@fontsource/caveat/files/caveat-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Special Elite"; font-weight: 400; src: url("../../../node_modules/@fontsource/special-elite/files/special-elite-latin-400-normal.woff2") format("woff2"); }
+  :root { --y: #e8c547; --red: #c8261d; --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+  .scene-wrap { position: relative; flex: 1; overflow: hidden; background: #0b0b0b; }
+  .stage { position: absolute; left: 50%; top: 50%; width: 1440px; height: 840px; translate: -50% -50%; scale: var(--k, 1); --px: 900px; --py: 316px; }
+  .stage > * { position: absolute; }
+  .board, .pins { inset: 0; }
+  .board > *, .pins > * { position: absolute; }
+
+  /* the wall: real concrete, low key */
+  .wall { inset: 0; background: url("https://images.pexels.com/photos/7504739/pexels-photo-7504739.jpeg?auto=compress&cs=tinysrgb&w=1600") center / cover; filter: grayscale(1) brightness(1.05) contrast(1.1); }
+
+  /* the board: prints, notes, a typed report, a clipping, pins and string */
+  .ph, .sticky, .report, .clip, .sheet { margin: 0; rotate: var(--r, 0deg); box-shadow: 0 1px 1px rgb(0 0 0 / .5), 0 10px 18px -4px rgb(0 0 0 / .7); }
+  .ph { padding: 7px; background: #e9e6de; }
+  .ph img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.12) brightness(.95); }
+  .sticky { width: 86px; min-height: 80px; padding: 14px 8px 8px; background: linear-gradient(170deg, #f0d36a, var(--y) 30%, #d9b73e);
+    font: 400 21px/1.02 "Caveat", cursive; color: #1b1607; text-align: center; }
+  .report { width: 150px; padding: 16px 12px 14px; background: linear-gradient(#ece8dd, #dfdacd); color: #1d1a14; white-space: pre-line;
+    font: 400 10.5px/1.5 "Special Elite", monospace; }
+  .report b { display: block; margin-bottom: 6px; font-size: 13px; letter-spacing: .06em; border-bottom: 1px solid #1d1a14; padding-bottom: 4px; }
+  .clip { width: 150px; padding: 10px 10px 12px; background: #d8d2c2; color: #1c1913;
+    clip-path: polygon(0 1%, 9% 0, 24% 1.2%, 41% 0, 62% .8%, 81% 0, 100% 1.5%, 99.2% 38%, 100% 71%, 98.6% 100%, 72% 98.8%, 46% 100%, 21% 98.6%, 0 100%, .8% 58%); }
+  .clip h3 { font: 400 22px/.95 var(--font-display); text-transform: uppercase; }
+  .clip img { display: block; width: 100%; height: 70px; object-fit: cover; margin: 7px 0; filter: grayscale(1) contrast(1.2) brightness(.85); }
+  .clip p { font: 400 8px/1.35 Georgia, serif; text-align: justify; hyphens: auto; }
+  .strings { inset: 0; width: 1440px; height: 840px; overflow: visible; }
+  .strings path { fill: none; stroke: var(--red); stroke-width: 1.8; filter: drop-shadow(0 3px 2px rgb(0 0 0 / .65)); }
+  .pin { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9a8e, var(--red) 50%, #5b0f0a);
+    box-shadow: 3px 5px 4px rgb(0 0 0 / .6); }
+
+  /* the detective: a real photo, keyed; his shadow falls on the wall away from the torch */
+  .det { left: 0; top: 0; width: 1440px; height: 840px; overflow: visible; pointer-events: none; }
+  .det .shadow { opacity: .55; transform-box: fill-box; transform-origin: 50% 100%; transform: translate(var(--sx, 0px), -6px) scale(1.06); transition: transform 600ms var(--ease); }
+
+  /* the torch: everything is dark except where the pointer points */
+  .dark { inset: 0; pointer-events: none; background: rgb(0 0 0 / .74);
+    -webkit-mask-image: radial-gradient(circle 250px at var(--px) var(--py), transparent 38%, #000 100%), radial-gradient(360px 330px at 410px 320px, rgb(0 0 0 / .18), #000 100%), radial-gradient(420px 420px at 920px 370px, transparent 58%, #000 100%);
+    mask-image: radial-gradient(circle 250px at var(--px) var(--py), transparent 38%, #000 100%), radial-gradient(360px 330px at 410px 320px, rgb(0 0 0 / .18), #000 100%), radial-gradient(420px 420px at 920px 370px, transparent 58%, #000 100%);
+    -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .light { inset: 0; pointer-events: none; mix-blend-mode: soft-light;
+    background: radial-gradient(circle 240px at var(--px) var(--py), rgb(255 250 240 / .55), rgb(255 250 240 / 0) 72%); }
+  .grain { inset: 0; pointer-events: none; background: var(--grain); opacity: .14; mix-blend-mode: overlay; }
+  .vignette { inset: 0; pointer-events: none; background: radial-gradient(120% 95% at 50% 40%, transparent 55%, rgb(0 0 0 / .55)); }
+
+  /* the case file: a printed sheet under its own lamp, always readable; the one place you act */
+  .sheet { left: 676px; top: 92px; width: 488px; padding: 32px 30px 24px; --r: -.6deg; color: #1c1912;
+    background: var(--grain), linear-gradient(176deg, #f1ede3, #e7e1d3 60%, #ddd6c6); background-blend-mode: soft-light, normal; }
+  .sheet::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, transparent 33.2%, rgb(0 0 0 / .05) 33.4%, rgb(255 255 255 / .35) 33.7%, transparent 34.2%),
+      radial-gradient(120% 90% at 50% 40%, transparent 60%, rgb(60 50 30 / .16)); }
+  .sheet > .pin { left: calc(50% - 7px); top: -4px; z-index: 2; }
+  .sheet h1 { font: 400 46px/.96 var(--font-display); text-transform: uppercase; letter-spacing: .01em; text-wrap: balance; }
+  .sheet .lead { margin-top: 14px; font: 400 15px/1.5 var(--font-sans); }
+  .roles { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; margin: 16px 0 0; padding: 0; list-style: none; border-top: 1.5px solid #1c1912; }
+  .roles li:first-child { grid-column: 1 / -1; }
+  .roles li { padding: 14px 0 0; }
+  .roles li + li { margin-top: 16px; border-top: 1px dashed rgb(28 25 18 / .45); }
+  .roles h2 { font: 400 21px/1 var(--font-display); text-transform: uppercase; letter-spacing: .06em; }
+  .roles p { margin-top: 5px; font: 400 15px/1.45 var(--font-sans); }
+  .roles a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-top: 4px; color: #1c1912; font: 700 15px/1 var(--font-sans);
+    text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  .roles a:hover { text-decoration-thickness: 3px; }
+  .roles a:focus-visible { outline: 3px solid #1c1912; outline-offset: 3px; border-radius: 2px; }
+  /* Google's dark button (filled_black): ink on paper rather than a sticker */
+  .gbtn { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 12px; padding: 0 44px;
+    background: #131314; color: #e3e3e3; border: 1px solid #8e918f; border-radius: 4px; cursor: pointer; font: 700 16px/1 var(--font-sans); white-space: nowrap;
+    box-shadow: 0 1px 0 rgb(255 255 255 / .4), 0 2px 4px rgb(0 0 0 / .25); transition: background var(--t-press) var(--ease), translate var(--t-press) var(--ease); }
+  .gbtn:hover { background: #25262a; }
+  .gbtn:active, .gbtn[aria-busy="true"] { translate: 0 1px; }
+  .gbtn:focus-visible { outline: 3px solid #131314; outline-offset: 3px; }
+  .gbtn .g { position: absolute; left: 5px; top: 50%; translate: 0 -50%; width: 36px; height: 36px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+  .sheet .note { margin-top: 10px; color: #a3221b; font: 700 15px/1.4 var(--font-sans); }
+  .sheet .note[hidden] { display: none; }
+
+  .tape { display: flex; align-items: center; height: 58px; overflow: hidden; white-space: nowrap; background: var(--y); color: #0b0b0b;
+    box-shadow: 0 12px 22px rgb(0 0 0 / .6), 0 2px 3px rgb(0 0 0 / .5); filter: brightness(.86); }
+  .tape > * { flex: none; margin: 0; padding: 0 26px; font: 400 36px/1 var(--font-display); letter-spacing: .1em; text-transform: uppercase; }
+  .tape > * + *::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 26px; margin-left: -35px; translate: -9px -6px; background: #0b0b0b; rotate: 45deg; }
+  .tape--main { left: -60px; width: 1580px; top: 744px; rotate: -2.4deg; justify-content: center; }
+  .tape--back { left: -80px; width: 1000px; top: 692px; rotate: 7deg; height: 46px; justify-content: flex-end; filter: brightness(.62); }
+  .tape--back > * { font-size: 28px; }
+
+  @media (prefers-reduced-motion: no-preference) { .arrive .light, .arrive .dark { animation: torch 800ms linear 250ms backwards; } }
+  @keyframes torch { 0% { opacity: 0 } 14% { opacity: .8 } 22% { opacity: .15 } 36% { opacity: 1 } 44% { opacity: .4 } 62%, 100% { opacity: 1 } }
+</style>
+</head>
+<body>
+<div class="room">
+  <header class="bar">
+    <p class="brand" translate="no">Mystery</p>
+    <p class="label" aria-hidden="true">Archivo central</p>
+  </header>
+  <main class="scene-wrap">
+    <div class="stage" id="stage">
+      <div class="wall" aria-hidden="true"></div>
+      <div class="board" aria-hidden="true"><figure class="ph" style="left:62px;top:60px;width:176px;height:124px;--r:-3deg"><img src="https://images.pexels.com/photos/9807237/pexels-photo-9807237.jpeg?auto=compress&cs=tinysrgb&w=600" alt="" style="object-position:50% 60%" loading="eager" decoding="async"></figure><figure class="ph" style="left:282px;top:46px;width:116px;height:158px;--r:2deg"><img src="https://images.pexels.com/photos/19705449/pexels-photo-19705449.jpeg?auto=compress&cs=tinysrgb&w=600" alt="" style="object-position:50% 50%" loading="eager" decoding="async"></figure><figure class="ph" style="left:532px;top:58px;width:112px;height:152px;--r:-2deg"><img src="https://images.pexels.com/photos/28056708/pexels-photo-28056708.jpeg?auto=compress&cs=tinysrgb&w=600" alt="" style="object-position:50% 40%" loading="eager" decoding="async"></figure><figure class="ph" style="left:1196px;top:48px;width:150px;height:102px;--r:3deg"><img src="https://images.pexels.com/photos/10287565/pexels-photo-10287565.jpeg?auto=compress&cs=tinysrgb&w=600" alt="" style="object-position:50% 55%" loading="eager" decoding="async"></figure><figure class="ph" style="left:1352px;top:62px;width:78px;height:116px;--r:4deg"><img src="https://images.pexels.com/photos/13920307/pexels-photo-13920307.jpeg?auto=compress&cs=tinysrgb&w=600" alt="" style="object-position:50% 40%" loading="eager" decoding="async"></figure><figure class="ph" style="left:24px;top:290px;width:122px;height:164px;--r:2deg"><img src="https://images.pexels.com/photos/5727520/pexels-photo-5727520.jpeg?auto=compress&cs=tinysrgb&w=600" alt="" style="object-position:50% 50%" loading="eager" decoding="async"></figure><figure class="ph" style="left:20px;top:498px;width:148px;height:106px;--r:-2deg"><img src="https://images.pexels.com/photos/5978090/pexels-photo-5978090.jpeg?auto=compress&cs=tinysrgb&w=600" alt="" style="object-position:50% 50%" loading="eager" decoding="async"></figure><figure class="ph" style="left:540px;top:470px;width:136px;height:98px;--r:-4deg"><img src="https://images.pexels.com/photos/28555738/pexels-photo-28555738.jpeg?auto=compress&cs=tinysrgb&w=600" alt="" style="object-position:50% 50%" loading="eager" decoding="async"></figure><figure class="ph" style="left:1196px;top:438px;width:146px;height:104px;--r:-1.5deg"><img src="https://images.pexels.com/photos/13758303/pexels-photo-13758303.jpeg?auto=compress&cs=tinysrgb&w=600" alt="" style="object-position:50% 50%" loading="eager" decoding="async"></figure><figure class="ph" style="left:1352px;top:424px;width:76px;height:112px;--r:-3deg"><img src="https://images.pexels.com/photos/30067366/pexels-photo-30067366.jpeg?auto=compress&cs=tinysrgb&w=600" alt="" style="object-position:50% 50%" loading="eager" decoding="async"></figure><figure class="ph" style="left:1262px;top:596px;width:146px;height:98px;--r:2deg"><img src="https://images.pexels.com/photos/5739352/pexels-photo-5739352.jpeg?auto=compress&cs=tinysrgb&w=600" alt="" style="object-position:50% 50%" loading="eager" decoding="async"></figure><p class="sticky" style="left:420px;top:150px;--r:5deg">¿Hab. 108?</p><p class="sticky" style="left:192px;top:196px;--r:-5deg">23:40</p><p class="sticky" style="left:1182px;top:576px;--r:-4deg">Llave<br>duplicada</p><div class="clip" style="left:1200px;top:194px;--r:-2deg"><h3>Hallan muerto al huésped de la 108</h3><img src="https://images.pexels.com/photos/31531449/pexels-photo-31531449.jpeg?auto=compress&cs=tinysrgb&w=400" alt=""><p>La policía investiga la muerte de un viajante hallado anoche en el Hotel Regina. La puerta estaba cerrada por dentro y el recepcionista no vio entrar a nadie después de las once.</p></div></div>
+      <svg class="strings" viewBox="0 0 1440 840" aria-hidden="true"><path d="M150 62 Q535 93 920 96"/><path d="M588 60 Q754 92 920 96"/><path d="M1271 50 Q1096 87 920 96"/><path d="M85 292 Q502 208 920 96"/><path d="M608 472 Q764 298 920 96"/><path d="M1269 440 Q1094 282 920 96"/><path d="M1390 426 Q1155 275 920 96"/><path d="M1275 196 Q1098 160 920 96"/><path d="M150 62 Q245 69 340 48"/><path d="M1391 64 Q1333 144 1275 196"/><path d="M1269 440 Q1302 533 1335 598"/></svg>
+      <div class="pins" aria-hidden="true"><i class="pin" style="left:143px;top:55px"></i><i class="pin" style="left:333px;top:41px"></i><i class="pin" style="left:581px;top:53px"></i><i class="pin" style="left:1264px;top:43px"></i><i class="pin" style="left:1384px;top:57px"></i><i class="pin" style="left:78px;top:285px"></i><i class="pin" style="left:87px;top:493px"></i><i class="pin" style="left:601px;top:465px"></i><i class="pin" style="left:1262px;top:433px"></i><i class="pin" style="left:1383px;top:419px"></i><i class="pin" style="left:1328px;top:591px"></i><i class="pin" style="left:455px;top:147px"></i><i class="pin" style="left:227px;top:193px"></i><i class="pin" style="left:1217px;top:573px"></i><i class="pin" style="left:1268px;top:189px"></i></div>
+      <svg class="det" viewBox="0 0 1440 840" aria-hidden="true" focusable="false">
+        <defs>
+          <!-- preview of the matte: dark figure against a bright sky, keyed on luminance, small gaps closed -->
+          <filter id="key" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+            <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.6 -5.4 -.55 0 3.5" result="a"/>
+            <feMorphology in="a" operator="dilate" radius="5" result="d"/>
+            <feMorphology in="d" operator="erode" radius="5" result="m"/>
+            <feGaussianBlur in="m" stdDeviation=".7" result="mask"/>
+            <feColorMatrix in="SourceGraphic" type="matrix" values=".07 .23 .02 0 .02  .07 .23 .02 0 .02  .07 .23 .02 0 .02  0 0 0 1 0" result="tone"/>
+            <feComposite in="tone" in2="mask" operator="in"/>
+          </filter>
+          <filter id="shade" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="14"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
+          <clipPath id="det-crop"><path d="M158 240 H632 V840 H166 Z"/></clipPath>
+          <linearGradient id="det-fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".78" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <mask id="det-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1440" height="840"><rect x="0" y="240" width="1440" height="600" fill="url(#det-fade)"/></mask>
+          <g id="det-img" clip-path="url(#det-crop)"><image href="https://images.pexels.com/photos/16197612/pexels-photo-16197612.jpeg?auto=compress&cs=tinysrgb&w=1200" x="40" y="-332" width="740" height="1316" filter="url(#key)"/></g>
+        </defs>
+        <g class="shadow" filter="url(#shade)"><use href="#det-img"/></g>
+        <g mask="url(#det-mask)"><use href="#det-img"/></g>
+      </svg>
+      <div class="dark" aria-hidden="true"></div>
+      <div class="light" aria-hidden="true"></div>
+      <article class="sheet" id="card" aria-labelledby="title"><i class="pin" aria-hidden="true"></i>
+        <h1 id="title">Un crimen sin resolver. Una noche para cerrarlo.</h1>
+        <p class="lead">Mystery es un juego de misterio para jugar en grupo, en la misma sala o a distancia: se reúnen pistas, se cotejan pruebas y se señala al culpable.</p>
+        <ul class="roles">
+          <li><h2>El inspector</h2><p>Lleva el caso desde el móvil o el portátil: suelta pistas, abre fases y guarda las pruebas.</p>
+            <button type="button" class="gbtn" id="google"><span class="g" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg></span><span id="google-label">Continuar con Google</span></button>
+            <p class="note" id="note" role="alert" hidden></p></li>
+          <li><h2>El tablero</h2><p>Una tele o un portátil enseña a toda la sala cómo va el caso.</p><a href="/display/join">Conectar el tablero <span aria-hidden="true">→</span></a></li>
+          <li><h2>La patrulla</h2><p>Entran desde su móvil con el pase que les da el inspector. Sin cuentas.</p><a href="/join">Tengo un pase <span aria-hidden="true">→</span></a></li>
+        </ul>
+      </article>
+      <div class="tape tape--back" aria-hidden="true"><span aria-hidden="true">Solo personal autorizado</span><span aria-hidden="true">Solo personal autorizado</span><span aria-hidden="true">Solo personal autorizado</span><span aria-hidden="true">Solo personal autorizado</span></div>
+      <div class="tape tape--main" aria-hidden="true"><span aria-hidden="true">Solo personal autorizado</span><span aria-hidden="true">Solo personal autorizado</span><span aria-hidden="true">Solo personal autorizado</span><span aria-hidden="true">Solo personal autorizado</span><span aria-hidden="true">Solo personal autorizado</span></div>
+      <div class="grain" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+    </div>
+  </main>
+</div>
+<script>
+  const wrap = document.querySelector('.scene-wrap'), stage = document.getElementById('stage'), card = document.getElementById('card')
+  const btn = document.getElementById('google'), label = document.getElementById('google-label'), note = document.getElementById('note')
+  let k = 1
+  function fit() { const r = wrap.getBoundingClientRect(); k = Math.max(r.width / 1440, r.height / 840); stage.style.setProperty('--k', k) }
+  addEventListener('resize', fit); fit()
+
+  // The pointer is the torch. It rests on the card when the pointer is near it, idle, gone, or the button has focus.
+  const HOME = [920, 330], BOX = [60, 50, 1400, 700], FIG = 400
+  const pos = { x: HOME[0], y: HOME[1] }, target = { ...pos }
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let raf = 0, still = 0, pinned = false
+  function paint() {
+    stage.style.setProperty('--px', pos.x.toFixed(1) + 'px'); stage.style.setProperty('--py', pos.y.toFixed(1) + 'px')
+    const d = Math.hypot(pos.x - HOME[0], pos.y - HOME[1])
+    card.style.setProperty('--lit', Math.max(0, Math.min(1, 1 - (d - 110) / 260)).toFixed(3))
+    stage.style.setProperty('--sx', ((FIG - pos.x) * .1).toFixed(1) + 'px')
+  }
+  function step() { raf = 0; pos.x += (target.x - pos.x) * .16; pos.y += (target.y - pos.y) * .16; paint()
+    if (Math.abs(target.x - pos.x) + Math.abs(target.y - pos.y) > .4) raf = requestAnimationFrame(step) }
+  function go(x, y) { target.x = x; target.y = y; if (reduced) { pos.x = x; pos.y = y; paint() } else if (!raf) raf = requestAnimationFrame(step) }
+  const home = () => go(HOME[0], HOME[1])
+  addEventListener('pointermove', (e) => {
+    if (pinned) return
+    const s = stage.getBoundingClientRect(), x = (e.clientX - s.left) / k, y = (e.clientY - s.top) / k, c = card.getBoundingClientRect()
+    const near = e.clientX > c.left - 30 && e.clientX < c.right + 30 && e.clientY > c.top - 30 && e.clientY < c.bottom + 30
+    if (near) home(); else go(Math.max(BOX[0], Math.min(BOX[2], x)), Math.max(BOX[1], Math.min(BOX[3], y)))
+    clearTimeout(still); still = setTimeout(home, 2600)
+  }, { passive: true })
+  document.documentElement.addEventListener('pointerleave', home)
+  btn.addEventListener('focus', home)
+  paint(); document.querySelector('.room').classList.add('arrive')
+
+  // States for review: ?state=busy|failed|stalled (the torch stays on the card so the note is readable)
+  const COPY = { busy: 'Abriendo la puerta…', failed: 'No te tenemos fichado. Prueba otra vez.', stalled: 'La ventana de Google no se ha abierto. Pulsa otra vez.' }
+  const s = new URLSearchParams(location.search).get('state')
+  if (s === 'busy') { btn.setAttribute('aria-busy', 'true'); label.textContent = COPY.busy; pinned = true }
+  if (s === 'failed' || s === 'stalled') { note.textContent = COPY[s]; note.hidden = false; pinned = true }
+  const at = new URLSearchParams(location.search).get('torch')
+  if (at) { const [x, y] = at.split(',').map(Number); pinned = true; pos.x = x; pos.y = y; target.x = x; target.y = y; paint() }
+</script>
+</body>
+</html>
