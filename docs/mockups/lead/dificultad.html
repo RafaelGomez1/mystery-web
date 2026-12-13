@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dificultad y duración · frame</title>
+<!-- Catálogo or a case page on the app's real styles and markup. ?v=now shows today; ?v=new the proposal.
+     ?screen=catalogo|ficha, ?case=0..4 picks the case page. Opened from dificultad-compare.html. -->
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/base.css">
+<link rel="stylesheet" href="../../../src/styles/components.css">
+<link rel="stylesheet" href="../../../src/styles/pages.css">
+<link rel="stylesheet" href="../../../src/styles/lead.css">
+<style>
+  /* ================= PROPOSAL (only under .new) ================= */
+
+  /* Difficulty meter: the bar glyph the facts already use, read as 1/2/3 filled bars. Empty bars are a divider grey;
+     the word next to it carries the level, so colour is never the only signal. */
+  .new .meter { stroke-width: 2.5; }
+  .new .meter path { stroke: var(--c-line); }
+  .new .lvl-1 .meter path:nth-child(-n + 1),
+  .new .lvl-2 .meter path:nth-child(-n + 2),
+  .new .lvl-3 .meter path:nth-child(-n + 3) { stroke: currentColor; }
+
+  /* Fácil: muted. Media: plain text. Difícil: alarm red, bold (red's one exception to "alarm only"). */
+  .new .cat-facts .lvl-1, .new .ficha-label .lvl-1 { color: var(--c-text-muted); }
+  .new .cat-facts .lvl-2, .new .ficha-label .lvl-2 { color: var(--c-text); }
+  .new .cat-facts .lvl-3, .new .ficha-label .lvl-3 { color: var(--c-string); font-weight: 700; }
+  /* the icon inherits the level's colour instead of the facts' muted grey */
+  .new .cat-facts .lvl-1 dt, .new .cat-facts .lvl-2 dt, .new .cat-facts .lvl-3 dt,
+  .new .ficha-label dd.lvl-1 svg, .new .ficha-label dd.lvl-2 svg, .new .ficha-label dd.lvl-3 svg { color: inherit; }
+
+  /* Duration: weight, no colour. Under 90 min muted, up to 2 h plain, over 2 h bold with a brighter clock. */
+  .new .cat-facts .dur-1, .new .ficha-label dd.dur-1 { color: var(--c-text-muted); }
+  .new .cat-facts .dur-3 dd, .new .ficha-label dd.dur-3 { font-weight: 700; }
+  .new .cat-facts .dur-3 dt, .new .ficha-label dd.dur-3 svg { color: var(--c-text); }
+  .new .cat-facts .dur-1 dt, .new .ficha-label dd.dur-1 svg { color: inherit; }
+  /* The filing label sets every value bold, so there the step is regular for short and mid, bold only when long. */
+  .new .ficha-label dd.dur-1, .new .ficha-label dd.dur-2 { font-weight: 400; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const params = new URLSearchParams(location.search)
+const v = params.get('v') === 'new' ? 'new' : 'now'
+const screen = params.get('screen') === 'ficha' ? 'ficha' : 'catalogo'
+document.documentElement.classList.add(v)
+
+const svg = (inner, size = 16, cls = '') =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide ${cls}" aria-hidden="true" focusable="false">${inner}</svg>`
+const I = {
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  library: '<rect width="8" height="18" x="3" y="3" rx="1"/><path d="M7 3v18"/><path d="M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z"/>',
+  logout: '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  bars: '<path d="M5 21v-6"/><path d="M12 21V9"/><path d="M19 21V3"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  next: '<path d="m9 18 6-6-6-6"/>',
+  back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  tv: '<rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/>',
+}
+// Same generator as src/preview/fixtures.ts
+function cover(accent, title, subtitle) {
+  const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#171717"/><rect y="250" width="300" height="150" fill="${accent}"/><circle cx="215" cy="130" r="46" fill="none" stroke="${accent}" stroke-width="8"/><path d="M247 163l38 46" stroke="${accent}" stroke-width="10" stroke-linecap="round"/><text x="24" y="318" font-family="League Gothic, Arial Narrow, sans-serif" font-size="50" fill="#0f0f0f" letter-spacing="2">${title}</text><text x="24" y="372" font-family="League Gothic, Arial Narrow, sans-serif" font-size="44" fill="#0f0f0f" letter-spacing="2">${subtitle}</text></svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}`
+}
+
+// One case per tier, so every level and every duration step shows on the shelf.
+const CASES = [
+  { title: 'El último tren a Chamartín', genre: 'Desaparición', players: '3–6', minutes: 60, level: 1, owned: true, cover: cover('#e8c547', 'ÚLTIMO', 'TREN'), ref: 'C1' },
+  { title: 'Veneno en el Teatro Real', genre: 'Asesinato', players: '4–8', minutes: 120, level: 2, owned: true, cover: cover('#d4d4d4', 'VENENO', 'TEATRO REAL'), ref: 'C2' },
+  { title: 'Niebla en el puerto', genre: 'Asesinato', players: '4–6', minutes: 150, level: 3, price: '16,99&nbsp;€', cover: cover('#7a8a90', 'NIEBLA', 'EN EL PUERTO'), ref: 'NBLA0451' },
+  { title: 'Habitación 313', genre: 'Secuestro', players: '3–5', minutes: 90, level: 2, price: '14,99&nbsp;€', cover: cover('#b8954a', 'HABITACIÓN', '313'), ref: 'HB313XQ7' },
+  { title: 'Telón: la última función', genre: 'Robo', players: '3–6', minutes: 210, level: 3, price: '16,99&nbsp;€', ref: 'TLNU8832' },
+]
+const LEVEL = { 1: 'Fácil', 2: 'Media', 3: 'Difícil' }
+const duration = (m) => m < 120 ? `~${m} min` : m % 60 === 0 ? `~${m / 60} h` : `~${Math.floor(m / 60)} h ${m % 60}`
+const durTier = (m) => (m < 90 ? 1 : m <= 120 ? 2 : 3)
+// Today: the plain bar glyph. Proposal: the same glyph as a meter.
+const barIcon = (size) => v === 'new' ? svg(I.bars, size, 'meter') : svg(I.bars, size)
+
+const coverHtml = (c, eager) => `<div class="case__cover${eager ? ' ficha__cover' : ''}">${c.cover
+  ? `<img alt="Portada de ${c.title}" width="300" height="400" src="${c.cover}">`
+  : `<span class="case__nocover"><strong>${c.title}</strong><small>Sin portada</small></span>`}</div>`
+
+function header(noBar) {
+  return `<header class="app-header${noBar ? ' app-header--no-bar' : ''}"><a class="brand" href="#">Mystery</a>
+    <nav class="lead-nav" aria-label="Secciones"><a class="lead-nav__link" href="#">${svg(I.folder, 22)}<span>Mis casos</span></a><a aria-current="page" class="lead-nav__link active" href="#">${svg(I.library, 22)}<span>Catálogo</span></a></nav>
+    <div class="app-header__user"><span class="app-header__name">Lucía</span><span class="icon-btn-wrap"><button type="button" class="icon-btn icon-btn--ghost icon-btn--text">${svg(I.logout, 20)}<span class="icon-btn__text">Cerrar sesión</span></button></span></div></header>`
+}
+
+function folder(c) {
+  const t = durTier(c.minutes)
+  return `<li class="cat-folder"><span class="cat-folder__tab">${c.genre}</span>${coverHtml(c)}
+    <div class="cat-folder__body"><h2 class="cat-folder__title"><a class="cat-folder__link" href="#">${c.title}</a></h2>
+    <dl class="cat-facts">
+      <div><dt>${svg(I.users)}<span class="sr-only">Jugadores</span></dt><dd>${c.players}</dd></div>
+      <div class="dur-${t}"><dt>${svg(I.clock)}<span class="sr-only">Duración</span></dt><dd>${duration(c.minutes)}</dd></div>
+      <div class="lvl-${c.level}"><dt>${barIcon(16)}<span class="sr-only">Dificultad</span></dt><dd>${LEVEL[c.level]}</dd></div>
+    </dl>
+    <div class="cat-folder__ticket">${c.owned
+      ? `<span class="cat-owned">${svg(I.check)}En tu archivo</span>`
+      : `<span class="cat-price"><span class="sr-only">Precio: </span>${c.price}</span>`}
+      <span class="cat-folder__go" aria-hidden="true"><span>Ver ficha</span>${svg(I.next, 18)}</span></div></div></li>`
+}
+
+function catalogo() {
+  return `${header(false)}<main class="lead-page" id="main">
+    <header class="case-head"><div><span class="rule-red" aria-hidden="true"></span><h1 class="display">Catálogo</h1><p class="challenge">Casos sin resolver. Elige el tuyo.</p></div>
+    <p class="case-index"><strong>05</strong><span class="label">Casos a la venta</span></p></header>
+    <ul class="cat-shelf">${CASES.map(folder).join('')}</ul></main>`
+}
+
+function ficha() {
+  const c = CASES[Number(params.get('case') ?? 2)] ?? CASES[2]
+  const t = durTier(c.minutes)
+  return `${header(true)}<main class="lead-page ficha-page" id="main"><a class="ficha-back" href="#">${svg(I.back, 20)}Catálogo</a>
+    <article class="ficha"><header class="ficha__head"><span class="rule-red" aria-hidden="true"></span><h1 class="display">${c.title}</h1><p class="ficha__genre">${c.genre}</p></header>
+    <div class="ficha__side">${coverHtml(c, true)}
+      <dl class="ficha-label">
+        <div><dt class="label">Jugadores</dt><dd>${svg(I.users, 18)}${c.players}</dd></div>
+        <div><dt class="label">Duración</dt><dd class="dur-${t}">${svg(I.clock, 18)}${duration(c.minutes)}</dd></div>
+        <div><dt class="label">Dificultad</dt><dd class="lvl-${c.level}">${barIcon(18)}${LEVEL[c.level]}</dd></div>
+        <div><dt class="label">Género</dt><dd>${c.genre}</dd></div>
+        <div class="ficha-label__ref"><dt class="label">Referencia</dt><dd>${c.ref}</dd></div>
+      </dl></div>
+    <div class="ficha__main"><section class="ficha-sheet is-clamped" aria-labelledby="ficha-synopsis"><div class="ficha-sheet__head"><h2 id="ficha-synopsis">Sinopsis</h2><span aria-hidden="true">Nº ${c.ref}</span></div>
+      <p>Vigo, noviembre de 1954. La sirena del muelle de Bouzas suena a las tres de la madrugada y, cuando la niebla se levanta, el capataz Anselmo Ferreira aparece flotando junto a la grúa número cuatro. El parte oficial habla de un accidente. Su hija no se lo cree.</p>
+      <p>Tenéis una noche para reconstruir lo que pasó.</p><button type="button" class="ficha-sheet__more">Leer más</button></section>
+      <p class="ficha__room">${svg(I.tv, 20)}Un tablero para la sala (tele o portátil) y un móvil por detective. Tú llevas el caso desde el tuyo.</p>
+      ${c.owned
+        ? `<div class="ficha-buy ficha-buy--owned"><div class="ficha-buy__owned"><strong>En tu archivo</strong><span>Comprado el 21 de noviembre de 2026</span></div><button type="button" class="btn btn--primary">Abrir expediente</button></div>`
+        : `<div class="ficha-buy"><div class="ficha-buy__price"><span class="label">Precio</span><span class="cat-price">${c.price}</span></div><button type="button" class="btn btn--primary">Comprar</button></div>`}
+    </div></article></main>`
+}
+
+document.getElementById('root').innerHTML =
+  `<div class="shell lead"><div class="lead-room case-room">${screen === 'ficha' ? ficha() : catalogo()}</div></div>`
+</script>
+</body>
+</html>

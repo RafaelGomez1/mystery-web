@@ -18,15 +18,15 @@ export const CHARACTERS = [
 ]
 export const CULPRIT = 'c3'
 
-/** The live catalogue: c1 and c2 are already in the Lead's archive. */
+/** The live catalogue as each case's endpoint sends it (the list leaves out the synopsis): c1 and c2 are already in the Lead's archive. */
 export const CATALOGUE = [
-  { id: 'a1', caseReference: 'c1', title: 'El último tren a Chamartín', price: { amountMinor: 1299, currency: 'EUR' }, genre: 'Misterio de época', players: { min: 3, max: 6 }, durationMinutes: 90, difficulty: 'Fácil' },
-  { id: 'a2', caseReference: 'c2', title: 'Veneno en el Teatro Real', price: { amountMinor: 1499, currency: 'EUR' }, genre: 'Misterio clásico', players: { min: 4, max: 8 }, durationMinutes: 120, difficulty: 'Media' },
+  { id: 'a1000000-0000-4000-8000-000000000001', caseReference: 'c1', title: 'El último tren a Chamartín', price: { amountMinor: 1299, currency: 'EUR' }, genre: 'MISSING_PERSON', players: { min: 3, max: 6 }, durationMinutes: 90, difficulty: 'EASY', coverUrl: '', synopsis: '' },
+  { id: 'a1000000-0000-4000-8000-000000000002', caseReference: 'c2', title: 'Veneno en el Teatro Real', price: { amountMinor: 1499, currency: 'EUR' }, genre: 'MURDER', players: { min: 4, max: 8 }, durationMinutes: 120, difficulty: 'MEDIUM', coverUrl: '', synopsis: '' },
   {
-    id: 'a3', caseReference: 'NBLA0451', title: 'Niebla en el puerto', price: { amountMinor: 1699, currency: 'EUR' }, genre: 'Noir', players: { min: 4, max: 6 }, durationMinutes: 150, difficulty: 'Difícil',
+    id: 'a1000000-0000-4000-8000-000000000003', caseReference: 'NBLA0451', title: 'Niebla en el puerto', price: { amountMinor: 1699, currency: 'EUR' }, genre: 'MURDER', players: { min: 4, max: 6 }, durationMinutes: 150, difficulty: 'HARD', coverUrl: '',
     synopsis: 'Vigo, noviembre de 1954. La sirena del muelle suena a las tres de la madrugada y, cuando la niebla se levanta, el capataz aparece flotando junto a la grúa número cuatro.\n\nTenéis una noche para reconstruir lo que pasó entre la taberna, la lonja y el carguero que zarpa al amanecer.',
   },
-  { id: 'a4', caseReference: 'TLNU8832', title: 'Telón: la última función', price: { amountMinor: 1699, currency: 'EUR' } },
+  { id: 'a1000000-0000-4000-8000-000000000004', caseReference: 'TLNU8832', title: 'Telón: la última función', price: { amountMinor: 1699, currency: 'EUR' }, genre: 'THEFT', players: { min: 3, max: 6 }, durationMinutes: 90, difficulty: 'MEDIUM', coverUrl: '', synopsis: '' },
 ]
 
 /** The seat routes of the API: each read needs `?seat=`. */
@@ -137,7 +137,14 @@ export class FakeBackend {
         { id: CASE_ID, caseReference: 'c1', title: 'El último tren a Chamartín', purchasedAt: '2026-11-21T18:30:00Z', coverUrl: '' },
         { id: '2c1e7cde-ccfe-4c3e-8c6e-bc9e0cce5cfe', caseReference: 'c2', title: 'Veneno en el Teatro Real', purchasedAt: '2026-10-03T10:00:00Z', coverUrl: '' },
       ])
-    if (method === 'GET' && path === '/v1/api/catalogue/cases') return this.json(route, CATALOGUE)
+    if (method === 'GET' && path === '/v1/api/catalogue/cases') {
+      return this.json(route, CATALOGUE.map(({ synopsis: _synopsis, ...summary }) => (void _synopsis, summary)))
+    }
+    const detail = method === 'GET' && path.match(/^\/v1\/api\/catalogue\/cases\/([^/]+)$/)
+    if (detail) {
+      const item = CATALOGUE.find((c) => c.id === detail[1])
+      return item ? this.json(route, item) : err(404, 'CATALOGUE_CASE_NOT_FOUND')
+    }
     if (method === 'POST' && path === '/v1/api/cases') {
       const ref = (body as { caseReference: string }).caseReference
       if (!CATALOGUE.some((c) => c.caseReference === ref)) return err(404, 'CATALOGUE_CASE_NOT_FOUND')

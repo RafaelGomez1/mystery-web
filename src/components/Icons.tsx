@@ -153,6 +153,13 @@ export function IconClock(p: IconProps) {
 export function IconDifficulty(p: IconProps) {
   return <Draw glyph={ChartNoAxesColumnIncreasing} {...p} />
 }
+/**
+ * The difficulty glyph as a meter: its three bars fill up to the case's level (`.fact-meter` in lead.css colours
+ * them). A heavier stroke than the icon family so an empty bar still reads at 16px.
+ */
+export function IconDifficultyMeter({ size = 24 }: IconProps) {
+  return <ChartNoAxesColumnIncreasing size={size} strokeWidth={2.5} className="fact-meter" aria-hidden="true" focusable="false" />
+}
 export function IconNext(p: IconProps) {
   return <Draw glyph={ChevronRight} {...p} />
 }

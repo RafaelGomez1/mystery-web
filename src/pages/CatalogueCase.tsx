@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
-import { api, type CaseSummary, type CatalogueCase } from '../api/client'
-import { useCases, useCatalogue } from '../api/hooks'
+import { ApiError, api, type CaseSummary } from '../api/client'
+import { useCases, useCatalogueCase, type CatalogueSheet } from '../api/hooks'
 import { useLeadAuth } from '../auth/useLeadAuth'
 import { useStalled } from '../auth/useStalled'
 import { errorMessage } from '../i18n'
@@ -11,36 +11,33 @@ import { AppHeader } from '../components/AppHeader'
 import { CaseCover } from '../components/CaseCover'
 import { CaseRoom } from '../components/CaseRoom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { IconAlert, IconBack, IconClock, IconDifficulty, IconPeople, IconScreen } from '../components/Icons'
+import { IconAlert, IconBack, IconScreen } from '../components/Icons'
 import { StatusPanel } from '../components/StatusPanel'
-import { facts, formatPrice, paragraphs, type FactKey } from './catalogueFormat'
+import { FactIcon } from './CaseFacts'
+import { facts, formatPrice, genreLabel, paragraphs } from './catalogueFormat'
 import { useOpenCase } from './useOpenCase'
 
 const SLOW_MS = 8_000
-const ICONS: Record<FactKey, typeof IconClock> = { players: IconPeople, duration: IconClock, difficulty: IconDifficulty }
 
 /** The facts as a filing label: players, duration, difficulty, genre and the case reference. */
-function FileLabel({ item, reference }: { item?: CatalogueCase; reference: string }) {
+function FileLabel({ item, reference }: { item: CatalogueSheet; reference: string }) {
   const { t } = useTranslation()
-  const rows = item ? facts(item, t) : []
+  const rows = facts(item, t)
   return (
     <dl className="ficha-label">
-      {rows.map(({ key, label, value }) => {
-        const Icon = ICONS[key]
-        return (
-          <div key={key}>
-            <dt className="label">{label}</dt>
-            <dd>
-              <Icon size={18} />
-              {value}
-            </dd>
-          </div>
-        )
-      })}
-      {item?.genre && (
+      {rows.map((fact) => (
+        <div key={fact.key} data-fact={fact.key} data-level={fact.level}>
+          <dt className="label">{fact.label}</dt>
+          <dd>
+            <FactIcon fact={fact} size={18} />
+            {fact.value}
+          </dd>
+        </div>
+      ))}
+      {item.genre && (
         <div>
           <dt className="label">{t('catalogue.genre')}</dt>
-          <dd>{item.genre}</dd>
+          <dd>{genreLabel(item.genre, t)}</dd>
         </div>
       )}
       <div className="ficha-label__ref">
@@ -76,8 +73,13 @@ function Synopsis({ text, reference }: { text?: string; reference: string }) {
   )
 }
 
+/** Two signed URLs of the same stored image differ only in their signature (the query string). */
+function sameImage(a: string, b: string): boolean {
+  return a.split('?')[0] === b.split('?')[0]
+}
+
 /** The page of one case: what it is, whether it fits the group, and buying it (or opening it once it is yours). */
-function Ficha({ reference, item, owned }: { reference: string; item?: CatalogueCase; owned?: CaseSummary }) {
+function Ficha({ item, owned }: { item: CatalogueSheet; owned?: CaseSummary }) {
   const { t, i18n } = useTranslation()
   const { getTokens } = useLeadAuth()
   const queryClient = useQueryClient()
@@ -87,6 +89,11 @@ function Ficha({ reference, item, owned }: { reference: string; item?: Catalogue
   // Set when a purchase lands: focus moves to "Abrir expediente" once the dialog has closed (a modal blocks it before).
   const focusOpen = useRef(false)
 
+  const reference = item.caseReference
+  // Opened from the catalogue, the list's cover URL (already in the browser cache) paints first; the detail brings
+  // the same image signed again. Keep the first URL so the cover does not load twice; take a new one only for a new image.
+  const [cover, setCover] = useState(item.coverUrl)
+  if (item.coverUrl !== cover && !sameImage(item.coverUrl, cover)) setCover(item.coverUrl)
   const buy = useMutation({
     mutationFn: async () => api.createCase((await getTokens()).accessToken, reference),
     // Stay "Comprando…" until Mis casos has the copy, so the page can show its purchase date and open it.
@@ -98,7 +105,7 @@ function Ficha({ reference, item, owned }: { reference: string; item?: Catalogue
     onError: () => setConfirming(false),
   })
 
-  const title = item?.title ?? owned?.title ?? reference
+  const title = item.title
   const caseId = owned?.id ?? buy.data?.id
   // Children's effects run first, so the dialog has closed (and handed focus back) before this moves it on.
   useEffect(() => {
@@ -107,7 +114,7 @@ function Ficha({ reference, item, owned }: { reference: string; item?: Catalogue
     openButton.current.focus()
   }, [confirming, caseId])
   const bought = buy.isSuccess
-  const price = item ? formatPrice(item.price, i18n.language) : undefined
+  const price = formatPrice(item.price, i18n.language)
   const day = (iso: string, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(i18n.language, options).format(new Date(iso))
 
@@ -121,11 +128,11 @@ function Ficha({ reference, item, owned }: { reference: string; item?: Catalogue
         <header className="ficha__head">
           <span className="rule-red" aria-hidden="true" />
           <h1 className="display">{title}</h1>
-          {item?.genre && <p className="ficha__genre">{item.genre}</p>}
+          {item.genre && <p className="ficha__genre">{genreLabel(item.genre, t)}</p>}
         </header>
 
         <div className="ficha__side">
-          <CaseCover title={title} url={item?.coverUrl ?? owned?.coverUrl} eager className="ficha__cover">
+          <CaseCover title={title} url={cover} eager className="ficha__cover">
             {bought && (
               <span className="ficha__stamp" aria-hidden="true">
                 {t('catalogue.stamp')}
@@ -143,7 +150,7 @@ function Ficha({ reference, item, owned }: { reference: string; item?: Catalogue
         </div>
 
         <div className="ficha__main">
-          <Synopsis text={item?.synopsis} reference={reference} />
+          <Synopsis text={item.synopsis} reference={reference} />
           <p className="ficha__room">
             <IconScreen size={20} />
             {t('catalogue.roomLine')}
@@ -166,17 +173,15 @@ function Ficha({ reference, item, owned }: { reference: string; item?: Catalogue
               </button>
             </div>
           ) : (
-            item && (
-              <div className="ficha-buy">
-                <div className="ficha-buy__price">
-                  <span className="label">{t('catalogue.price')}</span>
-                  <span className="cat-price">{price}</span>
-                </div>
-                <button type="button" className="btn btn--primary" onClick={() => setConfirming(true)}>
-                  {t('catalogue.buy')}
-                </button>
+            <div className="ficha-buy">
+              <div className="ficha-buy__price">
+                <span className="label">{t('catalogue.price')}</span>
+                <span className="cat-price">{price}</span>
               </div>
-            )
+              <button type="button" className="btn btn--primary" onClick={() => setConfirming(true)}>
+                {t('catalogue.buy')}
+              </button>
+            </div>
           )}
           <p className="sr-only" role="status">
             {bought ? t('catalogue.bought') : ''}
@@ -194,46 +199,53 @@ function Ficha({ reference, item, owned }: { reference: string; item?: Catalogue
         </div>
       </article>
 
-      {item && (
-        <ConfirmDialog
-          open={confirming}
-          className="purchase"
-          title={t('catalogue.confirmTitle')}
-          confirmLabel={t('catalogue.confirmButton', { price })}
-          busy={buy.isPending}
-          busyLabel={t('catalogue.buying')}
-          onConfirm={() => buy.mutate()}
-          onCancel={() => setConfirming(false)}
-        >
-          <div className="purchase__item">
-            <CaseCover title={title} url={item.coverUrl} />
-            <strong>{title}</strong>
-            <span className="cat-price">{price}</span>
-          </div>
-          <p>{t('catalogue.confirmText')}</p>
-        </ConfirmDialog>
-      )}
+      <ConfirmDialog
+        open={confirming}
+        className="purchase"
+        title={t('catalogue.confirmTitle')}
+        confirmLabel={t('catalogue.confirmButton', { price })}
+        busy={buy.isPending}
+        busyLabel={t('catalogue.buying')}
+        onConfirm={() => buy.mutate()}
+        onCancel={() => setConfirming(false)}
+      >
+        <div className="purchase__item">
+          <CaseCover title={title} url={cover} />
+          <strong>{title}</strong>
+          <span className="cat-price">{price}</span>
+        </div>
+        <p>{t('catalogue.confirmText')}</p>
+      </ConfirmDialog>
     </main>
   )
 }
 
-/** `/lead/catalogo/:caseReference`. A case the Lead owns that has left the catalogue still has a page to open it from. */
+/** The API's answer for an id that names no live case: `404`, or `400` when it is not even a UUID. */
+function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 404 || error.status === 400)
+}
+
+/**
+ * `/lead/catalogo/:catalogueCaseId`. The content comes from the case's own endpoint; opened from the catalogue, the
+ * list entry stands in until it answers. Mis casos tells whether the Lead already owns it.
+ */
 export default function CatalogueCase() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { caseReference = '' } = useParams()
-  const catalogue = useCatalogue()
+  const { catalogueCaseId = '' } = useParams()
+  const sheet = useCatalogueCase(catalogueCaseId)
   const cases = useCases()
-  const pending = catalogue.isPending || cases.isPending
+  // The owned mark waits for Mis casos so "Comprar" does not flip to "Abrir expediente".
+  const pending = sheet.isPending || cases.isPending
   const slow = useStalled(pending, SLOW_MS)
 
   // A new case page starts at the top, not at the catalogue's scroll position.
   useLayoutEffect(() => {
     window.scrollTo(0, 0)
-  }, [caseReference])
+  }, [catalogueCaseId])
 
-  const item = catalogue.data?.find((c) => c.caseReference === caseReference)
-  const owned = cases.data?.find((c) => c.caseReference === caseReference)
+  const item = sheet.data
+  const owned = item && cases.data?.find((c) => c.caseReference === item.caseReference)
 
   const withHeader = (panel: ReactElement) => (
     <CaseRoom>
@@ -249,21 +261,19 @@ export default function CatalogueCase() {
         tone="loading"
         title={t('catalogue.loadingTitle')}
         text={slow ? t('cases.slowText') : undefined}
-        actions={
-          slow ? [{ label: t('common.retry'), variant: 'secondary', onClick: () => void catalogue.refetch() }] : undefined
-        }
+        actions={slow ? [{ label: t('common.retry'), variant: 'secondary', onClick: () => void sheet.refetch() }] : undefined}
       />,
     )
   }
-  if (!item && !owned) {
-    if (catalogue.isError) {
+  if (!item) {
+    if (sheet.isError && !isNotFound(sheet.error)) {
       return withHeader(
         <StatusPanel
           lead
           tone="error"
           title={t('catalogue.errorTitle')}
-          text={errorMessage(catalogue.error)}
-          actions={[{ label: t('common.retry'), onClick: () => void catalogue.refetch() }]}
+          text={errorMessage(sheet.error)}
+          actions={[{ label: t('common.retry'), onClick: () => void sheet.refetch() }]}
         />,
       )
     }
@@ -281,7 +291,7 @@ export default function CatalogueCase() {
   return (
     <CaseRoom>
       <AppHeader tabBar={false} />
-      <Ficha key={caseReference} reference={caseReference} item={item} owned={owned} />
+      <Ficha key={catalogueCaseId} item={item} owned={owned} />
     </CaseRoom>
   )
 }

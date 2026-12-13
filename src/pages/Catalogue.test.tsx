@@ -9,7 +9,7 @@ import { previewCatalogue } from '../preview/fixtures'
 import { server } from '../test/server'
 import { apiError } from '../test/handlers'
 import Catalogue from './Catalogue'
-import { formatDuration, formatPlayers } from './catalogueFormat'
+import { difficultyLevel, durationLevel, formatDuration, formatPlayers } from './catalogueFormat'
 import i18n from '../i18n'
 
 vi.mock('../auth/useLeadAuth', () => ({
@@ -46,13 +46,34 @@ describe('Catalogue', () => {
     expect(folders()).toHaveLength(previewCatalogue.length)
     const port = folders()[2]
     expect(within(port).getByRole('heading', { name: 'Niebla en el puerto' })).toBeInTheDocument()
-    expect(within(port).getByText('Noir')).toBeInTheDocument()
+    expect(within(port).getByText('Asesinato')).toBeInTheDocument()
     expect(within(port).getByText('4–6')).toBeInTheDocument()
     expect(within(port).getByText('~2 h 30')).toBeInTheDocument()
     expect(within(port).getByText('Difícil')).toBeInTheDocument()
     expect(within(port).getByText(/16,99/)).toBeInTheDocument()
     expect(screen.getByText('05')).toBeInTheDocument()
     expect(screen.getByText('Casos a la venta')).toBeInTheDocument()
+  })
+
+  it('draws difficulty as a meter at its level and levels the duration', async () => {
+    renderCatalogue()
+    await screen.findByRole('heading', { level: 1, name: 'Catálogo' })
+    const port = folders()[2]
+    const difficulty = within(port).getByText('Difícil').closest('div')!
+    expect(difficulty).toHaveAttribute('data-fact', 'difficulty')
+    expect(difficulty).toHaveAttribute('data-level', '3')
+    expect(difficulty.querySelector('.fact-meter')).not.toBeNull()
+    expect(within(port).getByText('~2 h 30').closest('div')).toHaveAttribute('data-level', '3')
+    expect(within(folders()[0]).getByText('Fácil').closest('div')).toHaveAttribute('data-level', '1')
+  })
+
+  it('keeps the plain difficulty glyph for a code it has no level for', async () => {
+    server.use(http.get(api('/v1/api/catalogue/cases'), () => HttpResponse.json([{ ...previewCatalogue[2], difficulty: 'BRUTAL' }])))
+    renderCatalogue()
+    await screen.findByRole('heading', { level: 1, name: 'Catálogo' })
+    const difficulty = within(folders()[0]).getByText('BRUTAL').closest('div')!
+    expect(difficulty).not.toHaveAttribute('data-level')
+    expect(difficulty.querySelector('.fact-meter')).toBeNull()
   })
 
   it('marks the cases already in the archive instead of pricing them', async () => {
@@ -63,19 +84,35 @@ describe('Catalogue', () => {
     expect(within(owned).queryByText(/€/)).not.toBeInTheDocument()
   })
 
-  it('shows a case with only the fields the API sends today', async () => {
+  it('shows the title in place of a cover that is not uploaded yet', async () => {
     renderCatalogue()
     await screen.findByRole('heading', { level: 1, name: 'Catálogo' })
     const bare = folders()[4]
     expect(within(bare).getByText('Sin portada')).toBeInTheDocument()
-    expect(within(bare).queryByRole('term')).not.toBeInTheDocument()
-    expect(within(bare).getByText(/16,99/)).toBeInTheDocument()
+    expect(within(bare).queryByRole('img')).not.toBeInTheDocument()
+    expect(within(bare).getByText('Robo')).toBeInTheDocument()
+  })
+
+  it('shows the cover from the URL the list sends', async () => {
+    renderCatalogue()
+    await screen.findByRole('heading', { level: 1, name: 'Catálogo' })
+    expect(within(folders()[2]).getByRole('img', { name: 'Portada de Niebla en el puerto' })).toHaveAttribute(
+      'src',
+      previewCatalogue[2].coverUrl,
+    )
+  })
+
+  it('shows a genre code it has no label for as sent', async () => {
+    server.use(http.get(api('/v1/api/catalogue/cases'), () => HttpResponse.json([{ ...previewCatalogue[2], genre: 'HEIST' }])))
+    renderCatalogue()
+    await screen.findByRole('heading', { level: 1, name: 'Catálogo' })
+    expect(within(folders()[0]).getByText('HEIST')).toBeInTheDocument()
   })
 
   it('opens a case page from its folder', async () => {
     renderCatalogue()
     await userEvent.click(await screen.findByRole('link', { name: 'Niebla en el puerto' }))
-    expect(screen.getByTestId('where')).toHaveTextContent('/lead/catalogo/NBLA0451')
+    expect(screen.getByTestId('where')).toHaveTextContent(`/lead/catalogo/${previewCatalogue[2].id}`)
   })
 
   it('marks Catálogo as the current section', async () => {
@@ -139,5 +176,18 @@ describe('catalogue formatting', () => {
     expect(formatDuration(90, t)).toBe('~90 min')
     expect(formatDuration(120, t)).toBe('~2 h')
     expect(formatDuration(150, t)).toBe('~2 h 30')
+  })
+  it('levels a difficulty code from 1 to 3, and leaves an unknown one without a level', () => {
+    expect(difficultyLevel('EASY')).toBe(1)
+    expect(difficultyLevel('MEDIUM')).toBe(2)
+    expect(difficultyLevel('HARD')).toBe(3)
+    expect(difficultyLevel('BRUTAL')).toBeUndefined()
+  })
+  it('levels a duration: under 90 minutes, up to two hours, beyond', () => {
+    expect(durationLevel(60)).toBe(1)
+    expect(durationLevel(89)).toBe(1)
+    expect(durationLevel(90)).toBe(2)
+    expect(durationLevel(120)).toBe(2)
+    expect(durationLevel(121)).toBe(3)
   })
 })
