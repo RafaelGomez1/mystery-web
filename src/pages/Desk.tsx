@@ -284,28 +284,30 @@ export default function Desk() {
                 <div className="room">
                   <div className="room__top">
                     {displayCode ? (
-                      <section className="stub" aria-labelledby="display-title">
-                        <span className="stub__side" aria-hidden="true">
-                          <span>{t('desk.displayStub')}</span>
-                        </span>
-                        <div className="stub__body">
-                          <div className="label-row">
-                            <h3 className="label" id="display-title">
-                              {t('desk.displayCode')}
-                            </h3>
-                            <HelpTip label={t('desk.displayHelpLabel')}>
-                              <p>{t('desk.displayCodeHint')}</p>
-                              <p>{t('desk.otherDevice')}</p>
-                            </HelpTip>
+                      <div className="stub-wrap">
+                        <section className="stub" aria-labelledby="display-title">
+                          <span className="stub__side" aria-hidden="true">
+                            <span>{t('desk.displayStub')}</span>
+                          </span>
+                          <div className="stub__body">
+                            <div className="label-row">
+                              <h3 className="label" id="display-title">
+                                {t('desk.displayCode')}
+                              </h3>
+                              <HelpTip label={t('desk.displayHelpLabel')}>
+                                <p>{t('desk.displayCodeHint')}</p>
+                                <p>{t('desk.otherDevice')}</p>
+                              </HelpTip>
+                            </div>
+                            <p className="code" translate="no">
+                              <span className="sr-only">{displayCode.split('').join(' ')}</span>
+                              <span aria-hidden="true">{displayCode.slice(0, 4)}</span>
+                              <span aria-hidden="true">{displayCode.slice(4)}</span>
+                            </p>
+                            <p className="stub__hint">{t('desk.displayCodeHint')}</p>
                           </div>
-                          <p className="code" translate="no">
-                            <span className="sr-only">{displayCode.split('').join(' ')}</span>
-                            <span aria-hidden="true">{displayCode.slice(0, 4)}</span>
-                            <span aria-hidden="true">{displayCode.slice(4)}</span>
-                          </p>
-                          <p className="stub__hint">{t('desk.displayCodeHint')}</p>
-                        </div>
-                      </section>
+                        </section>
+                      </div>
                     ) : (
                       <section className="stub-hidden" aria-labelledby="display-title">
                         <h3 className="title" id="display-title">

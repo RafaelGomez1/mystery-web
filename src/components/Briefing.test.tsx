@@ -99,9 +99,10 @@ describe('Briefing', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'El caso es tuyo' })).toHaveFocus()
   })
 
-  it('shows the display code split in two, where to type it, and a waiting lamp', async () => {
+  it('shows the display code split in two on a named ticket, where to type it, and a waiting lamp', async () => {
     setup()
     await goTo(2)
+    expect(screen.getByRole('region', { name: 'Código del tablero' })).toHaveTextContent('Válido para una pantalla')
     expect(screen.getByText('ABCD')).toBeInTheDocument()
     expect(screen.getByText('2345')).toBeInTheDocument()
     expect(screen.getByText(/\/display\/join$/)).toBeInTheDocument()

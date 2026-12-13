@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detective · Llegada por teletipo (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<!-- Mockup: the moment between an accepted invite code and the Detective's welcome.
+     The same teletype as the Display's arrival (src/display/ArrivalMoment.tsx), sent to one agent instead of the wall:
+     Central prints the posting order, the codename comes last, the sheet is torn off and the name flies into the welcome card.
+     ?rm=1 reduced motion   ?at=end jump to the welcome   ?name=… try another codename   ?chrome=0 hide the replay button -->
+<style>
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--c-desk); color: var(--c-text); overflow: hidden; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ---------- Join and welcome, as in src/styles/detective.css ---------- */
+  .djoin-d { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--s-5) var(--s-4); }
+  .notebook { background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+  .card { width: min(100%, 26rem); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); padding: var(--s-6) var(--s-5); box-sizing: border-box; }
+  .djoin-d__title, .welcome__name { font: 400 clamp(3rem, 12vw, 4rem)/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; margin: 0; }
+  .djoin-d__title::after, .welcome__title::after { content: ''; display: block; width: 3rem; height: 3px; margin-top: var(--s-3); background: var(--c-string-solid); }
+  .welcome__title { margin: 0; font-weight: 400; display: flex; flex-direction: column; gap: var(--s-1); }
+  .welcome__lead, .djoin-d__label { font: 400 var(--fs-xs)/1.4 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }
+  .welcome__name { overflow-wrap: anywhere; }
+  .djoin-d__lead, .welcome__text { max-width: 36ch; margin: 0; }
+  .djoin-d__label { margin-top: var(--s-2); }
+  .djoin-d__input { width: 100%; box-sizing: border-box; min-height: 48px; padding: var(--s-2) var(--s-3); font: 700 var(--fs-lg)/1.2 var(--font-mono); letter-spacing: 0.08em; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); transition: border-color 260ms var(--ease), color 260ms var(--ease); }
+  .card .btn { width: 100%; justify-content: center; }
+  .djoin-d__status { min-height: 1.55em; margin: 0; font: 700 var(--fs-xs)/1.55 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-brass); }
+  /* Accepted: the code goes brass, like the Display's "Acceso concedido". */
+  [data-phase='granted'] .djoin-d__input { border-color: var(--c-brass); color: var(--c-brass); }
+  .djoin-d > .card { grid-area: 1 / 1; }
+  .welcome { opacity: 0; visibility: hidden; }
+  [data-phase='done'] .welcome { opacity: 1; visibility: visible; }
+  [data-phase='done'] .join, [data-phase='fly'] .join, [data-phase='print'] .join { visibility: hidden; }
+
+  /* ---------- The teletype, as .arrival in src/styles/display.css, sized for a phone too ---------- */
+  .arrival { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; visibility: hidden; }
+  [data-phase='print'] .arrival, [data-phase='fly'] .arrival { visibility: visible; pointer-events: auto; }
+  .arrival__desk { position: absolute; inset: 0; background: var(--c-desk); }
+  .arrival__desk::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 50% 50%, rgb(255 226 170 / 0.08), transparent 70%); }
+  .arrival__machine { position: absolute; left: 50%; bottom: 12vh; width: min(36rem, 94vw); translate: -50% 0; }
+  .arrival__window { position: absolute; left: 6%; right: 6%; bottom: 100%; height: 72vh; display: flex; flex-direction: column; justify-content: flex-end; }
+  .arrival__sheet { position: relative; padding: 2.2rem 2.4rem 0.8rem; color: var(--c-manila-ink); box-shadow: 0 1rem 2.2rem rgb(0 0 0 / 0.55);
+    font: 700 min(1.05rem, 3.3vw)/1.55 var(--font-mono); letter-spacing: 0.02em; text-transform: uppercase;
+    background:
+      radial-gradient(circle, var(--c-desk) 0 0.22rem, transparent 0.26rem) 0.25rem 0.4rem / 1rem 1.25rem repeat-y,
+      radial-gradient(circle, var(--c-desk) 0 0.22rem, transparent 0.26rem) right 0.25rem top 0.4rem / 1rem 1.25rem repeat-y,
+      var(--c-file-paper); }
+  @media (max-width: 34rem) { .arrival__sheet { padding: 1.6rem 1.5rem 0.7rem; } }
+  .arrival__sheet[data-torn] { clip-path: polygon(0 0, 100% 0, 100% 100%, 95% 98.4%, 90% 100%, 85% 98.2%, 80% 100%, 75% 98.6%, 70% 100%, 65% 98.3%, 60% 100%, 55% 98.5%, 50% 100%, 45% 98.2%, 40% 100%, 35% 98.6%, 30% 100%, 25% 98.3%, 20% 100%, 15% 98.5%, 10% 100%, 5% 98.3%, 0 100%); }
+  .arrival__line { display: none; grid-template-columns: max-content minmax(0, 1fr); white-space: pre; margin: 0; }
+  .arrival__value { justify-self: start; white-space: normal; overflow-wrap: anywhere; }
+  .arrival__line--head { color: var(--c-stamp-ink); }
+  .arrival__line--rule { height: 1.55em; background: linear-gradient(currentColor, currentColor) 0 50% / 100% 1px no-repeat; opacity: 0.6; }
+  /* The codename is the one value this message carries: printed in the ribbon's red half. */
+  .arrival__line--name .arrival__value { color: var(--c-stamp-ink); }
+  .arrival__platen { position: relative; height: 4.2rem; display: grid; place-items: center; border-radius: 0.5rem 0.5rem 0.2rem 0.2rem;
+    background: linear-gradient(#3a3c40, #1b1c1e 55%, #0f1011); box-shadow: 0 1rem 2rem rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.08);
+    font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-text-muted); }
+  .arrival__platen::before { content: ''; position: absolute; left: 4%; right: 4%; top: -0.55rem; height: 1.1rem; border-radius: 0.55rem; background: linear-gradient(#151515, #2e2e2e 50%, #0c0c0c); }
+  .arrival__flyer { position: fixed; z-index: 20; display: grid; line-height: 1; white-space: nowrap; text-transform: uppercase; transform-origin: 0 50%; will-change: transform; pointer-events: none; }
+  .arrival__flyer i { grid-area: 1 / 1; font-style: normal; }
+
+  /* Mockup chrome */
+  .replay { position: fixed; right: 0.75rem; top: 0.75rem; z-index: 40; font: 700 0.6875rem/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.5rem 0.7rem; background: var(--c-raised); color: var(--c-text-muted); border: 1px solid var(--c-rule); border-radius: var(--r-md); cursor: pointer; }
+  [data-chrome='0'] .replay { display: none; }
+</style>
+</head>
+<body data-phase="join">
+
+<main class="djoin-d">
+  <!-- 1 · Join, as today; ends accepted -->
+  <form class="notebook card join" onsubmit="return false">
+    <h1 class="djoin-d__title">Preséntate en comisaría</h1>
+    <p class="djoin-d__lead">Abriendo la puerta…</p>
+    <label class="djoin-d__label" for="code">Código del pase</label>
+    <input id="code" class="djoin-d__input" value="K7Q-2MX" readonly>
+    <p class="djoin-d__status" role="status"></p>
+    <button type="button" class="btn btn--primary" disabled>Abriendo la puerta…</button>
+  </form>
+
+  <!-- 3 · Welcome, as today; the name arrives in flight -->
+  <section class="notebook card welcome" aria-labelledby="welcome-title">
+    <h1 class="welcome__title" id="welcome-title">
+      <span class="welcome__lead">Tu nombre en clave:</span>
+      <span class="welcome__name" translate="no"></span>
+    </h1>
+    <p class="welcome__text">Así te verá la patrulla. Recargar no te lo quita.</p>
+    <button type="button" class="btn btn--primary">Abrir el expediente</button>
+  </section>
+</main>
+
+<!-- 2 · Central's posting order, on the Display's teletype -->
+<div class="arrival" aria-hidden="true">
+  <div class="arrival__desk"></div>
+  <div class="arrival__machine">
+    <div class="arrival__window">
+      <div class="arrival__sheet">
+        <p class="arrival__line arrival__line--head" data-line="head"><span>Central de investigación</span></p>
+        <p class="arrival__line" data-line="route"><span>De: Comisaría · A: Agente</span></p>
+        <p class="arrival__line arrival__line--rule" data-line="rule"></p>
+        <p class="arrival__line" data-line="status"><span>Alta ..... </span><span class="arrival__value">Aceptada</span></p>
+        <p class="arrival__line" data-line="time"><span>Hora ..... </span><span class="arrival__value" id="time"></span></p>
+        <p class="arrival__line" data-line="orders"><span>Órdenes .. </span><span class="arrival__value">Seguir el tablero</span></p>
+        <p class="arrival__line arrival__line--name" data-line="name"><span>Agente ... </span><span class="arrival__value" id="printed-name"></span></p>
+        <p class="arrival__line" data-line="end"><span>Fin del mensaje ■■■</span></p>
+      </div>
+    </div>
+    <div class="arrival__platen"><span>Central · Teletipo</span></div>
+  </div>
+</div>
+<p class="sr-only" role="status" id="announce"></p>
+
+<button class="replay" type="button" id="replay">Repetir</button>
+
+<script type="module">
+  const q = new URLSearchParams(location.search)
+  const NAME = q.get('name') || 'Ortega'
+  const REDUCED = q.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
+  const CHAR_MS = 6 // the Display's printer speed
+  const NAME_CHAR_MS = 70 // the codename is keyed out letter by letter: the one thing this message is for
+  const ORDER = ['head', 'route', 'rule', 'status', 'time', 'orders', 'name', 'end']
+  document.body.dataset.chrome = q.get('chrome') ?? '1'
+
+  const $ = (s) => document.querySelector(s)
+  const sheet = $('.arrival__sheet'), machine = $('.arrival__machine'), desk = $('.arrival__desk'), arrival = $('.arrival')
+  const join = $('.join'), welcome = $('.welcome'), target = $('.welcome__name')
+  $('#printed-name').textContent = NAME
+  $('#time').textContent = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(new Date())
+
+  let job = new AbortController()
+  const sleep = (ms, signal) => new Promise((r) => { if (signal.aborted) return r(); const t = setTimeout(r, ms); signal.addEventListener('abort', () => { clearTimeout(t); r() }, { once: true }) })
+  const play = (el, kf, o, signal) => { if (!signal.aborted) el.animate(kf, { easing: EASE, fill: 'both', ...o }); return sleep(o.duration + (o.delay ?? 0), signal) }
+  const frames = (ms, signal, fn) => new Promise((r) => { const s = performance.now(); const tick = (now) => { if (signal.aborted) return r(); const t = Math.min(1, (now - s) / ms); fn(t); t < 1 ? requestAnimationFrame(tick) : r() }; requestAnimationFrame(tick) })
+  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3)
+  const clamp01 = (t) => Math.min(1, Math.max(0, t))
+
+  function reset() {
+    for (const a of document.getAnimations()) a.cancel()
+    document.querySelectorAll('.arrival__flyer').forEach((f) => f.remove())
+    document.querySelectorAll('.arrival__line').forEach((l) => (l.style.display = ''))
+    delete sheet.dataset.torn
+    $('#printed-name').style.visibility = ''
+    target.textContent = ''
+    $('.djoin-d__status').textContent = ''
+    $('#announce').textContent = ''
+    document.body.dataset.phase = 'join'
+  }
+
+  function finish() {
+    job.abort()
+    for (const a of document.getAnimations()) a.cancel()
+    document.querySelectorAll('.arrival__flyer').forEach((f) => f.remove())
+    target.textContent = NAME
+    document.body.dataset.phase = 'done'
+    $('#announce').textContent = `Alta aceptada. Tu nombre en clave: ${NAME}.`
+    welcome.querySelector('.btn').focus({ preventScroll: true })
+  }
+
+  async function run() {
+    job.abort(); job = new AbortController(); const signal = job.signal
+    reset()
+    if (q.get('at') === 'end') return finish()
+
+    // 1 · the code is taken: it goes brass with "Acceso concedido" (650 ms, as on the Display), the card steps back
+    await sleep(700, signal)
+    document.body.dataset.phase = 'granted'
+    $('.djoin-d__status').textContent = 'Acceso concedido'
+    await sleep(650, signal)
+    if (signal.aborted) return
+    target.textContent = NAME // laid out (hidden) so the flight knows where to land
+
+    if (REDUCED) {
+      document.body.dataset.phase = 'print'
+      ORDER.forEach((id) => (sheet.querySelector(`[data-line="${id}"]`).style.display = 'grid'))
+      sheet.dataset.torn = ''
+      await sleep(1400, signal)
+      await play(arrival, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 }, signal)
+      if (!signal.aborted) finish()
+      return
+    }
+
+    await play(join, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 0.5rem' }], { duration: 220, easing: 'ease-in' }, signal)
+    document.body.dataset.phase = 'print'
+    void play(desk, [{ opacity: 0 }, { opacity: 1 }], { duration: 260 }, signal)
+    await play(machine, [{ transform: 'translateY(60vh)' }, { transform: 'none' }], { duration: 520 }, signal)
+
+    // 2 · the order prints a line at a time; each new line feeds the paper up. The name is keyed out slowly, after a beat.
+    for (const id of ORDER) {
+      if (signal.aborted) return
+      const el = sheet.querySelector(`[data-line="${id}"]`)
+      el.style.display = 'grid'
+      const chars = Math.max(1, el.textContent.length)
+      let ms = id === 'rule' ? 120 : chars * CHAR_MS
+      if (id === 'name') {
+        const label = el.firstElementChild.textContent.length
+        await sleep(260, signal)
+        ms = label * CHAR_MS + NAME.length * NAME_CHAR_MS
+      }
+      void play(sheet, [{ translate: '0 1.55em' }, { translate: '0 0' }], { duration: 90, easing: 'ease-out', fill: 'none' }, signal)
+      await play(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: ms, easing: `steps(${chars}, end)` }, signal)
+      await sleep(id === 'name' ? 320 : 40, signal)
+    }
+
+    // 3 · torn off along the platen
+    await sleep(250, signal)
+    sheet.dataset.torn = ''
+    await play(sheet, [{ transform: 'none' }, { transform: 'translateY(-2rem) rotate(-1.2deg)' }], { duration: 260 }, signal)
+
+    // 4 · the name is underlined, lifts off the paper and lands in the welcome card, which comes up around it
+    await fly(signal)
+    if (!signal.aborted) finish()
+  }
+
+  async function fly(signal) {
+    const value = $('#printed-name')
+    const ink = getComputedStyle(document.documentElement).getPropertyValue('--c-stamp-ink').trim()
+    void play(value, [{ boxShadow: 'inset 0 -0.14em 0 transparent' }, { boxShadow: `inset 0 -0.14em 0 ${ink}` }], { duration: 220 }, signal)
+    await sleep(450, signal)
+    if (signal.aborted) return
+    const FLIGHT = 900
+    const from = value.getBoundingClientRect(), to = target.getBoundingClientRect()
+    const vs = getComputedStyle(value), ts = getComputedStyle(target)
+    const el = document.createElement('span')
+    el.className = 'arrival__flyer'
+    el.style.left = `${from.left}px`; el.style.top = `${from.top + from.height / 2}px`; el.style.fontSize = ts.fontSize
+    const paper = document.createElement('i'); paper.textContent = NAME; paper.style.fontFamily = vs.fontFamily; paper.style.fontWeight = vs.fontWeight
+    const face = document.createElement('i'); face.textContent = NAME; face.style.fontFamily = ts.fontFamily; face.style.letterSpacing = ts.letterSpacing; face.style.opacity = '0'
+    el.append(paper, face); document.body.append(el)
+    value.style.visibility = 'hidden'
+    const s0 = (parseFloat(vs.fontSize) || 16) / (parseFloat(ts.fontSize) || 16)
+
+    // the card comes up behind the flight; the name's own slot shows only as the flyer touches down
+    document.body.dataset.phase = 'fly'
+    welcome.style.visibility = 'visible'
+    void play(welcome, [{ opacity: 0, translate: '0 0.75rem' }, { opacity: 1, translate: '0 0' }], { duration: FLIGHT * 0.7, delay: FLIGHT * 0.3 }, signal)
+    void play(target, [{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], { duration: FLIGHT, easing: 'linear' }, signal)
+    void play(desk, [{ opacity: 1 }, { opacity: 0 }], { duration: FLIGHT * 0.6 }, signal)
+    void play(machine, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(70vh)', opacity: 0 }], { duration: FLIGHT, easing: 'cubic-bezier(0.5, 0, 0.6, 1)' }, signal)
+    await frames(FLIGHT, signal, (t) => {
+      const k = easeInOut(t)
+      const dx = (to.left - from.left) * k, dy = (to.top + to.height / 2 - (from.top + from.height / 2)) * k
+      el.style.transform = `translate(${dx}px, ${dy}px) translateY(-50%) scale(${s0 + (1 - s0) * k})`
+      const swap = easeOut(clamp01((k - 0.08) / 0.3))
+      paper.style.opacity = String(1 - swap); face.style.opacity = String(swap)
+      el.style.color = k < 0.08 ? 'var(--c-stamp-ink)' : k < 0.75 ? 'var(--c-brass)' : 'var(--c-text)'
+      el.style.transition = 'color 200ms'
+      el.style.opacity = String(1 - clamp01((k - 0.9) / 0.1))
+    })
+    el.remove()
+    welcome.style.visibility = ''
+  }
+
+  // Any tap or key once the printer runs goes straight to the welcome.
+  addEventListener('pointerdown', (e) => { if (e.target.id !== 'replay' && ['print', 'fly'].includes(document.body.dataset.phase)) finish() })
+  addEventListener('keydown', () => { if (['print', 'fly'].includes(document.body.dataset.phase)) finish() })
+  $('#replay').addEventListener('click', run)
+  document.fonts.ready.then(run)
+</script>
+</body>
+</html>

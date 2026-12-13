@@ -179,6 +179,7 @@ export const es = {
       setup: 'Ábrela ahora',
       goTo: 'En otro dispositivo, entra en',
       typeCode: 'Escribe este código:',
+      validOne: 'Válido para una pantalla',
       hiddenTitle: 'El código no está en este aparato',
       hiddenText: 'Clasificado. Está en Patrulla, en el aparato donde abriste el caso.',
       waiting: 'Esperando señal del tablero…',
@@ -459,6 +460,18 @@ export const es = {
       failed: 'Pase no válido. Pide otro al inspector.',
       networkFailed: 'Se ha cortado la línea. Comprueba tu conexión.',
       full: 'Patrulla completa. Habla con el inspector.',
+      granted: 'Acceso concedido',
+    },
+    // The teletype arrival: Central's posting order to a new agent. Uppercase is the printer's, set in CSS.
+    arrival: {
+      route: 'De: Comisaría · A: Agente',
+      status: 'Alta',
+      accepted: 'Aceptada',
+      orders: 'Órdenes',
+      ordersValue: 'Seguir el tablero',
+      agent: 'Agente',
+      announce: 'Alta aceptada.',
+      announceName: 'Alta aceptada. Tu nombre en clave: {{name}}.',
     },
     welcome: {
       lead: 'Tu nombre en clave:',

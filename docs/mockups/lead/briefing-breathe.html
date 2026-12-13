@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Briefing · respirar en el móvil (frame)</title>
+<!-- One briefing step, full screen, on the app's real styles. ?v=now shows today; ?v=new adds the proposal block below.
+     ?step=1|2 picks the step; ?ticket=paper|labelled picks the ticket variant (step 2, v=new). Opened from briefing-breathe-compare.html. -->
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/base.css">
+<link rel="stylesheet" href="../../../src/styles/components.css">
+<link rel="stylesheet" href="../../../src/styles/lead.css">
+<link rel="stylesheet" href="../../../src/styles/accusation.css">
+<link rel="stylesheet" href="../../../src/styles/briefing.css">
+<style>
+  html, body { height: 100%; margin: 0; background: var(--c-desk); }
+  dialog.brief { position: fixed; inset: 0; }
+  @media (min-width: 760px) { dialog.brief { inset: 0; } }
+
+  /* ================= PROPOSAL (only under .new) ================= */
+
+  /* 1 · Breathe: the step fills the space between the bars, and spacing follows the screen's height (dvh) instead of
+     snapping to the tightest preset. Small ends equal today's tight values, so the 390x664 worst case still fits. */
+  @media (max-width: 759px) {
+    .new .brief__body { display: flex; flex-direction: column; padding-top: clamp(var(--s-3), 3.2dvh, var(--s-6)); padding-bottom: clamp(var(--s-3), 3dvh, var(--s-6)); }
+    .new .brief__step { flex: 1; display: flex; flex-direction: column; }
+    .new .brief__title { font-size: clamp(2.125rem, 6.2dvh, 3.25rem); margin-top: clamp(var(--s-1), 1dvh, var(--s-2)); }
+    .new .brief__lede { margin-top: clamp(var(--s-2), 1.4dvh, var(--s-3)); font-size: clamp(0.9375rem, 2.3dvh, 1.0625rem); line-height: 1.5; }
+
+    /* step 1: three equal rows that share the height; the wire stretches with them */
+    .new .seats { flex: 1; grid-template-rows: repeat(3, minmax(min-content, 1fr)); gap: clamp(var(--s-2), 2dvh, var(--s-5)); margin-top: clamp(var(--s-3), 3.5dvh, var(--s-6)); max-height: 40rem; }
+    .new .seat { grid-template-columns: clamp(4.25rem, 11dvh, 6.25rem) minmax(0, 1fr); column-gap: var(--s-4); }
+    .new .seat__art { max-height: clamp(3.5rem, 10.5dvh, 6.25rem); }
+    .new .seat:not(:last-child)::before { left: calc(clamp(4.25rem, 11dvh, 6.25rem) / 2); top: 2.5rem; bottom: calc(-1 * clamp(var(--s-2), 2dvh, var(--s-5)) - 1rem); }
+    .new .seat__who { font-size: clamp(1.375rem, 3.6dvh, 1.875rem); }
+    .new .seat__tag { margin-top: clamp(0.15rem, 0.6dvh, var(--s-2)); }
+    .new .seat__job { margin-top: clamp(var(--s-1), 1dvh, var(--s-2)); font-size: clamp(var(--fs-sm), 2.2dvh, 1rem); line-height: 1.45; }
+
+    /* steps 2, 3 and 5: the two blocks share the slack evenly (above, between, below) instead of leaving it at the foot */
+    .new .brief__body:is([data-step="2"], [data-step="3"], [data-step="5"]) .brief__cols { flex: 1; align-content: space-evenly; margin-top: 0; }
+    .new .brief__body:is([data-step="2"], [data-step="3"], [data-step="5"]) .brief__lede { margin-bottom: clamp(0rem, 1.5dvh, var(--s-3)); }
+    /* step 3: the head count is the step's one moment; give it a little more presence when there is room */
+    .new .joined__n { font-size: clamp(2rem, 5.5dvh, 2.75rem); }
+    /* step 4: the four beats share the height, and their miniatures grow with it */
+    .new .loop { flex: 1; align-content: space-evenly; margin-top: clamp(var(--s-3), 3dvh, var(--s-5)); }
+    .new .loop > li { padding-block: clamp(var(--s-2), 1.4dvh, var(--s-3)); }
+    .new .loop > li:first-child { padding-top: 0; }
+    .new .loop .mini { height: clamp(3.75rem, 9dvh, 5.5rem); }
+    .new .beat h3 { font-size: clamp(var(--fs-sm), 1.9dvh, 1.0625rem); }
+    .new .beat p { font-size: clamp(var(--fs-xs), 1.75dvh, 0.9375rem); }
+    /* step 5: a bigger lineup when there is room */
+    .new .lineup { max-width: clamp(11rem, 28dvh, 18rem); }
+  }
+
+  /* 2a · The ticket as paper: the one light object in the dialog, so it reads as "the thing you read off". File paper and
+     manila ink, the same paper the Display prints its arrival on once this code is typed. Notches stay; a header names it. */
+  .new.t-paper .stub-wrap { filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.55)); rotate: -0.6deg; }
+  .new.t-paper .stub { background: var(--c-file-paper); border: 0; color: var(--c-manila-ink); grid-template-columns: 2.75rem minmax(0, 1fr);
+    --notch: radial-gradient(circle 0.6rem at 2.75rem 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 0.6rem at 2.75rem 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; }
+  .new.t-paper .stub__side { gap: var(--s-2); align-content: center; border-right: 2px dashed color-mix(in srgb, var(--c-manila-ink) 35%, transparent); }
+  .new.t-paper .stub__side span { color: var(--c-stamp-ink); font-size: 0.8125rem; letter-spacing: 0.24em; }
+  .new.t-paper .stub__side svg { color: var(--c-manila-ink); }
+  .new.t-paper .stub__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-2); padding-bottom: var(--s-2); border-bottom: 1px solid color-mix(in srgb, var(--c-manila-ink) 25%, transparent);
+    font: 700 0.75rem/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-manila-ink); }
+  .new.t-paper .stub__head small { font: inherit; font-weight: 400; color: color-mix(in srgb, var(--c-manila-ink) 70%, transparent); }
+  .new.t-paper .code { color: var(--c-manila-ink); margin-top: var(--s-1); }
+  .new .code { flex-wrap: nowrap; font-size: clamp(1.75rem, 5dvh, 2.5rem); }
+  .new .brief .stub__body { gap: var(--s-1); padding: var(--s-2) var(--s-4) var(--s-3); }
+  @media (max-height: 760px) { .new .stub__foot { display: none !important; } }
+  @media (max-width: 759px) and (max-height: 720px) { .new .stub__head { padding-bottom: 0.2rem !important; } .new .brief .stub__body { padding-block: var(--s-1) var(--s-2); } }
+  @media (min-width: 760px) { .new .code { font-size: 3rem; } }
+  .new.t-paper .stub__foot { font: 400 0.75rem/1.3 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: color-mix(in srgb, var(--c-manila-ink) 72%, transparent); }
+
+  /* 2b · Kept dark, but labelled: brass frame, a header with the TV and its name, the side column filled brass. */
+  .new.t-labelled .stub { border-color: var(--c-brass); background: var(--c-desk); }
+  .new.t-labelled .stub__side { gap: var(--s-2); align-content: center; background: var(--c-brass); border-right: 0; }
+  .new.t-labelled .stub__side span { color: var(--c-on-brass); font-size: 0.8125rem; }
+  .new.t-labelled .stub__side svg { color: var(--c-on-brass); }
+  .new.t-labelled .stub__head { display: flex; align-items: center; gap: var(--s-2); font: 700 0.75rem/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text); }
+  .new.t-labelled .stub__head small { margin-left: auto; font: inherit; font-weight: 400; color: var(--c-text-muted); }
+    .new.t-labelled .stub__foot { display: none; }
+
+  .stub__head, .stub__foot, .stub__side svg { display: none; }
+  .new.t-paper .stub__head, .new.t-labelled .stub__head, .new.t-paper .stub__foot { display: flex; }
+  .new.t-paper .stub__side svg, .new.t-labelled .stub__side svg { display: block; rotate: 90deg; }
+  .new .stub__side { display: grid; justify-items: center; }
+</style>
+</head>
+<body class="lead">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.7l2 2.5h7.8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H4.5A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c0-4 3.4-6.8 7.5-6.8s7.5 2.8 7.5 6.8"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.6v.1"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 20h8"/></symbol>
+</svg>
+<style>svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }</style>
+
+<dialog class="brief" open>
+  <div class="brief__top">
+    <span class="brief__name">Instrucciones de servicio</span>
+    <span class="brief__rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="icon-btn-wrap brief__close"><button class="icon-btn icon-btn--ghost" type="button" aria-label="Cerrar la guía"><svg class="ic"><use href="#i-close"/></svg></button></span>
+  </div>
+
+  <div class="brief__body">
+    <section class="brief__step" id="s1" hidden>
+      <span class="rule-red" aria-hidden="true"></span>
+      <h2 class="display brief__title">El caso es tuyo</h2>
+      <p class="brief__lede">Tres pantallas, una patrulla. Tú mandas desde este móvil.</p>
+      <ul class="seats">
+        <li class="seat seat--you">
+          <svg class="seat__art" viewBox="0 0 60 100" aria-hidden="true"><rect class="art-stroke" x="6" y="4" width="48" height="92" rx="7"/><rect class="art-ink" x="13" y="16" width="26" height="4"/><rect class="art-ink" x="13" y="24" width="18" height="3"/><rect class="art-lit" x="13" y="36" width="34" height="22" rx="1"/><rect class="art-ink" x="13" y="64" width="34" height="10" rx="1"/><rect class="art-ink" x="13" y="78" width="34" height="10" rx="1"/></svg>
+          <p class="seat__who">Tú</p><p class="seat__tag">El inspector · tu móvil</p>
+          <p class="seat__job">Sueltas pistas, destapas soluciones, cuelgas notas en el corcho y señalas al culpable.</p>
+        </li>
+        <li class="seat">
+          <svg class="seat__art" viewBox="0 0 150 100" aria-hidden="true"><rect class="art-stroke" x="4" y="8" width="142" height="80" rx="4"/><rect class="art-ink" x="14" y="18" width="40" height="5"/><rect class="art-ink" x="14" y="28" width="28" height="3"/><rect class="art-ink" x="16" y="42" width="22" height="28" transform="rotate(-4 27 56)"/><rect class="art-ink" x="44" y="40" width="22" height="28" transform="rotate(3 55 54)"/><rect class="art-ink" x="76" y="44" width="22" height="20" transform="rotate(-2 87 54)"/><rect class="art-ink" x="108" y="18" width="28" height="58" rx="1"/><path class="art-stroke" d="M55 95h40"/></svg>
+          <p class="seat__who">El tablero</p><p class="seat__tag">Un televisor o un portátil</p>
+          <p class="seat__job">Lo que ve toda la sala: el caso, lo destapado y el teléfono de la investigación.</p>
+        </li>
+        <li class="seat">
+          <svg class="seat__art" viewBox="0 0 110 100" aria-hidden="true"><rect class="art-stroke" x="4" y="14" width="36" height="72" rx="6" transform="rotate(-8 22 50)"/><rect class="art-stroke" x="66" y="14" width="36" height="72" rx="6" transform="rotate(8 84 50)"/><rect class="art-stroke" x="35" y="6" width="40" height="84" rx="6"/><rect class="art-ink" x="42" y="18" width="22" height="4"/><rect class="art-ink" x="42" y="27" width="26" height="12" rx="1"/><rect class="art-ink" x="42" y="43" width="26" height="12" rx="1"/></svg>
+          <p class="seat__who">Los detectives</p><p class="seat__tag">El móvil de cada amigo</p>
+          <p class="seat__job">Investigan y discuten contigo. Miran, no tocan.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="brief__step" id="s2" hidden>
+      <span class="rule-red" aria-hidden="true"></span>
+      <h2 class="display brief__title">El tablero</h2>
+      <p class="brief__lede">La tele o el portátil de la sala. Sin cuenta.</p>
+      <div class="brief__cols">
+        <div class="brief__setup">
+          <h3 class="brief__sub">Ábrela ahora</h3>
+          <ol class="howto">
+            <li><span>En otro dispositivo, entra en <span class="howto__url">localhost:4173/display/join</span></span></li>
+            <li><span>Escribe este código:</span></li>
+          </ol>
+          <div class="stub-wrap">
+            <section class="stub" aria-label="Código del tablero">
+              <span class="stub__side" aria-hidden="true"><span>Tablero</span></span>
+              <div class="stub__body">
+                <p class="stub__head">Código del tablero</p>
+                <p class="code"><span>2949</span><span>7119</span></p>
+                <p class="stub__foot">Válido para una pantalla</p>
+              </div>
+            </section>
+          </div>
+          <p class="brief-lamp" role="status"><span class="brief-lamp__dot" aria-hidden="true"></span><span>Esperando señal del tablero…</span></p>
+        </div>
+        <div>
+          <h3 class="brief__sub">Muestra</h3>
+          <ul class="shows">
+            <li><svg class="ic"><use href="#i-flag"/></svg><span>La etapa y su reto.</span></li>
+            <li><svg class="ic"><use href="#i-card"/></svg><span>Las pistas y soluciones que reveles.</span></li>
+            <li><svg class="ic"><use href="#i-folder"/></svg><span>Las pruebas y el corcho.</span></li>
+            <li><svg class="ic"><use href="#i-phone"/></svg><span><b>El teléfono de la investigación</b>. Solo suena ahí.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="brief__step" id="s3" hidden>
+      <span class="rule-red" aria-hidden="true"></span>
+      <h2 class="display brief__title">Los detectives</h2>
+      <p class="brief__lede">Tus amigos, cada uno con su móvil. Sin cuenta.</p>
+      <div class="brief__cols brief__cols--detectives">
+        <div class="brief__setup">
+          <div class="brief__invite">
+            <h3 class="brief__sub">Invítalos ahora</h3>
+            <section class="invite invite--compact">
+              <p class="invite__hint">Vale 10 minutos. Lo escanean con el móvil.</p>
+              <button type="button" class="btn btn--primary invite__issue">Expedir pase</button>
+            </section>
+          </div>
+          <section class="joined"><h4 class="label">Han entrado</h4><span class="joined__n">0</span></section>
+        </div>
+        <div class="brief__sees">
+          <h3 class="brief__sub">En su móvil</h3>
+          <ul class="shows">
+            <li><svg class="ic"><use href="#i-flag"/></svg><span>La etapa y su reto.</span></li>
+            <li><svg class="ic"><use href="#i-card"/></svg><span>Solo las pistas que reveles.</span></li>
+            <li><svg class="ic"><use href="#i-folder"/></svg><span>Las pruebas y los sospechosos.</span></li>
+            <li class="is-no"><svg class="ic"><use href="#i-lock"/></svg><span>No revelan, no avanzan, no acusan.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="brief__step" id="s4" hidden>
+      <span class="rule-red" aria-hidden="true"></span>
+      <h2 class="display brief__title">El procedimiento</h2>
+      <p class="brief__lede">La patrulla se rompe la cabeza. Tú sueltas pistas solo si hace falta.<span class="brief__lede-warn"> <svg class="ic" style="width:16px;height:16px"><use href="#i-lock"/></svg> Lo destapado no se vuelve a tapar.</span></p>
+      <ol class="loop">
+        <li><div class="mini"><div class="mini-mast"><span class="rule-red"></span><b>Etapa 1</b><i>El reto de la etapa</i></div></div>
+          <div class="beat"><h3><span class="beat__n">1</span>Lee el reto en voz alta</h3><p>Está en todas las pantallas.</p></div></li>
+        <li><div class="mini"><div class="mini-file"><span class="mini-file__tab">Pista 1</span><span class="mini-bars"></span><span class="mini-stamp">Sin revelar</span></div></div>
+          <div class="beat"><h3><span class="beat__n">2</span>¿Atascados? Dales una pista</h3><p>Van en orden y les llegan a todos.</p></div></li>
+        <li><div class="mini"><div class="mini-file mini-file--solution"><span class="mini-file__tab">Solución</span><span class="mini-bars mini-bars--two"></span><span class="mini-stamp">Confidencial</span></div></div>
+          <div class="beat"><h3><span class="beat__n">3</span>¿Lo tienen? Destapa la solución</h3><p>O si se rinden. Sale en el tablero.</p></div></li>
+        <li><div class="mini"><div class="mini-next"><b>¿Lo tiene la patrulla?</b><span>Desbloquear</span></div></div>
+          <div class="beat"><h3><span class="beat__n">4</span>Pasa a la siguiente etapa</h3><p>Llegan pruebas nuevas. Y otro reto.</p></div></li>
+      </ol>
+      <p class="brief__warn"><svg class="ic"><use href="#i-lock"/></svg><span>Lo destapado no se vuelve a tapar.</span></p>
+    </section>
+
+    <section class="brief__step" id="s5" hidden>
+      <span class="rule-red" aria-hidden="true"></span>
+      <h2 class="display brief__title">La acusación</h2>
+      <p class="brief__lede">Al final, se señala al culpable. Pulsa <b>Iniciar acusación</b>: los sospechosos salen en el tablero y tú señalas desde aquí.</p>
+      <div class="brief__cols">
+        <div class="lineup-wrap">
+          <div class="lineup" aria-hidden="true">
+            <span class="lineup__print"><svg class="lineup__photo" viewBox="0 0 80 80"><rect width="80" height="80" class="suspect__bg"/><circle cx="40" cy="32" r="14" class="suspect__fig"/><path d="M12 80c2-18 14-26 28-26s26 8 28 26z" class="suspect__fig"/></svg><span class="lineup__cap">?</span></span>
+            <span class="lineup__print"><svg class="lineup__photo" viewBox="0 0 80 80"><rect width="80" height="80" class="suspect__bg"/><circle cx="40" cy="32" r="14" class="suspect__fig"/><path d="M12 80c2-18 14-26 28-26s26 8 28 26z" class="suspect__fig"/></svg><span class="lineup__cap">?</span></span>
+            <span class="lineup__print"><svg class="lineup__photo" viewBox="0 0 80 80"><rect width="80" height="80" class="suspect__bg"/><circle cx="40" cy="32" r="14" class="suspect__fig"/><path d="M12 80c2-18 14-26 28-26s26 8 28 26z" class="suspect__fig"/></svg><span class="lineup__cap">?</span></span>
+          </div>
+          <div class="pips"><span class="pips__row"><span class="pips__pip"></span><span class="pips__pip"></span><span class="pips__pip"></span></span><span class="pips__text">Quedan 3 intentos</span></div>
+        </div>
+        <div>
+          <ul class="shows brief__rules">
+            <li><svg class="ic"><use href="#i-chat"/></svg><span>Decididlo en patrulla. Lo que colguéis en el <b>Corcho</b> sale en el tablero.</span></li>
+            <li><svg class="ic"><use href="#i-user"/></svg><span>Si fallas, pierdes un intento y ese sospechoso queda descartado.</span></li>
+            <li><svg class="ic"><use href="#i-flag"/></svg><span>Al acertar o al tercer fallo, carpetazo: todas las pantallas dicen quién fue.</span></li>
+          </ul>
+          <p class="brief__note">Puedes volver a esta guía cuando quieras desde el icono <svg class="ic" style="width:16px;height:16px"><use href="#i-help"/></svg> de arriba, en tu mesa.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="brief__foot">
+    <button type="button" class="btn btn--secondary brief__back" id="back"><svg class="ic" style="width:18px;height:18px"><use href="#i-prev"/></svg><span>Atrás</span></button>
+    <button type="button" class="btn btn--secondary brief__next"><span>Siguiente</span><svg class="ic" style="width:18px;height:18px"><use href="#i-next"/></svg></button>
+  </div>
+</dialog>
+
+<script>
+  const q = new URLSearchParams(location.search)
+  const step = Math.min(5, Math.max(1, Number(q.get('step')) || 1))
+  if (q.get('v') === 'new') document.body.classList.add('new', 't-' + (q.get('ticket') || 'paper'))
+  document.getElementById('s' + step).hidden = false
+  document.querySelectorAll('.brief__step').forEach((el) => el.id !== 's' + step && el.remove())
+  if (step === 5) document.querySelector('.brief__next').outerHTML = '<button type="button" class="btn btn--primary brief__next">Abrir diligencias</button>'
+  document.querySelector('.brief__body').dataset.step = step
+  document.querySelectorAll('.brief__rail i').forEach((el, i) => { el.className = i + 1 < step ? 'is-done' : i + 1 === step ? 'is-now' : '' })
+  if (step === 1) document.getElementById('back').remove()
+</script>
+</body>
+</html>

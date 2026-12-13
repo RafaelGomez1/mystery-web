@@ -309,18 +309,24 @@ function DisplaySetup({ displayCode, display }: { displayCode?: string; display?
               <span>{t('briefing.display.typeCode')}</span>
             </li>
           </ol>
-          <section className="stub" aria-label={t('desk.displayCode')}>
-            <span className="stub__side" aria-hidden="true">
-              <span>{t('desk.displayStub')}</span>
-            </span>
-            <div className="stub__body">
-              <p className="code" translate="no">
-                <span className="sr-only">{displayCode.split('').join(' ')}</span>
-                <span aria-hidden="true">{displayCode.slice(0, 4)}</span>
-                <span aria-hidden="true">{displayCode.slice(4)}</span>
-              </p>
-            </div>
-          </section>
+          <div className="stub-wrap">
+            <section className="stub" aria-label={t('desk.displayCode')}>
+              <span className="stub__side" aria-hidden="true">
+                <span>{t('desk.displayStub')}</span>
+              </span>
+              <div className="stub__body">
+                <p className="stub__head" aria-hidden="true">
+                  {t('desk.displayCode')}
+                </p>
+                <p className="code" translate="no">
+                  <span className="sr-only">{displayCode.split('').join(' ')}</span>
+                  <span aria-hidden="true">{displayCode.slice(0, 4)}</span>
+                  <span aria-hidden="true">{displayCode.slice(4)}</span>
+                </p>
+                <p className="stub__foot">{t('briefing.display.validOne')}</p>
+              </div>
+            </section>
+          </div>
         </>
       ) : (
         <div className="stub-hidden">
