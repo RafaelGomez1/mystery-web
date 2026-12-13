@@ -4,14 +4,14 @@ import { useEffect, useState } from 'react'
 import { useLeadAuth } from '../auth/useLeadAuth'
 import { useStalled } from '../auth/useStalled'
 import { IconGoogle } from '../components/Icons'
-import { PrintBox } from '../components/PrintBox'
+import { PrintCard } from '../components/PrintCard'
 import { APP_NAME } from '../config'
 
 const REDIRECT_STALL_MS = 8_000
 
 /**
- * The front door: the identity check's card while it is still blank. Pressing Google starts taking the print, and
- * the identity check after the redirect carries on with the same print.
+ * The front door: the sign-in on the desk beside one object, the Lead's fingerprint record card. Pressing Google
+ * starts taking the print; the identity check after the redirect compares the same print.
  */
 export default function SignIn() {
   const { t } = useTranslation()
@@ -26,7 +26,7 @@ export default function SignIn() {
   const busy = starting && !stalled
   const returnTo = (location.state as { returnTo?: string } | null)?.returnTo ?? '/lead'
 
-  // Back from Google, the browser may restore this page from its cache mid-scan: show the blank card again.
+  // Back from Google, the browser may restore this page from its cache mid-scan: show the card at rest again.
   useEffect(() => {
     const restored = (e: PageTransitionEvent) => {
       if (!e.persisted) return
@@ -62,38 +62,38 @@ export default function SignIn() {
         </p>
       </header>
       <div className="signin__stage">
-        <section className="signin__card" aria-labelledby="signin-title">
-          <PrintBox mode={busy ? 'scan' : 'blank'} />
-          <div className="signin__readout">
-            <span className="rule-red" aria-hidden="true" />
-            <h1 className="signin__title" id="signin-title">
-              {t('signIn.title')}
-            </h1>
-            <p className="signin__lead">{t('signIn.lead')}</p>
-            <div className="signin__act">
-              <button
-                type="button"
-                className="btn btn--google"
-                onClick={() => void start()}
-                disabled={!configured || busy || isLoading}
-                aria-busy={busy || isLoading}
-              >
-                <IconGoogle />
-                <span>{busy || isLoading ? t('signIn.starting') : t('signIn.google')}</span>
-              </button>
-              {!configured && (
-                <p className="form-note" role="alert">
-                  {t('signIn.notConfigured')}
-                </p>
-              )}
-              {(failed || stalled) && (
-                <p className="form-note" role="alert">
-                  {failed ? t('signIn.failed') : t('signIn.stalled')}
-                </p>
-              )}
-            </div>
+        <section className="signin__main" aria-labelledby="signin-title">
+          <span className="rule-red" aria-hidden="true" />
+          <h1 className="signin__title" id="signin-title">
+            {t('signIn.title')}
+          </h1>
+          <p className="signin__lead">{t('signIn.lead')}</p>
+          <div className="signin__act">
+            <button
+              type="button"
+              className="btn btn--google"
+              onClick={() => void start()}
+              disabled={!configured || busy || isLoading}
+              aria-busy={busy || isLoading}
+            >
+              <IconGoogle />
+              <span>{busy || isLoading ? t('signIn.starting') : t('signIn.google')}</span>
+            </button>
+            {!configured && (
+              <p className="form-note" role="alert">
+                {t('signIn.notConfigured')}
+              </p>
+            )}
+            {(failed || stalled) && (
+              <p className="form-note" role="alert">
+                {failed ? t('signIn.failed') : t('signIn.stalled')}
+              </p>
+            )}
           </div>
         </section>
+        <div className="signin__desk">
+          <PrintCard taking={busy} />
+        </div>
       </div>
     </main>
   )

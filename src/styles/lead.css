@@ -27,66 +27,100 @@
 .lead .reason, .lead .muted-note { color: var(--c-text-muted); font-size: var(--fs-sm); max-width: 44ch; }
 .lead .form-note { color: var(--c-string); }
 
-/* ---------- sign in: the blank card ---------- */
-/* The identity check's card before anything is taken: a ghost print in the slot (PrintBox `blank`), the heading and
-   the Google button. Motion is one idea, the scanner: on arrival a brass reading head reads the heading in; on press
-   the print is drawn and scanned (PrintBox `scan`) until Google takes over. See docs/design-brief-lead-signin-ficha.md. */
-.lead.signin { display: flex; flex-direction: column; }
+/* ---------- sign in: the fingerprint record card ---------- */
+/* The sign-in sits on the desk (no panel) beside one desk object, the Lead's fingerprint record card (PrintCard):
+   beside it from 820px, on top of it on a phone. The card is aria-hidden; heading, line, button and note are the
+   content. See docs/design-brief-lead-signin-ficha.md. */
+.lead.signin { display: flex; flex-direction: column; overflow-x: clip; }
 .lead .signin__bar { flex: none; display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); padding: var(--s-2) max(var(--s-4), calc((100% - 72rem) / 2 + var(--s-4))); border-bottom: 1px solid var(--c-rule); background: var(--c-desk); }
-.lead .signin__stage { flex: 1; display: grid; place-items: center; padding: var(--s-5) var(--s-4) var(--s-7); }
-.lead .signin__card { width: min(100%, 24rem); display: grid; gap: var(--s-5); padding: var(--s-5); text-align: center; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); }
-.lead .signin__card .printbox { justify-self: center; width: min(100%, 13.5rem); }
-.lead .signin__readout { display: grid; justify-items: center; min-width: 0; }
-.lead .signin__readout .rule-red { transform-origin: 50% 50%; }
-.lead .signin__title { position: relative; display: inline-block; max-width: 100%; margin: var(--s-4) 0 0; font: 400 clamp(3rem, 14vw, 3.75rem)/0.95 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; overflow-wrap: break-word; clip-path: inset(-0.2em 0 -0.2em 0); }
-/* the scanner's reading head: rides the leading edge while the heading is read in */
-.lead .signin__title::after { content: ''; position: absolute; inset: -0.08em 0; border-right: 2px solid var(--c-brass); opacity: 0; translate: -100% 0; pointer-events: none; }
-.lead .signin__lead { margin: var(--s-2) 0 0; color: var(--c-text-muted); text-wrap: pretty; }
-.lead .signin__act { width: 100%; margin-top: var(--s-5); padding-top: var(--s-5); border-top: 1px dashed var(--c-rule); }
+.lead .signin__stage { flex: 1; width: 100%; max-width: 72rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--s-6); padding: var(--s-7) 1.25rem var(--s-6); }
+.lead .signin__main { min-width: 0; }
+.lead .signin__title { margin: var(--s-4) 0 0; font: 400 clamp(3.25rem, 15vw, 4.5rem)/0.9 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; overflow-wrap: break-word; }
+.lead .signin__lead { margin: var(--s-4) 0 0; font-size: 1.125rem; color: var(--c-text-muted); text-wrap: pretty; }
+.lead .signin__act { margin-top: var(--s-5); display: grid; gap: var(--s-3); }
 .lead .signin__act .btn--google { width: 100%; min-height: 3.25rem; padding: 0 var(--s-4); gap: 0.625rem; white-space: nowrap; font-size: 1.0625rem; border: 1px solid #747775; transition: background-color var(--t-fast), translate var(--t-fast) var(--ease-out); }
 .lead .signin__act .btn--google:active:not(:disabled), .lead .signin__act .btn--google[aria-busy='true'] { transform: none; translate: 0 1px; }
 .lead .signin__act .btn--google[aria-busy='true']:disabled { opacity: 1; }
-.lead .signin__act .form-note { margin: var(--s-3) 0 0; padding: var(--s-3) var(--s-4); text-align: left; border: 1px solid var(--c-string-solid); border-radius: var(--r-md); }
-/* the ghost print lifts while the button is hovered or focused, as if the reader is waiting for a finger */
-.lead .signin__card:has(.btn--google:hover:not(:disabled), .btn--google:focus-visible) .printbox[data-mode='blank'] .printbox__ridge { opacity: 0.26; }
+.lead .signin__act .form-note { margin: 0; padding: var(--s-3) var(--s-4); border: 1px solid var(--c-string-solid); border-radius: var(--r-md); }
+.lead .signin__desk { order: -1; display: grid; place-items: center; }
 
-@media (min-width: 768px) {
-  .lead .signin__bar { padding-inline: max(var(--s-6), calc((100% - 72rem) / 2 + var(--s-6))); }
-  .lead .signin__stage { padding: var(--s-6) var(--s-6) var(--s-8); }
-  .lead .signin__card { width: min(100%, 48rem); grid-template-columns: 15rem minmax(0, 1fr); align-items: center; gap: var(--s-7); padding: var(--s-6); text-align: left; }
-  .lead .signin__card .printbox { width: 100%; }
-  .lead .signin__readout { justify-items: start; }
-  .lead .signin__readout .rule-red { transform-origin: 0 50%; }
-  .lead .signin__title { font-size: clamp(3.75rem, 6.4vw, 4.75rem); }
-  .lead .signin__lead { font-size: 1.125rem; }
+/* The record card: a desk object (like the Display's polaroids), so paper, tilt, a lifted shadow and a stamp are
+   allowed on it. Its colours are object colours, listed in noir-theme.md. */
+.lead .printcard {
+  --card: #ece5d3; --card-ink: #2a2a28; --card-muted: #5a5850; --card-rule: rgb(42 42 40 / 0.28); --print-ink: #1c1a17; --mark: #8f6400;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.35' intercept='.68'/%3E%3CfeFuncG type='linear' slope='.35' intercept='.68'/%3E%3CfeFuncB type='linear' slope='.35' intercept='.68'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3 2.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+  position: relative; width: min(66vw, 15.5rem); margin-top: var(--s-5); container-type: inline-size; rotate: 2.5deg;
 }
-/* short phones (360x640): the button stays on screen, with a note, without scrolling */
-@media (max-width: 767px) and (max-height: 700px) {
-  .lead .signin__stage { padding-block: var(--s-4); }
-  .lead .signin__card { gap: var(--s-4); padding: var(--s-4); }
-  .lead .signin__card .printbox { width: min(100%, 8.5rem); }
-  .lead .signin__card .printbox__ref { display: none; }
-  .lead .signin__act { margin-top: var(--s-4); padding-top: var(--s-4); }
+.lead .printcard__under { display: none; position: absolute; inset: 1.5rem -1.25rem -1rem 1.5rem; rotate: -7deg; border-radius: var(--r-sm); background: #c9c1ad var(--grain); background-blend-mode: multiply; filter: brightness(0.45); box-shadow: var(--shadow-lift); }
+.lead .printcard__sheet { position: relative; display: grid; gap: 5cqi; padding: 7cqi 7cqi 8cqi; border-radius: var(--r-sm); background: var(--card) var(--grain); background-blend-mode: multiply; color: var(--card-ink); box-shadow: 0 24px 48px rgb(0 0 0 / 0.55), 0 3px 6px rgb(0 0 0 / 0.4); }
+.lead .printcard__sheet::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 60% at 75% 5%, rgb(255 236 190 / 0.25), transparent 70%); mix-blend-mode: soft-light; }
+.lead .printcard__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-2); padding-bottom: 2.5cqi; border-bottom: 2px solid var(--card-ink); font: 400 3.4cqi/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.lead .printcard__head b { font: 400 7.5cqi/1 var(--font-display); letter-spacing: 0.04em; }
+.lead .printcard__fields { font: 400 3.2cqi/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--card-muted); }
+.lead .printcard__fields p { display: flex; gap: 2.5cqi; align-items: baseline; margin: 0; padding: 1.6cqi 0; border-bottom: 1px solid var(--card-rule); }
+.lead .printcard__fields b { min-width: 16cqi; font-weight: 700; color: var(--card-ink); }
+.lead .printcard__redact { flex: 1; height: 3cqi; background: var(--c-redact); }
+.lead .printcard__box { position: relative; aspect-ratio: 1; overflow: hidden; border: 1.5px solid var(--card-ink); }
+.lead .printcard__label { position: absolute; left: 2.5cqi; top: 2.2cqi; font: 400 3cqi/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--card-muted); }
+.lead .printcard__print { position: absolute; left: 12%; top: 7%; width: 76%; height: 90%; overflow: visible; }
+.lead .printcard__ridge { fill: none; stroke: var(--print-ink); stroke-width: 2.3; stroke-linecap: round; opacity: 0.86; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.lead .printcard__mark { fill: none; stroke: var(--mark); stroke-width: 2.8; transform-box: fill-box; transform-origin: center; }
+.lead .printcard__scan { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(180deg, transparent calc(100% - 18px), rgb(232 197 71 / 0.28) calc(100% - 2px), var(--c-brass) calc(100% - 2px)); }
+.lead .printcard__stamp { position: absolute; right: 5cqi; bottom: 5cqi; padding: 1.4cqi 3cqi 1cqi; border: 1cqi solid var(--c-stamp-ink); border-radius: 3px; color: var(--c-stamp-ink); font: 400 7.5cqi/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; rotate: -9deg; mix-blend-mode: multiply; -webkit-mask-image: var(--wear); mask-image: var(--wear); mask-size: 300px 120px; transition: opacity var(--t-base) var(--ease-out); }
+.lead .printcard.is-taking .printcard__stamp { opacity: 0; }
+.lead .printcard__clip { position: absolute; z-index: 1; top: -2.6rem; right: 2%; width: 1.5rem; height: 4.8rem; rotate: -4deg; filter: drop-shadow(1px 3px 2px rgb(0 0 0 / 0.45)); }
+
+/* short phones (360x640): the card shrinks so the button and a note fit without scrolling */
+@media (max-width: 819px) and (max-height: 700px) {
+  .lead .signin__stage { padding-top: var(--s-6); padding-bottom: var(--s-4); gap: 1.1rem; }
+  .lead .printcard { width: min(50vw, 11rem); }
+  .lead .signin__title { font-size: 3rem; margin-top: var(--s-3); }
+  .lead .signin__lead { margin-top: var(--s-2); }
+  .lead .signin__act { margin-top: 1.25rem; }
+}
+/* laptop: the sign-in on the left, the card on the right (acceso v3) */
+@media (min-width: 820px) {
+  .lead .signin__bar { padding-inline: max(var(--s-6), calc((100% - 72rem) / 2 + var(--s-6))); }
+  .lead .signin__stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: var(--s-7); padding: var(--s-7) var(--s-5) var(--s-8); }
+  .lead .signin__main { max-width: 26rem; }
+  .lead .signin__title { font-size: clamp(3.5rem, 7vw, 6rem); }
+  .lead .signin__lead { font-size: 1.25rem; }
+  .lead .signin__act { margin-top: var(--s-6); max-width: 22rem; }
+  .lead .signin__desk { order: 0; }
+  .lead .printcard { width: min(100%, 25rem); rotate: 2deg; }
+  .lead .printcard__under { display: block; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Arrival, once (about 1.2 s): the card settles, the slot's corners lock on, the ghost fades in from the core
-     (components.css), the rule draws, the reading head reads the heading in, then the line and the button rise. */
-  .lead .signin__card { animation: signin-in 520ms var(--ease-out) backwards; }
-  .lead .signin__card .printbox__ticks { animation: signin-ticks 520ms var(--ease-out) 120ms backwards; }
-  .lead .signin__readout .rule-red { animation: signin-rule 360ms var(--ease-out) 260ms backwards; }
-  .lead .signin__title { animation: signin-read 560ms cubic-bezier(0.65, 0, 0.35, 1) 340ms backwards; }
-  .lead .signin__title::after { animation: signin-head 560ms cubic-bezier(0.65, 0, 0.35, 1) 340ms both; }
-  .lead .signin__lead { animation: signin-rise 420ms var(--ease-out) 760ms backwards; }
-  .lead .signin__act { animation: signin-rise 420ms var(--ease-out) 860ms backwards; }
+  /* Arrival, once (about 1.6 s): the card lands on the older one, the clip snaps on, the print is rolled on from the
+     core outward, the stamp thuds; the rule, heading, line and button rise in beside it. */
+  .lead .printcard { animation: printcard-land 760ms var(--ease-out) backwards; }
+  .lead .printcard__under { animation: printcard-settle 900ms var(--ease-out) 80ms backwards; }
+  .lead .printcard__clip { animation: printcard-clip 380ms var(--ease-out) 560ms backwards; }
+  .lead .printcard__ridge { animation: printcard-roll 520ms var(--ease-out) calc(620ms + var(--d, 0ms)) backwards; }
+  .lead .printcard__stamp { animation: printcard-stamp 440ms cubic-bezier(0.5, 0, 0.75, 0) 1380ms backwards; }
+  .lead .signin__main > * { animation: signin-rise 480ms var(--ease-out) backwards; }
+  .lead .signin__main > .rule-red { transform-origin: 0 50%; animation: signin-rule 360ms var(--ease-out) 200ms backwards; }
+  .lead .signin__title { animation-delay: 260ms; }
+  .lead .signin__lead { animation-delay: 380ms; }
+  .lead .signin__act { animation-delay: 480ms; }
   .lead .signin__act .form-note { animation: signin-rise var(--t-base) var(--ease-out); }
+  /* hovering or focusing the button runs one scan, as if the reader is ready */
+  .lead .signin__stage:has(.btn--google:hover:not(:disabled), .btn--google:focus-visible) .printcard:not(.is-taking) .printcard__scan { animation: printcard-scan 1.1s var(--ease-out); }
+  /* taking the print: the scan loops (a loader, the one allowed loop) and the ridge endings are marked */
+  .lead .printcard.is-taking .printcard__scan { animation: printcard-scan 1.6s var(--ease-out) infinite; }
+  .lead .printcard.is-taking .printcard__mark { animation: printcard-mark 1.6s var(--ease-out) var(--d, 0ms) infinite backwards; }
 }
-@keyframes signin-in { from { opacity: 0; translate: 0 14px; filter: blur(6px); } }
-@keyframes signin-ticks { from { opacity: 0; scale: 1.12; } }
+@keyframes printcard-land { from { translate: 50px 40px; rotate: 9deg; opacity: 0; } 40% { opacity: 1; } }
+@keyframes printcard-settle { from { translate: -40px 30px; rotate: -14deg; opacity: 0; } }
+@keyframes printcard-clip { from { translate: 0 -14px; opacity: 0; } }
+@keyframes printcard-roll { from { stroke-dashoffset: 1; opacity: 0.3; } }
+@keyframes printcard-stamp { 0% { scale: 1.9; rotate: -18deg; opacity: 0; } 60% { opacity: 1; } 100% { scale: 1; rotate: -9deg; opacity: 1; } }
+@keyframes printcard-scan { 0% { transform: translateY(-100%); opacity: 0; } 12%, 82% { opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+@keyframes printcard-mark { 0%, 25% { opacity: 0; scale: 1.8; } 40%, 85% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
+@keyframes signin-rise { from { opacity: 0; translate: 0 10px; } }
 @keyframes signin-rule { from { scale: 0 1; } }
-@keyframes signin-read { from { clip-path: inset(-0.2em 100% -0.2em 0); } to { clip-path: inset(-0.2em 0 -0.2em 0); } }
-@keyframes signin-head { 0% { opacity: 1; translate: -100% 0; } 88% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }
-@keyframes signin-rise { from { opacity: 0; translate: 0 8px; } }
 
 /* Desk backdrop (case list, status screens): diagonal stripes plus a lamp spot top right.
    Static, behind the content only. The nested rule stops a status panel inside the case list doubling it. */

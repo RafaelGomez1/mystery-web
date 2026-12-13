@@ -79,42 +79,46 @@ describe('SignIn', () => {
     expect(screen.queryByText('¿Cómo funciona?')).not.toBeInTheDocument()
   })
 
-  it('takes the print while redirecting and leaves the card blank again when sign in fails', async () => {
+  it('takes the print on the record card while redirecting and puts it back to rest when sign in fails', async () => {
     let reject: (e: Error) => void = () => undefined
     signIn.mockReturnValue(new Promise((_, r) => (reject = r)))
     const { container } = renderSignIn()
-    const print = container.querySelector('.printbox')
-    // The print slot is decoration; the heading and the button carry the page.
-    expect(print).toHaveAttribute('aria-hidden', 'true')
-    expect(print).toHaveAttribute('data-mode', 'blank')
+    const card = container.querySelector('.printcard')
+    // The card is a desk object; the heading and the button carry the page.
+    expect(card).toHaveAttribute('aria-hidden', 'true')
+    expect(card).not.toHaveClass('is-taking')
+    expect(card?.querySelectorAll('.printcard__mark')).toHaveLength(0)
     await userEvent.click(googleButton())
-    expect(print).toHaveAttribute('data-mode', 'scan')
+    expect(card).toHaveClass('is-taking')
+    // The ridge endings are marked while the print is compared.
+    expect(card?.querySelectorAll('.printcard__mark').length).toBeGreaterThan(0)
     await act(async () => reject(new Error('boom')))
-    expect(print).toHaveAttribute('data-mode', 'blank')
+    expect(card).not.toHaveClass('is-taking')
+    expect(card?.querySelectorAll('.printcard__mark')).toHaveLength(0)
   })
 
-  it('keeps the card blank while the session is still loading', () => {
+  it('keeps the card at rest while the session is still loading', () => {
     authState = { configured: true, isAuthenticated: false, isLoading: true }
     const { container } = renderSignIn()
     expect(googleButton()).toHaveTextContent('Tomando tu huella')
-    expect(container.querySelector('.printbox')).toHaveAttribute('data-mode', 'blank')
+    expect(container.querySelector('.printcard')).not.toHaveClass('is-taking')
   })
 
-  it('shows the blank card again when the browser restores the page from its cache', async () => {
+  it('puts the card back to rest when the browser restores the page from its cache', async () => {
     signIn.mockReturnValue(new Promise(() => undefined))
     const { container } = renderSignIn()
     await userEvent.click(googleButton())
-    const print = container.querySelector('.printbox')
-    expect(print).toHaveAttribute('data-mode', 'scan')
-    // A normal page show changes nothing; a restored one resets the print and the button.
+    const card = container.querySelector('.printcard')
+    expect(card).toHaveClass('is-taking')
+    // A normal page show changes nothing; a restored one resets the card and the button.
     act(() => {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }))
     })
-    expect(print).toHaveAttribute('data-mode', 'scan')
+    expect(card).toHaveClass('is-taking')
     act(() => {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
     })
-    expect(print).toHaveAttribute('data-mode', 'blank')
+    expect(card).not.toHaveClass('is-taking')
     expect(googleButton()).toBeEnabled()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })

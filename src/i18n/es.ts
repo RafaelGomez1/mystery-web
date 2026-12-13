@@ -18,6 +18,7 @@ export const es = {
     failed: 'No te tenemos fichado. Prueba otra vez.',
     stalled: 'La ventana de Google no se ha abierto. Pulsa otra vez.',
     archive: 'Archivo central',
+    card: { title: 'Ficha dactilar', name: 'Nombre', hand: 'Mano', right: 'Derecha', stamp: 'Sin cotejar' },
   },
   routeLoading: {
     lead: 'Buscando en el archivo…',

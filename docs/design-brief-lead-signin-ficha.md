@@ -1,87 +1,90 @@
-# Design brief: sign-in, "La ficha en blanco"
+# Design brief: sign-in, "La ficha dactilar"
 
-Replaces the archive door on `/signin` (`docs/design-brief-lead-signin-door.md`). Mockup: `docs/mockups/lead/acceso-v10-ficha.html`. To compare at phone and laptop sizes, open `acceso-v10-compare.html` through the `mockups` preview server. Theme: `docs/noir-theme.md`.
+Replaces the archive door on `/signin` (`docs/design-brief-lead-signin-door.md`) and the blank-card version (v10).
+- **Mockup:** `docs/mockups/lead/acceso-v11-huella.html`.
+- **Phone and laptop side by side:** `acceso-v11-compare.html`, opened through a preview server.
+- **Layout reference:** `acceso-v3.html`, the manila folder.
+- **Theme:** `docs/noir-theme.md`.
 
 ## 1. Job and audience
-- **Who:** the Lead (the host), on a phone first or a laptop, before setting up a game. `/` redirects here, so this is the app's front door.
-- **Job:** one action, "Continuar con Google". The page is simple and modern, and it still reads as an investigation from the first glance.
-- **Mode:** Persuade, with a single plain action. The ambition shows in precision, not in scenery.
+- **Who:** the Lead (the host), on a phone first or a laptop. `/` redirects here, so this is the app's front door.
+- **Job:** one action, "Continuar con Google". The page is simple and modern, and the investigation is carried by one object on the desk.
+- **Mode:** Persuade, with a single plain action.
 
 ## 2. Outcome and proof
 - **Success:** the Lead sees where they are and what to press within a second, presses once, and the screen responds instantly.
 - **Product truth:**
-  - `useLeadAuth().signIn` redirects to Google through Auth0 (`connection: 'google-oauth2'`). Google usually takes over the page within 0.5–1 s.
-  - After Google, `IdentityCheck` takes the Lead's fingerprint on the same kind of card. Sign-in is that card while it is still blank, so the whole flow is one identification.
+  - `useLeadAuth().signIn` redirects to Google through Auth0 (`connection: 'google-oauth2'`). Google usually takes over within 0.5–1 s.
+  - After Google, `IdentityCheck` compares the same seeded whorl (`fingerprint.ts`). The sign-in card shows that print, so the handoff is one identification.
 
 ## 3. Direction
-- **Thesis:** a blank archive card on the desk. It is the identity check's panel before anything happens:
-  - The fingerprint slot (`PrintBox`) holds only a ghost of the print.
-  - Beside the slot (stacked on a phone): the red rule, "Identifíquese", "Solo personal autorizado." and, under a dashed rule, the Google button.
-  - The backdrop is the existing `.lead-room` (faint brass stripes and one lamp spot), with the same header bar as today.
-- **Motion has one idea: the scanner.**
-  - *Arrival (about 1.2 s, once per mount):*
-    1. The card settles in out of a slight blur.
-    2. The slot's brass corner ticks lock on, and the ghost print fades in from the core.
-    3. The red rule draws.
-    4. A 2px brass reading head sweeps left to right and reveals the heading.
-    5. The line and the button rise in.
-  - *Idle:* nothing moves. Hovering or focusing the button makes the ghost print a little brighter.
-  - *Press:* the button drops 1px. The print draws in from the core outward (`PrintBox` `draw` mode), then the brass scan line sweeps it until Google takes over. The identity check continues the same draw and scan when the Lead comes back.
+- **Thesis: v3's layout with the fingerprint as its own object.**
+  - The sign-in sits directly on the desk, with no panel: the red rule, "Identifíquese", "Solo personal autorizado." and the Google button.
+  - The hero is a cream fingerprint record card: a "Ficha dactilar" header, ruled fields (Nombre redacted, Mano: Derecha), and one ruled print box labelled "Índice D." with the whorl inked inside.
+  - The card has a brass paper clip and a worn red "Sin cotejar" stamp. It lies tilted 2° on an older card, under the lamp.
+- **Placement:** beside the text on a laptop. On a phone the card sits on top as the hero and the sign-in goes under it, as in v3.
+- **Motion:**
+  - *Arrival (about 1.6 s, once):*
+    1. The card lands and the older card settles under it.
+    2. The clip snaps on.
+    3. The print is rolled on, with ink spreading from the core outward.
+    4. "Sin cotejar" is stamped.
+    5. Meanwhile the rule draws and the heading, line and button rise in.
+  - *Idle:* nothing moves. Hovering or focusing the button runs one brass scan down the print box.
+  - *Press:*
+    1. The button drops 1px and reads "Tomando tu huella…".
+    2. The stamp lifts.
+    3. A brass scan loops over the print, the one allowed loop because it is a loader.
+    4. Dark-brass circles mark the ridge endings one by one, the same marks the identity check uses, until Google takes over.
+  - *Failure or stall:* the scan and the marks stop, the stamp returns, and the note shows under the button.
 - **Implementation consequence:**
-  - `SignIn.tsx` drops `ArchiveDoor` and renders a card that reuses the `.idcheck` layout and `PrintBox`.
-  - `PrintBox` gains a `blank` mode: ghost ridges at about 13 % opacity, with its own arrival animation and no scan.
-  - Everything else is CSS on `transform`, `opacity`, `filter` and `clip-path`. There is no pointer handler and no scene component.
+  - A new decorative `PrintCard` component (`aria-hidden`) renders the record card. It reuses `buildPrint()` for the ridges and marks, and takes a single `taking` prop.
+  - The black `.signin__card` panel and the `PrintBox` `blank` mode from v10 are removed. `PrintBox` stays as it is for the loaders.
+  - The card's material comes from v3: the SVG paper grain, the stamp-wear mask and the clip.
+  - The ink edge is a static SVG displacement filter, which is never animated.
 
 ## 4. Scope and boundaries
 - **In:**
-  - The `/signin` layout and all the states in section 5.
-  - Removing `ArchiveDoor.tsx` and the `.door-scene` / `.signin` door styles from `lead.css`.
-  - Updating `noir-theme.md`: drop the door's colour exceptions and its component entry, and add a short "Blank card (sign in)" entry.
-  - `SignIn.test.tsx` and the `skip` selector in `e2e/layout-audit.spec.ts`.
+  - The `/signin` layout and the states in section 5.
+  - `PrintCard`, and the `.signin` styles in `lead.css`.
+  - In `noir-theme.md`: the card's object colours (card `#ece5d3`, ink `#1c1a17`, mark `#8f6400`, the existing stamp ink, the clip brass), listed with the Display's other desk objects, and the sign-in entry.
+  - `SignIn.test.tsx` and the `PrintBox` changes from v10.
 - **Untouched:**
-  - The auth flow (`useLeadAuth`, `useStalled`, `REDIRECT_STALL_MS`, the `pageshow` reset).
-  - `/callback` and `IdentityCheck`.
-  - The header bar and all existing copy, apart from the busy label in section 7.
+  - The auth flow, `/callback`, `IdentityCheck` and `PrintBox` for the loaders.
+  - The header bar and all copy.
 - **Anti-goals:**
-  - Scenery, illustrated figures or materials (wood, metal, glass).
+  - A panel around the sign-in.
+  - Scenery beyond the one card.
   - Ambient loops while idle.
-  - A second accent colour.
-  - New labels above the heading.
   - Delaying the redirect for the animation.
-  - Hiding the button behind the arrival: it works from the first frame.
+  - Text the Lead must read printed on the card. The card's words are props, and the real content is the heading, line, button and note.
 
 ## 5. States
-- **Arrival:** plays once per mount. Under reduced motion, everything is already in place.
-- **`isLoading`** (Auth0 checking the session): the button is disabled with the busy label, and the print stays a ghost.
-- **`busy`:** the print draws, then scans. `aria-busy` is on the button.
-- **`failed` / `stalled`:** the scan stops and the print fades back to a ghost. The note appears under the button with a full `--c-string-solid` border and `role="alert"`, and the button is enabled again.
+- **`isLoading`:** the button is disabled with the busy label, and the card is at rest.
+- **`busy`:** scan and marks.
+- **`failed` / `stalled`:** the card returns to rest. The note has a full `--c-string-solid` border and `role="alert"`, and the button is enabled again.
 - **`!configured`:** the button is disabled and the note reads "Comisaría cerrada. Vuelve en un rato.".
-- **Back from Google (bfcache):** the page resets to blank and idle, as today.
-- **`isAuthenticated`:** redirects to `/lead`, as today.
-- **Reduced motion:** no blur, wipe, rise or scan. Pressing shows the whole print at once.
+- **Back from Google (bfcache):** the page resets to rest.
+- **`isAuthenticated`:** redirects to `/lead`.
+- **Reduced motion:** everything is in place, with no landing, roll, stamp or scan. Pressing shows the marks.
 
 ## 6. Layout
-- **Phone (< 768 px):**
-  - The card is centred, full width with a 16 px margin, and its contents are centred.
-  - The print slot is 13.5 rem wide.
-  - The heading is `clamp(3rem, 14vw, 3.75rem)`.
-- **Short phones (≤ 700 px tall):** the slot shrinks to 8.5 rem and drops its "Ficha 01 / Índice D." label. Checked at 360×640: the card fits with an error note showing and nothing scrolls.
-- **Laptop (≥ 768 px):**
-  - The card is a 48 rem two-column grid: a 15 rem print slot, then a left-aligned readout.
-  - The heading is up to 4.75 rem.
-  - The card is centred in the space below the header.
-- **Accessibility:**
-  - The button is the only tab stop and has the 3px brass focus ring.
-  - The print slot is `aria-hidden`.
-  - The heading, line and note are real content.
-- **Google button:** Google's light-theme spec (white, `#747775` border, the standard G), at least 52 px high and full width inside the readout.
+- **Laptop (≥ 820 px):**
+  - Two columns in a 72 rem stage: the sign-in on the left (max 26 rem, heading up to 6 rem), the 25 rem card on the right.
+- **Phone (< 820 px):**
+  - The card (min(66vw, 15.5 rem)) on top, the sign-in under it, full width.
+  - The heading is `clamp(3.25rem, 15vw, 4.5rem)`.
+- **Short phones (≤ 700 px tall):** the card is 11 rem. Checked at 360×640: it fits with the stall note showing and nothing scrolls.
+- **Accessibility:** the button is the only tab stop and has the 3px brass focus ring. The whole card is `aria-hidden`.
 
-## 7. Open decisions
-- **Busy label.** "Abriendo la puerta…" no longer fits without a door. The mockup reuses the existing `identity.print.title` string, "Tomando tu huella…", which also matches the next screen. Confirm, or keep the old string.
-- **Old work.** Should the door brief, the `acceso-v4`–`v9` mockups and `ArchiveDoor` be deleted (they stay in git history), or kept for reference?
+## 7. Constraints and open decisions
+- **Theme exceptions:**
+  - The card is a desk object, like the Display's polaroids and post-its, so tilt, paper grain, a lifted shadow and a stamp are allowed on it.
+  - No panel or dialog gets any of these.
+- **Not yet decided:** whether v10's blank-card code, which is in the working tree and uncommitted, is replaced outright. That is the assumption here.
 - **Done when:**
   - `npm run lint`, `npm run build` and `npm test` (with the coverage gate) pass.
   - `react-review` has no open P0–P2 findings.
-  - The page is checked in a browser at 390×844, 360×640 and 1440×900, in the idle, busy, failed, stalled and reduced-motion states.
-  - `npm run screenshots` refreshes the `sign-in-dark` captures.
-  - `impeccable detect --json --changed` has been run.
+  - The page is checked in a browser at 390×844, 360×640 and 1440×900, in every state and with reduced motion.
+  - `npm run screenshots` has been run, which must happen outside the sandbox.
+  - The impeccable detector has been run.
