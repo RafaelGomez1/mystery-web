@@ -19,12 +19,8 @@ export const LEAD_SCOPES = [
 ]
 export const FULL_LEAD: TestUser = { ...LEAD_USER, permissions: LEAD_SCOPES }
 
-/**
- * Signs in through the fake Auth0 round trip as a Lead holding every scope (later routes win over the fixture's).
- * The browser counts as a returning Lead, so the first-visit briefing stays shut; `firstVisit` opens it.
- */
-export async function signInAsLead(page: Page, user: TestUser = FULL_LEAD, { firstVisit = false } = {}) {
-  if (!firstVisit) await page.addInitScript(() => localStorage.setItem('mystery.briefing.seen', '1'))
+/** Signs in through the fake Auth0 round trip as a Lead holding every scope (later routes win over the fixture's). */
+export async function signInAsLead(page: Page, user: TestUser = FULL_LEAD) {
   await fakeAuth0(page, user)
   await page.goto('/signin')
   await page.getByRole('button', { name: 'Continuar con Google' }).click()
@@ -32,10 +28,21 @@ export async function signInAsLead(page: Page, user: TestUser = FULL_LEAD, { fir
   await expect(page.getByRole('heading', { level: 1, name: 'Mis casos' })).toBeVisible()
 }
 
-/** From the case list: opens the case and waits for the desk of the fake investigation. */
-export async function openCase(page: Page, title = CASE_TITLE) {
+/**
+ * From the case list: opens the case and waits for the desk of the fake investigation. The briefing opens by itself on
+ * every desk load; it is skipped unless `briefing` keeps it open.
+ */
+export async function openCase(page: Page, title = CASE_TITLE, { briefing = false } = {}) {
   await page.getByRole('button', { name: `Abrir expediente: ${title}` }).click()
   await page.waitForURL(`**/lead/${INVESTIGATION_ID}`)
+  if (!briefing) await skipBriefing(page)
+}
+
+/** Closes the briefing the desk opens on every load (after `openCase`, a reload or a `goto` to the desk). */
+export async function skipBriefing(page: Page) {
+  const briefing = dialog(page, 'Instrucciones de servicio')
+  await briefing.getByRole('button', { name: 'Saltar' }).click()
+  await expect(briefing).toBeHidden()
 }
 
 /** Signs in, opens the first case and waits for the stage dateline. `stageLabel` is the expected "Etapa n de 3". */

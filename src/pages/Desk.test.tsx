@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { briefingStore } from '../components/briefingStore'
 import { config } from '../config'
 import { previewCases } from '../preview/fixtures'
 import { seatStore } from '../seat/seatStore'
@@ -93,24 +92,22 @@ describe('Desk', () => {
     permissions = ALL
     FakeEventSource.reset()
     vi.stubGlobal('EventSource', FakeEventSource)
-    // The desk as a returning Lead sees it; the first-visit briefing has its own tests below.
-    briefingStore.markSeen()
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('opens the briefing the first time this browser sits at a desk, and not again once closed', async () => {
-    localStorage.clear()
+  it('opens the briefing every time the desk loads, without remembering anything in the browser', async () => {
     seat()
     serve(() => state())
+    const before = { ...localStorage }
     const view = renderDesk()
     const briefing = await screen.findByRole('dialog', { name: 'Instrucciones de servicio' })
     await userEvent.click(within(briefing).getByRole('button', { name: 'Saltar' }))
     expect(screen.queryByRole('dialog', { name: 'Instrucciones de servicio' })).not.toBeInTheDocument()
-    expect(briefingStore.seen()).toBe(true)
+    expect({ ...localStorage }).toEqual(before)
     view.unmount()
     renderDesk()
-    expect(await screen.findAllByRole('tab')).toHaveLength(4)
-    expect(screen.queryByRole('dialog', { name: 'Instrucciones de servicio' })).not.toBeInTheDocument()
+    const again = await screen.findByRole('dialog', { name: 'Instrucciones de servicio' })
+    expect(within(again).getByRole('button', { name: 'Saltar' })).toBeInTheDocument()
   })
 
   it('reopens the briefing from the header help icon, as a guide to come back to', async () => {

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { INVESTIGATION_ID, type FakeBackend } from './support/backend'
 import { expectHealthyLayout } from './support/checks'
 import { expect, test } from './support/fixtures'
-import { callsTo, dialog, openCase, openSection, serveCanceledState, signInAsLead } from './support/lead'
+import { callsTo, dialog, openCase, openSection, serveCanceledState, signInAsLead, skipBriefing } from './support/lead'
 
 /** Opens the desk at the final stage ("¿Quién fue?") and opens the accusation, as the Lead does. */
 async function openFinalStage(page: Page, backend: FakeBackend, { start = true }: { start?: boolean } = {}) {
@@ -41,6 +41,7 @@ test.describe('accusation', () => {
   test('a refresh after the accusation started goes straight to the portraits', async ({ app, backend }) => {
     await openFinalStage(app, backend)
     await app.reload()
+    await skipBriefing(app)
     await expect(app.getByRole('radio')).toHaveCount(3)
     await expect(app.getByRole('button', { name: 'Iniciar acusación' })).toHaveCount(0)
   })

@@ -18,7 +18,7 @@ type Props = {
   /** The display code, when this browser opened the case and still holds it. */
   displayCode?: string
   members: readonly MemberResponse[]
-  /** First visit: "Saltar" and "Empezar el caso". Reopened from the desk: a close button and "Volver al caso". */
+  /** Opened by itself as the desk loads: "Saltar" and "Empezar el caso". Reopened from the desk: a close button and "Volver al caso". */
   first: boolean
   onClose: () => void
 }

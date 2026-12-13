@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expectHealthyLayout } from './support/checks'
 import { INVESTIGATION_ID } from './support/backend'
 import { expect, test } from './support/fixtures'
-import { callsTo, dialog, openCase, openDesk, openSection, signInAsLead, type Section } from './support/lead'
+import { callsTo, dialog, openCase, openDesk, openSection, signInAsLead, skipBriefing, type Section } from './support/lead'
 
 const SECTIONS: Section[] = ['Investigación', 'Pruebas', 'Corcho', 'Patrulla']
 const base = `/v1/api/investigations/${INVESTIGATION_ID}`
@@ -76,9 +76,9 @@ test.describe('desk layout and tabs', () => {
 })
 
 test.describe('briefing', () => {
-  test('opens over the live desk on a first visit, sets the room up and is back from the help icon', async ({ app }) => {
-    await signInAsLead(app, undefined, { firstVisit: true })
-    await openCase(app)
+  test('opens over the live desk on every load, sets the room up and is back from the help icon', async ({ app }) => {
+    await signInAsLead(app)
+    await openCase(app, undefined, { briefing: true })
     const briefing = dialog(app, 'Instrucciones de servicio')
     await expect(briefing.getByRole('heading', { level: 2, name: 'El caso es tuyo' })).toBeVisible()
     await expectNoScroll(briefing)
@@ -96,9 +96,11 @@ test.describe('briefing', () => {
     await expect(briefing).toBeHidden()
     await expect(app.getByText('Etapa 1 de 3')).toBeVisible()
 
+    // Nothing in the browser remembers it: a reload brings it back by itself.
     await app.reload()
+    await expect(briefing.getByRole('heading', { level: 2, name: 'El caso es tuyo' })).toBeVisible()
+    await skipBriefing(app)
     await expect(app.getByText('Etapa 1 de 3')).toBeVisible()
-    await expect(briefing).toBeHidden()
     await app.getByRole('button', { name: 'Instrucciones de servicio' }).click()
     await expect(briefing.getByRole('button', { name: 'Cerrar la guía' })).toBeVisible()
     await app.keyboard.press('Escape')

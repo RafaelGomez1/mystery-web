@@ -1,6 +1,6 @@
 # Design brief: Lead briefing ("Cómo se juega")
 
-Status: **built** (2026-12-11): `src/components/Briefing.tsx`, `briefingStore.ts`, `src/styles/briefing.css`, wired in `src/pages/Desk.tsx`. The "no invite permission" state from the mockup is not built: the invite panel has no scope gate today. Visual authority: `docs/noir-theme.md` (established world, no new one). Related: `docs/design-brief-lead-desk-v3.md` (desk), `docs/ui-views-and-experience.md` §5.5 (the lobby idea this partly replaces).
+Status: **built** (2026-12-11): `src/components/Briefing.tsx`, `src/styles/briefing.css`, wired in `src/pages/Desk.tsx`. The "no invite permission" state from the mockup is not built: the invite panel has no scope gate today. Visual authority: `docs/noir-theme.md` (established world, no new one). Related: `docs/design-brief-lead-desk-v3.md` (desk), `docs/ui-views-and-experience.md` §5.5 (the lobby idea this partly replaces).
 
 ## 1. Job and audience
 - **Who:** the Lead, on their phone (then laptop, tablet), right after "Abrir expediente" on a case. Friends are usually already in the room, waiting; the Lead is the one who has to explain the game to them.
@@ -29,7 +29,7 @@ Status: **built** (2026-12-11): `src/components/Briefing.tsx`, `briefingStore.ts
 
 ## 4. Scope and boundaries
 - **Build:** the 5-step briefing sheet; a "Cómo se juega" entry to reopen it (in the desk header or Sala, with `IconHelp`); first-time trigger; `briefing.*` copy in `es.ts`; tests; screenshots; mockups first (phone + laptop) per the mockups-before-UI rule.
-- **Trigger:** opens automatically the **first time** this browser opens any investigation as Lead (remembered locally); afterwards only on demand. Skippable from every step ("Saltar" → desk); skipping counts as seen.
+- **Trigger:** opens automatically **every time the desk loads**, for every investigation, reloads included (changed 2026-12-13: nothing is remembered in the browser). Closed, it reopens only from the header's "?". Skippable from every step ("Saltar" → desk).
 - **Not a lobby:** the investigation is already live at stage 1 behind the sheet; nothing waits on it, no backend change.
 - **Untouched:** Display and Detective surfaces, the desk sections and their behavior, Sala (it keeps its own codes and member list; the briefing reuses its parts, doesn't replace them).
 - **Anti-goals:** no coach marks or spotlight overlays on the desk; no carousel-dot onboarding with stock illustrations or emoji; no "¡Bienvenido a Mystery!" marketing tone; no case content (stage text, hints, culprit) in the briefing: it is generic to every case; no mandatory gating (the Lead can always skip to the desk).
@@ -39,7 +39,6 @@ Status: **built** (2026-12-11): `src/components/Briefing.tsx`, `briefingStore.ts
 - **Invites:** scope `issue-invite-code` missing → explain the role, hide setup, with the existing `actions.noScope` reason; code expired → `InvitePanel`'s own renew; 0 detectives → "Aún no ha entrado nadie" (not an error); 1–8+ names → wraps, then "+N".
 - **Re-entry:** opened on demand mid-game (any stage, even the last) → same 5 steps, starts at step 1, closing returns to the section the Lead was on. Setup parts show the live state (already connected / already joined).
 - **Stream lost while on a step:** the existing `ConnectionLamp` state; the step stays readable.
-- **First-time flag and sign-out:** `Session.tsx` clears all of `localStorage` on sign-out, so the flag would reset. See open decisions.
 
 ## 6. Interaction and layout
 - **Phone:** full-height sheet, one step per screen, masthead + body + setup block, sticky foot bar with "Atrás" (ghost) and "Siguiente" (the step's primary; yellow only on step 5 "Empezar el caso"). "Saltar" top-right. Swipe is optional sugar, buttons are the contract.
@@ -49,7 +48,7 @@ Status: **built** (2026-12-11): `src/components/Briefing.tsx`, `briefingStore.ts
 ## 7. Constraints and open decisions
 - Spanish only (`es.ts`, informal "tú"), dark only, existing tokens and components; roles named as the app already does: **Líder**, **Pantalla de la sala**, **Detectives**.
 - **Decide before building:**
-  1. Should the "seen" flag survive sign-out (store it outside the cleared keys) or reset per sign-in? Recommend: survive.
+  1. ~~"Seen" flag and sign-out~~ **Moot (2026-12-13):** there is no flag; the briefing opens on every desk load.
   2. ~~Entry point~~ **Decided:** a bare `IconHelp` "?" icon button in the desk header (name in `aria-label`/tooltip, no text label, so the header stays uncluttered).
   3. The Display join address to show in step 2 (the real public URL of `/display/join`), and whether the Pantalla should get a QR too (it's usually a TV, so likely not).
 - **Mockups (awaiting approval):** `docs/mockups/lead/briefing.html` + `briefing.css`, every step, in every state, fits without scrolling at 360×800, 390×844, 1024×768 and 1280×800 (keep the copy short to hold this). States from the bar or the hash (`#step=3&invite=live&joined=3`, `code=shown|connected|hidden`, `invite=idle|live|noscope`, `joined=0|3|12`, `mode=first|again`, `sheet=closed`, `nomock`). "Simular entradas" plays the focal moment. `mystery.app/display/join` is a placeholder address. On a phone the live setup (code, invite) comes before the explanation lists so it is in reach without scrolling.

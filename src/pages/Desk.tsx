@@ -11,7 +11,6 @@ import { APP_NAME } from '../config'
 import { IconFolder, IconHelp, IconLogOut, IconMagnifier, IconPeople, IconPin } from '../components/Icons'
 import { IconButton } from '../components/IconButton'
 import { Briefing } from '../components/Briefing'
-import { briefingStore } from '../components/briefingStore'
 import { Board } from '../components/Board'
 import { AbandonButton } from '../components/AbandonButton'
 import { AccusePanel } from '../components/AccusePanel'
@@ -42,12 +41,10 @@ export default function Desk() {
   const { t } = useTranslation()
   const { investigationId = '' } = useParams()
   const [active, setActive] = useState<SectionId>('investigation')
-  // The briefing opens by itself the first time this browser sits at a desk; after that, from the header's "?".
-  const [briefing, setBriefing] = useState<'first' | 'again' | null>(() => (briefingStore.seen() ? null : 'first'))
-  const closeBriefing = () => {
-    briefingStore.markSeen()
-    setBriefing(null)
-  }
+  // The briefing opens by itself every time the desk loads, for every case: nothing in the browser says it was seen.
+  // Closed, it is back from the header's "?".
+  const [briefing, setBriefing] = useState<'first' | 'again' | null>('first')
+  const closeBriefing = () => setBriefing(null)
   const seat = seatStore.get(investigationId, 'LEAD')
   const displayCode = seatStore.displayCode(investigationId)
 

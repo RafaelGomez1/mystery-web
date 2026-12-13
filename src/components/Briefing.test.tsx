@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MemberResponse } from '../api/client'
 import { Briefing } from './Briefing'
-import { briefingStore } from './briefingStore'
 
 const issueInviteCode = vi.fn()
 
@@ -53,27 +52,6 @@ const next = () => userEvent.click(screen.getByRole('button', { name: 'Siguiente
 async function goTo(step: number) {
   for (let i = 1; i < step; i++) await next()
 }
-
-describe('briefingStore', () => {
-  afterEach(() => vi.restoreAllMocks())
-
-  it('remembers that this browser has seen the briefing', () => {
-    expect(briefingStore.seen()).toBe(false)
-    briefingStore.markSeen()
-    expect(briefingStore.seen()).toBe(true)
-  })
-
-  it('treats unreadable storage as seen, so the briefing never nags, and ignores a failed write', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('denied')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('quota')
-    })
-    expect(briefingStore.seen()).toBe(true)
-    expect(() => briefingStore.markSeen()).not.toThrow()
-  })
-})
 
 describe('Briefing', () => {
   beforeEach(() => issueInviteCode.mockReset())

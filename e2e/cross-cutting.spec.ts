@@ -2,7 +2,7 @@ import { AUTH0 } from '../playwright.config'
 import { DISPLAY_CODE, INVESTIGATION_ID, INVITE_CODE } from './support/backend'
 import { expectHealthyLayout } from './support/checks'
 import { expect, test } from './support/fixtures'
-import { CASE_TITLE, openCase, signInAsLead } from './support/lead'
+import { CASE_TITLE, openCase, signInAsLead, skipBriefing } from './support/lead'
 import { joinDisplay } from './support/seats'
 
 const NETWORK = 'Se ha cortado la línea. Comprueba tu conexión.'
@@ -270,6 +270,7 @@ test.describe('one browser, several seats', () => {
 
     // Back to the Lead's desk in the same browser: the Display seat did not replace it.
     await app.goto(`/lead/${INVESTIGATION_ID}`)
+    await skipBriefing(app)
     await expect(app.getByText(CASE_TITLE).first()).toBeVisible()
     await expect(app.getByRole('button', { name: 'Volver a intentarlo' })).toHaveCount(0)
 
