@@ -9,6 +9,9 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react()],
+  // Only the app's own entry: by default the dep scan crawls every .html under the root, which pulls in the
+  // standalone mockups in docs/ (one imports `three` from a CDN importmap) and any .claude/worktrees checkouts.
+  optimizeDeps: { entries: ['index.html'] },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

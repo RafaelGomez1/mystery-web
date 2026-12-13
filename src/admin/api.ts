@@ -100,15 +100,37 @@ export async function ping(baseUrl: string): Promise<boolean> {
   }
 }
 
-/** The scopes in the access token's `permissions` claim, for a hint only. */
-export function tokenScopes(token: string): string[] {
+/** The token as the server needs it: pasted text often carries a `Bearer ` prefix or JSON quotes, which the
+ * scope hint still decodes but the server rejects. */
+export function cleanTokenText(text: string): string {
+  return text
+    .trim()
+    .replace(/^(["'])(.*)\1$/s, '$2')
+    .trim()
+    .replace(/^Bearer\s+/i, '')
+    .trim()
+}
+
+function tokenPayload(token: string): Record<string, unknown> | null {
   try {
     const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    const json = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '='))) as { permissions?: unknown }
-    return Array.isArray(json.permissions) ? json.permissions.filter((p): p is string => typeof p === 'string') : []
+    const json: unknown = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')))
+    return typeof json === 'object' && json !== null ? (json as Record<string, unknown>) : null
   } catch {
-    return []
+    return null
   }
+}
+
+/** The scopes in the access token's `permissions` claim, for a hint only. */
+export function tokenScopes(token: string): string[] {
+  const permissions = tokenPayload(token)?.permissions
+  return Array.isArray(permissions) ? permissions.filter((p): p is string => typeof p === 'string') : []
+}
+
+/** When the access token stops being accepted (its `exp` claim, in ms), or null when it does not say. */
+export function tokenExpiry(token: string): number | null {
+  const exp = tokenPayload(token)?.exp
+  return typeof exp === 'number' ? exp * 1000 : null
 }
 
 export const apiErrorMessage = (error: unknown): string => {

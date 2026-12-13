@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { server } from '../test/server'
-import { AdminApiError, adminApi, apiErrorMessage, isLocalUrl, normalizeBaseUrl, ping, tokenScopes, type AdminClient } from './api'
+import { AdminApiError, adminApi, apiErrorMessage, isLocalUrl, normalizeBaseUrl, ping, cleanTokenText, tokenExpiry, tokenScopes, type AdminClient } from './api'
 
 const BASE = 'http://admin.test'
 const client = () => ({ baseUrl: BASE, token: 'tok', log: vi.fn<AdminClient['log']>() })
@@ -32,6 +32,21 @@ describe('tokenScopes', () => {
   it('gives nothing for opaque or odd tokens', () => {
     expect(tokenScopes('opaque')).toEqual([])
     expect(tokenScopes(token({ permissions: 'x' }))).toEqual([])
+  })
+  it('reads the expiry in ms, or null', () => {
+    expect(tokenExpiry(token({ exp: 1_800_000_000 }))).toBe(1_800_000_000_000)
+    expect(tokenExpiry(token({}))).toBeNull()
+    expect(tokenExpiry('opaque')).toBeNull()
+  })
+})
+
+describe('cleanTokenText', () => {
+  it('drops a Bearer prefix, JSON quotes and whitespace', () => {
+    expect(cleanTokenText('  Bearer abc.def.ghi \n')).toBe('abc.def.ghi')
+    expect(cleanTokenText('"abc.def.ghi"')).toBe('abc.def.ghi')
+    expect(cleanTokenText("'Bearer abc'")).toBe('abc')
+    expect(cleanTokenText('bearer  abc')).toBe('abc')
+    expect(cleanTokenText('abc')).toBe('abc')
   })
 })
 

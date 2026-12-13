@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import '../styles/admin.css'
-import { adminApi, apiErrorMessage, isLocalUrl, nextLogId, normalizeBaseUrl, ping, tokenScopes, type AdminClient, type LogEntry } from './api'
+import { adminApi, apiErrorMessage, isLocalUrl, nextLogId, cleanTokenText, normalizeBaseUrl, ping, tokenExpiry, tokenScopes, type AdminClient, type LogEntry } from './api'
 import { sampleCase, type CaseBody } from './caseModel'
 import { mergeCases } from './cases'
 import { CaseList, type StatusFilter } from './CaseList'
@@ -19,7 +19,13 @@ const NEW = 'new'
 export default function AdminCatalogue() {
   const queryClient = useQueryClient()
   const [target, setTargetState] = useState<Target>(loadTarget)
-  const [token, setToken] = useState('')
+  const [token, setTokenState] = useState('')
+  // When the token was last typed: an expiry is judged against this, so render stays pure.
+  const [tokenAt, setTokenAt] = useState(() => Date.now())
+  const setToken = (next: string) => {
+    setTokenState(next)
+    setTokenAt(Date.now())
+  }
   const [log, setLog] = useState<LogEntry[]>([])
   const [selected, setSelected] = useState<string>(NEW)
   const [view, setView] = useState<'list' | 'bench'>('list')
@@ -33,7 +39,7 @@ export default function AdminCatalogue() {
   const baseUrl = normalizeBaseUrl(target.url)
   const isLocal = target.kind === 'local' || (baseUrl !== null && isLocalUrl(baseUrl))
   const host = baseUrl ? new URL(baseUrl).host : ''
-  const cleanToken = token.trim()
+  const cleanToken = cleanTokenText(token)
   const hasToken = cleanToken !== ''
 
   const addLog = useCallback((entry: Omit<LogEntry, 'id' | 'at'>) => {
@@ -76,7 +82,7 @@ export default function AdminCatalogue() {
 
   return (
     <div className={`adm${isLocal ? '' : ' adm--prod'}`} data-view={view}>
-      <ConnectionBar target={target} onTarget={setTarget} token={token} onToken={setToken} scopes={tokenScopes(cleanToken)} reach={reach} isLocal={isLocal} />
+      <ConnectionBar target={target} onTarget={setTarget} token={token} onToken={setToken} scopes={tokenScopes(cleanToken)} expiresAt={tokenExpiry(cleanToken)} checkedAt={tokenAt} reach={reach} isLocal={isLocal} />
       {reach === 'down' ? (
         <div className="adm-notice adm-notice--banner" role="alert">
           <span>
