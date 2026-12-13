@@ -12,7 +12,8 @@ for (const scheme of ['dark'] as const) {
       await app.goto('/signin')
       await expect(app.getByRole('button', { name: /google/i })).toBeVisible()
       await expectNoHorizontalOverflow(app)
-      await expectReadableText(app)
+      // The fingerprint record card is aria-hidden desk art: its field labels are texture, not reading matter.
+      await expectReadableText(app, { skip: '.printcard' })
       await expectTapTargets(app)
     })
 

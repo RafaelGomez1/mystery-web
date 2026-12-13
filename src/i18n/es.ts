@@ -179,6 +179,7 @@ export const es = {
       setup: 'Ábrela ahora',
       goTo: 'En otro dispositivo, entra en',
       typeCode: 'Escribe este código:',
+      validOne: 'Válido para una pantalla',
       hiddenTitle: 'El código no está en este aparato',
       hiddenText: 'Clasificado. Está en Patrulla, en el aparato donde abriste el caso.',
       waiting: 'Esperando señal del tablero…',

@@ -41,7 +41,7 @@ The noir values are the global defaults for the token names (`--c-*`, `--font-*`
 | `--c-string` / `--c-string-solid` | `#ff6a6a` / `#ff2d2d` | alarm text / alarm fills and borders |
 | `--c-wine`, `--c-wine-bg` | `#5c0a0a`, `#1d0b0b` | wrong or rejected states (Lead) |
 
-Typed paper (Display arrival sheet, finale stamp): ink `--c-manila-ink` `#1d160c`, sheet `--c-file-paper` `#ece6d6`, stamp ink `--c-stamp-ink` `#a3221b`.
+Typed paper (Display arrival sheet, finale stamp, the Lead's display-code ticket): ink `--c-manila-ink` `#1d160c`, sheet `--c-file-paper` `#ece6d6`, stamp ink `--c-stamp-ink` `#a3221b`.
 
 Sign-in record card (`PrintCard`, a desk object): card `#ece5d3` with ink `#2a2a28`, muted `#5a5850` and rules at 28% ink, print ink `#1c1a17`, comparison marks `#8f6400`, the older card `#c9c1ad` darkened, clip brass `#c9a14a` to `#f0d68a`, stamp in `--c-stamp-ink`. Like the Display's objects, it may carry paper grain, tilt, a lifted shadow and a stamp; panels and dialogs never do.
 
@@ -118,7 +118,7 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 **Document cards (Lead Pruebas).** Each evidence image is a hint-file card: a mono tab "Doc 05" (one running number for the whole case), then the image in a 3:4 frame on `--c-desk` with `object-fit: contain` (never cropped), then the name. Grouped under stage strips: mono "Etapa 03 · actual" (the "actual" in brass), a 1px `--c-rule` line and a mono count. An empty current stage is a dashed `--c-rule` slot with a brass folder icon. Flat: no tilt or polaroid frame. Only the Lead uses this (`EvidenceGallery variant="files"`); Detective and Display keep the plain gallery.
 
-**Ticket stub (Lead Patrulla).** The display code sits on a flat surface stub: a vertical mono "Tablero" column behind a dashed perforation with notches cut top and bottom (a CSS mask), the help tip and label, the code in brass mono split 4 + 4, and the hint line. Without a stored code it is a dashed slot with the security line.
+**Ticket stub (Lead Patrulla and the briefing).** The display code is a paper ticket, a desk object: `--c-file-paper` with `--c-manila-ink` (the paper the Display prints its arrival on once the code is typed), tilted -0.6deg and lifted (`.stub-wrap` carries the tilt and shadow, since the notch mask would clip them). A vertical stamp-ink mono "Tablero" column sits behind a dashed ink perforation with notches cut top and bottom (a CSS mask); then a "Código del tablero" header over a thin ink rule (on Patrulla, the label with its help tip), the code in ink mono split 4 + 4 on one line, and the hint line (Patrulla) or "Válido para una pantalla" (briefing, only on phones taller than 760px). Without a stored code it is a dashed slot with the security line.
 
 **Invite card and QR dialog (Lead Patrulla).** The card holds the title, the hint ("caduca a los 10 minutos") and one button: yellow "Expedir pase" (or "Expedir otro pase" after expiry), or, while a code is valid, the "Pase en vigor" label with a secondary "Mostrar QR". The QR opens in a small `--c-sheet` dialog (max 22rem, never full-screen), with a League Gothic title "Únete a la patrulla", the QR, the 10-minute line, a copy icon button and an X. A backdrop click or Esc closes it. No countdown anywhere.
 
