@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { config } from '../config'
-import { previewCases } from '../preview/fixtures'
+import { previewCases, previewCatalogue } from '../preview/fixtures'
 import { seatStore } from '../seat/seatStore'
 import { server } from '../test/server'
 import { apiError } from '../test/handlers'
@@ -96,19 +96,38 @@ describe('CaseList', () => {
     }
   })
 
-  it('shows the empty state when there are no cases, with a way to the catalogue', async () => {
+  it('keeps the room when there are no cases and shows catalogue cases to pick from', async () => {
     server.use(http.get(api('/v1/api/cases'), () => HttpResponse.json([])))
     renderList()
-    expect(await screen.findByRole('heading', { name: 'Archivo vacío' })).toBeInTheDocument()
-    expect(screen.queryByRole('list')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Ver el catálogo' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mis casos' })).toBeInTheDocument()
+    expect(screen.getByText(/Archivo vacío/)).toBeInTheDocument()
+    expect(screen.getByText('00')).toBeInTheDocument()
+    const teaser = await screen.findByRole('region', { name: 'Casos sin resolver' })
+    const folders = within(teaser).getAllByRole('heading', { level: 3 })
+    expect(folders).toHaveLength(Math.min(3, previewCatalogue.length))
+    expect(within(teaser).getByRole('link', { name: previewCatalogue[0].title })).toHaveAttribute(
+      'href',
+      `/lead/catalogo/${previewCatalogue[0].id}`,
+    )
+    expect(within(teaser).getByText(`${previewCatalogue.length} casos esperan en el catálogo.`)).toBeInTheDocument()
+    await userEvent.click(within(teaser).getByRole('link', { name: 'Ver el catálogo' }))
     expect(screen.getByTestId('where')).toHaveTextContent('/lead/catalogo')
   })
 
-  it('has no link to the catalogue page: a copy does not carry its catalogue case id', async () => {
+  it('puts the way to the catalogue in the empty slot when the catalogue has nothing to show', async () => {
+    server.use(
+      http.get(api('/v1/api/cases'), () => HttpResponse.json([])),
+      http.get(api('/v1/api/catalogue/cases'), () => HttpResponse.json([])),
+    )
     renderList()
-    await screen.findByRole('heading', { name: 'Mis casos' })
-    expect(screen.queryByRole('link', { name: /Ver ficha/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Ver el catálogo' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Casos sin resolver' })).not.toBeInTheDocument()
+  })
+
+  it('links each case to its page in the catalogue by its catalogue case id', async () => {
+    renderList()
+    const link = await screen.findByRole('link', { name: `Ver ficha de ${previewCases[0].title}` })
+    expect(link).toHaveAttribute('href', `/lead/catalogo/${previewCases[0].catalogueCaseId}`)
   })
 
   it('names both sections in the header, Mis casos as the current one', async () => {

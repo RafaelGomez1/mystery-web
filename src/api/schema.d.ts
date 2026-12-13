@@ -752,6 +752,11 @@ export interface components {
             id: string;
             /** @description Public id of the catalogue case this one is a copy of (8 characters, `A-Z` and `0-9`). */
             caseReference: string;
+            /**
+             * Format: uuid
+             * @description Id of the catalogue case this one is a copy of.
+             */
+            catalogueCaseId: string;
             title: string;
             /** @description One of `MURDER`, `KIDNAPPING`, `MISSING_PERSON`, `THEFT`. */
             genre: string;

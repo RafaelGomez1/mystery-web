@@ -31,9 +31,9 @@ function cover(accent: string, title: string, subtitle: string): string {
 }
 
 export const previewCases: CaseSummary[] = [
-  { id: '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed', caseReference: 'c1', title: 'El último tren a Chamartín', genre: 'MISSING_PERSON', durationMinutes: 90, purchasedAt: '2026-11-21T18:30:00Z', coverUrl: cover('#e8c547', 'ÚLTIMO', 'TREN') },
-  { id: '2c1e7cde-ccfe-4c3e-8c6e-bc9e0cce5cfe', caseReference: 'c2', title: 'Veneno en el Teatro Real', genre: 'MURDER', durationMinutes: 120, purchasedAt: '2026-10-03T10:00:00Z', coverUrl: cover('#d4d4d4', 'VENENO', 'TEATRO REAL') },
-  { id: '3d2f8def-ddff-4d4f-9d7f-cdaf0ddf6dff', caseReference: 'c3', title: 'La herencia de los Villaverde', genre: 'THEFT', durationMinutes: 120, purchasedAt: '2026-08-14T09:15:00Z', coverUrl: cover('#a3a3a3', 'LA HERENCIA', 'VILLAVERDE') },
+  { id: '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed', caseReference: 'c1', catalogueCaseId: 'a1000000-0000-4000-8000-000000000001', title: 'El último tren a Chamartín', genre: 'MISSING_PERSON', durationMinutes: 90, purchasedAt: '2026-11-21T18:30:00Z', coverUrl: cover('#e8c547', 'ÚLTIMO', 'TREN') },
+  { id: '2c1e7cde-ccfe-4c3e-8c6e-bc9e0cce5cfe', caseReference: 'c2', catalogueCaseId: 'a1000000-0000-4000-8000-000000000002', title: 'Veneno en el Teatro Real', genre: 'MURDER', durationMinutes: 120, purchasedAt: '2026-10-03T10:00:00Z', coverUrl: cover('#d4d4d4', 'VENENO', 'TEATRO REAL') },
+  { id: '3d2f8def-ddff-4d4f-9d7f-cdaf0ddf6dff', caseReference: 'c3', catalogueCaseId: 'a1000000-0000-4000-8000-000000000003', title: 'La herencia de los Villaverde', genre: 'THEFT', durationMinutes: 120, purchasedAt: '2026-08-14T09:15:00Z', coverUrl: cover('#a3a3a3', 'LA HERENCIA', 'VILLAVERDE') },
 ]
 
 const SYNOPSIS_TRAIN =
@@ -72,7 +72,7 @@ export function previewBuyCase(caseReference: string): CaseCreated {
   const item = previewCatalogue.find((c) => c.caseReference === caseReference)
   if (!item) throw new ApiError(404, 'CATALOGUE_CASE_NOT_FOUND')
   const id = `b${previewCases.length}000000-0000-4000-8000-${caseReference.padStart(12, '0').slice(-12).toLowerCase()}`
-  previewCases.unshift({ id, caseReference, title: item.title, genre: item.genre, durationMinutes: item.durationMinutes, purchasedAt: new Date().toISOString(), coverUrl: item.coverUrl })
+  previewCases.unshift({ id, caseReference, catalogueCaseId: item.id, title: item.title, genre: item.genre, durationMinutes: item.durationMinutes, purchasedAt: new Date().toISOString(), coverUrl: item.coverUrl })
   return { id }
 }
 

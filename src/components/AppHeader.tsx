@@ -53,7 +53,7 @@ export function AppHeader({ tabBar = true }: Props) {
       </nav>
       <div className="app-header__user">
         <span className="app-header__name">{userName ?? t('header.defaultName')}</span>
-        <IconButton icon={IconLogOut} label={t('common.signOut')} text={t('common.signOut')} onClick={() => void signOut()} />
+        <IconButton icon={IconLogOut} label={t('common.signOut')} text={t('common.signOut')} className="signout" onClick={() => void signOut()} />
       </div>
     </header>
   )

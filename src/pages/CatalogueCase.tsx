@@ -19,8 +19,14 @@ import { useOpenCase } from './useOpenCase'
 
 const SLOW_MS = 8_000
 
+/**
+ * What a case page shows: the catalogue sheet, or for a copy the Lead owns whose case has left the catalogue, what
+ * Mis casos knows of it (no price, players, difficulty or synopsis).
+ */
+type FichaItem = Pick<CatalogueSheet, 'caseReference' | 'title' | 'coverUrl' | 'genre' | 'durationMinutes'> & Partial<CatalogueSheet>
+
 /** The facts as a filing label: players, duration, difficulty, genre and the case reference. */
-function FileLabel({ item, reference }: { item: CatalogueSheet; reference: string }) {
+function FileLabel({ item, reference }: { item: FichaItem; reference: string }) {
   const { t } = useTranslation()
   const rows = facts(item, t)
   return (
@@ -79,7 +85,7 @@ function sameImage(a: string, b: string): boolean {
 }
 
 /** The page of one case: what it is, whether it fits the group, and buying it (or opening it once it is yours). */
-function Ficha({ item, owned }: { item: CatalogueSheet; owned?: CaseSummary }) {
+function Ficha({ item, owned }: { item: FichaItem; owned?: CaseSummary }) {
   const { t, i18n } = useTranslation()
   const { getTokens } = useLeadAuth()
   const queryClient = useQueryClient()
@@ -114,7 +120,7 @@ function Ficha({ item, owned }: { item: CatalogueSheet; owned?: CaseSummary }) {
     openButton.current.focus()
   }, [confirming, caseId])
   const bought = buy.isSuccess
-  const price = formatPrice(item.price, i18n.language)
+  const price = item.price && formatPrice(item.price, i18n.language)
   const day = (iso: string, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(i18n.language, options).format(new Date(iso))
 
@@ -173,15 +179,17 @@ function Ficha({ item, owned }: { item: CatalogueSheet; owned?: CaseSummary }) {
               </button>
             </div>
           ) : (
-            <div className="ficha-buy">
-              <div className="ficha-buy__price">
-                <span className="label">{t('catalogue.price')}</span>
-                <span className="cat-price">{price}</span>
+            price && (
+              <div className="ficha-buy">
+                <div className="ficha-buy__price">
+                  <span className="label">{t('catalogue.price')}</span>
+                  <span className="cat-price">{price}</span>
+                </div>
+                <button type="button" className="btn btn--primary" onClick={() => setConfirming(true)}>
+                  {t('catalogue.buy')}
+                </button>
               </div>
-              <button type="button" className="btn btn--primary" onClick={() => setConfirming(true)}>
-                {t('catalogue.buy')}
-              </button>
-            </div>
+            )
           )}
           <p className="sr-only" role="status">
             {bought ? t('catalogue.bought') : ''}
@@ -199,23 +207,25 @@ function Ficha({ item, owned }: { item: CatalogueSheet; owned?: CaseSummary }) {
         </div>
       </article>
 
-      <ConfirmDialog
-        open={confirming}
-        className="purchase"
-        title={t('catalogue.confirmTitle')}
-        confirmLabel={t('catalogue.confirmButton', { price })}
-        busy={buy.isPending}
-        busyLabel={t('catalogue.buying')}
-        onConfirm={() => buy.mutate()}
-        onCancel={() => setConfirming(false)}
-      >
-        <div className="purchase__item">
-          <CaseCover title={title} url={cover} />
-          <strong>{title}</strong>
-          <span className="cat-price">{price}</span>
-        </div>
-        <p>{t('catalogue.confirmText')}</p>
-      </ConfirmDialog>
+      {price && (
+        <ConfirmDialog
+          open={confirming}
+          className="purchase"
+          title={t('catalogue.confirmTitle')}
+          confirmLabel={t('catalogue.confirmButton', { price })}
+          busy={buy.isPending}
+          busyLabel={t('catalogue.buying')}
+          onConfirm={() => buy.mutate()}
+          onCancel={() => setConfirming(false)}
+        >
+          <div className="purchase__item">
+            <CaseCover title={title} url={cover} />
+            <strong>{title}</strong>
+            <span className="cat-price">{price}</span>
+          </div>
+          <p>{t('catalogue.confirmText')}</p>
+        </ConfirmDialog>
+      )}
     </main>
   )
 }
@@ -244,8 +254,9 @@ export default function CatalogueCase() {
     window.scrollTo(0, 0)
   }, [catalogueCaseId])
 
-  const item = sheet.data
-  const owned = item && cases.data?.find((c) => c.caseReference === item.caseReference)
+  const owned = cases.data?.find((c) => c.catalogueCaseId === catalogueCaseId)
+  // A case that left the catalogue answers 404; if the Lead owns a copy, its page still opens it.
+  const item: FichaItem | undefined = sheet.data ?? (owned && isNotFound(sheet.error) ? owned : undefined)
 
   const withHeader = (panel: ReactElement) => (
     <CaseRoom>

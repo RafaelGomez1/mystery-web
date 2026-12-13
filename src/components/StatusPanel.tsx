@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { IconAlert, IconFolder } from './Icons'
 import { PrintBox } from './PrintBox'
 
-type Action = { label: string; onClick: () => void; variant?: 'primary' | 'secondary' }
+type Action = { label: string; onClick: () => void; variant?: 'primary' | 'secondary'; className?: string }
 
 type Props = {
   tone: 'loading' | 'error' | 'empty'
@@ -40,7 +40,7 @@ export function StatusPanel({ tone, title, text, actions, children, lead }: Prop
               <button
                 key={a.label}
                 type="button"
-                className={`btn btn--${a.variant ?? 'primary'}`}
+                className={`btn btn--${a.variant ?? 'primary'}${a.className ? ` ${a.className}` : ''}`}
                 onClick={a.onClick}
               >
                 {a.label}

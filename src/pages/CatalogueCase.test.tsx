@@ -103,7 +103,7 @@ describe('CatalogueCase', () => {
       http.get(api('/v1/api/cases'), () =>
         HttpResponse.json(
           owned
-            ? [{ id: 'case-new', caseReference: 'NBLA0451', title: port.title, purchasedAt: '2026-12-11T10:00:00Z', coverUrl: '' }, ...previewCases]
+            ? [{ id: 'case-new', caseReference: 'NBLA0451', catalogueCaseId: port.id, title: port.title, genre: port.genre, durationMinutes: port.durationMinutes, purchasedAt: '2026-12-11T10:00:00Z', coverUrl: '' }, ...previewCases]
             : previewCases,
         ),
       ),
@@ -215,6 +215,17 @@ describe('CatalogueCase', () => {
     await waitFor(() => expect(answer).toBeDefined())
     act(() => answer!('https://media.test/covers/NBLA0451-v2.png?sig=new'))
     await waitFor(() => expect(cover()).toHaveAttribute('src', 'https://media.test/covers/NBLA0451-v2.png?sig=new'))
+  })
+
+  it('still opens an owned copy whose case left the catalogue', async () => {
+    const retired = previewCases[2]
+    renderCase(retired.catalogueCaseId)
+    expect(await screen.findByRole('heading', { level: 1, name: retired.title })).toBeInTheDocument()
+    expect(screen.getByText('En tu archivo')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Abrir expediente' })).toBeInTheDocument()
+    expect(screen.getAllByText('Robo').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/€/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Comprar' })).not.toBeInTheDocument()
   })
 
   it('says when a case is not live any more', async () => {

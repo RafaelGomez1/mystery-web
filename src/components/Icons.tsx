@@ -18,6 +18,7 @@ import {
   KeyRound,
   Lock,
   LogOut,
+  Plus,
   MessageSquare,
   OctagonX,
   Pencil,
@@ -144,6 +145,9 @@ export const IconGoogle = ({ size = 20 }: IconProps) => (
     <path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.5-5.8c-2 1.4-4.7 2.2-7.7 2.2-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.5 42.6 14.6 48 24 48z" />
   </svg>
 )
+export function IconPlus(p: IconProps) {
+  return <Draw glyph={Plus} {...p} />
+}
 export function IconCatalogue(p: IconProps) {
   return <Draw glyph={LibraryBig} {...p} />
 }

@@ -165,7 +165,7 @@ export function Session() {
         text={t('bootstrap.failedText')}
         actions={[
           { label: t('common.retry'), onClick: () => void registration.refetch() },
-          { label: t('common.signOut'), onClick: () => void signOut(), variant: 'secondary' },
+          { label: t('common.signOut'), onClick: () => void signOut(), variant: 'secondary', className: 'signout' },
         ]}
       />
     )

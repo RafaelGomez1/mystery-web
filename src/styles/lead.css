@@ -171,6 +171,8 @@
 .lead .case:has(.btn:not(:disabled)):hover { cursor: pointer; border-color: var(--c-line); }
 .lead .case:has(.btn:focus-visible) { border-color: var(--c-brass); }
 .lead .case__actions { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s-3); }
+.lead .case__details { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s-2); color: var(--c-text-muted); font: 700 var(--fs-sm)/1 var(--font-sans); text-decoration: underline; text-decoration-color: var(--c-line); text-underline-offset: 3px; white-space: nowrap; }
+.lead .case__details:hover { color: var(--c-text); text-decoration-color: currentColor; }
 .lead .case .btn { flex: 1; justify-content: center; }
 .lead .case .btn::after { content: ''; position: absolute; inset: 0; }
 /* Above the folder's hit area, so the case page stays reachable. */
@@ -185,6 +187,7 @@
   .lead .case__cover { border-width: 6px; border-bottom-width: 22px; }
   .lead .case__title { font-size: 1.75rem; }
   .lead .case__actions { grid-column: auto; flex-direction: column; align-items: stretch; gap: var(--s-2); }
+  .lead .case__details { justify-content: center; }
 }
 @media (min-width: 1024px) {
   .lead .case-room .app-header { padding-inline: max(var(--s-6), calc((100% - 64rem) / 2 + var(--s-6))); }
@@ -589,6 +592,32 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
   .lead .cat-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lead .cat-folder { grid-template-columns: 8.5rem minmax(0, 1fr); gap: var(--s-5); padding: var(--s-5); }
   .lead .cat-folder__go span { display: inline; }
+}
+
+/* ---------- empty case list ---------- */
+/* Nothing filed yet: the room stays, the counter reads 00 in muted ink, a dashed folder slot marks where the first case
+   will go, and a few catalogue folders follow so the Lead can pick one here. The last cell holds the one yellow action. */
+.lead .case-index--empty strong { color: var(--c-text-muted); }
+.lead .empty-slot { margin-top: var(--s-7); }
+.lead .empty-slot__tab { display: inline-block; padding: var(--s-1) var(--s-3); border: 1px dashed var(--c-line); border-bottom: 0; border-radius: var(--r-md) var(--r-md) 0 0; font: 400 var(--fs-xs)/1.6 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }
+.lead .empty-slot__body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-4); padding: var(--s-4); border: 1px dashed var(--c-line); border-radius: 0 var(--r-md) var(--r-md) var(--r-md); }
+.lead .empty-slot__body > .btn { grid-column: 1 / -1; justify-self: start; }
+.lead .empty-slot__frame { width: 3.5rem; aspect-ratio: 3 / 4; display: grid; place-items: center; border: 2px dashed var(--c-line); border-radius: var(--r-sm); color: var(--c-text-muted); }
+.lead .empty-slot__title { margin: 0; font: 400 1.75rem/1 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; color: var(--c-text); }
+.lead .empty-slot__text { margin: var(--s-1) 0 0; color: var(--c-text-muted); text-wrap: pretty; }
+.lead .teaser { margin-top: var(--s-8); }
+.lead .teaser__title { margin: 0; font: 400 2rem/1 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; }
+/* Room for the folder tabs, which hang above each folder. */
+.lead .teaser .cat-shelf { margin-top: calc(var(--s-6) + var(--s-5)); }
+.lead .shelf-more { display: grid; place-content: center; justify-items: center; gap: var(--s-3); min-height: 12rem; padding: var(--s-5); text-align: center; border: 2px dashed var(--c-rule); border-radius: var(--r-md); color: var(--c-text-muted); }
+.lead .shelf-more svg { color: var(--c-brass); }
+.lead .shelf-more p { margin: 0; max-width: 26ch; text-wrap: pretty; }
+/* Phone: two folders keep the catalogue button within reach. */
+@media (max-width: 759px) { .lead .teaser .cat-folder:nth-child(n + 3) { display: none; } }
+@media (min-width: 760px) {
+  .lead .empty-slot__body { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-5); padding: var(--s-5) var(--s-6); }
+  .lead .empty-slot__body > .btn { grid-column: auto; }
+  .lead .empty-slot__frame { width: 4.5rem; }
 }
 
 /* ---------- case page (ficha) ---------- */

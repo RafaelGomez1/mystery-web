@@ -133,9 +133,9 @@ export class FakeBackend {
     if (method === 'POST' && path === '/v1/api/users') return this.json(route, { id: 'u1', email: 'lead@example.com', givenName: 'Lucía' })
     if (method === 'GET' && path === '/v1/api/cases')
       return this.json(route, [
-        ...this.bought.map((ref) => ({ id: `case-${ref}`, caseReference: ref, title: CATALOGUE.find((c) => c.caseReference === ref)!.title, purchasedAt: '2026-12-11T10:00:00Z', coverUrl: '' })),
-        { id: CASE_ID, caseReference: 'c1', title: 'El último tren a Chamartín', purchasedAt: '2026-11-21T18:30:00Z', coverUrl: '' },
-        { id: '2c1e7cde-ccfe-4c3e-8c6e-bc9e0cce5cfe', caseReference: 'c2', title: 'Veneno en el Teatro Real', purchasedAt: '2026-10-03T10:00:00Z', coverUrl: '' },
+        ...this.bought.map((ref) => ({ id: `case-${ref}`, caseReference: ref, catalogueCaseId: CATALOGUE.find((c) => c.caseReference === ref)!.id, title: CATALOGUE.find((c) => c.caseReference === ref)!.title, purchasedAt: '2026-12-11T10:00:00Z', coverUrl: '' })),
+        { id: CASE_ID, caseReference: 'c1', catalogueCaseId: CATALOGUE[0].id, title: 'El último tren a Chamartín', purchasedAt: '2026-11-21T18:30:00Z', coverUrl: '' },
+        { id: '2c1e7cde-ccfe-4c3e-8c6e-bc9e0cce5cfe', caseReference: 'c2', catalogueCaseId: CATALOGUE[1].id, title: 'Veneno en el Teatro Real', purchasedAt: '2026-10-03T10:00:00Z', coverUrl: '' },
       ])
     if (method === 'GET' && path === '/v1/api/catalogue/cases') {
       return this.json(route, CATALOGUE.map(({ synopsis: _synopsis, ...summary }) => (void _synopsis, summary)))

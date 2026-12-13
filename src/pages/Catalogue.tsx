@@ -1,56 +1,16 @@
 import { useMemo, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
-import type { CatalogueCase } from '../api/client'
+import { useNavigate } from 'react-router'
 import { useCases, useCatalogue } from '../api/hooks'
 import { useStalled } from '../auth/useStalled'
 import { errorMessage } from '../i18n'
 import { AppHeader } from '../components/AppHeader'
-import { CaseCover } from '../components/CaseCover'
 import { CaseRoom } from '../components/CaseRoom'
-import { IconCheck, IconNext } from '../components/Icons'
 import { StatusPanel } from '../components/StatusPanel'
-import { CaseFacts } from './CaseFacts'
-import { formatPrice, genreLabel } from './catalogueFormat'
+import { CatalogueFolder } from './CatalogueFolder'
 
 /** How long the catalogue may load before offering a retry. */
 const SLOW_MS = 8_000
-
-/** One case on the shelf: the folder opens its page (the title link stretches over the whole folder). */
-function CatalogueFolder({ item, owned, eager }: { item: CatalogueCase; owned: boolean; eager: boolean }) {
-  const { t, i18n } = useTranslation()
-  return (
-    <li className={`cat-folder${item.genre ? '' : ' cat-folder--untabbed'}`}>
-      {item.genre && <span className="cat-folder__tab">{genreLabel(item.genre, t)}</span>}
-      <CaseCover title={item.title} url={item.coverUrl} eager={eager} />
-      <div className="cat-folder__body">
-        <h2 className="cat-folder__title">
-          <Link className="cat-folder__link" to={`/lead/catalogo/${encodeURIComponent(item.id)}`}>
-            {item.title}
-          </Link>
-        </h2>
-        <CaseFacts item={item} />
-        <div className="cat-folder__ticket">
-          {owned ? (
-            <span className="cat-owned">
-              <IconCheck size={16} />
-              {t('catalogue.owned')}
-            </span>
-          ) : (
-            <span className="cat-price">
-              <span className="sr-only">{t('catalogue.price')}: </span>
-              {formatPrice(item.price, i18n.language)}
-            </span>
-          )}
-          <span className="cat-folder__go" aria-hidden="true">
-            <span>{t('catalogue.details')}</span>
-            <IconNext size={18} />
-          </span>
-        </div>
-      </div>
-    </li>
-  )
-}
 
 /** The live catalogue, for the signed-in Lead to choose the next case. Cases they own read "En tu archivo". */
 export default function Catalogue() {
