@@ -31,6 +31,7 @@
   .djoin-d__status { min-height: 1.55em; margin: 0; font: 700 var(--fs-xs)/1.55 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-brass); }
   /* Accepted: the code goes brass, like the Display's "Acceso concedido". */
   [data-phase='granted'] .djoin-d__input { border-color: var(--c-brass); color: var(--c-brass); }
+  .djoin-d > .card { grid-area: 1 / 1; }
   .welcome { opacity: 0; visibility: hidden; }
   [data-phase='done'] .welcome { opacity: 1; visibility: visible; }
   [data-phase='done'] .join, [data-phase='fly'] .join, [data-phase='print'] .join { visibility: hidden; }
@@ -73,16 +74,16 @@
 <main class="djoin-d">
   <!-- 1 · Join, as today; ends accepted -->
   <form class="notebook card join" onsubmit="return false">
-    <h1 class="djoin-d__title">Unirse al caso</h1>
-    <p class="djoin-d__lead">Entrando…</p>
-    <label class="djoin-d__label" for="code">Código de invitación</label>
+    <h1 class="djoin-d__title">Preséntate en comisaría</h1>
+    <p class="djoin-d__lead">Abriendo la puerta…</p>
+    <label class="djoin-d__label" for="code">Código del pase</label>
     <input id="code" class="djoin-d__input" value="K7Q-2MX" readonly>
     <p class="djoin-d__status" role="status"></p>
-    <button type="button" class="btn btn--primary" disabled>Entrando…</button>
+    <button type="button" class="btn btn--primary" disabled>Abriendo la puerta…</button>
   </form>
 
   <!-- 3 · Welcome, as today; the name arrives in flight -->
-  <section class="notebook card welcome" aria-labelledby="welcome-title" style="position:absolute">
+  <section class="notebook card welcome" aria-labelledby="welcome-title">
     <h1 class="welcome__title" id="welcome-title">
       <span class="welcome__lead">Tu nombre en clave:</span>
       <span class="welcome__name" translate="no"></span>
@@ -103,7 +104,7 @@
         <p class="arrival__line arrival__line--rule" data-line="rule"></p>
         <p class="arrival__line" data-line="status"><span>Alta ..... </span><span class="arrival__value">Aceptada</span></p>
         <p class="arrival__line" data-line="time"><span>Hora ..... </span><span class="arrival__value" id="time"></span></p>
-        <p class="arrival__line" data-line="orders"><span>Órdenes . </span><span class="arrival__value">Seguir el tablero</span></p>
+        <p class="arrival__line" data-line="orders"><span>Órdenes .. </span><span class="arrival__value">Seguir el tablero</span></p>
         <p class="arrival__line arrival__line--name" data-line="name"><span>Agente ... </span><span class="arrival__value" id="printed-name"></span></p>
         <p class="arrival__line" data-line="end"><span>Fin del mensaje ■■■</span></p>
       </div>

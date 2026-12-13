@@ -44,7 +44,13 @@ describe('DetectiveJoin', () => {
     mount()
     await userEvent.type(screen.getByLabelText('Código del pase'), 'abc')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    // The code holds brass for a moment, then Central's teletype prints the order over the welcome.
+    expect(await screen.findByText('Acceso concedido')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: /Lince Astuto/ })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Tu nombre en clave: Lince Astuto.')
+    await userEvent.keyboard('{Escape}')
+    expect(document.querySelector('.teletype')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Abrir el expediente' })).toHaveFocus()
     expect(seatStore.get('inv-1', 'DETECTIVE')).toMatchObject({ role: 'DETECTIVE', name: 'Lince Astuto', memberId: 'm1' })
     await userEvent.click(screen.getByRole('button', { name: 'Abrir el expediente' }))
     expect(await screen.findByText('cuaderno')).toBeInTheDocument()

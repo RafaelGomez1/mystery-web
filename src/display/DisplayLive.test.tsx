@@ -125,19 +125,19 @@ describe('DisplayLive', () => {
     routes()
     mount()
     expect(await screen.findByRole('dialog', { name: '¿Con sonido?' })).toBeInTheDocument()
-    expect(document.querySelector('.arrival')).toBeInTheDocument()
+    expect(document.querySelector('.teletype')).toBeInTheDocument()
     expect(arrival.peek()).toBe(false)
     expect(screen.queryByText('Tablero conectado.')).not.toBeInTheDocument()
     act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' })))
     expect(screen.getByText('Tablero conectado.')).toBeInTheDocument()
-    expect(await screen.findByText('La llamada', { selector: '.arrival__value' })).toBeInTheDocument()
+    expect(await screen.findByText('La llamada', { selector: '.teletype__value' })).toBeInTheDocument()
   })
 
   it('opens straight on the wall on a refresh (no arrival)', async () => {
     routes()
     mount()
     await screen.findByText('¿Desde dónde se llamó?')
-    expect(document.querySelector('.arrival')).toBeNull()
+    expect(document.querySelector('.teletype')).toBeNull()
   })
 
   it('switches views with the number keys and the nav', async () => {

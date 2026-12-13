@@ -1,3 +1,5 @@
+import { useEffectEvent, useLayoutEffect } from 'react'
+
 /**
  * The desk's hand-made motion, without hands: a tool's tip riding the handwriting, an eraser rubbing a paragraph
  * out, crumbs brushed off. Plain DOM and timers, so a job can be cancelled with an AbortSignal and everything still
@@ -9,6 +11,21 @@ const HIDDEN_CLIP = 'inset(-40% 105% -40% -15%)'
 const SHOWN_CLIP = 'inset(-40% -15% -40% -15%)'
 
 export const canAnimate = (el: Element | null | undefined): el is Element => !!el && typeof el.animate === 'function'
+
+export const reducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Runs one choreography from the first layout (no flash of its end state), cancelled on unmount. */
+export function useChoreography(run: (signal: AbortSignal, reduced: boolean) => Promise<void>, onDone: () => void) {
+  const start = useEffectEvent((signal: AbortSignal) => run(signal, reducedMotion()))
+  const finish = useEffectEvent(onDone)
+  useLayoutEffect(() => {
+    const job = new AbortController()
+    void start(job.signal).then(() => {
+      if (!job.signal.aborted) finish()
+    })
+    return () => job.abort()
+  }, [])
+}
 
 /** Waits, or stops waiting as soon as the job is cancelled. */
 export function sleep(ms: number, signal: AbortSignal): Promise<void> {
