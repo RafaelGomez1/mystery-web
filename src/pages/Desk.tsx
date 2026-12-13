@@ -329,7 +329,7 @@ export default function Desk() {
                       </span>
                       <span className="label">{t('desk.accountSignedIn')}</span>
                     </div>
-                    <button type="button" className="btn btn--secondary account__out" onClick={() => void signOut()}>
+                    <button type="button" className="btn btn--secondary account__out signout" onClick={() => void signOut()}>
                       <IconLogOut size={18} />
                       <span>{t('common.signOut')}</span>
                     </button>

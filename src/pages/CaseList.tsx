@@ -1,18 +1,73 @@
-import type { ReactElement } from 'react'
+import { useId, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import type { CaseSummary } from '../api/client'
-import { useCases } from '../api/hooks'
+import { useCases, useCatalogue } from '../api/hooks'
 import { useStalled } from '../auth/useStalled'
 import { errorMessage } from '../i18n'
 import { AppHeader } from '../components/AppHeader'
 import { CaseCover } from '../components/CaseCover'
 import { CaseRoom } from '../components/CaseRoom'
+import { IconCatalogue, IconPlus } from '../components/Icons'
 import { StatusPanel } from '../components/StatusPanel'
+import { CatalogueFolder } from './CatalogueFolder'
 import { useOpenCase } from './useOpenCase'
 
 /** How long the case list may load before offering a retry. */
 const SLOW_MS = 8_000
+/** Catalogue cases shown on the empty case list (the phone layout shows the first two). */
+const TEASER_SIZE = 3
+
+/**
+ * The case list with nothing filed: an empty folder slot, then a few cases from the catalogue so a new Lead can pick
+ * one here. Without catalogue cases to show (still loading, failed or empty) the slot carries the way to the catalogue.
+ */
+function EmptyArchive({ catalogue }: { catalogue: ReturnType<typeof useCatalogue> }) {
+  const { t } = useTranslation()
+  const titleId = useId()
+  const shelf = catalogue.data?.slice(0, TEASER_SIZE) ?? []
+  const browse = (
+    <Link className="btn btn--primary" to="/lead/catalogo">
+      {t('cases.browseCatalogue')}
+    </Link>
+  )
+  return (
+    <>
+      <div className="empty-slot">
+        <span className="empty-slot__tab" aria-hidden="true">
+          {t('cases.number', { number: '001' })}
+        </span>
+        <div className="empty-slot__body">
+          <span className="empty-slot__frame" aria-hidden="true">
+            <IconPlus size={22} />
+          </span>
+          <div>
+            <p className="empty-slot__title">{t('cases.emptySlotTitle')}</p>
+            <p className="empty-slot__text">{t('cases.emptySlotText')}</p>
+          </div>
+          {shelf.length === 0 && !catalogue.isPending && browse}
+        </div>
+      </div>
+      {shelf.length > 0 && (
+        <section className="teaser" aria-labelledby={titleId}>
+          <h2 className="teaser__title" id={titleId}>
+            {t('cases.teaserTitle')}
+          </h2>
+          <ul className="cat-shelf">
+            {shelf.map((item, index) => (
+              <CatalogueFolder key={item.id} item={item} eager={index < 2} headingLevel={3} />
+            ))}
+            <li className="shelf-more">
+              <IconCatalogue size={28} />
+              <p>{t('cases.teaserMore', { count: catalogue.data?.length ?? 0 })}</p>
+              {browse}
+            </li>
+          </ul>
+        </section>
+      )}
+    </>
+  )
+}
 
 function CaseCard({
   item,
@@ -78,9 +133,9 @@ function CaseCard({
 
 export default function CaseList() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-
   const cases = useCases()
+  // Fetched alongside the cases, not after them: an empty list shows catalogue cases, and the Catálogo tab reuses it.
+  const catalogue = useCatalogue()
   const slow = useStalled(cases.isPending, SLOW_MS)
   const open = useOpenCase()
 
@@ -113,17 +168,7 @@ export default function CaseList() {
       />,
     )
   }
-  if (cases.data.length === 0) {
-    return withHeader(
-      <StatusPanel
-        lead
-        tone="empty"
-        title={t('cases.emptyTitle')}
-        text={t('cases.emptyText')}
-        actions={[{ label: t('cases.browseCatalogue'), onClick: () => navigate('/lead/catalogo') }]}
-      />,
-    )
-  }
+  const empty = cases.data.length === 0
 
   return (
     <CaseRoom>
@@ -133,27 +178,31 @@ export default function CaseList() {
           <div>
             <span className="rule-red" aria-hidden="true" />
             <h1 className="display">{t('cases.title')}</h1>
-            <p className="challenge">{t('cases.lead')}</p>
+            <p className="challenge">{t(empty ? 'cases.emptyLead' : 'cases.lead')}</p>
           </div>
-          <p className="case-index">
+          <p className={`case-index${empty ? ' case-index--empty' : ''}`}>
             <strong>{String(cases.data.length).padStart(2, '0')}</strong>
             <span className="label">{t('cases.indexLabel', { count: cases.data.length })}</span>
           </p>
         </header>
-        <ul className="cases">
-          {cases.data.map((item, index) => (
-            <CaseCard
-              key={item.id}
-              item={item}
-              position={index + 1}
-              busy={open.isPending && open.variables === item.id}
-              disabled={open.isPending}
-              primary={cases.data.length === 1}
-              error={open.isError && open.variables === item.id ? open.error : undefined}
-              onOpen={() => open.mutate(item.id)}
-            />
-          ))}
-        </ul>
+        {empty ? (
+          <EmptyArchive catalogue={catalogue} />
+        ) : (
+          <ul className="cases">
+            {cases.data.map((item, index) => (
+              <CaseCard
+                key={item.id}
+                item={item}
+                position={index + 1}
+                busy={open.isPending && open.variables === item.id}
+                disabled={open.isPending}
+                primary={cases.data.length === 1}
+                error={open.isError && open.variables === item.id ? open.error : undefined}
+                onOpen={() => open.mutate(item.id)}
+              />
+            ))}
+          </ul>
+        )}
       </main>
     </CaseRoom>
   )
