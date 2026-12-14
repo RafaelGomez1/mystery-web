@@ -730,6 +730,7 @@ export const es = {
     INVESTIGATION_NOT_ACTIVE: 'Esa investigación ya no está activa.',
     INVESTIGATION_NOT_JOINABLE: 'Código sin caso abierto. Compruébalo.',
     CATALOGUE_CASE_NOT_FOUND: 'Este caso ya no está a la venta.',
+    INVALID_CATALOGUE_CASE_ID: 'Ese caso no está en el catálogo.',
     MISSING_EMAIL: 'Tu cuenta no tiene un correo verificado.',
     generic: 'Algo no cuadra. Prueba otra vez.',
   },

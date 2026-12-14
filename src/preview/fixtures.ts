@@ -3,7 +3,7 @@ import { ApiError } from '../api/client'
 import type {
   BoardNotes,
   CaseSummary,
-  CaseCreated,
+  CasePurchased,
   CatalogueCase,
   CatalogueCaseDetail,
   PhoneEntry,
@@ -66,11 +66,12 @@ export function previewFindCatalogueCase(catalogueCaseId: string): CatalogueCase
 
 
 /** Preview purchase: adds a copy to the archive the first time, like the API. */
-export function previewBuyCase(caseReference: string): CaseCreated {
-  const owned = previewCases.find((c) => c.caseReference === caseReference)
+export function previewBuyCase(catalogueCaseId: string): CasePurchased {
+  const owned = previewCases.find((c) => c.catalogueCaseId === catalogueCaseId)
   if (owned) return { id: owned.id }
-  const item = previewCatalogue.find((c) => c.caseReference === caseReference)
+  const item = previewCatalogue.find((c) => c.id === catalogueCaseId)
   if (!item) throw new ApiError(404, 'CATALOGUE_CASE_NOT_FOUND')
+  const { caseReference } = item
   const id = `b${previewCases.length}000000-0000-4000-8000-${caseReference.padStart(12, '0').slice(-12).toLowerCase()}`
   previewCases.unshift({ id, caseReference, catalogueCaseId: item.id, title: item.title, genre: item.genre, durationMinutes: item.durationMinutes, purchasedAt: new Date().toISOString(), coverUrl: item.coverUrl })
   return { id }

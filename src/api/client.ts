@@ -21,7 +21,7 @@ import type { SeatRole } from '../seat/seatStore'
 import type { components } from './schema'
 
 export type CaseSummary = components['schemas']['CaseSummaryResponse']
-export type CaseCreated = components['schemas']['CaseCreatedResponse']
+export type CasePurchased = components['schemas']['CasePurchasedResponse']
 export type Price = components['schemas']['PriceResponse']
 /** A live catalogue case as the list sends it. Genre and difficulty are codes (`MURDER`, `HARD`): see catalogueFormat. */
 export type CatalogueCase = components['schemas']['CatalogueCaseSummaryResponse']
@@ -118,9 +118,11 @@ const realApi = {
   searchCatalogue: (token: string) => bearerFetch<CatalogueCase[]>('/v1/api/catalogue/cases', token),
   findCatalogueCase: (token: string, catalogueCaseId: string) =>
     bearerFetch<CatalogueCaseDetail>(`/v1/api/catalogue/cases/${encodeURIComponent(catalogueCaseId)}`, token),
-  /** Buying, for now: the API gives the user a copy (201), or answers 200 with the copy they already have. */
-  createCase: (token: string, caseReference: string) =>
-    bearerFetch<CaseCreated>('/v1/api/cases', token, { method: 'POST', body: { caseReference } }),
+  /** Buying (no payment yet): the API gives the user a copy (201), or answers 200 with the copy they already have. */
+  purchaseCatalogueCase: (token: string, catalogueCaseId: string) =>
+    bearerFetch<CasePurchased>(`/v1/api/catalogue/cases/${encodeURIComponent(catalogueCaseId)}/purchase`, token, {
+      method: 'POST',
+    }),
   createInvestigation: (token: string, caseId: string) =>
     bearerFetch<InvestigationResponse>('/v1/api/investigations', token, { method: 'POST', body: { caseId } }),
   // Bearer to authenticate, but 'include' so the browser stores (and later resends) the part-<id> Set-Cookie.
@@ -187,7 +189,7 @@ const previewApi: typeof realApi = {
   searchCases: async () => [...previewCases],
   searchCatalogue: async () => previewCatalogue,
   findCatalogueCase: async (_token, catalogueCaseId) => previewFindCatalogueCase(catalogueCaseId),
-  createCase: async (_token, caseReference) => previewBuyCase(caseReference),
+  purchaseCatalogueCase: async (_token, catalogueCaseId) => previewBuyCase(catalogueCaseId),
   createInvestigation: async (_token, caseId) => previewInvestigation(caseId),
   registerLead: async (_token, investigationId) => previewMember(investigationId),
   registerDisplay: async (displayCode) => previewDisplayMember(displayCode),

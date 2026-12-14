@@ -93,10 +93,12 @@ describe('CatalogueCase', () => {
 
   it('buys after confirming, then offers to open the case', async () => {
     let body: unknown
+    let path: unknown
     let owned = false
     server.use(
-      http.post(api('/v1/api/cases'), async ({ request }) => {
-        body = await request.json()
+      http.post(api('/v1/api/catalogue/cases/:id/purchase'), async ({ request, params }) => {
+        path = params.id
+        body = await request.text()
         owned = true
         return HttpResponse.json({ id: 'case-new' }, { status: 201 })
       }),
@@ -114,7 +116,8 @@ describe('CatalogueCase', () => {
     expect(within(dialog).getByText(port.title)).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: /Comprar por 16,99/ }))
     expect(await screen.findByRole('button', { name: 'Abrir expediente' })).toBeInTheDocument()
-    expect(body).toEqual({ caseReference: 'NBLA0451' })
+    expect(path).toBe(port.id)
+    expect(body).toBe('')
     expect(screen.getByRole('status')).toHaveTextContent('Archivado. Es tuyo.')
     expect(screen.getByText('Archivado')).toBeInTheDocument()
     expect(screen.getByText('Comprado el 11 de diciembre de 2026')).toBeInTheDocument()
@@ -122,7 +125,7 @@ describe('CatalogueCase', () => {
   })
 
   it('keeps the dialog busy while buying', async () => {
-    server.use(http.post(api('/v1/api/cases'), () => new Promise(() => undefined)))
+    server.use(http.post(api('/v1/api/catalogue/cases/:id/purchase'), () => new Promise(() => undefined)))
     renderCase(port.id)
     await userEvent.click(await screen.findByRole('button', { name: 'Comprar' }))
     const dialog = screen.getByRole('dialog')
@@ -133,7 +136,7 @@ describe('CatalogueCase', () => {
 
   it('cancels without buying', async () => {
     const buy = vi.fn()
-    server.use(http.post(api('/v1/api/cases'), () => (buy(), HttpResponse.json({ id: 'x' }))))
+    server.use(http.post(api('/v1/api/catalogue/cases/:id/purchase'), () => (buy(), HttpResponse.json({ id: 'x' }))))
     renderCase(port.id)
     await userEvent.click(await screen.findByRole('button', { name: 'Comprar' }))
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
@@ -142,7 +145,7 @@ describe('CatalogueCase', () => {
   })
 
   it('explains a failed purchase', async () => {
-    server.use(http.post(api('/v1/api/cases'), () => apiError(404, 'CATALOGUE_CASE_NOT_FOUND')))
+    server.use(http.post(api('/v1/api/catalogue/cases/:id/purchase'), () => apiError(404, 'CATALOGUE_CASE_NOT_FOUND')))
     renderCase(port.id)
     await userEvent.click(await screen.findByRole('button', { name: 'Comprar' }))
     await userEvent.click(screen.getByRole('button', { name: /Comprar por/ }))

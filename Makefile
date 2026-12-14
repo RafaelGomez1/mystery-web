@@ -1,8 +1,9 @@
 .DEFAULT_GOAL := help
-.PHONY: help install env dev dev-lan mock mock-static build preview lint test test-cov test-e2e check api-types clean
+.PHONY: help install env dev dev-lan mock mock-static build preview lint test test-cov test-e2e check api-types clean free-ports
 
 PORT ?= 5173
 MOCK_PORT ?= 5175
+PREVIEW_PORTS ?= 4173 4174 5175
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[1m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -52,3 +53,9 @@ api-types: ## Regenerate src/api/schema.d.ts from api/openapi.yaml
 
 clean: ## Remove build output
 	rm -rf dist dist-preview
+
+free-ports: ## Stop whatever listens on the preview and e2e ports (4173, 4174, 5175)
+	@for port in $(PREVIEW_PORTS); do \
+		pids=$$(lsof -ti tcp:$$port -sTCP:LISTEN); \
+		if [ -n "$$pids" ]; then kill $$pids && echo "$$port: stopped $$pids"; else echo "$$port: free"; fi; \
+	done
