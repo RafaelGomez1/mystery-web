@@ -36,7 +36,7 @@ describe('i18n instance', () => {
   it('is Spanish with unescaped interpolation and translates keys', () => {
     expect(i18n.language).toBe('es')
     expect(i18n.t('common.retry')).toBe(es.common.retry)
-    expect(i18n.t('appName')).toBe('Mystery')
+    expect(i18n.t('appName')).toBe('Kulprits')
     expect(i18n.exists('errors.generic')).toBe(true)
     expect(i18n.exists('errors.NOT_A_CODE')).toBe(false)
   })

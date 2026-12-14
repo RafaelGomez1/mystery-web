@@ -173,8 +173,8 @@ describe('CaseList', () => {
   it('shows the brand as plain text on the case list, not a link to itself', async () => {
     renderList()
     await screen.findByRole('heading', { name: 'Mis casos' })
-    expect(screen.getByText('Mystery')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Mystery' })).not.toBeInTheDocument()
+    expect(screen.getByText('Kulprits')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Kulprits' })).not.toBeInTheDocument()
   })
 
   it('opens an investigation: registers the lead, saves the seat and goes to the desk', async () => {

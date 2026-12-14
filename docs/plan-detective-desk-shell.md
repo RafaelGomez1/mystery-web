@@ -14,6 +14,6 @@ Agreed in /grill-me on 2026-12-09. Previous plan archived at `docs/plan-lead-evi
 8. **Documents:** the Detective uses the Lead's `files` variant (stage strips, numbered "Doc NN" tabs, zoom viewer).
 9. **Sospechosos:** same behaviour (portrait grid, 2 columns on phone, 4 on laptop, large card on tap, ruled-out marking), reskinned flat to match the shell. No notes, no accusing.
 10. **New dot** moves from the old Case tab to Evidencias (a stage unlocked or a hint revealed while Sospechosos is in front; never on laptop where the rail shows both and the stage block is on Evidencias only when it is open).
-11. **Top bar:** MYSTERY left; "Detective <name>" and the connection lamp right. No "N en la mesa", no account footer, no leave button.
+11. **Top bar:** KULPRITS left; "Detective <name>" and the connection lamp right. No "N en la mesa", no account footer, no leave button.
 12. **Ended and outcome screens:** content unchanged. The finished screen uses the shell frame without the rail; the outcome sheet stays a modal.
 13. **Out of scope:** TV, Display, Lead panels, API.

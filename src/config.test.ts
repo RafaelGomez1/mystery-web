@@ -25,7 +25,7 @@ describe('config', () => {
 
   it('uses safe defaults when nothing is configured', async () => {
     const { config, authConfigured, APP_NAME } = await load()
-    expect(APP_NAME).toBe('Mystery')
+    expect(APP_NAME).toBe('Kulprits')
     expect(config.auth0Domain).toBe('')
     expect(config.auth0ClientId).toBe('')
     expect(config.auth0Audience).toBe('')

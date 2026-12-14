@@ -1,5 +1,5 @@
 /** Single place for product name and environment configuration. */
-export const APP_NAME = 'Mystery'
+export const APP_NAME = 'Kulprits'
 
 const env = import.meta.env
 

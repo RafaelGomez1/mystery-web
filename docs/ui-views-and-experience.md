@@ -1,4 +1,4 @@
-# Mystery UI: views and experience (v0.1)
+# Kulprits UI: views and experience (v0.1)
 
 Third input to the UI project, next to `docs/ui-product-definition.md` (contract: auth, endpoints, scopes, events) and
 `docs/ui-gaps-and-frontend-plan.md` (decisions and gaps). This document says how the three views look, feel and behave.

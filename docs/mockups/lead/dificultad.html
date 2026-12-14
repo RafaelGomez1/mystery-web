@@ -87,7 +87,7 @@ const coverHtml = (c, eager) => `<div class="case__cover${eager ? ' ficha__cover
   : `<span class="case__nocover"><strong>${c.title}</strong><small>Sin portada</small></span>`}</div>`
 
 function header(noBar) {
-  return `<header class="app-header${noBar ? ' app-header--no-bar' : ''}"><a class="brand" href="#">Mystery</a>
+  return `<header class="app-header${noBar ? ' app-header--no-bar' : ''}"><a class="brand" href="#">Kulprits</a>
     <nav class="lead-nav" aria-label="Secciones"><a class="lead-nav__link" href="#">${svg(I.folder, 22)}<span>Mis casos</span></a><a aria-current="page" class="lead-nav__link active" href="#">${svg(I.library, 22)}<span>Catálogo</span></a></nav>
     <div class="app-header__user"><span class="app-header__name">Lucía</span><span class="icon-btn-wrap"><button type="button" class="icon-btn icon-btn--ghost icon-btn--text">${svg(I.logout, 20)}<span class="icon-btn__text">Cerrar sesión</span></button></span></div></header>`
 }

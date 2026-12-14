@@ -32,7 +32,7 @@ Status: **built** (2026-12-11): `src/components/Briefing.tsx`, `src/styles/brief
 - **Trigger:** opens automatically **every time the desk loads**, for every investigation, reloads included (changed 2026-12-13: nothing is remembered in the browser). Closed, it reopens only from the header's "?". Skippable from every step ("Saltar" → desk).
 - **Not a lobby:** the investigation is already live at stage 1 behind the sheet; nothing waits on it, no backend change.
 - **Untouched:** Display and Detective surfaces, the desk sections and their behavior, Sala (it keeps its own codes and member list; the briefing reuses its parts, doesn't replace them).
-- **Anti-goals:** no coach marks or spotlight overlays on the desk; no carousel-dot onboarding with stock illustrations or emoji; no "¡Bienvenido a Mystery!" marketing tone; no case content (stage text, hints, culprit) in the briefing: it is generic to every case; no mandatory gating (the Lead can always skip to the desk).
+- **Anti-goals:** no coach marks or spotlight overlays on the desk; no carousel-dot onboarding with stock illustrations or emoji; no "¡Bienvenido a Kulprits!" marketing tone; no case content (stage text, hints, culprit) in the briefing: it is generic to every case; no mandatory gating (the Lead can always skip to the desk).
 
 ## 5. States and ranges
 - **Display code:** available (just opened the case) → show it; **hidden** (`desk.displayCodeHidden`: Lead reopened on another browser) → explain the Pantalla, say the code only shows when the case is opened, and offer Sala; already connected → lamp on, code collapsed with "Pantalla conectada".
@@ -51,7 +51,7 @@ Status: **built** (2026-12-11): `src/components/Briefing.tsx`, `src/styles/brief
   1. ~~"Seen" flag and sign-out~~ **Moot (2026-12-13):** there is no flag; the briefing opens on every desk load.
   2. ~~Entry point~~ **Decided:** a bare `IconHelp` "?" icon button in the desk header (name in `aria-label`/tooltip, no text label, so the header stays uncluttered).
   3. The Display join address to show in step 2 (the real public URL of `/display/join`), and whether the Pantalla should get a QR too (it's usually a TV, so likely not).
-- **Mockups (awaiting approval):** `docs/mockups/lead/briefing.html` + `briefing.css`, every step, in every state, fits without scrolling at 360×800, 390×844, 1024×768 and 1280×800 (keep the copy short to hold this). States from the bar or the hash (`#step=3&invite=live&joined=3`, `code=shown|connected|hidden`, `invite=idle|live|noscope`, `joined=0|3|12`, `mode=first|again`, `sheet=closed`, `nomock`). "Simular entradas" plays the focal moment. `mystery.app/display/join` is a placeholder address. On a phone the live setup (code, invite) comes before the explanation lists so it is in reach without scrolling.
+- **Mockups (awaiting approval):** `docs/mockups/lead/briefing.html` + `briefing.css`, every step, in every state, fits without scrolling at 360×800, 390×844, 1024×768 and 1280×800 (keep the copy short to hold this). States from the bar or the hash (`#step=3&invite=live&joined=3`, `code=shown|connected|hidden`, `invite=idle|live|noscope`, `joined=0|3|12`, `mode=first|again`, `sheet=closed`, `nomock`). "Simular entradas" plays the focal moment. `kulprits.app/display/join` is a placeholder address. On a phone the live setup (code, invite) comes before the explanation lists so it is in reach without scrolling.
 
 ## Revision 2026-12-12: the invite QR on step 3
 

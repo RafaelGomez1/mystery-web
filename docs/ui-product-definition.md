@@ -1,4 +1,4 @@
-# Mystery UI: product definition (v0.1)
+# Kulprits UI: product definition (v0.1)
 
 Source: `src/main/resources/static/openapi.yaml`, `SeatRoutes.kt`, `ScopeRules.kt` and the event classes of the backend.
 Endpoints, auth, scopes, payloads, event types and event audiences come from the spec and code. Which roles receive which
@@ -8,7 +8,7 @@ The look, sound, layout and device behavior of the three views are in `docs/ui-v
 
 ## 1. Product summary
 
-Mystery is a cooperative detective game. A **Lead** (a signed-in, registered user who owns a purchased case) runs an investigation. A shared **Display** (TV or laptop) shows the public game state. **Detectives** (friends on phones) join with a code and follow along.
+Kulprits is a cooperative detective game. A **Lead** (a signed-in, registered user who owns a purchased case) runs an investigation. A shared **Display** (TV or laptop) shows the public game state. **Detectives** (friends on phones) join with a code and follow along.
 
 The UI is a browser SPA with three experiences:
 

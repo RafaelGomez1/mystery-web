@@ -1,6 +1,6 @@
 /** Spanish (Spain), informal "tú". Every user-facing string lives here. */
 export const es = {
-  appName: 'Mystery',
+  appName: 'Kulprits',
   common: {
     retry: 'Volver a intentarlo',
     signOut: 'Cerrar sesión',

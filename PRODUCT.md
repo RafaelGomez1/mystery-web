@@ -13,7 +13,7 @@ Groups of friends playing a cooperative detective game, usually together in one 
 - **Detectives**: friends on their own phones, no account, who join with a short-lived invite code and follow along.
 
 ## Product Purpose
-Mystery lets a host run a purchased mystery case for friends: reveal hints, unlock stages, manage evidence and the board, and finally accuse the culprit. Success is a group that stays engaged in the investigation together, with the host able to run it without friction.
+Kulprits lets a host run a purchased mystery case for friends: reveal hints, unlock stages, manage evidence and the board, and finally accuse the culprit. Success is a group that stays engaged in the investigation together, with the host able to run it without friction.
 
 ## Positioning
 Three-screen play: Lead, shared Display and Detective phones work as one coordinated live session over a single event stream per seat. A neighboring detective game could not truthfully claim this coordinated, live, multi-device structure.

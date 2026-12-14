@@ -31,7 +31,7 @@ export function ConnectionBar({ target, onTarget, token, onToken, scopes, expire
   return (
     <header className="adm-bar">
       <div className="adm-brand">
-        <b>Mystery</b>
+        <b>Kulprits</b>
         <span className="adm-label">Admin · Catalogue</span>
       </div>
       <button type="button" className={`adm-btn adm-btn--sm adm-conn-toggle${isLocal ? '' : ' is-alarm'}`} aria-expanded={open} aria-controls="adm-conn" onClick={() => setOpen(!open)}>

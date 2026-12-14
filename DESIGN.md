@@ -1,5 +1,5 @@
 ---
-name: Mystery
+name: Kulprits
 description: A cooperative detective game played across a Lead's tablet, a shared wall Display and friends' phones, in one dark noir editorial theme.
 colors:
   desk: "#0f0f0f"

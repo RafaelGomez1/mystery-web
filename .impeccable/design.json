@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-06T23:33:46.458373Z",
-  "title": "Design System: Mystery",
+  "title": "Design System: Kulprits",
   "extensions": {
     "colorMeta": {
       "desk": {
@@ -457,7 +457,7 @@
   ],
   "narrative": {
     "northStar": "The Evidence Board",
-    "overview": "Mystery is one investigation spread across three surfaces: the Lead's tablet, the shared wall Display and each detective's phone. The Evidence Board is the metaphor that ties them together: paper, photos and notes pinned up, joined by red string, lit by a single lamp. Text always sits on a solid paper or surface fill. Tactile and calm; depth from tonal layering, shadows only for lifted objects.",
+    "overview": "Kulprits is one investigation spread across three surfaces: the Lead's tablet, the shared wall Display and each detective's phone. The Evidence Board is the metaphor that ties them together: paper, photos and notes pinned up, joined by red string, lit by a single lamp. Text always sits on a solid paper or surface fill. Tactile and calm; depth from tonal layering, shadows only for lifted objects.",
     "keyCharacteristics": [
       "Dark night desk by default, light daylight desk on request",
       "One attention accent (string red) and one action accent (brass)",

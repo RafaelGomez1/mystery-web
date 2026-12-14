@@ -1,4 +1,4 @@
-/* Mystery design tokens. Source of truth: docs/noir-theme.md.
+/* Kulprits design tokens. Source of truth: docs/noir-theme.md.
    One theme for every surface (Lead, Display, Detective): dark "noir editorial", never a light scheme. Surfaces
    differ in component rules (lead.css, display.css, detective.css), not in colour or type. */
 :root {

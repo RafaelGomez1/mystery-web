@@ -28,7 +28,7 @@ describe('AppHeader', () => {
   it('shows the user name, links to /lead and signs out', async () => {
     inRouter(<AppHeader />)
     expect(screen.getByText('Marta')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Mystery/ })).toHaveAttribute('href', '/lead')
+    expect(screen.getByRole('link', { name: /Kulprits/ })).toHaveAttribute('href', '/lead')
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
     expect(signOut).toHaveBeenCalledOnce()
   })
