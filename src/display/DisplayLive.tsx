@@ -8,6 +8,7 @@ import { useCulprit } from '../accusation/useCulprit'
 import { api, ApiError, type CurrentStage, type InvestigationState } from '../api/client'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StatusPanel } from '../components/StatusPanel'
+import { SIGNED_URL_REFRESH_MS } from '../config'
 import { TERMINAL_EVENTS, useInvestigationStream, type StreamEvent } from '../live/useInvestigationStream'
 import { seatStore } from '../seat/seatStore'
 import '../styles/display.css'
@@ -30,7 +31,6 @@ import { ViewNav } from './ViewNav'
 
 /** A phone event never gets ahead of the stage change it follows, but never waits longer than this for it. */
 export const STAGE_SETTLE_MS = 1500
-const SIGNED_URL_REFRESH_MS = 3 * 60 * 60 * 1000 // portraits are signed for 4 hours
 
 export default function DisplayLive() {
   const { t } = useTranslation()

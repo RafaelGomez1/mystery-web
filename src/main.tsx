@@ -13,14 +13,21 @@ import './styles/pages.css'
 import './styles/lead.css'
 import './i18n'
 import App from './App.tsx'
+import { preloadAuth } from './pages/leadPages'
 
 document.documentElement.lang = 'es'
 
 // Preview only: lets a browser session drive the simulated stream (see src/preview/console.ts).
 if (import.meta.env.VITE_PREVIEW_MOCK === 'true' && import.meta.env.MODE !== 'production') void import('./preview/console')
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+const root = createRoot(document.getElementById('root')!)
+// A failed preload is left to the route, which tries again.
+void preloadAuth(window.location.pathname)
+  .catch(() => undefined)
+  .then(() =>
+    root.render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    ),
+  )

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BACKLOG, diffNotes, erasingMs, finishJob, FIXED_MS, GENERAL, jobTiming, sameNotes, startJob, toMap, typingMs, type Job, type Staged, type Timing } from './noteStage'
+import { BACKLOG, diffNotes, erasingMs, finishJob, FIXED_MS, GENERAL, PACE, jobTiming, sameNotes, startJob, toMap, typingMs, type Job, type Staged, type Timing } from './noteStage'
 
 const note = (id: string, text = id) => ({ id, text })
 const timing = (ms: number): Timing => ({ ms, typeMs: 0, eraseMs: 0 })
@@ -101,10 +101,10 @@ describe('pacing', () => {
   })
 
   it('adds the writing and the rubbing to the fixed part of each job', () => {
-    expect(jobTiming(add, 0, false)).toEqual({ ms: FIXED_MS.postit.add + 1500, typeMs: 1500, eraseMs: 0 })
-    expect(jobTiming({ kind: 'remove', owner: 'c1', note: note('a', long) }, 0, false)).toEqual({ ms: FIXED_MS.postit.remove, typeMs: 0, eraseMs: 0 })
+    expect(jobTiming(add, 0, false)).toEqual({ ms: PACE * (FIXED_MS.postit.add + 1500), typeMs: PACE * 1500, eraseMs: 0 })
+    expect(jobTiming({ kind: 'remove', owner: 'c1', note: note('a', long) }, 0, false)).toEqual({ ms: PACE * FIXED_MS.postit.remove, typeMs: 0, eraseMs: 0 })
     const edit: Job = { kind: 'edit', owner: GENERAL, note: note('g', 'hi'), oldText: 'ab' }
-    expect(jobTiming(edit, 0, false)).toEqual({ ms: FIXED_MS.book.edit + 450 + 700, typeMs: 450, eraseMs: 700 })
+    expect(jobTiming(edit, 0, false)).toEqual({ ms: PACE * (FIXED_MS.book.edit + 450 + 700), typeMs: PACE * 450, eraseMs: PACE * 700 })
   })
 
   it('halves a long backlog, and is quick under reduced motion', () => {

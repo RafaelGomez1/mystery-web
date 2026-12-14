@@ -31,6 +31,8 @@ export const FIXED_MS: Record<'postit' | 'book', Record<JobKind, number>> = {
 }
 /** More than this many waiting: play faster so the desk never lags far behind the story. */
 export const BACKLOG = 4
+/** Every note job, writing included, plays at this fraction of the times above: the room should not wait for a note. */
+export const PACE = 0.6
 
 export function toMap(owners: { id: string; notes: BoardNote[] }[], general: BoardNote[]): NoteMap {
   const map: NoteMap = { [GENERAL]: general }
@@ -97,7 +99,7 @@ export function erasingMs(job: Job): number {
 
 export function jobTiming(job: Job, backlog: number, reduced: boolean): Timing {
   if (reduced) return { ms: 350, typeMs: 0, eraseMs: 0 }
-  const scale = backlog > BACKLOG ? 0.5 : 1
+  const scale = backlog > BACKLOG ? PACE / 2 : PACE
   const typeMs = job.kind === 'remove' ? 0 : typingMs(job.note.text)
   const eraseMs = erasingMs(job)
   const fixed = FIXED_MS[job.owner === GENERAL ? 'book' : 'postit'][job.kind]

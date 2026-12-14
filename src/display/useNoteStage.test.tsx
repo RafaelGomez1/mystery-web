@@ -1,15 +1,15 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FIXED_MS, toMap, typingMs, type NoteMap } from './noteStage'
+import { FIXED_MS, PACE, toMap, typingMs, type NoteMap } from './noteStage'
 import { ARM_MS, useNoteStage } from './useNoteStage'
 
 const note = (id: string, text = id) => ({ id, text })
 const map = (...texts: [string, string][]) => toMap([{ id: 'c1', notes: texts.map(([id, text]) => note(id, text)) }], [])
 
 // Three-letter notes: the shortest writing time.
-const ADD_MS = FIXED_MS.postit.add + typingMs('two')
-const EDIT_MS = FIXED_MS.postit.edit + 600 + typingMs('TWO')
-const REMOVE_MS = FIXED_MS.postit.remove
+const ADD_MS = PACE * (FIXED_MS.postit.add + typingMs('two'))
+const EDIT_MS = PACE * (FIXED_MS.postit.edit + 600 + typingMs('TWO'))
+const REMOVE_MS = PACE * FIXED_MS.postit.remove
 
 type Props = { ready: boolean; source: NoteMap; liveSignal: number; reduced: boolean }
 const start = (over: Partial<Props> = {}) => {
@@ -47,8 +47,8 @@ describe('useNoteStage', () => {
     const { result, rerender, initial, onJob } = start()
     rerender({ ...initial, liveSignal: 1 })
     rerender({ ...initial, liveSignal: 1, source: map(['a', 'one'], ['b', 'two']) })
-    expect(result.current.phases.b).toMatchObject({ kind: 'add', ms: ADD_MS, typeMs: typingMs('two'), eraseMs: 0 })
-    expect(onJob).toHaveBeenCalledWith(expect.objectContaining({ kind: 'add' }), { ms: ADD_MS, typeMs: typingMs('two'), eraseMs: 0 })
+    expect(result.current.phases.b).toMatchObject({ kind: 'add', ms: ADD_MS, typeMs: PACE * typingMs('two'), eraseMs: 0 })
+    expect(onJob).toHaveBeenCalledWith(expect.objectContaining({ kind: 'add' }), { ms: ADD_MS, typeMs: PACE * typingMs('two'), eraseMs: 0 })
     act(() => void vi.advanceTimersByTime(ADD_MS))
     expect(result.current.phases).toEqual({})
     expect(result.current.notes.c1.map((n) => n.id)).toEqual(['a', 'b'])

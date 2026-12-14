@@ -25,7 +25,7 @@ export async function joinDetective(page: Page) {
 /**
  * Display journey up to the live wall. `sound`: 'skip' answers "Seguir sin sonido", 'on' answers
  * "Activar el sonido", 'keep' leaves the gate up. Any answer is controller input, which holds takeovers
- * back for 10 s (INPUT_GRACE_MS): specs that wait for a takeover use `TAKEOVER_TIMEOUT`.
+ * back for 4 s (INPUT_GRACE_MS): specs that wait for a takeover use `TAKEOVER_TIMEOUT`.
  */
 export async function joinDisplay(page: Page, sound: 'skip' | 'on' | 'keep' = 'skip') {
   await page.goto('/display/join')
@@ -40,7 +40,7 @@ export async function joinDisplay(page: Page, sound: 'skip' | 'on' | 'keep' = 's
   await expect(gate).toBeHidden()
 }
 
-/** 10 s input grace + the takeover itself: generous so a queued takeover is always seen. */
+/** 4 s input grace + the takeover itself: generous so a queued takeover is always seen. */
 export const TAKEOVER_TIMEOUT = 20_000
 
 /** Queries without `retry: false` retry 3 times (1 s, 2 s, 4 s) before an error is shown. */

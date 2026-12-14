@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { IDLE_RETURN_MS, MOMENT_MS, PEEK_MS, type ViewId } from './displayModel'
+import { IDLE_RETURN_MS, INPUT_GRACE_MS, MOMENT_MS, PEEK_MS, type ViewId } from './displayModel'
 import { useDisplayView } from './useDisplayView'
 
 describe('useDisplayView', () => {
@@ -85,7 +85,7 @@ describe('useDisplayView', () => {
     expect(result.current.momentPending).toBe(true)
     act(() => result.current.whenCalm(run))
     expect(run).not.toHaveBeenCalled()
-    act(() => void vi.advanceTimersByTime(10_000))
+    act(() => void vi.advanceTimersByTime(INPUT_GRACE_MS))
     expect(result.current.moment?.kind).toBe('unlock')
     expect(run).not.toHaveBeenCalled()
     act(() => result.current.endMoment())

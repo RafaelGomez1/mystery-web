@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- Static review artifact, not shipped code. Display board: current paint effects vs the lighter ones proposed for TVs. -->
+<html lang="es" class="is-wall"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corcho: efectos actuales y ligeros</title>
+<link rel="stylesheet" href="/node_modules/@fontsource/caveat/600.css"><link rel="stylesheet" href="/node_modules/@fontsource/league-gothic/400.css"><link rel="stylesheet" href="/node_modules/@fontsource/atkinson-hyperlegible/400.css">
+<link rel="stylesheet" href="/src/styles/tokens.css"><link rel="stylesheet" href="/src/styles/base.css"><link rel="stylesheet" href="/src/styles/polaroid.css"><link rel="stylesheet" href="/src/styles/display.css">
+<style>
+  body { padding: 1.5rem; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+  @media (max-width: 899px) { .pair { grid-template-columns: 1fr; } }
+  h2 { font: 400 var(--fs-lg)/1 var(--font-display); text-transform: uppercase; letter-spacing: .05em; margin-bottom: .75rem; }
+  .stage { display: grid; gap: 1rem; }
+  .stage .dk-board { position: relative; height: 24rem; }
+  .face { display: grid; place-items: center; height: 100%; font: 400 2.4rem var(--font-display); color: #222; }
+  .book { background: var(--c-sheet); padding: 1rem; font: 600 1.2rem/1.3 var(--font-hand); }
+  /* Proposed: same objects, no filters, blend modes or SVG blur. */
+  .light .dk-note__shadow { filter: none; background: rgb(0 0 0 / .35); box-shadow: 0 0 .55rem .2rem rgb(0 0 0 / .42); }
+  .light .dk-polaroid { filter: none; box-shadow: 0 1px 1px rgb(0 0 0 / .55), .15rem .5rem .55rem rgb(0 0 0 / .5); }
+  .light .tack-shadow { filter: none; opacity: .4; }
+  .light .dk-note__paper::before { mix-blend-mode: normal; opacity: .3; }
+  .light .dk-para__text { filter: none; }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="dk-graphite" x="-2%" y="-10%" width="104%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 1.95" result="grain" />
+          <feComposite in="SourceGraphic" in2="grain" operator="in" />
+        </filter></defs></svg>
+<main class="pair"><section><h2>Ahora</h2><div class="stage"><div class="dk-board"><div class="polaroid dk-polaroid" style="left:22%;top:30%;width:6.4rem;--tilt:-1.6deg"><span class="polaroid__photo"><span class="face">E</span></span><span class="polaroid__name">Elvira</span><svg class="tack" viewBox="-12 -12 24 24" aria-hidden="true"><defs>
+<radialGradient id="da1" cx="36%" cy="32%" r="70%"><stop offset="0" stop-color="#fff4cc"/><stop offset=".22" stop-color="#f0d27e"/><stop offset=".55" stop-color="#c99a3c"/><stop offset=".85" stop-color="#7d5c1c"/><stop offset="1" stop-color="#4d3810"/></radialGradient>
+<filter id="ba1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".9"/></filter></defs>
+<ellipse class="tack-shadow" cx="1.4" cy="2" rx="10" ry="9.6" fill="#000" opacity=".55" filter="url(#ba1)"/><circle r="10" fill="#7d5c1c"/><circle r="8.4" fill="url(#da1)"/></svg></div><div class="polaroid dk-polaroid" style="left:64%;top:66%;width:6.4rem;--tilt:1.4deg"><span class="polaroid__photo"><span class="face">A</span></span><span class="polaroid__name">Aurelio</span><svg class="tack" viewBox="-12 -12 24 24" aria-hidden="true"><defs>
+<radialGradient id="da2" cx="36%" cy="32%" r="70%"><stop offset="0" stop-color="#fff4cc"/><stop offset=".22" stop-color="#f0d27e"/><stop offset=".55" stop-color="#c99a3c"/><stop offset=".85" stop-color="#7d5c1c"/><stop offset="1" stop-color="#4d3810"/></radialGradient>
+<filter id="ba2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".9"/></filter></defs>
+<ellipse class="tack-shadow" cx="1.4" cy="2" rx="10" ry="9.6" fill="#000" opacity=".55" filter="url(#ba2)"/><circle r="10" fill="#7d5c1c"/><circle r="8.4" fill="url(#da2)"/></svg></div>
+<div class="dk-note" style="left:60%;top:24%;width:7.4rem;--rot:2deg"><span class="dk-note__shadow"></span><div class="dk-note__paper"><div class="dk-note__text">Su billete se validó a las 2:58.</div></div></div><div class="dk-note" style="left:82%;top:36%;width:7.4rem;--rot:-2deg"><span class="dk-note__shadow"></span><div class="dk-note__paper"><div class="dk-note__text">Nadie la vio subir.</div></div></div><div class="dk-note" style="left:27%;top:76%;width:7.4rem;--rot:-1.5deg"><span class="dk-note__shadow"></span><div class="dk-note__paper"><div class="dk-note__text">No estaba de servicio esa noche.</div></div></div></div>
+<div class="book"><p class="dk-para__text">La llamada se hizo a las 3:12, justo antes de que llegara el tren.</p></div></div></section><section class="light"><h2>Ligera</h2><div class="stage"><div class="dk-board"><div class="polaroid dk-polaroid" style="left:22%;top:30%;width:6.4rem;--tilt:-1.6deg"><span class="polaroid__photo"><span class="face">E</span></span><span class="polaroid__name">Elvira</span><svg class="tack" viewBox="-12 -12 24 24" aria-hidden="true"><defs>
+<radialGradient id="dl1" cx="36%" cy="32%" r="70%"><stop offset="0" stop-color="#fff4cc"/><stop offset=".22" stop-color="#f0d27e"/><stop offset=".55" stop-color="#c99a3c"/><stop offset=".85" stop-color="#7d5c1c"/><stop offset="1" stop-color="#4d3810"/></radialGradient>
+<filter id="bl1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".9"/></filter></defs>
+<ellipse class="tack-shadow" cx="1.4" cy="2" rx="10" ry="9.6" fill="#000" opacity=".55" filter="url(#bl1)"/><circle r="10" fill="#7d5c1c"/><circle r="8.4" fill="url(#dl1)"/></svg></div><div class="polaroid dk-polaroid" style="left:64%;top:66%;width:6.4rem;--tilt:1.4deg"><span class="polaroid__photo"><span class="face">A</span></span><span class="polaroid__name">Aurelio</span><svg class="tack" viewBox="-12 -12 24 24" aria-hidden="true"><defs>
+<radialGradient id="dl2" cx="36%" cy="32%" r="70%"><stop offset="0" stop-color="#fff4cc"/><stop offset=".22" stop-color="#f0d27e"/><stop offset=".55" stop-color="#c99a3c"/><stop offset=".85" stop-color="#7d5c1c"/><stop offset="1" stop-color="#4d3810"/></radialGradient>
+<filter id="bl2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".9"/></filter></defs>
+<ellipse class="tack-shadow" cx="1.4" cy="2" rx="10" ry="9.6" fill="#000" opacity=".55" filter="url(#bl2)"/><circle r="10" fill="#7d5c1c"/><circle r="8.4" fill="url(#dl2)"/></svg></div>
+<div class="dk-note" style="left:60%;top:24%;width:7.4rem;--rot:2deg"><span class="dk-note__shadow"></span><div class="dk-note__paper"><div class="dk-note__text">Su billete se validó a las 2:58.</div></div></div><div class="dk-note" style="left:82%;top:36%;width:7.4rem;--rot:-2deg"><span class="dk-note__shadow"></span><div class="dk-note__paper"><div class="dk-note__text">Nadie la vio subir.</div></div></div><div class="dk-note" style="left:27%;top:76%;width:7.4rem;--rot:-1.5deg"><span class="dk-note__shadow"></span><div class="dk-note__paper"><div class="dk-note__text">No estaba de servicio esa noche.</div></div></div></div>
+<div class="book"><p class="dk-para__text">La llamada se hizo a las 3:12, justo antes de que llegara el tren.</p></div></div></section></main>
+</body></html>

@@ -4,7 +4,7 @@ import { IDLE_RETURN_MS, INPUT_GRACE_MS, MOMENT_MS, PEEK_MS, reactionFor, type M
 /**
  * The wall's view state: which view is showing, a tape moment (stage unlocked, solution revealed,
  * accusation begins) and the idle return to the board. Local input (remote, keyboard, touch) is the only way to switch by hand.
- * A reaction waits while someone has used the controller in the last 10 s, and then still shows.
+ * A reaction waits while someone has used the controller in the last 4 s, and then still shows.
  */
 export function useDisplayView(home: ViewId = 'board') {
   const [view, setView] = useState<ViewId>(home)

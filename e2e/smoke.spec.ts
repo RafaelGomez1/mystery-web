@@ -31,7 +31,7 @@ test('detective: join with the invite code and read the case', async ({ page }) 
 
   await page.getByLabel('Código del pase').fill(INVITE_CODE)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByText('Tu nombre en clave:')).toBeVisible()
+  await expect(page.getByText('Tu nombre en clave:', { exact: true })).toBeVisible()
   await expectHealthyLayout(page)
 
   await page.getByRole('button', { name: 'Abrir el expediente' }).click()

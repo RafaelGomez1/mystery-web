@@ -14,7 +14,7 @@ const CODE_LENGTH = 8
 const GROUP = CODE_LENGTH / 2
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
 /** How long "Acceso concedido" holds on the brass code before the wall opens. */
-export const GRANTED_MS = 650
+export const GRANTED_MS = 350
 
 /**
  * Join step of the Display: the 8-digit display code, typed on a keyboard, with a remote (digit keys

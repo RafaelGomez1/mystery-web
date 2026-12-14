@@ -103,12 +103,19 @@
 .dk-board__msg { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; max-width: 28rem; padding: var(--s-4); background: var(--c-paper); color: var(--c-ink); }
 .dk-islands, .dk-island, .dk-notes { margin: 0; padding: 0; list-style: none; }
 
+/* The wall runs on TVs with weak graphics: its board uses box shadows only, no filters or blend modes, which are
+   repainted on every frame that moves. */
+
 /* Polaroids (the print, its photo window, name strip and tack are in polaroid.css). Hover and focus straighten
    the print a little around its tack and let it come away from the felt; it does not grow. */
-.polaroid.dk-polaroid { touch-action: manipulation; position: absolute; z-index: 30; translate: -50% -50%; padding: 0; border: 0; cursor: pointer; }
-button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { --rot: calc(var(--tilt) * 0.25); z-index: 60; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0.3rem 0.9rem 1rem rgb(0 0 0 / 0.5)); }
+.polaroid.dk-polaroid { touch-action: manipulation; position: absolute; z-index: 30; translate: -50% -50%; padding: 0; border: 0; cursor: pointer; filter: none; box-shadow: 0 1px 1px rgb(0 0 0 / 0.55), 0.15rem 0.5rem 0.55rem rgb(0 0 0 / 0.5); }
+button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { --rot: calc(var(--tilt) * 0.25); z-index: 60; box-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 0.3rem 0.9rem 1rem rgb(0 0 0 / 0.5); }
 .dk-polaroid:focus-visible, .dk-note__paper:focus-visible { outline: 3px solid var(--c-brass); outline-offset: 5px; box-shadow: 0 0 0 8px #0f0f0f, 0 6px 14px rgb(0 0 0 / 0.6); }
-.dk-polaroid:focus-visible { box-shadow: none; }
+/* The tack's blurred ellipses: the wider shadow goes, the closer one and the highlight are drawn flat and fainter. */
+.dk-polaroid .tack ellipse { filter: none; }
+.dk-polaroid .tack ellipse:nth-of-type(1) { opacity: 0; }
+.dk-polaroid .tack ellipse:nth-of-type(2) { opacity: 0.4; }
+.dk-polaroid .tack ellipse:nth-of-type(3) { opacity: 0.7; }
 .polaroid.dk-polaroid--static { --tilt: -1deg; position: relative; translate: none; cursor: default; width: min(15rem, calc((100dvh - 16rem) * 0.82)); max-width: 100%; }
 .dk-photo--missing { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--c-ink); }
 .dk-photo--missing::after { content: attr(data-label); }
@@ -117,7 +124,7 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
    and throws the shadow. --curl is the curl (animated while a note is stuck down). */
 @property --curl { syntax: '<angle>'; inherits: true; initial-value: 4deg; }
 .dk-note { position: absolute; translate: -50% -50%; rotate: var(--rot, 0deg); }
-.dk-note__shadow { position: absolute; left: 4%; right: 4%; top: 1.1rem; bottom: -0.1rem; background: rgb(0 0 0 / 0.62); border-radius: 6% 6% 22% 22% / 4% 4% 14% 14%; filter: blur(0.32rem); translate: 0 0.22rem; pointer-events: none; }
+.dk-note__shadow { position: absolute; left: 4%; right: 4%; top: 1.1rem; bottom: -0.1rem; background: rgb(0 0 0 / 0.35); box-shadow: 0 0 0.55rem 0.2rem rgb(0 0 0 / 0.42); border-radius: 6% 6% 22% 22% / 4% 4% 14% 14%; translate: 0 0.22rem; pointer-events: none; }
 .dk-note__paper {
   position: relative; overflow: hidden; aspect-ratio: 5 / 4; padding: 1rem 0.6rem 0.5rem;
   color: rgb(17 17 17 / 0.93); font-family: var(--font-hand); font-weight: 600; line-height: 1.1; overflow-wrap: break-word; text-wrap: pretty;
@@ -128,7 +135,7 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
   transform-origin: 50% 0; transform: perspective(22rem) rotateX(var(--curl));
 }
 /* paper grain, and light on the curl: the lifted half catches a little more and darkens right at the edge */
-.dk-note__paper::before, .dk-pad i::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.5; mix-blend-mode: multiply; background-image: var(--grain); }
+.dk-note__paper::before, .dk-pad i::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.3; background-image: var(--grain); }
 .dk-note__paper::after { content: ''; position: absolute; inset: 45% 0 0 0; pointer-events: none; background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.08) 65%, rgb(90 60 0 / 0.16)); }
 .dk-note__text { position: relative; font-size: 1rem; text-shadow: 0 0 0.6px rgb(0 0 0 / 0.35); }
 .dk-note__smooth { position: absolute; left: 0; top: 0; width: 45%; height: 0.75rem; opacity: 0; pointer-events: none; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.4), transparent); }
@@ -184,8 +191,8 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
 .dk-book__body { --ruled: 1.5rem; flex: 1; min-height: 0; overflow: hidden; margin-top: 0.3rem; font-family: var(--font-hand); font-weight: 600; font-size: 1.2rem; line-height: var(--ruled); background-image: repeating-linear-gradient(transparent 0 calc(var(--ruled) - 1px), var(--c-sheet-rule) calc(var(--ruled) - 1px) var(--ruled)); background-position: 0 0.15rem; }
 .dk-book__list { margin: 0; padding: 0; list-style: none; }
 .dk-para { display: grid; grid-template-rows: 1fr; margin-bottom: calc(var(--ruled) * 0.5); }
-/* Graphite: grainy dark grey, never a solid fill (the filter lives in the notebook's SVG defs). */
-.dk-para__text { position: relative; min-height: 0; overflow: hidden; overflow-wrap: break-word; text-wrap: pretty; color: #34343a; filter: url(#dk-graphite); }
+/* Graphite: a solid dark grey. */
+.dk-para__text { position: relative; min-height: 0; overflow: hidden; overflow-wrap: break-word; text-wrap: pretty; color: #34343a; }
 .dk-para__ghost { position: absolute; inset: 0; opacity: 0.07; pointer-events: none; animation: dk-fade-out var(--ms) linear both; }
 /* Rubbed out, then the lines below slide up into the gap. */
 .dk-para.is-collapsing { animation: dk-collapse var(--collapse, 420ms) cubic-bezier(0.65, 0, 0.35, 1) both; }

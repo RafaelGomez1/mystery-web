@@ -18,7 +18,7 @@ export function homeView(started: boolean): ViewId {
 export type MomentKind = 'unlock' | 'solution' | 'accusation'
 
 export const IDLE_RETURN_MS = 60_000
-export const INPUT_GRACE_MS = 10_000
+export const INPUT_GRACE_MS = 4_000
 /** How long a peek at another view stays before the wall returns to where it was (plus any moments still to play). */
 export const PEEK_MS = 6_000
 /** How long each tape moment holds the wall. The solution stays long enough to read its walkthrough. */

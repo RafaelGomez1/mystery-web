@@ -1,17 +1,27 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
-import { AuthProvider } from './auth/AuthProvider'
-import { Session } from './auth/Session'
 import { LeadLayout } from './components/LeadLayout'
 import { StatusPanel } from './components/StatusPanel'
 import i18n from './i18n'
-import SignIn from './pages/SignIn'
-import Callback from './pages/Callback'
-import { loadCaseList, loadCatalogue, loadCatalogueCase, loadDesk, pageRoute } from './pages/leadPages'
+import {
+  loadAuthLayout,
+  loadCallback,
+  loadCaseList,
+  loadCatalogue,
+  loadCatalogueCase,
+  loadDesk,
+  loadSession,
+  loadSignIn,
+  pageRoute,
+} from './pages/leadPages'
 import NotFound from './pages/NotFound'
 
 // The Lead tree is lazy so a future detective never downloads it. The session gate preloads the page it opens.
+const AuthLayout = pageRoute(loadAuthLayout)
+const SignIn = pageRoute(loadSignIn)
+const Callback = pageRoute(loadCallback)
+const Session = pageRoute(loadSession)
 const CaseList = pageRoute(loadCaseList)
 const Desk = pageRoute(loadDesk)
 const Catalogue = pageRoute(loadCatalogue)
@@ -51,17 +61,17 @@ const queryClient = new QueryClient({
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <QueryClientProvider client={queryClient}>
-          <Suspense fallback={<RouteFallback />}>
-            <Routes>
-              <Route path="/" element={<Navigate to="/signin" replace />} />
+      <QueryClientProvider client={queryClient}>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/" element={<Navigate to="/signin" replace />} />
+            <Route path="/join" element={<DetectiveJoin />} />
+            <Route path="/detective/:investigationId" element={<DetectiveLive />} />
+            <Route path="/display/join" element={<DisplayJoin />} />
+            <Route path="/display/:investigationId" element={<DisplayLive />} />
+            <Route element={<AuthLayout />}>
               <Route path="/signin" element={<SignIn />} />
               <Route path="/callback" element={<Callback />} />
-              <Route path="/join" element={<DetectiveJoin />} />
-              <Route path="/detective/:investigationId" element={<DetectiveLive />} />
-              <Route path="/display/join" element={<DisplayJoin />} />
-              <Route path="/display/:investigationId" element={<DisplayLive />} />
               <Route path="/lead" element={<Session />}>
                 <Route element={<LeadLayout />}>
                   <Route index element={<CaseList />} />
@@ -70,12 +80,12 @@ export default function App() {
                   <Route path=":investigationId" element={<Desk />} />
                 </Route>
               </Route>
-              {AdminCatalogue ? <Route path="/admin/catalogue" element={<AdminCatalogue />} /> : null}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
-        </QueryClientProvider>
-      </AuthProvider>
+            </Route>
+            {AdminCatalogue ? <Route path="/admin/catalogue" element={<AdminCatalogue />} /> : null}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </QueryClientProvider>
     </BrowserRouter>
   )
 }

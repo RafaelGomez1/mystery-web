@@ -19,8 +19,8 @@ test.describe('detective join', () => {
     await app.getByLabel('Código del pase').fill(INVITE_CODE)
     await app.getByRole('button', { name: 'Entrar' }).click()
 
-    await expect(app.getByText('Tu nombre en clave:')).toBeVisible()
-    await expect(app.getByText('Zorro Veloz')).toBeVisible()
+    // By role: the teletype and its announcement carry the same words while the arrival plays.
+    await expect(app.getByRole('heading', { name: 'Tu nombre en clave: Zorro Veloz' })).toBeVisible()
     await app.getByRole('button', { name: 'Abrir el expediente' }).click()
 
     await app.waitForURL(`**/detective/${INVESTIGATION_ID}`)
@@ -31,7 +31,7 @@ test.describe('detective join', () => {
 
   test('the link from the lead joins on arrival and the code leaves the address bar', async ({ app }) => {
     await app.goto(`/join#code=${INVITE_CODE}`)
-    await expect(app.getByText('Zorro Veloz')).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Tu nombre en clave: Zorro Veloz' })).toBeVisible()
     expect(app.url()).not.toContain('#')
     expect(app.url()).not.toContain(INVITE_CODE)
   })

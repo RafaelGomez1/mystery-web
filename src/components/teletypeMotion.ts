@@ -11,9 +11,9 @@ import { EASE, frames, play, settle, sleep } from '../display/motion'
 /** Typing speed of the teleprinter, per character. */
 const CHAR_MS = 6
 /** A slow line's value is keyed out letter by letter, after a beat: the one thing the message is for. */
-const SLOW_CHAR_MS = 70
-const SLOW_BEAT_MS = 260
-const SLOW_HOLD_MS = 320
+const SLOW_CHAR_MS = 35
+const SLOW_BEAT_MS = 120
+const SLOW_HOLD_MS = 150
 
 export type TeletypeParts = {
   desk: HTMLElement | null

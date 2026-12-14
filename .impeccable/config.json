@@ -18,6 +18,24 @@
         ],
         "createdAt": "2026-12-13T11:27:05.295Z",
         "reason": "Claude triage: the teletype sheet's torn edge is the Display's shipped ArrivalMoment tear, which the user asked the Detective join to reuse"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "docs/mockups/display/efectos-ligeros.html"
+        ],
+        "createdAt": "2026-12-14T11:34:25.181Z",
+        "reason": "false positive: polaroid text sits on the light print card, detector compares it with the dark board; seen in mockup screenshots"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/mockups/display/efectos-ligeros.html"
+        ],
+        "createdAt": "2026-12-14T11:34:25.217Z",
+        "reason": "false positive: dk-board holds absolutely positioned objects inset by percentage, nothing touches its edge; seen in mockup screenshots"
       }
     ]
   }

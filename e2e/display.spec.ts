@@ -158,7 +158,7 @@ test.describe('display wall', () => {
   })
 
   test('the stage band follows hints, unlocked stages and the final question', async ({ app, backend }) => {
-    // Answering the sound gate is controller input: the unlock moment (and the new stage behind it) waits up to 10 s.
+    // Answering the sound gate is controller input: the unlock moment (and the new stage behind it) waits up to 4 s.
     test.setTimeout(60_000)
     await joinDisplay(app)
     backend.revealedHints = 1
@@ -297,7 +297,7 @@ test.describe('display character board', () => {
 })
 
 test.describe('display takeovers', () => {
-  // Answering the sound gate is controller input: the wall holds a takeover back for 10 s, then shows it.
+  // Answering the sound gate is controller input: the wall holds a takeover back for 4 s, then shows it.
   test.describe.configure({ timeout: 60_000 })
 
   test('a revealed hint arrives as a text from the Comisario on the case phone, not as a takeover', async ({ app, backend }) => {
@@ -437,7 +437,7 @@ test.describe('display phone', () => {
 })
 
 test.describe('display ending', () => {
-  /** The live finale waits out the input grace after the sound gate (10 s), lands the print, then types the report. */
+  /** The live finale waits out the input grace after the sound gate (4 s), lands the print, then types the report. */
   const FINALE_TIMEOUT = 30_000
   test.describe.configure({ timeout: 90_000 })
   test('a solved case lights the culprit on the suspects board and tells the walkthrough', async ({ app, backend }) => {

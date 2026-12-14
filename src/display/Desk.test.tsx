@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Column } from './displayModel'
 import { Desk } from './Desk'
+import { PACE } from './noteStage'
 import { sound } from './sound'
 
 const columns = (extra: Partial<Column>[] = []): Column[] => [
@@ -233,9 +234,9 @@ describe('Desk', () => {
       rerender(<Desk {...props({ liveSignal: 1 })} />)
       rerender(<Desk {...props({ liveSignal: 1, general: [] })} />)
       expect(document.querySelector('.dk-para.is-remove')).not.toBeNull()
-      await act(() => vi.advanceTimersByTimeAsync(1600))
+      await act(() => vi.advanceTimersByTimeAsync(PACE * 1600))
       expect(document.querySelector('.dk-para.is-collapsing')).not.toBeNull()
-      await act(() => vi.advanceTimersByTimeAsync(600))
+      await act(() => vi.advanceTimersByTimeAsync(PACE * 600))
       expect(screen.queryByText('La llamada fue a las 3:12.')).not.toBeInTheDocument()
     })
 

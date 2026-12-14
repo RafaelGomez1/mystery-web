@@ -71,14 +71,6 @@ export function Notebook({
   return (
     <section className="dk-book" aria-labelledby="dk-book-title">
       <div className="dk-book__cover" aria-hidden="true" />
-      <svg className="sr-only" aria-hidden="true" focusable="false">
-        {/* Graphite: the pencil line is grainy, never a solid fill. */}
-        <filter id="dk-graphite" x="-2%" y="-10%" width="104%" height="120%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n" />
-          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 1.95" result="grain" />
-          <feComposite in="SourceGraphic" in2="grain" operator="in" />
-        </filter>
-      </svg>
       <div className="dk-book__page">
         <h2 className="dk-book__title" id="dk-book-title">
           {t('display.notebook.title')}

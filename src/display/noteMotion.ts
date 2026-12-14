@@ -66,7 +66,7 @@ export async function stickPostIt(note: HTMLElement, phase: Phase, fx: Fx, signa
     await handwrite(ink, fx.marker, phase.typeMs, signal)
     // 3. Peeled: the bottom edge comes up first, the glue strip lets go last.
     void toolOut(fx.marker, 260 * k, signal)
-    void play(shadow, [{ opacity: 0, translate: '0 0.2rem', filter: 'blur(0.3rem)' }, { opacity: 0.5, translate: '0.5rem 1.1rem', filter: 'blur(0.7rem)' }], { duration: 320 * k, easing: 'ease-in' }, signal)
+    void play(shadow, [{ opacity: 0, translate: '0 0.2rem' }, { opacity: 0.5, translate: '0.5rem 1.1rem' }], { duration: 320 * k, easing: 'ease-in' }, signal)
     await play(paper, [{ '--curl': '0deg' }, { '--curl': '34deg' }], { duration: 320 * k, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' }, signal)
     // 4. Carried to its place, relaxing in the air; the pad goes back down.
     void play(pad, [{ translate: '-50% -50%' }, { translate: `-50% calc(-50% + ${off}px)` }], { duration: 480 * k, delay: 100 * k, easing: 'cubic-bezier(0.5, 0, 0.75, 0)' }, signal)
@@ -76,9 +76,9 @@ export async function stickPostIt(note: HTMLElement, phase: Phase, fx: Fx, signa
     void play(
       shadow,
       [
-        { opacity: 0.5, translate: '0.5rem 1.1rem', filter: 'blur(0.7rem)' },
-        { opacity: 0.45, translate: '1rem 2rem', filter: 'blur(1rem)', offset: 0.5 },
-        { opacity: 0.7, translate: '0.4rem 0.8rem', filter: 'blur(0.55rem)' },
+        { opacity: 0.5, translate: '0.5rem 1.1rem' },
+        { opacity: 0.45, translate: '1rem 2rem', offset: 0.5 },
+        { opacity: 0.7, translate: '0.4rem 0.8rem' },
       ],
       { duration: 600 * k, easing: 'ease-in-out' },
       signal,
@@ -87,7 +87,7 @@ export async function stickPostIt(note: HTMLElement, phase: Phase, fx: Fx, signa
     // 5. Stuck: the strip is pressed flat, the free edge flutters and settles into its curl.
     void play(note.querySelector('.dk-note__smooth'), [{ opacity: 0, translate: '-100% 0' }, { opacity: 1, offset: 0.3 }, { opacity: 0, translate: '230% 0' }], { duration: 280 * k, easing: 'ease-out' }, signal)
     void play(note, [near, { ...near, scale: '0.992' }, { ...near, scale: '1' }], { duration: 240 * k, easing: 'ease-out' }, signal)
-    void play(shadow, [{ opacity: 0.7, translate: '0.4rem 0.8rem', filter: 'blur(0.55rem)' }, { opacity: 1, translate: '0 0.22rem', filter: 'blur(0.32rem)' }], { duration: 280 * k, easing: 'ease-out' }, signal)
+    void play(shadow, [{ opacity: 0.7, translate: '0.4rem 0.8rem' }, { opacity: 1, translate: '0 0.22rem' }], { duration: 280 * k, easing: 'ease-out' }, signal)
     await play(
       paper,
       [{ '--curl': '12deg' }, { '--curl': '-1deg', offset: 0.3 }, { '--curl': '7deg', offset: 0.6 }, { '--curl': '3deg', offset: 0.82 }, { '--curl': '4deg' }],

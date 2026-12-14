@@ -27,3 +27,6 @@ export const authConfigured =
 if (import.meta.env.DEV && !authConfigured) {
   console.warn('[auth] Sign-in is not configured. See .env.example and restart the dev server.')
 }
+
+/** Media URLs are signed for 4 hours: read them again before that. */
+export const SIGNED_URL_REFRESH_MS = 3 * 60 * 60 * 1000

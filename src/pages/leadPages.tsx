@@ -39,6 +39,18 @@ export const loadDesk = shared(() => import('./Desk'))
 export const loadCatalogue = shared(() => import('./Catalogue'))
 export const loadCatalogueCase = shared(() => import('./CatalogueCase'))
 
+/** The sign-in side of the app, Auth0 included: its own chunk, which the anonymous screens never fetch. */
+export const loadAuthLayout = shared(() => import('../auth/AuthLayout'))
+export const loadSignIn = shared(() => import('./SignIn'))
+export const loadCallback = shared(() => import('./Callback'))
+export const loadSession = shared(() => import('../auth/Session').then((m) => ({ default: m.Session })))
+
+/** Fetched before the first render of a sign-in or Lead URL, so it opens without a loading screen of its own. */
+export function preloadAuth(pathname: string) {
+  if (/^\/(display|detective|join)(\/|$)/.test(pathname)) return Promise.resolve()
+  return Promise.all([loadAuthLayout(), loadSignIn(), loadCallback(), loadSession()])
+}
+
 /**
  * The page module a Lead path renders: the case list on `/lead`, the catalogue on `/lead/catalogo`, a case page on
  * `/lead/catalogo/:catalogueCaseId` and the desk on `/lead/:investigationId`.

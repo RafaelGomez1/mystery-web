@@ -51,7 +51,7 @@ describe('reactionFor', () => {
   it('never reacts to a replayed event', () => {
     expect(reactionFor({ type: 'stage.solutionRevealed', replayed: true }, 0, idle)).toBeNull()
   })
-  it('waits while someone used the controller in the last 10 seconds', () => {
+  it('waits while someone used the controller in the last 4 seconds', () => {
     const now = 100_000
     expect(reactionFor({ type: 'stage.unlocked', replayed: false }, now, now - INPUT_GRACE_MS + 1)).toBeNull()
     expect(reactionFor({ type: 'stage.unlocked', replayed: false }, now, now - INPUT_GRACE_MS)).toEqual({ view: 'evidences', moment: 'unlock' })

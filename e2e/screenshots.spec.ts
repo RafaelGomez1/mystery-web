@@ -182,7 +182,7 @@ for (const scheme of SCHEMES) {
           await app.goto('/join')
           await app.getByLabel('Código del pase').fill(INVITE_CODE)
           await app.getByRole('button', { name: 'Entrar' }).click()
-          await expect(app.getByText('Tu nombre en clave:')).toBeVisible()
+          await expect(app.getByText('Tu nombre en clave:', { exact: true })).toBeVisible()
           // Let Central's teletype print the order and fly the codename in, so the capture is the resting welcome.
           await expect(app.locator('.teletype')).toHaveCount(0, { timeout: 10_000 })
           await shoot(app, 'detective-welcome')

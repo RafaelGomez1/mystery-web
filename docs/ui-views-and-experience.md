@@ -250,7 +250,7 @@ The default and primary view is a classic investigation board.
 A switchable view of the current stage's evidences (section 3.2), not an interrupt. The controller switches between
 Board and Evidences (d-pad left/right, `1`/`2`, click or touch) and the Display returns to the Board after 60 s idle
 (paused while an evidence is open). A new stage or evidence shows the Evidences view for about 6 s; no switch happens
-on replayed events or within 10 s of controller input.
+on replayed events or within 4 s of controller input.
 
 ### 7.3 Members count
 

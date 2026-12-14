@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Evidence } from '../api/client'
+import { SIGNED_URL_REFRESH_MS } from '../config'
 import { errorMessage } from '../i18n'
 import type { SeatRole } from '../seat/seatStore'
 import { IconButton } from './IconButton'
@@ -161,6 +162,11 @@ export function EvidenceGallery({
   const evidences = useQuery({
     queryKey: ['evidences', investigationId],
     queryFn: () => api.searchEvidences(role, investigationId),
+    // Every read signs the URLs again, so a refetch downloads every document again. Keep the list while the URLs are
+    // good (they last 4 hours); a new stage invalidates it.
+    staleTime: SIGNED_URL_REFRESH_MS,
+    gcTime: SIGNED_URL_REFRESH_MS,
+    refetchInterval: SIGNED_URL_REFRESH_MS,
   })
   const [open, setOpen] = useState<Evidence>()
   const [broken, setBroken] = useState<Set<string>>(new Set())
