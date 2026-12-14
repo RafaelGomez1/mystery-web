@@ -1,16 +1,15 @@
 import { useEffect } from 'react'
+import { standardKey } from './remoteKeys'
 
 /**
  * The TV remote, for the whole Display (docs/tv-remote.md): arrows move focus to what is on screen in that
- * direction, and the TV's own Back keys count as Escape. A component handles an arrow itself only when it does
+ * direction, and keys a TV names its own way (Back, arrows, digits) count as the standard ones. A component handles an arrow itself only when it does
  * something else than move (the view tabs), and says so with `preventDefault`.
  */
 export type Direction = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'
 type Box = { left: number; top: number; right: number; bottom: number }
 
 const DIRECTIONS = new Set<string>(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
-/** LG webOS and Samsung Tizen report Back only as a key code. */
-const TV_BACK_CODES = new Set([461, 10009])
 const SCOPES = 'dialog[open], [aria-modal="true"], [data-remote-scope]'
 const CONTROLS = 'button, a[href], input, select, textarea, [tabindex]'
 /** Sideways drift costs more than distance ahead: an arrow should feel straight. */
@@ -133,22 +132,23 @@ function move(event: KeyboardEvent) {
 }
 
 /**
- * A TV's own Back key becomes what Escape does here: close the dialog, or whatever else listens. When nothing
- * takes it, it is left alone, so Back at the top level still leaves the app.
+ * A key a TV reports its own way is dispatched again under its standard name, for every listener to understand;
+ * Back also closes the open dialog. When nothing takes the copy, the original is left alone, so Back at the top
+ * level still leaves the app.
  */
-function translateBack(event: KeyboardEvent) {
+function translate(event: KeyboardEvent) {
+  const standard = standardKey(event)
   const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')
-  const tvBack = event.key === 'GoBack' || event.key === 'BrowserBack' || TV_BACK_CODES.has(event.keyCode)
-  if (dialog && (tvBack || event.key === 'Backspace')) {
+  if (dialog && (standard === 'Escape' || event.key === 'Backspace')) {
     event.preventDefault()
     event.stopImmediatePropagation()
     dialog.close()
     return
   }
-  if (!tvBack) return
+  if (!standard) return
   event.stopImmediatePropagation()
-  const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
-  if (!(event.target ?? window).dispatchEvent(escape)) event.preventDefault()
+  const copy = new KeyboardEvent('keydown', { key: standard, bubbles: true, cancelable: true })
+  if (!(event.target ?? window).dispatchEvent(copy)) event.preventDefault()
 }
 
 export function useRemote() {
@@ -171,12 +171,12 @@ export function useRemote() {
     })
     watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] })
     window.addEventListener('focusin', onFocus)
-    window.addEventListener('keydown', translateBack, true)
+    window.addEventListener('keydown', translate, true)
     window.addEventListener('keydown', onArrow)
     return () => {
       watch.disconnect()
       window.removeEventListener('focusin', onFocus)
-      window.removeEventListener('keydown', translateBack, true)
+      window.removeEventListener('keydown', translate, true)
       window.removeEventListener('keydown', onArrow)
     }
   }, [])

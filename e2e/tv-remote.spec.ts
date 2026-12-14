@@ -99,4 +99,17 @@ test.describe('display with a TV remote', () => {
     await pressTvBack(app)
     await expect(app.getByRole('tab', { selected: true })).toBeFocused()
   })
+
+  test('a TV that names its keys its own way: arrows and number keys still work', async ({ app }) => {
+    await app.goto('/display/join?keys')
+    await expect(app.getByRole('heading', { name: 'Conectar el tablero' })).toBeVisible()
+    const press = (keyCode: number) =>
+      app.evaluate((code) => void document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Unidentified', keyCode: code, bubbles: true, cancelable: true })), keyCode)
+    await press(53)
+    await press(55)
+    await expect(app.getByRole('textbox')).toHaveValue('57')
+    await press(40)
+    await expect(app.getByRole('textbox')).not.toBeFocused()
+    await expect(app.getByText(/keyCode=40/)).toBeVisible()
+  })
 })

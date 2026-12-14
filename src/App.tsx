@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { LeadLayout } from './components/LeadLayout'
 import { StatusPanel } from './components/StatusPanel'
@@ -35,6 +35,9 @@ const DetectiveLive = lazy(() => import('./detective/DetectiveLive'))
 // Admin catalogue workshop: dev builds only. `import.meta.env.DEV` is a build-time constant, so a production
 // bundle drops both this line and the route below.
 const AdminCatalogue = import.meta.env.DEV ? lazy(() => import('./admin/AdminCatalogue')) : null
+// `?keys` on any address shows what a TV's remote sends. Read once, so it survives the way into the wall.
+const KeyProbe = lazy(() => import('./display/KeyProbe'))
+const probing = () => new URLSearchParams(window.location.search).has('keys')
 
 /** What a route is opening, for its loading title. */
 function opening(pathname: string) {
@@ -59,9 +62,15 @@ const queryClient = new QueryClient({
 })
 
 export default function App() {
+  const [probe] = useState(probing)
   return (
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
+        {probe ? (
+          <Suspense fallback={null}>
+            <KeyProbe />
+          </Suspense>
+        ) : null}
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<Navigate to="/signin" replace />} />

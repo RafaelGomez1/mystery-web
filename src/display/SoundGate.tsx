@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { standardKey } from './remoteKeys'
 import { sound } from './sound'
 
 const NAVIGATION_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Shift', 'Control', 'Alt', 'Meta'])
@@ -26,6 +27,8 @@ export function SoundGate({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     primary.current?.focus()
     const onKey = (event: KeyboardEvent) => {
+      // A key under a TV's own name is dispatched again under the standard one: answer that one.
+      if (standardKey(event)) return
       if (NAVIGATION_KEYS.has(event.key) || event.metaKey || event.ctrlKey || event.altKey) return
       // Back leaves the question without turning anything on.
       if (event.key === 'Escape' || event.key === 'Backspace') {

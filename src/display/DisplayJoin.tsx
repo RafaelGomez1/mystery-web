@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { api, ApiError } from '../api/client'
@@ -74,6 +74,20 @@ export default function DisplayJoin() {
     if (join.isError) join.reset()
     if (digits.length === CODE_LENGTH) submit(digits)
   }
+
+  // The remote's number keys type wherever the focus is: a TV may send them without putting text in the input.
+  const typeDigit = useEffectEvent((event: KeyboardEvent) => {
+    if (!/^\d$/.test(event.key) || event.metaKey || event.ctrlKey || event.altKey) return
+    event.preventDefault()
+    const field = input.current
+    const selected = event.target === field && field ? field.selectionStart !== field.selectionEnd : false
+    change(selected ? code.slice(0, field!.selectionStart!) + event.key + code.slice(field!.selectionEnd!) : code + event.key)
+  })
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => typeDigit(event)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
