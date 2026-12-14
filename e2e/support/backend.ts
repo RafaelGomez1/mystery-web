@@ -52,7 +52,7 @@ export class FakeBackend {
   calls: { method: string; path: string; body?: unknown; auth?: string; seat?: string }[] = []
   /** Hint for the display seat cookie: seat routes need a registered member. */
   seats = new Set<string>()
-  /** Catalogue cases bought in this test (POST /v1/api/cases), added to the archive. */
+  /** Catalogue cases bought in this test (POST …/catalogue/cases/{id}/purchase), added to the archive. */
   bought: string[] = []
 
   private page: Page
@@ -145,9 +145,10 @@ export class FakeBackend {
       const item = CATALOGUE.find((c) => c.id === detail[1])
       return item ? this.json(route, item) : err(404, 'CATALOGUE_CASE_NOT_FOUND')
     }
-    if (method === 'POST' && path === '/v1/api/cases') {
-      const ref = (body as { caseReference: string }).caseReference
-      if (!CATALOGUE.some((c) => c.caseReference === ref)) return err(404, 'CATALOGUE_CASE_NOT_FOUND')
+    const purchase = method === 'POST' && path.match(/^\/v1\/api\/catalogue\/cases\/([^/]+)\/purchase$/)
+    if (purchase) {
+      const ref = CATALOGUE.find((c) => c.id === purchase[1])?.caseReference
+      if (!ref) return err(404, 'CATALOGUE_CASE_NOT_FOUND')
       const already = ref === 'c1' || ref === 'c2' || this.bought.includes(ref)
       if (!already) this.bought.push(ref)
       return this.json(route, { id: `case-${ref}` }, already ? 200 : 201)

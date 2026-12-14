@@ -269,11 +269,11 @@
 /* ---------- from 760px: a dialog over the dimmed desk ---------- */
 @media (min-width: 760px) {
   .brief { width: min(calc(100% - 2 * var(--s-5)), 52rem); height: min(48rem, calc(100dvh - 2 * var(--s-5))); margin: auto; border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: var(--shadow-lift); }
-  /* the step bar stands on the true centre at half the dialog's width; the ends stay put. The ends never shrink below
-     their content: with a long name the bar gives way to the right rather than running over it. */
-  .brief__top { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 26rem) minmax(max-content, 1fr); align-items: center; column-gap: var(--s-5); padding: var(--s-3) var(--s-6); }
+  /* name | step bar | skip or close. The bar takes the space between the ends (up to 26rem, centred in it) and never
+     runs under the name: a longer name, or another language, just makes the bar shorter. */
+  .brief__top { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; column-gap: var(--s-5); padding: var(--s-3) var(--s-6); }
   .brief__name { display: inline; grid-column: 1; justify-self: start; }
-  .brief__rail { grid-column: 2; }
+  .brief__rail { grid-column: 2; justify-self: center; width: 100%; max-width: 26rem; }
   .brief__rail i { height: 8px; }
   .brief__skip, .brief__close { grid-column: 3; justify-self: end; }
   /* even padding keeps the bar centred; the close button still reaches the corner */
@@ -288,11 +288,14 @@
   /* the setup and the suspects sit on the right; on a phone they come first, in reach */
   .brief__cols > .brief__setup, .brief__cols > .lineup-wrap { order: 2; }
 
-  .seats { grid-template-columns: 1fr 1.35fr 1fr; gap: var(--s-5); margin-top: var(--s-6); align-items: end; }
+  /* the seats share rows (drawing, name, tag, job), so the drawings stand on one floor and each line of text starts
+     level across the three, however long each job runs */
+  .seats { grid-template-columns: 1fr 1.35fr 1fr; grid-template-rows: auto auto auto 1fr; column-gap: var(--s-5); row-gap: 0; margin-top: var(--s-6); }
   .seat:not(:last-child)::before { display: none; }
-  .seats::before { content: ''; position: absolute; left: 12%; right: 12%; top: 3.6rem; border-top: 2px dashed var(--c-rule); }
-  .seat { display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .seat__art { width: auto; height: 7.5rem; max-height: none; padding: 0 var(--s-2); }
+  /* the wire runs through the middle of the drawings (7.5rem tall, top of the grid) */
+  .seats::before { content: ''; position: absolute; left: 12%; right: 12%; top: 3.75rem; border-top: 2px dashed var(--c-rule); }
+  .seat { grid-row: span 4; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; justify-items: center; align-items: start; text-align: center; }
+  .seat__art { grid-row: auto; align-self: end; width: auto; height: 7.5rem; max-height: none; padding: 0 var(--s-2); }
   .seat__who { margin-top: var(--s-3); font-size: 1.75rem; }
   .seat__job { max-width: 24ch; }
 

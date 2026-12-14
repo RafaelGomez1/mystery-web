@@ -85,7 +85,7 @@ function sameImage(a: string, b: string): boolean {
 }
 
 /** The page of one case: what it is, whether it fits the group, and buying it (or opening it once it is yours). */
-function Ficha({ item, owned }: { item: FichaItem; owned?: CaseSummary }) {
+function Ficha({ catalogueCaseId, item, owned }: { catalogueCaseId: string; item: FichaItem; owned?: CaseSummary }) {
   const { t, i18n } = useTranslation()
   const { getTokens } = useLeadAuth()
   const queryClient = useQueryClient()
@@ -101,7 +101,7 @@ function Ficha({ item, owned }: { item: FichaItem; owned?: CaseSummary }) {
   const [cover, setCover] = useState(item.coverUrl)
   if (item.coverUrl !== cover && !sameImage(item.coverUrl, cover)) setCover(item.coverUrl)
   const buy = useMutation({
-    mutationFn: async () => api.createCase((await getTokens()).accessToken, reference),
+    mutationFn: async () => api.purchaseCatalogueCase((await getTokens()).accessToken, catalogueCaseId),
     // Stay "Comprando…" until Mis casos has the copy, so the page can show its purchase date and open it.
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['cases'] })
@@ -302,7 +302,7 @@ export default function CatalogueCase() {
   return (
     <CaseRoom>
       <AppHeader tabBar={false} />
-      <Ficha key={catalogueCaseId} item={item} owned={owned} />
+      <Ficha key={catalogueCaseId} catalogueCaseId={catalogueCaseId} item={item} owned={owned} />
     </CaseRoom>
   )
 }

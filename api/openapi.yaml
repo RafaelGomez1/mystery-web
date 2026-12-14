@@ -9,9 +9,6 @@ tags:
   - name: RegisterUser
     x-displayName: Register the user
     description: Register the signed-in user, or return the already registered one.
-  - name: CreateCase
-    x-displayName: Create a case
-    description: Give the signed-in user a copy of a live catalogue case, or return the copy the user already has.
   - name: SearchCases
     x-displayName: List cases
     description: List the cases of the signed-in user.
@@ -24,6 +21,9 @@ tags:
   - name: PublishCatalogueCase
     x-displayName: Publish a catalogue case
     description: Make a draft catalogue case live so users can get a copy.
+  - name: PurchaseCatalogueCase
+    x-displayName: Purchase a catalogue case
+    description: Give the signed-in user their own copy of a live catalogue case.
   - name: DeleteCatalogueCase
     x-displayName: Delete a catalogue case
     description: Soft delete a catalogue case; the copies users already have are kept.
@@ -114,13 +114,13 @@ x-tagGroups:
       - RegisterUser
   - name: Cases
     tags:
-      - CreateCase
       - SearchCases
       - SearchCharacters
   - name: Catalogue
     tags:
       - CreateCatalogueCase
       - PublishCatalogueCase
+      - PurchaseCatalogueCase
       - DeleteCatalogueCase
       - SearchCatalogueCases
       - FindCatalogueCase
@@ -492,6 +492,76 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /v1/api/catalogue/cases/{catalogueCaseId}/purchase:
+    post:
+      tags:
+        - PurchaseCatalogueCase
+      operationId: purchaseCatalogueCase
+      summary: Purchase a catalogue case for the signed-in user.
+      description: >
+        Gives the user identified by the access token their own copy of the live catalogue case. The copy holds the
+        title, stages, characters and phone events of the catalogue case as they are now. No payment is taken. A first
+        purchase answers `201`. When the user already has that case, nothing changes and the existing case id is
+        returned with `200`, even if the catalogue case has been deleted since. Otherwise a case that is a draft,
+        deleted or unknown is `404`.
+      x-required-scopes:
+        - catalogue:purchase
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: catalogueCaseId
+          in: path
+          required: true
+          description: Identifier of the catalogue case. Validated by the domain.
+          schema:
+            type: string
+      responses:
+        '201':
+          description: The case was purchased.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CasePurchasedResponse'
+        '200':
+          description: The user already has that case; its id is returned and nothing changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CasePurchasedResponse'
+        '400':
+          description: >
+            `INVALID_CATALOGUE_CASE_ID` or `INVALID_USER_ID` (`CaseErrorResponse`) when a value is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseErrorResponse'
+        '401':
+          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No live catalogue case has that id (`CATALOGUE_CASE_NOT_FOUND`, `CaseErrorResponse`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseErrorResponse'
+        '500':
+          description: >
+            Unexpected failure (`INTERNAL_SERVER_ERROR`). Two truly simultaneous purchases of the same catalogue case by
+            the same user can also end here: the unique index keeps a single copy and the losing request fails; retrying
+            returns the existing case.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /v1/api/catalogue/cases/{catalogueCaseId}/documents:
     post:
       tags:
@@ -633,82 +703,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
   /v1/api/cases:
-    post:
-      tags:
-        - CreateCase
-      operationId: createCase
-      summary: Give the signed-in user a copy of a catalogue case.
-      description: >
-        Creates the copy of the live catalogue case named by `caseReference` for the user identified by the access
-        token, which becomes its owner. The copy holds the title, stages, characters and phone events of the catalogue
-        case as they are now. When the user already has a copy of that case, nothing is created and the existing case
-        id is returned with `200`. A first call answers `201`. A case that is a draft, deleted or unknown is `404`.
-      x-required-scopes:
-        - cases:create
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateCaseRequest'
-      responses:
-        '201':
-          description: The case was created.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CaseCreatedResponse'
-        '200':
-          description: The user already has a copy of that catalogue case; its id is returned and nothing changed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CaseCreatedResponse'
-        '400':
-          description: >
-            Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or `caseReference` is missing;
-            `INVALID_CASE_REFERENCE` or `INVALID_USER_ID` (`CaseErrorResponse`) when a value is not valid.
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/ErrorResponse'
-                  - $ref: '#/components/schemas/CaseErrorResponse'
-        '401':
-          description: The access token is missing, expired or not accepted (`UNAUTHORIZED`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: The access token does not carry the scope the operation requires (`FORBIDDEN`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: No live catalogue case has that reference (`CATALOGUE_CASE_NOT_FOUND`, `CaseErrorResponse`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CaseErrorResponse'
-        '415':
-          description: The request is not `application/json` (`INVALID_REQUEST`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: >
-            Unexpected failure (`INTERNAL_SERVER_ERROR`). Two truly simultaneous creates of the same catalogue case for the
-            same user can also end here: the unique index keeps a single copy and the losing request fails; retrying
-            returns the existing case.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
     get:
       tags:
         - SearchCases
@@ -2582,7 +2576,7 @@ components:
       enum:
         - INVALID_USER_ID
         - INVALID_CASE_ID
-        - INVALID_CASE_REFERENCE
+        - INVALID_CATALOGUE_CASE_ID
         - INVALID_CASE_CONTENT
         - CASE_NOT_FOUND
         - CATALOGUE_CASE_NOT_FOUND
@@ -2667,7 +2661,7 @@ components:
         error:
           type: string
           description: Short, stable, client-safe message.
-    CaseCreatedResponse:
+    CasePurchasedResponse:
       type: object
       required:
         - id
@@ -2687,7 +2681,7 @@ components:
           description: Identifier of the catalogue case, used by the catalogue operations.
         caseReference:
           type: string
-          description: Public id of the case (8 characters, `A-Z` and `0-9`), the one users send to get a copy.
+          description: Public id of the case (8 characters, `A-Z` and `0-9`), the one shown to users.
     CatalogueCaseSummaryResponse:
       type: object
       required:
@@ -2857,14 +2851,6 @@ components:
         imageUrl:
           type: string
           description: Signed URL of the portrait. It expires after 4 hours.
-    CreateCaseRequest:
-      type: object
-      required:
-        - caseReference
-      properties:
-        caseReference:
-          type: string
-          description: Public id of the live catalogue case to get a copy of (8 characters, `A-Z` and `0-9`). Validated by the domain.
     CreateCatalogueCaseRequest:
       type: object
       required:

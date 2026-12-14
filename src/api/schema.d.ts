@@ -92,6 +92,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/api/catalogue/cases/{catalogueCaseId}/purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Purchase a catalogue case for the signed-in user.
+         * @description Gives the user identified by the access token their own copy of the live catalogue case. The copy holds the title, stages, characters and phone events of the catalogue case as they are now. No payment is taken. A first purchase answers `201`. When the user already has that case, nothing changes and the existing case id is returned with `200`, even if the catalogue case has been deleted since. Otherwise a case that is a draft, deleted or unknown is `404`.
+         */
+        post: operations["purchaseCatalogueCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/api/catalogue/cases/{catalogueCaseId}/documents": {
         parameters: {
             query?: never;
@@ -129,11 +149,7 @@ export interface paths {
          */
         get: operations["searchCases"];
         put?: never;
-        /**
-         * Give the signed-in user a copy of a catalogue case.
-         * @description Creates the copy of the live catalogue case named by `caseReference` for the user identified by the access token, which becomes its owner. The copy holds the title, stages, characters and phone events of the catalogue case as they are now. When the user already has a copy of that case, nothing is created and the existing case id is returned with `200`. A first call answers `201`. A case that is a draft, deleted or unknown is `404`.
-         */
-        post: operations["createCase"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -634,7 +650,7 @@ export interface components {
          * @description Stable codes for case failures, one per business failure of the model.
          * @enum {string}
          */
-        CaseErrorCode: "INVALID_USER_ID" | "INVALID_CASE_ID" | "INVALID_CASE_REFERENCE" | "INVALID_CASE_CONTENT" | "CASE_NOT_FOUND" | "CATALOGUE_CASE_NOT_FOUND";
+        CaseErrorCode: "INVALID_USER_ID" | "INVALID_CASE_ID" | "INVALID_CATALOGUE_CASE_ID" | "INVALID_CASE_CONTENT" | "CASE_NOT_FOUND" | "CATALOGUE_CASE_NOT_FOUND";
         CaseErrorResponse: {
             /** Format: date-time */
             timestamp: string;
@@ -666,7 +682,7 @@ export interface components {
             /** @description Short, stable, client-safe message. */
             error: string;
         };
-        CaseCreatedResponse: {
+        CasePurchasedResponse: {
             /** Format: uuid */
             id: string;
         };
@@ -676,7 +692,7 @@ export interface components {
              * @description Identifier of the catalogue case, used by the catalogue operations.
              */
             id: string;
-            /** @description Public id of the case (8 characters, `A-Z` and `0-9`), the one users send to get a copy. */
+            /** @description Public id of the case (8 characters, `A-Z` and `0-9`), the one shown to users. */
             caseReference: string;
         };
         CatalogueCaseSummaryResponse: {
@@ -775,10 +791,6 @@ export interface components {
             name: string;
             /** @description Signed URL of the portrait. It expires after 4 hours. */
             imageUrl: string;
-        };
-        CreateCaseRequest: {
-            /** @description Public id of the live catalogue case to get a copy of (8 characters, `A-Z` and `0-9`). Validated by the domain. */
-            caseReference: string;
         };
         CreateCatalogueCaseRequest: {
             title: string;
@@ -1813,6 +1825,83 @@ export interface operations {
             };
         };
     };
+    purchaseCatalogueCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier of the catalogue case. Validated by the domain. */
+                catalogueCaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user already has that case; its id is returned and nothing changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CasePurchasedResponse"];
+                };
+            };
+            /** @description The case was purchased. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CasePurchasedResponse"];
+                };
+            };
+            /** @description `INVALID_CATALOGUE_CASE_ID` or `INVALID_USER_ID` (`CaseErrorResponse`) when a value is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseErrorResponse"];
+                };
+            };
+            /** @description The access token is missing, expired or not accepted (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No live catalogue case has that id (`CATALOGUE_CASE_NOT_FOUND`, `CaseErrorResponse`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). Two truly simultaneous purchases of the same catalogue case by the same user can also end here: the unique index keeps a single copy and the losing request fails; retrying returns the existing case. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     storeDocument: {
         parameters: {
             query: {
@@ -1993,93 +2082,6 @@ export interface operations {
                 };
             };
             /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    createCase: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateCaseRequest"];
-            };
-        };
-        responses: {
-            /** @description The user already has a copy of that catalogue case; its id is returned and nothing changed. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseCreatedResponse"];
-                };
-            };
-            /** @description The case was created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseCreatedResponse"];
-                };
-            };
-            /** @description Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when the body is malformed or `caseReference` is missing; `INVALID_CASE_REFERENCE` or `INVALID_USER_ID` (`CaseErrorResponse`) when a value is not valid. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["CaseErrorResponse"];
-                };
-            };
-            /** @description The access token is missing, expired or not accepted (`UNAUTHORIZED`). */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description No live catalogue case has that reference (`CATALOGUE_CASE_NOT_FOUND`, `CaseErrorResponse`). */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseErrorResponse"];
-                };
-            };
-            /** @description The request is not `application/json` (`INVALID_REQUEST`). */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). Two truly simultaneous creates of the same catalogue case for the same user can also end here: the unique index keeps a single copy and the losing request fails; retrying returns the existing case. */
             500: {
                 headers: {
                     [name: string]: unknown;
