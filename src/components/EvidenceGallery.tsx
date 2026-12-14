@@ -54,7 +54,8 @@ function EvidenceViewer({ evidence, onClose }: { evidence?: Evidence; onClose: (
         </div>
         <IconButton icon={IconClose} variant="primary" label={t('common.close')} onClick={onClose} />
       </div>
-      <div className="viewer__stage">
+      {/* Focusable so arrows can pan a zoomed document. */}
+      <div className="viewer__stage" tabIndex={0} role="group" aria-label={evidence?.name}>
         {evidence && (
           <img
             className="viewer__img"

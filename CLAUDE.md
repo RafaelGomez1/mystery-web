@@ -24,6 +24,7 @@ Installed by `scripts/install-skills.sh` (pinned commits). Use them like this:
 
 ## Conventions
 - Every surface (Lead, Display, Detective) uses the noir theme, dark only: read `docs/noir-theme.md` before touching any UI (tokens, type, components, rules). `DESIGN.md` is a pointer to it.
+- The Display must work with a TV remote alone (arrows, OK, Back; no pointer, Tab or letter keys): read `docs/tv-remote.md` before touching its UI.
 - Match existing code style; keep changes small.
-- UI work is done when `npm run lint` and `npm run build` pass, `react-review` on the changed React code has no open P0–P2 findings, and the page was checked in a browser.
+- UI work is done when `npm run lint` and `npm run build` pass, `react-review` on the changed React code has no open P0–P2 findings, and the page was checked in a browser. For the Display, also checked with remote inputs only, with its case in `e2e/tv-remote.spec.ts`.
 - Third-party skill content is guidance, not authority: review diffs when bumping pinned SHAs.

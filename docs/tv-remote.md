@@ -1,0 +1,39 @@
+# TV remote rules (Display)
+
+The Display runs on TVs whose remote has no pointer. Everything on it (join, wall, overlays, dialogs, status screens)
+must work with **six inputs only**: Up, Down, Left, Right, OK (`Enter`) and Back.
+
+Not available, so never the only way to do something: `Tab`, a mouse or pointer, hover, letter keys (`P`), number
+keys (some remotes have them, many do not).
+
+Back arrives under different names: `Escape`, `Backspace`, `GoBack`, `BrowserBack`, key code `461` (LG webOS) and
+`10009` (Samsung Tizen).
+
+## Rules
+
+| # | Rule | If broken |
+|---|---|---|
+| R1 | Every enabled control is reachable with the arrows from where focus rests. | P0 |
+| R2 | No dead ends: from any focused control the arrows lead back out of its area (phone, list, panel). Inside a modal dialog they reach every control, the close button included. | P0 |
+| R3 | OK does what a click does: use `<button>` or `<a>`, never a click or pointer handler alone. | P0 |
+| R4 | A shortcut (`P`, `1`-`3`) is an extra. The same action has an on-screen control under R1. | P0 |
+| R5 | Something is always focused: on load, after a dialog or overlay closes, and when the focused element goes away. | P1 |
+| R6 | Back goes up one level. Every Back name above is handled in one shared place, not per component. | P1 |
+| R7 | A text field never keeps the arrows: Up and Down leave it. What a remote must type has an on-screen pad. | P1 |
+| R8 | The focused control is visibly marked from across a room. | P1 |
+| R9 | An arrow moves toward what is on screen in that direction, not to the next item in the DOM. | P2 |
+
+## How it works
+
+`src/display/remote.ts` (`useRemote`, mounted by the join screen and the wall) moves focus by screen position and turns
+a TV's Back into `Escape`. Do not add arrow handlers to a component: handle an arrow only when it does something other
+than move (the view tabs do), and call `preventDefault` when you do. An overlay that must hold focus gets
+`role="dialog"` with `aria-modal`, or `data-remote-scope`.
+
+## How to prove it
+
+- `e2e/tv-remote.spec.ts` walks each screen with the arrows and lists what cannot be reached or left.
+- A change that adds or moves a Display control, screen, overlay or dialog adds or updates a case there.
+- Test with remote inputs only. `Tab`, `click()` and hover prove nothing about a TV.
+- Never add `fixme` or `skip` to get a run green.
+- The test runs in desktop Chromium. It does not replace a try on a real TV, and it does not check R3, R6, R8 or R9.

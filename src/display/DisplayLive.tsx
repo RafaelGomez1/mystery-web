@@ -19,6 +19,7 @@ import { Desk } from './Desk'
 import { buildColumns, homeView, viewsFor, type ViewId } from './displayModel'
 import { FinaleMoment } from './FinaleMoment'
 import { PhoneDevice } from './PhoneDevice'
+import { useRemote } from './remote'
 import { SoundGate } from './SoundGate'
 import { cueFor, sound } from './sound'
 import { StageBand } from './StageBand'
@@ -32,9 +33,13 @@ import { ViewNav } from './ViewNav'
 /** A phone event never gets ahead of the stage change it follows, but never waits longer than this for it. */
 export const STAGE_SETTLE_MS = 1500
 
+/** The dead-end panels have one way on: a remote starts on it. */
+const focusOnMount = (el: HTMLElement | null) => el?.focus()
+
 export default function DisplayLive() {
   const { t } = useTranslation()
   useWallRoot()
+  useRemote()
   const { investigationId = '' } = useParams()
   const seat = seatStore.get(investigationId, 'DISPLAY')
   const hasSeat = seat?.role === 'DISPLAY'
@@ -198,7 +203,7 @@ export default function DisplayLive() {
   if (!hasSeat) return <Navigate to="/display/join" replace />
 
   const again = (
-    <Link className="btn btn--primary" to="/display/join" onClick={() => seatStore.remove(investigationId, 'DISPLAY')}>
+    <Link ref={focusOnMount} className="btn btn--primary" to="/display/join" onClick={() => seatStore.remove(investigationId, 'DISPLAY')}>
       {t('display.gone.again')}
     </Link>
   )

@@ -593,7 +593,7 @@ describe('PhoneDevice: a live call', () => {
 })
 
 describe('PhoneDevice: remote and keyboard', () => {
-  it('P brings focus to the phone and arrows walk the controls', async () => {
+  it('P brings focus to the phone, and OK unlocks it', async () => {
     serve([])
     renderRoute(<Harness />)
     await screen.findByRole('button', { name: 'Desbloquear' })
@@ -601,16 +601,21 @@ describe('PhoneDevice: remote and keyboard', () => {
     expect(screen.getByRole('button', { name: 'Desbloquear' })).toHaveFocus()
     await userEvent.keyboard('{Enter}')
     expect(screen.getByRole('button', { name: 'Llamadas' })).toHaveFocus()
-    await userEvent.keyboard('{ArrowRight}')
-    expect(screen.getByRole('button', { name: 'Mensajes' })).toHaveFocus()
-    await userEvent.keyboard('{ArrowDown}')
-    expect(screen.getByRole('button', { name: 'Ir al inicio' })).toHaveFocus()
-    await userEvent.keyboard('{ArrowLeft}')
-    expect(screen.getByRole('button', { name: 'Mensajes' })).toHaveFocus()
-    await userEvent.keyboard('{ArrowUp}')
-    expect(screen.getByRole('button', { name: 'Llamadas' })).toHaveFocus()
-    await userEvent.keyboard('{ArrowLeft}')
-    expect(screen.getByRole('button', { name: 'Ir al inicio' })).toHaveFocus()
+  })
+
+  it('on the wall, Back on the lock screen hands focus back to the view tabs', async () => {
+    serve([])
+    renderRoute(
+      <>
+        <button role="tab" aria-selected="true">
+          Corcho
+        </button>
+        <Harness />
+      </>,
+    )
+    ;(await screen.findByRole('button', { name: 'Desbloquear' })).focus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('tab')).toHaveFocus()
   })
 
   it('ignores P while typing and with modifiers, and other keys do nothing', async () => {

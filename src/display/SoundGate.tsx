@@ -27,6 +27,12 @@ export function SoundGate({ onDone }: { onDone: () => void }) {
     primary.current?.focus()
     const onKey = (event: KeyboardEvent) => {
       if (NAVIGATION_KEYS.has(event.key) || event.metaKey || event.ctrlKey || event.altKey) return
+      // Back leaves the question without turning anything on.
+      if (event.key === 'Escape' || event.key === 'Backspace') {
+        event.preventDefault()
+        done.current()
+        return
+      }
       // Enter or Space on "continue without sound" means exactly that.
       if (event.target instanceof HTMLElement && event.target.dataset.silent && (event.key === 'Enter' || event.key === ' ')) return
       event.preventDefault()

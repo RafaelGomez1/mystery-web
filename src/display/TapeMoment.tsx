@@ -181,7 +181,7 @@ function SolutionMoment({ stage, onDone }: { stage: CurrentStage; onDone: () => 
   }, [onDone])
 
   return (
-    <div ref={root} className="moment moment--solution" role="status" aria-live="polite">
+    <div ref={root} className="moment moment--solution" role="status" aria-live="polite" data-remote-scope>
       <div ref={dim} className="moment__dim" />
       <div className="moment__sol">
         <article ref={sheet} className="moment__sheet" aria-labelledby="moment-solution">

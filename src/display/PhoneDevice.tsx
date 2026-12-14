@@ -367,7 +367,7 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
     if (focusTick > 0) focusFirst()
   }, [focusTick, open, focusFirst])
 
-  // `P` brings the phone into reach of the d-pad.
+  // `P` is a keyboard shortcut to the phone; a remote walks there with the arrows.
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== 'p') return
@@ -393,16 +393,10 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
     }
     if (e.key === 'Escape' || e.key === 'Backspace') {
       handled()
-      back()
-      return
+      // On the wall, Back on the lock screen puts the phone down and returns to the view tabs.
+      if (!compact && screenRef.current.name === 'lock') lieDown()
+      else back()
     }
-    const next = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
-    if (!next) return
-    const items = [...(rootRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? [])]
-    if (items.length === 0) return
-    handled()
-    const index = items.indexOf(document.activeElement as HTMLElement)
-    items[(index + next + items.length) % items.length].focus()
   }
 
   /* ---------- screens ---------- */
@@ -480,7 +474,7 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
   // On the wall the phone lies low in the notebook column and rises while something happens on it.
   const raised = awake || screen.name !== 'lock'
   const inCall = screen.name === 'call' && screen.mode !== 'replay'
-  // Docked on the wall, a tap on the phone picks it up (the remote uses P). A tap on one of the
+  // Docked on the wall, a tap on the phone picks it up (the remote reaches it with the arrows). A tap on one of the
   // lock screen's own buttons keeps its action: opening that screen raises the phone anyway.
   const raiseOnTap = (e: React.MouseEvent) => {
     if (compact || raised || rootRef.current?.contains(document.activeElement)) return

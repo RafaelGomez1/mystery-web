@@ -16,8 +16,11 @@ export function ViewNav({ views = viewsFor(false), view, onSelect, legend }: { v
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     if (event.key === 'ArrowDown') {
+      const entry = document.querySelector<HTMLElement>('.display__panel [data-view-entry], .display__panel button:not([disabled])')
+      // An empty view: the arrow is left to the remote, which finds what else is below.
+      if (!entry) return
       event.preventDefault()
-      document.querySelector<HTMLElement>('.display__panel [data-view-entry], .display__panel button:not([disabled])')?.focus()
+      entry.focus()
       return
     }
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0

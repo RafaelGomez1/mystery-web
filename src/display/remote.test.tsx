@@ -1,0 +1,118 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { nearest, remoteControls, useRemote } from './remote'
+
+const box = (left: number, top: number, width = 100, height = 50) => ({ left, top, right: left + width, bottom: top + height })
+
+describe('nearest', () => {
+  // A 3x2 grid, row by row.
+  const grid = [box(0, 0), box(120, 0), box(240, 0), box(0, 70), box(120, 70), box(240, 70)]
+
+  it('follows screen position in each direction', () => {
+    const rest = (from: number) => grid.filter((_, i) => i !== from)
+    const go = (from: number, direction: Parameters<typeof nearest>[2]) => rest(from)[nearest(grid[from], rest(from), direction)]
+    expect(go(1, 'ArrowRight')).toBe(grid[2])
+    expect(go(1, 'ArrowLeft')).toBe(grid[0])
+    expect(go(1, 'ArrowDown')).toBe(grid[4])
+    expect(go(4, 'ArrowUp')).toBe(grid[1])
+  })
+
+  it('answers -1 when there is nothing that way', () => {
+    expect(nearest(grid[0], grid.slice(1), 'ArrowUp')).toBe(-1)
+  })
+})
+
+function Wall({ onEscape, dialog }: { onEscape?: () => void; dialog?: boolean }) {
+  useRemote()
+  return (
+    <div onKeyDown={(e) => e.key === 'Escape' && onEscape && (e.preventDefault(), onEscape())}>
+      <button role="tab" aria-selected="true">
+        tab
+      </button>
+      <button>izquierda</button>
+      <button>derecha</button>
+      <button disabled>no</button>
+      {dialog && (
+        <dialog open>
+          <button>cerrar</button>
+        </dialog>
+      )}
+    </div>
+  )
+}
+
+/** jsdom has no layout: every control gets a place from its name. */
+function place(places: Record<string, ReturnType<typeof box>>) {
+  vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const at = places[this.textContent ?? ''] ?? box(0, 0)
+    return { ...at, x: at.left, y: at.top, width: at.right - at.left, height: at.bottom - at.top, toJSON: () => at }
+  })
+}
+
+describe('useRemote', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('moves focus with the arrows, and finds it again when it was lost', () => {
+    place({ tab: box(0, 0), izquierda: box(0, 100), derecha: box(200, 100) })
+    render(<Wall />)
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' })
+    expect(screen.getByRole('tab')).toHaveFocus()
+    fireEvent.keyDown(screen.getByRole('tab'), { key: 'ArrowDown' })
+    expect(screen.getByText('izquierda')).toHaveFocus()
+    fireEvent.keyDown(screen.getByText('izquierda'), { key: 'ArrowRight' })
+    expect(screen.getByText('derecha')).toHaveFocus()
+    fireEvent.keyDown(screen.getByText('derecha'), { key: 'ArrowRight' })
+    expect(screen.getByText('derecha')).toHaveFocus()
+  })
+
+  it('hands focus on when the focused control switches itself off or goes away', async () => {
+    place({})
+    render(<Wall />)
+    const off = screen.getByText('derecha') as HTMLButtonElement
+    off.focus()
+    off.disabled = true
+    await vi.waitFor(() => expect(screen.getByRole('tab')).toHaveFocus())
+    const gone = screen.getByText('izquierda')
+    gone.focus()
+    gone.remove()
+    await vi.waitFor(() => expect(screen.getByRole('tab')).toHaveFocus())
+  })
+
+  it('leaves the arrows to a scroll box with more to read', () => {
+    place({ tab: box(0, 0), izquierda: box(0, 100) })
+    render(<Wall />)
+    const scroller = screen.getByRole('tab')
+    scroller.style.overflowY = 'auto'
+    Object.defineProperty(scroller, 'scrollHeight', { value: 500 })
+    Object.defineProperty(scroller, 'clientHeight', { value: 100 })
+    scroller.focus()
+    expect(fireEvent.keyDown(scroller, { key: 'ArrowDown' })).toBe(true)
+    expect(scroller).toHaveFocus()
+  })
+
+  it('stays inside an open dialog', () => {
+    place({})
+    render(<Wall dialog />)
+    expect(remoteControls()).toEqual([screen.getByText('cerrar')])
+  })
+
+  it('turns a TV Back key into Escape, and closes an open dialog with it', () => {
+    const onEscape = vi.fn()
+    const { unmount } = render(<Wall onEscape={onEscape} />)
+    expect(fireEvent.keyDown(screen.getByText('derecha'), { key: 'GoBack' })).toBe(false)
+    fireEvent.keyDown(screen.getByText('derecha'), { key: 'Unidentified', keyCode: 461 })
+    expect(onEscape).toHaveBeenCalledTimes(2)
+    unmount()
+    render(<Wall dialog />)
+    const close = vi.fn()
+    document.querySelector('dialog')!.close = close
+    fireEvent.keyDown(screen.getByText('cerrar'), { key: 'BrowserBack' })
+    expect(close).toHaveBeenCalled()
+  })
+
+  it('leaves Back alone when nothing takes it', () => {
+    render(<Wall />)
+    expect(fireEvent.keyDown(screen.getByText('derecha'), { key: 'GoBack' })).toBe(true)
+  })
+})
