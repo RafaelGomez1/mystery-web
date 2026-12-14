@@ -4,8 +4,8 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  // Which commit this build is (Netlify sets COMMIT_REF): the `?keys` readout shows it, to tell a stale deploy apart.
-  define: { __COMMIT__: JSON.stringify(process.env.COMMIT_REF?.slice(0, 7) ?? 'local') },
+  // Which commit this build is (Cloudflare sets WORKERS_CI_COMMIT_SHA): the `?keys` readout shows it, to tell a stale deploy apart.
+  define: { __COMMIT__: JSON.stringify(process.env.WORKERS_CI_COMMIT_SHA?.slice(0, 7) ?? 'local') },
   devtools: {
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',

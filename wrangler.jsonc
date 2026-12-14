@@ -1,0 +1,10 @@
+// Cloudflare Workers static assets: the app is a static SPA, so there is no Worker script.
+{
+  "name": "kulprits-web",
+  "compatibility_date": "2026-12-14",
+  "assets": {
+    "directory": "./dist/",
+    // Routes such as /callback exist only in the client router, so serve index.html for them.
+    "not_found_handling": "single-page-application"
+  }
+}
