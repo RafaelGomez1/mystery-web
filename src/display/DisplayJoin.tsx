@@ -8,6 +8,7 @@ import { APP_NAME } from '../config'
 import { seatStore } from '../seat/seatStore'
 import '../styles/display.css'
 import { arrival } from './arrival'
+import { useRemote } from './remote'
 import { useWallRoot } from './useWallRoot'
 
 const CODE_LENGTH = 8
@@ -24,6 +25,7 @@ export const GRANTED_MS = 350
 export default function DisplayJoin() {
   const { t } = useTranslation()
   useWallRoot()
+  useRemote()
   const navigate = useNavigate()
   const input = useRef<HTMLInputElement>(null)
   const [code, setCode] = useState('')
@@ -115,7 +117,8 @@ export default function DisplayJoin() {
             id="display-code"
             name="displayCode"
             className="djoin__input"
-            inputMode="numeric"
+            // The pad below is the on-screen keyboard: a TV's own would cover it and take the arrows.
+            inputMode="none"
             autoComplete="off"
             autoFocus
             spellCheck={false}

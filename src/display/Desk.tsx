@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BoardNote } from '../api/client'
 import type { Column } from './displayModel'
@@ -219,21 +219,6 @@ export function Desk({
     wasOpen.current = focusId !== null
   }, [focusId])
 
-  const onKey = (event: KeyboardEvent<HTMLUListElement>) => {
-    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button.dk-polaroid')]
-    const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
-    if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
-    } else if (at >= 0 && ['ArrowRight', 'ArrowDown'].includes(event.key)) {
-      event.preventDefault()
-      buttons[Math.min(buttons.length - 1, at + 1)].focus()
-    } else if (at >= 0 && event.key === 'ArrowLeft') {
-      event.preventDefault()
-      buttons[Math.max(0, at - 1)].focus()
-    }
-  }
-
   return (
     <DeskFxContext value={fx}>
     <div className={`dk-desk${compact ? ' dk-desk--compact' : ''}`}>
@@ -255,7 +240,7 @@ export function Desk({
               <strong>{t('display.board.emptyTitle')}</strong> {t('display.board.emptyText')}
             </p>
           ) : (
-            <ul className="dk-islands" onKeyDown={onKey}>
+            <ul className="dk-islands">
               {shown.map((c, i) => {
                 const spot = placed.get(c.id)
                 if (!spot) return null

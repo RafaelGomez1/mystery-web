@@ -97,32 +97,6 @@ describe('Desk', () => {
     expect(onFocusChange).toHaveBeenLastCalledWith(false)
   })
 
-  it('moves between characters with the arrows and up to the view switch', async () => {
-    render(
-      <>
-        <button role="tab" aria-selected="true">
-          Tablero
-        </button>
-        <Desk {...props()} />
-      </>,
-    )
-    const first = screen.getByRole('button', { name: 'Ver las notas de Elvira' })
-    const second = screen.getByRole('button', { name: 'Ver las notas de Ramón' })
-    first.focus()
-    await userEvent.keyboard('{ArrowRight}')
-    expect(second).toHaveFocus()
-    await userEvent.keyboard('{ArrowRight}')
-    expect(second).toHaveFocus()
-    await userEvent.keyboard('{ArrowLeft}')
-    expect(first).toHaveFocus()
-    await userEvent.keyboard('{ArrowLeft}')
-    expect(first).toHaveFocus()
-    await userEvent.keyboard('{ArrowDown}')
-    expect(second).toHaveFocus()
-    await userEvent.keyboard('{ArrowUp}')
-    expect(screen.getByRole('tab')).toHaveFocus()
-  })
-
   describe('post-it fit', () => {
     const withNote = (text: string) => columns().map((c) => (c.id === 'c2' ? { ...c, notes: [{ id: 'n2', text }] } : c))
     afterEach(() => vi.restoreAllMocks())
