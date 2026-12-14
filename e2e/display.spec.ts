@@ -219,8 +219,9 @@ test.describe('display view navigation', () => {
     await joinDisplay(app)
     await expect(tab(app, 'Corcho')).toBeFocused()
     await expect(app.getByRole('button', { name: 'Ver las notas de Elvira Montes' })).toBeVisible()
+    // Down goes to what is on screen under the tab: the top-left card, not the first one in the data.
     await app.keyboard.press('ArrowDown')
-    await expect(app.getByRole('button', { name: 'Ver las notas de Elvira Montes' })).toBeFocused()
+    await expect(app.getByRole('button', { name: 'Ver las notas de Don Aurelio' })).toBeFocused()
     await app.keyboard.press('ArrowUp')
     await expect(tab(app, 'Corcho')).toBeFocused()
   })

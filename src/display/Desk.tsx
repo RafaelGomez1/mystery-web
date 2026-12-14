@@ -241,7 +241,7 @@ export function Desk({
             </p>
           ) : (
             <ul className="dk-islands">
-              {shown.map((c, i) => {
+              {shown.map((c) => {
                 const spot = placed.get(c.id)
                 if (!spot) return null
                 const notes = new Map(spot.notes.map((n) => [n.id, n]))
@@ -250,7 +250,6 @@ export function Desk({
                     <button
                       type="button"
                       className="polaroid dk-polaroid"
-                      data-view-entry={i === 0 ? '' : undefined}
                       aria-label={t('display.board.open', { name: c.name })}
                       style={
                         {

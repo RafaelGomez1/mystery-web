@@ -49,34 +49,4 @@ describe('ViewNav', () => {
     await userEvent.keyboard('a')
     expect(onSelect).not.toHaveBeenCalled()
   })
-
-  it('moves focus into the panel on ArrowDown', async () => {
-    render(
-      <>
-        <ViewNav view="board" onSelect={() => undefined} legend={false} />
-        <div className="display__panel">
-          <button disabled>no</button>
-          <button>entrar</button>
-        </div>
-      </>,
-    )
-    screen.getByRole('tab', { name: /Corcho/ }).focus()
-    await userEvent.keyboard('{ArrowDown}')
-    expect(screen.getByRole('button', { name: 'entrar' })).toHaveFocus()
-  })
-
-  it('moves down to the view entry the board marks', async () => {
-    render(
-      <>
-        <ViewNav view="board" onSelect={() => undefined} legend={false} />
-        <div className="display__panel">
-          <button data-view-entry>primero</button>
-          <button>otro</button>
-        </div>
-      </>,
-    )
-    screen.getByRole('tab', { name: /Corcho/ }).focus()
-    await userEvent.keyboard('{ArrowDown}')
-    expect(screen.getByRole('button', { name: 'primero' })).toHaveFocus()
-  })
 })

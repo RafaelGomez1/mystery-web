@@ -10,6 +10,30 @@ const NONE = { unreachable: [], trapped: [] }
 /** A TV's Back key: Playwright's keyboard has no name for it, so the page gets the event itself. */
 const pressTvBack = (page: Page) => page.evaluate(() => void document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'GoBack', bubbles: true, cancelable: true })))
 
+const DOCUMENTS = ['Billete validado', 'Cartera de Elvira', 'Registro de llamadas'].map((name, i) => ({
+  id: `e${i + 1}`,
+  name,
+  stageId: 'st1',
+  stageNumber: 1,
+  documentUrl: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="#e8e0d0"/></svg>')}`,
+}))
+
+// A half-loaded wall passes a remote check by having nothing to reach: every case waits for its controls first.
+/** The board is up and the phone is free: it stays hidden while the arrival sheet covers the wall. */
+async function openBoard(app: Page) {
+  await joinDisplay(app)
+  await expect(app.getByRole('button', { name: 'Ver las notas de Elvira Montes' })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Desbloquear' })).toBeVisible()
+}
+
+async function openEvidences(app: Page) {
+  await openBoard(app)
+  await app.keyboard.press('ArrowRight')
+  await expect(app.getByRole('tab', { name: 'Pruebas' })).toBeFocused()
+  await expect(app.getByRole('button', { name: /Registro de llamadas/ })).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Desbloquear' })).toBeHidden()
+}
+
 test.describe('display with a TV remote', () => {
   test.beforeEach(async ({ app }) => {
     test.skip(viewportKind() !== 'tv', 'remote rules apply to the TV viewport')
@@ -29,20 +53,19 @@ test.describe('display with a TV remote', () => {
   })
 
   test('board: the arrows reach cards, sound and phone, and come back', async ({ app }) => {
-    await joinDisplay(app)
+    await openBoard(app)
     expect(await remoteGaps(app)).toEqual(NONE)
   })
 
-  test('evidences: the arrows reach every document and come back', async ({ app }) => {
-    await joinDisplay(app)
-    await app.keyboard.press('ArrowRight')
-    await expect(app.getByRole('tab', { name: 'Pruebas' })).toBeFocused()
+  test('evidences: the arrows reach every document and come back', async ({ app, backend }) => {
+    backend.evidences = DOCUMENTS
+    await openEvidences(app)
     expect(await remoteGaps(app)).toEqual(NONE)
   })
 
-  test('open document: the arrows reach zoom and close', async ({ app }) => {
-    await joinDisplay(app)
-    await app.keyboard.press('ArrowRight')
+  test('open document: the arrows reach zoom and close', async ({ app, backend }) => {
+    backend.evidences = DOCUMENTS
+    await openEvidences(app)
     await app.keyboard.press('ArrowDown')
     await app.keyboard.press('Enter')
     await expect(app.getByRole('dialog')).toBeVisible()
@@ -59,10 +82,16 @@ test.describe('display with a TV remote', () => {
   })
 
   test('phone: the arrows walk to it, OK opens it and Back leaves', async ({ app }) => {
-    await joinDisplay(app)
+    await openBoard(app)
     await app.keyboard.press('ArrowDown')
     const unlock = app.getByRole('button', { name: 'Desbloquear' })
-    for (let i = 0; i < 6 && !(await unlock.evaluate((el) => el === document.activeElement)); i++) await app.keyboard.press('ArrowRight')
+    const focused = () => app.evaluate(() => document.activeElement?.outerHTML)
+    // Right across the cards; where a row ends, Down and carry on.
+    for (let i = 0; i < 10 && !(await unlock.evaluate((el) => el === document.activeElement)); i++) {
+      const before = await focused()
+      await app.keyboard.press('ArrowRight')
+      if ((await focused()) === before) await app.keyboard.press('ArrowDown')
+    }
     await expect(unlock).toBeFocused()
     await app.keyboard.press('Enter')
     await expect(app.getByRole('button', { name: 'Mensajes' })).toBeVisible()

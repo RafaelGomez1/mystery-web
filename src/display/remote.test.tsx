@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nearest, remoteControls, useRemote } from './remote'
 
@@ -39,6 +40,11 @@ function Wall({ onEscape, dialog }: { onEscape?: () => void; dialog?: boolean })
       )}
     </div>
   )
+}
+
+function Wired({ children }: { children: ReactNode }) {
+  useRemote()
+  return children
 }
 
 /** jsdom has no layout: every control gets a place from its name. */
@@ -89,6 +95,51 @@ describe('useRemote', () => {
     scroller.focus()
     expect(fireEvent.keyDown(scroller, { key: 'ArrowDown' })).toBe(true)
     expect(scroller).toHaveFocus()
+  })
+
+  it('ends on the tab going Up out of a view, past anything closer in the header', () => {
+    place({ tab: box(0, 0), sonido: box(600, 0), carta: box(600, 200) })
+    render(
+      <Wired>
+        <button role="tab" aria-selected="true">
+          tab
+        </button>
+        <button>sonido</button>
+        <div className="display__panel">
+          <button>carta</button>
+        </div>
+      </Wired>,
+    )
+    screen.getByText('carta').focus()
+    fireEvent.keyDown(screen.getByText('carta'), { key: 'ArrowUp' })
+    expect(screen.getByRole('tab')).toHaveFocus()
+  })
+
+  it('aims at the part of the docked phone that shows, not at its buttons below the screen edge', () => {
+    // From the card, the sound button is closer than the button itself, but not than the phone's visible top.
+    place({ carta: box(0, 500), sonido: box(700, 0), abrir: box(600, 1400) })
+    const rects = vi.mocked(Element.prototype.getBoundingClientRect).getMockImplementation()!
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
+      if (this.matches('.ph-device')) return { ...box(600, 750, 100, 700) } as DOMRect
+      if (this.matches('.display__dock')) return { ...box(550, 300, 250, 700) } as DOMRect
+      return rects.call(this)
+    })
+    render(
+      <Wired>
+        <button>carta</button>
+        <button>sonido</button>
+        <aside className="display__dock">
+          <section className="phone">
+            <div className="ph-device">
+              <button>abrir</button>
+            </div>
+          </section>
+        </aside>
+      </Wired>,
+    )
+    screen.getByText('carta').focus()
+    fireEvent.keyDown(screen.getByText('carta'), { key: 'ArrowRight' })
+    expect(screen.getByText('abrir')).toHaveFocus()
   })
 
   it('stays inside an open dialog', () => {

@@ -41,10 +41,23 @@ export function nearest(from: Box, boxes: readonly Box[], direction: Direction):
   return best
 }
 
+/**
+ * Where a control is for an arrow. The docked phone lies low, its buttons below the screen edge: until it is up,
+ * each of them stands for the part of the phone that shows.
+ */
+function placeOf(el: HTMLElement): DOMRect | Box {
+  const device = el.closest('.phone:not(.is-raised, :focus-within) .ph-device')
+  const dock = device?.closest('.display__dock')
+  if (!device || !dock) return el.getBoundingClientRect()
+  const phone = device.getBoundingClientRect()
+  const column = dock.getBoundingClientRect()
+  return { left: phone.left, right: phone.right, top: Math.max(phone.top, column.top), bottom: Math.min(phone.bottom, column.bottom) }
+}
+
 /** Behind the raised phone's dimmed column: there, but not visible. */
-function covered(el: HTMLElement, box: DOMRect): boolean {
+function covered(el: HTMLElement, box: Box): boolean {
   if (typeof document.elementFromPoint !== 'function' || el.closest('.phone')) return false
-  const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+  const hit = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2)
   return Boolean(hit?.closest('.phone-backdrop, .ph-device'))
 }
 
@@ -106,9 +119,13 @@ function move(event: KeyboardEvent) {
   if (canScroll(active, direction)) return
   const others = controls
     .filter((el) => el !== active)
-    .map((el) => ({ el, box: el.getBoundingClientRect() }))
+    .map((el) => ({ el, box: placeOf(el) }))
     .filter(({ el, box }) => !covered(el, box))
-  const next = others[nearest(active.getBoundingClientRect(), others.map((o) => o.box), direction)]?.el
+  let next: HTMLElement | undefined = others[nearest(active.getBoundingClientRect(), others.map((o) => o.box), direction)]?.el
+  // Up out of a view always ends on its tab, wherever in the header something else sits closer.
+  if (direction === 'ArrowUp' && active.closest('.display__panel') && !next?.closest('.display__panel')) {
+    next = controls.find((el) => el.matches('[role="tab"][aria-selected="true"]')) ?? next
+  }
   if (!next) return
   event.preventDefault()
   // The docked phone lies half below its clipped column: focusing it raises it, scrolling to it would break it.

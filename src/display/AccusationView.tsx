@@ -46,7 +46,7 @@ export function AccusationView(props: Props) {
     ? t(outcome === 'solved' ? 'finale.announceSolved' : 'finale.announceUnsolved', { name: culprit.name })
     : t('finale.announceUnknown')
   return (
-    <div className={`acc is-end is-final is-${outcome}`} data-view-entry>
+    <div className={`acc is-end is-final is-${outcome}`}>
       <FinaleBoard
         kind={outcome}
         culprit={culprit}
@@ -79,7 +79,7 @@ function AccusationLive({ characters, status, accused, freshId, attemptsLeft, ta
   const announce = freshId && last ? t('accusation.announceWrong', { name: last.name }) : ''
 
   return (
-    <div className="acc" tabIndex={0} data-view-entry>
+    <div className="acc" tabIndex={0}>
       {taped && edge('top')}
       <div className="acc__head">
         <AttemptPips left={attemptsLeft} />
