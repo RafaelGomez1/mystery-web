@@ -1,0 +1,3 @@
+# Single-page app: routes such as /callback exist only in the client router, so serve index.html for them.
+# Netlify still serves real files (assets, favicon) first.
+/*    /index.html   200
