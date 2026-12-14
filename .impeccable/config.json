@@ -36,6 +36,15 @@
         ],
         "createdAt": "2026-12-14T11:34:25.217Z",
         "reason": "false positive: dk-board holds absolutely positioned objects inset by percentage, nothing touches its edge; seen in mockup screenshots"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "docs/mockups/display-phone-access.html"
+        ],
+        "createdAt": "2026-12-14T13:49:37.675Z",
+        "reason": "Claude: screenshot shows light text on black/near-black; token colours not resolved by the detector"
       }
     ]
   }

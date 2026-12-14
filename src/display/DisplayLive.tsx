@@ -16,7 +16,7 @@ import { AccusationView } from './AccusationView'
 import { arrival } from './arrival'
 import { ArrivalMoment } from './ArrivalMoment'
 import { Desk } from './Desk'
-import { buildColumns, homeView, viewsFor, type ViewId } from './displayModel'
+import { buildColumns, homeView, VIEW_KEYS, viewsFor, type ViewId } from './displayModel'
 import { FinaleMoment } from './FinaleMoment'
 import { PhoneDevice } from './PhoneDevice'
 import { useRemote } from './remote'
@@ -24,6 +24,7 @@ import { SoundGate } from './SoundGate'
 import { cueFor, sound } from './sound'
 import { StageBand } from './StageBand'
 import { TapeMoment } from './TapeMoment'
+import { useBackGuard } from './useBackGuard'
 import { useDisplayView } from './useDisplayView'
 import { useHintLog } from './useHintLog'
 import { useMediaQuery } from './useMediaQuery'
@@ -39,6 +40,8 @@ const focusOnMount = (el: HTMLElement | null) => el?.focus()
 export default function DisplayLive() {
   const { t } = useTranslation()
   useWallRoot()
+  // Before the remote, to see a TV's Back as it arrives.
+  useBackGuard()
   useRemote()
   const { investigationId = '' } = useParams()
   const seat = seatStore.get(investigationId, 'DISPLAY')
@@ -157,14 +160,14 @@ export default function DisplayLive() {
   if (stream === 'open' && !wasOpen) setWasOpen(true)
 
   // Intentional controller input (remote, keyboard, click or tap) holds the wall's reactions back for a moment. Moving
-  // the mouse does not count. `1` and `2` pick a view from anywhere.
+  // the mouse does not count. `1`, `2` and `4` pick a view from anywhere (`3` is the phone's).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       touch()
       setTouched(true)
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
-      const index = ['1', '2', '3'].indexOf(e.key)
+      const index = VIEW_KEYS.indexOf(e.key)
       if (index >= 0 && index < views.length) select(views[index])
     }
     const onPointer = () => {

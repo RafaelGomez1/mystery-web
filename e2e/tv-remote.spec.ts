@@ -84,7 +84,7 @@ test.describe('display with a TV remote', () => {
   test('phone: the arrows walk to it, OK opens it and Back leaves', async ({ app }) => {
     await openBoard(app)
     await app.keyboard.press('ArrowDown')
-    const unlock = app.getByRole('button', { name: 'Desbloquear' })
+    const unlock = app.getByRole('button', { name: 'Abrir el teléfono (tecla 3)' })
     const focused = () => app.evaluate(() => document.activeElement?.outerHTML)
     // Right across the cards; where a row ends, Down and carry on.
     for (let i = 0; i < 10 && !(await unlock.evaluate((el) => el === document.activeElement)); i++) {
@@ -111,5 +111,30 @@ test.describe('display with a TV remote', () => {
     await press(40)
     await expect(app.getByRole('textbox')).not.toBeFocused()
     await expect(app.getByText(/keyCode=40/)).toBeVisible()
+  })
+
+  test('the browser going back closes what is open and never leaves the wall', async ({ app }) => {
+    await openBoard(app)
+    const wall = app.url()
+    await app.keyboard.press('ArrowDown')
+    await app.keyboard.press('Enter')
+    await expect(app.getByRole('dialog')).toBeVisible()
+    await app.goBack()
+    await expect(app.getByRole('dialog')).toBeHidden()
+    expect(app.url()).toBe(wall)
+    await app.keyboard.press('ArrowUp')
+    await app.goBack()
+    expect(app.url()).toBe(wall)
+    await expect(app.getByRole('tab', { name: 'Corcho' })).toBeVisible()
+  })
+
+  test('phone: the 3 key opens it from the evidences, and Back leaves', async ({ app, backend }) => {
+    backend.evidences = DOCUMENTS
+    await openEvidences(app)
+    await app.keyboard.press('3')
+    await expect(app.getByRole('button', { name: 'Mensajes' })).toBeVisible()
+    await pressTvBack(app)
+    await pressTvBack(app)
+    await expect(app.getByRole('tab', { name: 'Pruebas' })).toBeFocused()
   })
 })

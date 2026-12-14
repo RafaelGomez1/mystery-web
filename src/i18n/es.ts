@@ -625,6 +625,7 @@ export const es = {
       image: 'Imagen recibida',
       device: 'Teléfono de la investigación',
       open: 'Abrir el teléfono',
+      openKey: 'Abrir el teléfono (tecla 3)',
       close: 'Cerrar el teléfono',
       putAway: 'Guardar el teléfono',
       lockLabel: 'Pantalla de bloqueo',

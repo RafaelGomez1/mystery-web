@@ -360,7 +360,7 @@ test.describe('display takeovers', () => {
     await expect(tab(app, 'Acusación')).toHaveAttribute('aria-selected', 'true')
     await tab(app, 'Corcho').click()
     await expect(app.getByRole('list', { name: 'Sospechosos' })).toHaveCount(0)
-    await app.keyboard.press('3')
+    await app.keyboard.press('4')
     await expect(app.getByRole('listitem', { name: 'Elvira Montes, inocente' })).toBeVisible()
   })
 

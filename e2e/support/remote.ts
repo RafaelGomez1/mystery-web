@@ -17,6 +17,8 @@ export async function remoteGaps(page: Page) {
         (el) =>
           !el.matches(':disabled, [tabindex="-1"], [role="tab"], .skip-link') &&
           !el.closest('[inert]') &&
+          // The docked phone's own buttons lie below the screen edge; its `3` circle is the way in.
+          !(el.closest('.display__dock .phone:not(.is-raised) .ph-frame') && !el.closest('.ph-frame')?.contains(document.activeElement)) &&
           el.getClientRects().length > 0 &&
           getComputedStyle(el).visibility !== 'hidden' &&
           // A focusable scroll box around real controls is not a control of its own.

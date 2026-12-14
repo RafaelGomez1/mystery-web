@@ -5,6 +5,10 @@ export const VIEWS: readonly ViewId[] = ['board', 'evidences', 'accusation']
 
 /** The accusation view exists only once the Lead has opened the accusation. */
 const BEFORE_ACCUSATION: readonly ViewId[] = VIEWS.slice(0, 2)
+/** The number key of each view, by position. 3 is the phone's for the whole game, so the accusation takes 4. */
+export const VIEW_KEYS = ['1', '2', '4']
+export const PHONE_KEY = '3'
+
 export function viewsFor(started: boolean): readonly ViewId[] {
   return started ? VIEWS : BEFORE_ACCUSATION
 }

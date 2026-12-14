@@ -22,7 +22,7 @@ and let it do the rest. To see what a TV really sends, open any Display address 
 | R3 | OK does what a click does: use `<button>` or `<a>`, never a click or pointer handler alone. | P0 |
 | R4 | A shortcut (`P`, `1`-`3`) is an extra. The same action has an on-screen control under R1. | P0 |
 | R5 | Something is always focused: on load, after a dialog or overlay closes, and when the focused element goes away. | P1 |
-| R6 | Back goes up one level. Every Back name above is handled in one shared place, not per component. | P1 |
+| R6 | Back goes up one level. Every Back name above is handled in one shared place, not per component. On the wall it never leaves the page. | P1 |
 | R7 | A text field never keeps the arrows: Up and Down leave it. What a remote must type has an on-screen pad. | P1 |
 | R8 | The focused control is visibly marked from across a room. | P1 |
 | R9 | An arrow moves toward what is on screen in that direction, not to the next item in the DOM. | P2 |
@@ -33,6 +33,13 @@ and let it do the rest. To see what a TV really sends, open any Display address 
 a TV's Back into `Escape`. Do not add arrow handlers to a component: handle an arrow only when it does something other
 than move (the view tabs do), and call `preventDefault` when you do. An overlay that must hold focus gets
 `role="dialog"` with `aria-modal`, or `data-remote-scope`.
+
+Many TV browsers take Back for themselves and go back in history instead of sending a key. `useBackGuard` (the
+wall only) keeps a spare history entry and hands that Back to the page, so a stray press cannot disconnect the
+screen. Do not add history entries elsewhere on the wall without checking it.
+
+The phone on the wall is opened with its `3` circle (or the `3` key). While it lies docked, the arrows skip the
+buttons on its screen: they are below the edge.
 
 ## How to prove it
 

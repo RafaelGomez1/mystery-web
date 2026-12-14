@@ -115,31 +115,24 @@ describe('useRemote', () => {
     expect(screen.getByRole('tab')).toHaveFocus()
   })
 
-  it('aims at the part of the docked phone that shows, not at its buttons below the screen edge', () => {
-    // From the card, the sound button is closer than the button itself, but not than the phone's visible top.
-    place({ carta: box(0, 500), sonido: box(700, 0), abrir: box(600, 1400) })
-    const rects = vi.mocked(Element.prototype.getBoundingClientRect).getMockImplementation()!
-    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
-      if (this.matches('.ph-device')) return { ...box(600, 750, 100, 700) } as DOMRect
-      if (this.matches('.display__dock')) return { ...box(550, 300, 250, 700) } as DOMRect
-      return rects.call(this)
-    })
+  it('skips the screen of the phone lying docked, and stops on the key on its corner', () => {
+    place({ carta: box(0, 500), abrir: box(200, 500), '3': box(600, 500) })
     render(
       <Wired>
         <button>carta</button>
-        <button>sonido</button>
         <aside className="display__dock">
           <section className="phone">
-            <div className="ph-device">
+            <div className="ph-frame">
               <button>abrir</button>
             </div>
+            <button>3</button>
           </section>
         </aside>
       </Wired>,
     )
     screen.getByText('carta').focus()
     fireEvent.keyDown(screen.getByText('carta'), { key: 'ArrowRight' })
-    expect(screen.getByText('abrir')).toHaveFocus()
+    expect(screen.getByText('3')).toHaveFocus()
   })
 
   it('stays inside an open dialog', () => {

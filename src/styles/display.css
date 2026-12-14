@@ -340,7 +340,7 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
   /* the dock covers the notebook column; only the phone takes pointer input */
   .display__dock { position: absolute; z-index: 30; right: 0; bottom: 0; top: var(--tab-h); width: calc((100cqw - var(--desk-gap)) / 3); display: block; overflow: hidden; overflow: clip; pointer-events: none; }
   .display__dock::before { content: ''; position: absolute; inset: 0; background: rgb(5 5 5 / 0.72); border-radius: var(--r-md); opacity: 0; transition: opacity var(--t-slow) var(--ease-out); }
-  .display__dock:has(.phone.is-raised, .phone:focus-within)::before { opacity: 1; }
+  .display__dock:has(.phone.is-raised, .phone .ph-frame:focus-within)::before { opacity: 1; }
   .display__dock .phone-stage { container-type: normal; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
   .display__dock .ph-device {
     width: var(--ph-w);
@@ -349,11 +349,15 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
     transform: translateY(calc(var(--ph-h) - var(--ph-peek))) rotate(-4deg);
     transition: transform var(--t-slow) var(--ease-out), visibility 0s;
   }
-  .display__dock .phone:is(.is-raised, :focus-within) .ph-device { transform: translateY(calc((100cqh - var(--tab-h) - var(--ph-h)) / -2)) rotate(0deg); }
+  .display__dock .phone:is(.is-raised, :has(.ph-frame:focus-within)) .ph-device { transform: translateY(calc((100cqh - var(--tab-h) - var(--ph-h)) / -2)) rotate(0deg); }
   /* evidences and accusation: the docked phone is put away and only comes up when something happens */
-  .display__body:not([data-view='board']) .display__dock .phone:not(.is-raised, :focus-within) .ph-device { transform: translateY(calc(var(--ph-h) + 2rem)); visibility: hidden; transition: transform var(--t-slow) var(--ease-out), visibility 0s var(--t-slow); }
+  .display__body:not([data-view='board']) .display__dock .phone:not(.is-raised, :has(.ph-frame:focus-within)) .ph-device { transform: translateY(calc(var(--ph-h) + 2rem)); visibility: hidden; transition: transform var(--t-slow) var(--ease-out), visibility 0s var(--t-slow); }
   .ph-peek-badge { position: absolute; z-index: 4; right: 8%; top: -0.5rem; min-width: 1.6rem; padding: 0.25rem 0.45rem; background: var(--c-string-solid); color: #fff; border-radius: var(--r-sm); font: 700 0.875rem/1 var(--font-mono); text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 4px 10px rgb(0 0 0 / 0.5); }
-  .phone:is(.is-raised, :focus-within) .ph-peek-badge { display: none; }
+  .phone:is(.is-raised, :has(.ph-frame:focus-within)) .ph-peek-badge { display: none; }
+  /* The key that picks the phone up, sitting on its corner. Focusing it leaves the phone lying: OK raises it. */
+  .phone-key { position: absolute; z-index: 4; top: 0; left: 0; transform: translate(-25%, -25%); display: grid; place-items: center; width: max(48px, 3rem); height: max(48px, 3rem); padding: 0; background: var(--c-brass); color: var(--c-ink); border: 0; border-radius: 50%; font: 700 1.5rem/1 var(--font-mono); box-shadow: var(--shadow-lift); cursor: pointer; }
+  .phone-key:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; }
+  .phone:has(.ph-frame:focus-within) .phone-key { display: none; }
 
   /* bigger notebook writing for a third of the wall */
   .dk-book__title { font-size: 2rem; }
@@ -375,8 +379,8 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
   .display__dock .phone-backdrop { position: absolute; inset: 0; z-index: 1; pointer-events: auto; background: transparent; border: 0; padding: 0; cursor: pointer; }
   .display__dock .ph-device { z-index: 2; }
   /* Docked, the whole phone is the button that picks it up. */
-  .display__dock .phone:not(.is-raised, :focus-within) .ph-device { cursor: pointer; }
-  .display__dock .phone:not(.is-raised, :focus-within) .ph-device:hover { transform: translateY(calc(var(--ph-h) - var(--ph-peek) - 0.75rem)) rotate(-3deg); }
+  .display__dock .phone:not(.is-raised, :has(.ph-frame:focus-within)) .ph-device { cursor: pointer; }
+  .display__dock .phone:not(.is-raised, :has(.ph-frame:focus-within)) .ph-device:hover { transform: translateY(calc(var(--ph-h) - var(--ph-peek) - 0.75rem)) rotate(-3deg); }
   /* A takeover or a character opened full size has the wall: the phone stays out of the way until it ends. */
   .display__dock .phone.is-held .ph-device { transform: translateY(calc(var(--ph-h) + 2rem)); visibility: hidden; transition: transform var(--t-slow) var(--ease-out), visibility 0s var(--t-slow); }
   .display__dock:has(.phone.is-held)::before { opacity: 0; }

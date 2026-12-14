@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teléfono a mano: botón discreto</title>
+<link rel="stylesheet" href="../../node_modules/@fontsource/league-gothic/400.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/jetbrains-mono/700.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/atkinson-hyperlegible/400.css">
+<link rel="stylesheet" href="../../src/styles/tokens.css">
+<style>
+  body { margin: 0; padding: var(--s-4); background: #000; color: var(--c-text); font-family: 'Atkinson Hyperlegible', sans-serif; }
+  h1, h2 { font-family: 'League Gothic', sans-serif; font-weight: 400; text-transform: uppercase; margin: 0 0 .25rem; }
+  h2 { color: var(--c-brass); margin-top: 1.5rem; }
+  p { margin: 0 0 .5rem; max-width: 75ch; }
+  .wall { container-type: inline-size; max-width: 1920px; aspect-ratio: 16 / 9; position: relative; background: #0f0f0f; border: 1px solid var(--c-line); overflow: hidden; font-family: var(--font-mono); }
+  .wall > * { position: absolute; box-sizing: border-box; }
+  .band { left: 3cqw; right: 3cqw; top: 2.5cqw; font-size: 1.2cqw; }
+  .band b { color: var(--c-brass); font-weight: 400; }
+  .tabs { left: 3cqw; top: 12cqw; display: flex; gap: .4cqw; }
+  .tab, .call { display: flex; align-items: center; gap: .8cqw; font: 700 1.3cqw var(--font-mono); text-transform: uppercase; color: var(--c-text); background: var(--c-surface); border: .1cqw solid var(--c-line); padding: .9cqw 1.6cqw; }
+  .tab.on { border-color: var(--c-brass); color: var(--c-brass); }
+  .focus { outline: .25cqw solid var(--c-brass); outline-offset: .25cqw; }
+  .badge { background: var(--c-brass); color: #0f0f0f; border-radius: 1cqw; padding: 0 .5cqw; }
+  .board { left: 3cqw; top: 15.6cqw; width: 65cqw; bottom: 2cqw; background: var(--c-surface); border: .1cqw solid var(--c-line); }
+  .card { position: absolute; width: 8.5cqw; height: 10cqw; background: #d4d4d4; color: #0f0f0f; display: flex; align-items: flex-end; justify-content: center; padding-bottom: .6cqw; font: 700 .8cqw var(--font-mono); text-align: center; }
+  .note { left: 72cqw; top: 12cqw; right: 3cqw; bottom: 2cqw; background: #d4d4d4; color: #0f0f0f; padding: 1.2cqw 2cqw; font: 400 3cqw 'League Gothic', sans-serif; }
+  .phone { left: 78cqw; width: 17cqw; bottom: -13cqw; height: 34cqw; border-radius: 2.4cqw; background: #1c1c1f; border: .5cqw solid #3a3a3e; text-align: center; padding-top: 3cqw; font-size: 3.2cqw; }
+  .phone small { display: block; font-size: .9cqw; color: var(--c-text-muted); }
+  .call { left: 72cqw; right: 3cqw; top: 8cqw; justify-content: center; }
+  kbd { font: inherit; font-size: .9cqw; border: .1cqw solid currentColor; padding: 0 .4cqw; margin-left: .3cqw; opacity: .8; }
+  .chip { display: flex; align-items: center; gap: .4cqw; padding: .6cqw .8cqw; font: 700 1.5cqw var(--font-mono); color: var(--c-text); background: var(--c-surface); border: .1cqw solid var(--c-line); }
+  .chip i { width: .7cqw; height: .7cqw; border-radius: 50%; background: var(--c-brass); }
+  .tabs .chip { margin-left: .8cqw; }
+  .on-phone { left: 72.8cqw; bottom: 3cqw; }
+  .num { left: 77.4cqw; top: 34.6cqw; width: 2.8cqw; height: 2.8cqw; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--c-brass); color: #0f0f0f; font: 700 1.6cqw var(--font-mono); }
+  .keys { font: 700 .95rem var(--font-mono); color: var(--c-brass); }
+</style>
+
+<h1>Teléfono a mano</h1>
+<p>Un círculo amarillo con un <b>3</b> en la esquina superior izquierda del teléfono. Pulsar 3 en el mando lo abre desde cualquier sitio.</p>
+
+<h2>En reposo</h2>
+<div class="wall">
+  <div class="band"><b>ETAPA 2 DE 3</b> · El andén vacío<br><br>¿Quién validó el billete de Elvira?</div>
+  <div class="tabs">
+    <span class="tab on">Corcho <kbd>1</kbd></span>
+    <span class="tab">Pruebas <kbd>2</kbd></span>
+  </div>
+  <div class="board">
+    <span class="card" style="left:8cqw;top:3cqw">Don Aurelio</span>
+    <span class="card" style="left:40cqw;top:8cqw">Ramón el revisor</span>
+    <span class="card" style="left:24cqw;top:20cqw">Elvira Montes</span>
+  </div>
+  <div class="note">Cuaderno</div>
+  <div class="phone">13:25<small>lunes, 14 de diciembre</small></div><span class="num">3</span>
+</div>
+
+<h2>Con el foco (flechas)</h2>
+<p>→ desde la foto más a la derecha, y OK.</p>
+<div class="wall">
+  <div class="band"><b>ETAPA 2 DE 3</b> · El andén vacío<br><br>¿Quién validó el billete de Elvira?</div>
+  <div class="tabs">
+    <span class="tab on">Corcho <kbd>1</kbd></span>
+    <span class="tab">Pruebas <kbd>2</kbd></span>
+  </div>
+  <div class="board">
+    <span class="card" style="left:8cqw;top:3cqw">Don Aurelio</span>
+    <span class="card" style="left:40cqw;top:8cqw">Ramón el revisor</span>
+    <span class="card" style="left:24cqw;top:20cqw">Elvira Montes</span>
+  </div>
+  <div class="note">Cuaderno</div>
+  <div class="phone">13:25<small>lunes, 14 de diciembre</small></div><span class="num focus">3</span>
+</div>
+</html>

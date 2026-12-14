@@ -94,7 +94,7 @@ describe('DisplayLive flows', () => {
     fireEvent.keyDown(input, { key: '2' })
     expect(screen.getByRole('tab', { name: /Corcho/ })).toHaveAttribute('aria-selected', 'true')
     key('2', { ctrlKey: true })
-    key('3')
+    key('4')
     expect(screen.getByRole('tab', { name: /Corcho/ })).toHaveAttribute('aria-selected', 'true')
     input.remove()
   })

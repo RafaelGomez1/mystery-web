@@ -603,6 +603,31 @@ describe('PhoneDevice: remote and keyboard', () => {
     expect(screen.getByRole('button', { name: 'Llamadas' })).toHaveFocus()
   })
 
+  it.each([
+    ['the 3 key', () => userEvent.keyboard('3')],
+    ['OK on the 3 circle', () => userEvent.click(screen.getByRole('button', { name: 'Abrir el teléfono (tecla 3)' }))],
+  ])('on the wall, %s unlocks the phone and puts focus on it', async (_name, open) => {
+    serve([])
+    renderRoute(<Harness />)
+    await screen.findByRole('button', { name: 'Desbloquear' })
+    await open()
+    expect(screen.getByRole('button', { name: 'Llamadas' })).toHaveFocus()
+    // Up already: the circle is gone, and 3 just goes back into the phone.
+    expect(screen.queryByRole('button', { name: 'Abrir el teléfono (tecla 3)' })).not.toBeInTheDocument()
+    ;(document.activeElement as HTMLElement).blur()
+    await userEvent.keyboard('3')
+    expect(screen.getByRole('button', { name: 'Llamadas' })).toHaveFocus()
+  })
+
+  it('3 does nothing while something else has the wall', async () => {
+    serve([])
+    renderRoute(<Harness />)
+    await screen.findByRole('button', { name: 'Desbloquear' })
+    act(() => suspend(true))
+    await userEvent.keyboard('3')
+    expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeInTheDocument()
+  })
+
   it('on the wall, Back on the lock screen hands focus back to the view tabs', async () => {
     serve([])
     renderRoute(

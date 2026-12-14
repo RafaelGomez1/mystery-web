@@ -5,6 +5,7 @@ import { api, type PhoneEntry } from '../api/client'
 import '../styles/phone.css'
 import { PhoneCallScreen, PhoneCalls } from './PhoneCalls'
 import { PhoneMessages } from './PhoneMessages'
+import { PHONE_KEY } from './displayModel'
 import { PhIconChat, PhIconClose, PhoneHome, PhoneLock, PhoneStatusBar, type PhoneCharacter } from './PhoneParts'
 import {
   AUTO_OPEN_MS,
@@ -367,17 +368,29 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
     if (focusTick > 0) focusFirst()
   }, [focusTick, open, focusFirst])
 
-  // `P` is a keyboard shortcut to the phone; a remote walks there with the arrows.
+  /** The `3` circle and the `3` key: unlock the phone, or go back into the one already up. */
+  const pickUp = useCallback(() => {
+    // A takeover, a card at full size or an open document has the wall.
+    if ((suspended && !compact) || document.querySelector('dialog[open]')) return
+    setOpen(true)
+    if (screenRef.current.name === 'lock') go({ name: 'home' })
+    else setFocusTick((n) => n + 1)
+  }, [suspended, compact, go])
+
+  // `3` opens the phone from anywhere (the remote's number key); `P` brings the keyboard to it as it is.
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== 'p') return
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
-      setOpen(true)
-      setFocusTick((n) => n + 1)
+      if (e.key === PHONE_KEY) pickUp()
+      else if (e.key.toLowerCase() === 'p') {
+        setOpen(true)
+        setFocusTick((n) => n + 1)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [pickUp])
 
   const back = () => {
     const to = backFrom(screenRef.current)
@@ -550,6 +563,12 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
           </button>
         </div>
       </div>
+      {/* After the screen, so that focusing "the first button" of the phone never lands on it. */}
+      {!compact && !raised && (
+        <button type="button" className="phone-key" onClick={pickUp} aria-label={t('display.phone.openKey')}>
+          {PHONE_KEY}
+        </button>
+      )}
     </div>
   )
 

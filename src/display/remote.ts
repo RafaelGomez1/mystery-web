@@ -41,16 +41,14 @@ export function nearest(from: Box, boxes: readonly Box[], direction: Direction):
 }
 
 /**
- * Where a control is for an arrow. The docked phone lies low, its buttons below the screen edge: until it is up,
- * each of them stands for the part of the phone that shows.
+ * The screen of the phone lying docked on the wall: its buttons are below the edge, so the arrows skip them and
+ * stop on the `3` circle on its corner instead. Once the phone is up, they are targets again.
  */
-function placeOf(el: HTMLElement): DOMRect | Box {
-  const device = el.closest('.phone:not(.is-raised, :focus-within) .ph-device')
-  const dock = device?.closest('.display__dock')
-  if (!device || !dock) return el.getBoundingClientRect()
-  const phone = device.getBoundingClientRect()
-  const column = dock.getBoundingClientRect()
-  return { left: phone.left, right: phone.right, top: Math.max(phone.top, column.top), bottom: Math.min(phone.bottom, column.bottom) }
+function lyingDown(el: HTMLElement): boolean {
+  const frame = el.closest('.ph-frame')
+  const phone = frame?.closest('.display__dock .phone')
+  if (!frame || !phone) return false
+  return !phone.classList.contains('phone--compact') && !phone.classList.contains('is-raised') && !frame.contains(document.activeElement)
 }
 
 /** Behind the raised phone's dimmed column: there, but not visible. */
@@ -68,6 +66,7 @@ export function remoteControls(): HTMLElement[] {
     (el) =>
       !el.matches(':disabled, [tabindex="-1"], .skip-link') &&
       !el.closest('[inert]') &&
+      !lyingDown(el) &&
       el.getClientRects().length > 0 &&
       getComputedStyle(el).visibility !== 'hidden' &&
       // A focusable scroll box around real controls is not a stop of its own.
@@ -118,7 +117,7 @@ function move(event: KeyboardEvent) {
   if (canScroll(active, direction)) return
   const others = controls
     .filter((el) => el !== active)
-    .map((el) => ({ el, box: placeOf(el) }))
+    .map((el) => ({ el, box: el.getBoundingClientRect() }))
     .filter(({ el, box }) => !covered(el, box))
   let next: HTMLElement | undefined = others[nearest(active.getBoundingClientRect(), others.map((o) => o.box), direction)]?.el
   // Up out of a view always ends on its tab, wherever in the header something else sits closer.
