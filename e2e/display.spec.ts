@@ -500,7 +500,7 @@ test.describe('display ending', () => {
 
     await expect(app.getByRole('heading', { name: 'Caso cerrado' })).toBeVisible()
     await expect(app.getByText('Sin conexión')).toHaveCount(0) // the wall (and its lamp) is gone
-    await app.getByRole('link', { name: 'Introducir otro código' }).click()
+    await app.getByRole('link', { name: 'Meter otro código' }).click()
     await app.waitForURL('**/display/join')
     await expect(app.getByLabel('Código del tablero')).toBeVisible()
   })
@@ -523,6 +523,6 @@ test.describe('display stream', () => {
     backend.status = 'CANCELED' // the state read answers 404 once the stream is gone
     await dropStream(app)
     await expect(app.getByRole('heading', { name: 'Tablero relevado del servicio' })).toBeVisible()
-    await expect(app.getByRole('link', { name: 'Introducir otro código' })).toBeVisible()
+    await expect(app.getByRole('link', { name: 'Meter otro código' })).toBeVisible()
   })
 })

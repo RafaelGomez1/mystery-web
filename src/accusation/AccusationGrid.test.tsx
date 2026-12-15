@@ -37,7 +37,7 @@ describe('AccusationGrid as a mirror', () => {
 
   it('dims everyone when the attempts ran out, and shows a loading note before the portraits arrive', () => {
     const { rerender } = render(<AccusationGrid scale="wall" characters={[]} accused={[]} status="loading" />)
-    expect(screen.getByRole('status')).toHaveTextContent('Cargando los retratos…')
+    expect(screen.getByRole('status')).toHaveTextContent('Sacando los retratos…')
     rerender(<AccusationGrid scale="wall" characters={people} accused={['c1']} culpritId="c3" outcome="exhausted" />)
     expect(screen.getByRole('list', { name: 'Sospechosos' })).toHaveClass('is-exhausted')
     expect(screen.getByRole('listitem', { name: 'Elvira, inocente' })).toBeInTheDocument()

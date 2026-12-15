@@ -7,7 +7,7 @@ const DISPLAY_CODE = '04817352'
 
 test('lead: sign in, case list, open a case, desk', async ({ page }) => {
   await page.goto('/signin')
-  await expect(page.getByRole('heading', { name: 'Identifíquese' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Identifícate' })).toBeVisible()
   await expectHealthyLayout(page)
 
   await page.getByRole('button', { name: 'Continuar con Google' }).click()

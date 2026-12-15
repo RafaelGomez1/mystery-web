@@ -45,7 +45,7 @@ Revision 2: your wording changes are in (Tablero, Inspector, Corcho, the investi
 
 | Key | Today | Proposed |
 |---|---|---|
-| signIn.title | Abre el expediente | **Identifíquese** |
+| signIn.title | Abre el expediente | **Identifícate** |
 | signIn.lead | Inicia sesión para abrir tus casos y dirigir la investigación. | **Solo personal autorizado.** |
 | signIn.notConfigured | El acceso no está disponible en este momento. Inténtalo más tarde. | **Comisaría cerrada. Vuelve en un rato.** |
 | signIn.failed | No hemos podido iniciar sesión. Inténtalo de nuevo. | **No te tenemos fichado. Prueba otra vez.** |
@@ -139,7 +139,7 @@ Today it is a manual. Proposed: an operations briefing, one line per job.
 | briefing.loop.warn | Lo que revelas ya no se puede ocultar. | **Lo destapado no se vuelve a tapar.** |
 | briefing.loop.readText | Está en todas las pantallas. | *(keep: here "pantallas" means every device)* |
 | briefing.loop.hintTitle | ¿Se atascan? Revela una pista | **¿Atascados? Dales una pista** |
-| briefing.loop.solutionTitle | ¿Lo tienen? Revela la solución | **¿Lo tienen? Destapa la solución** |
+| briefing.loop.solutionTitle | ¿Lo tienen? Revela la solución | **¿Lo tenéis? Destapad la solución** |
 | briefing.loop.solutionText | O si se rinden. Sale en la pantalla de la sala. | **O si se rinden. Sale en el tablero.** |
 | briefing.loop.unlockText | Llegan evidencias y un reto nuevo. | **Llegan pruebas nuevas. Y otro reto.** |
 | briefing.loop.miniNext | ¿Lo tiene la sala? | **¿Lo tiene la patrulla?** |

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><title>Sala: ticket options</title>
+<style>
+:root{--desk:#0f0f0f;--surface:#171717;--raised:#202020;--line:#6b6b6b;--rule:#333;--text:#d4d4d4;--muted:#a3a3a3;--brass:#e8c547;--paper:#ece6d6;--ink:#1d160c;--stamp:#a3221b;--red:#b8362c}
+*{box-sizing:border-box}body{margin:0;background:#050505;color:var(--text);font:16px/1.4 system-ui,sans-serif;padding:24px}
+h1{font:400 28px 'Arial Narrow',sans-serif;letter-spacing:.04em;text-transform:uppercase;margin:0 0 4px}
+.note{color:var(--muted);max-width:70ch;margin:0 0 20px}
+.opt{margin:0 0 40px}.opt h2{font:700 14px monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);margin:0 0 4px}
+.opt p{margin:0 0 10px;color:var(--muted);max-width:75ch;font-size:14px}
+.row{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.frame{background:var(--desk);border:1px solid var(--rule);padding:20px;overflow:hidden}
+.laptop{width:880px}.phone{width:300px}
+.cap{font:12px monospace;color:var(--muted);margin:6px 0 0}
+.h{font:400 54px/1 'Arial Narrow',sans-serif;text-transform:uppercase;color:#eee;margin:0 0 16px;border-top:3px solid var(--red);padding-top:8px;width:max-content;border-top-width:0}
+.phone .h{font-size:40px}
+/* ticket */
+.wrap{rotate:-.6deg;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55));display:grid}
+.stub{display:grid;grid-template-columns:2.5rem 1fr;background:var(--paper);color:var(--ink);border-radius:4px;
+ -webkit-mask:radial-gradient(circle .55rem at 2.5rem 0,transparent 98%,#000) top/100% 51% no-repeat,radial-gradient(circle .55rem at 2.5rem 100%,transparent 98%,#000) bottom/100% 51% no-repeat}
+.side{display:grid;place-items:center;border-right:2px dashed rgba(29,22,12,.35)}
+.side span{writing-mode:vertical-rl;rotate:180deg;font:700 12px monospace;letter-spacing:.24em;color:var(--stamp)}
+.body{padding:16px 20px 20px;display:flex;flex-direction:column;gap:8px}
+.lab{font:700 12px monospace;letter-spacing:.08em;text-transform:uppercase;padding-bottom:8px;border-bottom:1px solid rgba(29,22,12,.25)}
+.code{font:700 52px/1 monospace;letter-spacing:.08em;display:flex;gap:0 .45em;margin:4px 0 0}
+.phone .code{font-size:36px}
+.hint{font-size:14px;opacity:.8}
+/* invite */
+.inv{background:var(--surface);border:1px solid var(--line);padding:16px 20px;display:flex;flex-direction:column;gap:10px}
+.inv h3{margin:0;font-size:18px}
+.qr{width:150px;height:150px;border-radius:2px;background:
+ conic-gradient(from 90deg at 50% 50%,#1d160c 25%,#ece6d6 0 50%,#1d160c 0 75%,#ece6d6 0) 0 0/20px 20px;outline:8px solid var(--paper)}
+.cap2{display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--line);padding-top:10px;font-size:14px;color:var(--muted)}
+.btn{background:var(--brass);color:#0f0f0f;font-weight:700;padding:10px;text-align:center}
+.ghost{border:1px solid var(--line);padding:8px 10px;text-align:center;font-size:14px}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:18px}
+.roster div{background:var(--surface);border:1px solid var(--raised);padding:12px;font-size:14px}
+.sec{font:700 12px monospace;letter-spacing:.14em;color:var(--muted);margin-top:20px;border-bottom:1px solid var(--rule);padding-bottom:4px}
+.bad{outline:2px dashed #ff6b5e;outline-offset:6px}
+.tag{font:700 11px monospace;color:#ff6b5e;margin-bottom:8px}
+/* layouts */
+.A .top{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
+.B .top{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
+.B .inv{flex-direction:row;gap:20px;align-items:center}
+.B .inv .t{flex:1;display:grid;gap:10px}
+.B .qr{width:120px;height:120px;flex:none}
+.C .top{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:stretch}
+.C .left{display:grid;gap:16px;align-content:start}
+.C .inv{align-items:center;text-align:center}
+.cur .top{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:stretch}
+</style>
+<h1>Sala · ticket options</h1>
+<p class="note">Same ticket in all of them (paper, tilt, notches, tab, copy unchanged). Only the grid around it changes. The QR below is a placeholder pattern. Laptop frame is 880px wide (≈1440 viewport minus rail); phone is 300px.</p>
+
+<section class="opt"><h2>Now (the bug)</h2><p>Grid stretches the ticket to the invite card's height once the QR shows: a slab with a dead lower half.</p>
+<div class="frame laptop cur"><div class="h">Patrulla</div><div class="top">
+ <div class="wrap bad" style="display:grid"><div class="stub"><div class="side"><span>TABLERO</span></div><div class="body"><div class="lab">Código del tablero ⓘ</div><div class="code"><span>0492</span><span>4538</span></div><div class="hint">Teclealo en el tablero: la tele o el portátil de la sala.</div></div></div></div>
+ <div class="inv"><h3>Reclutar detectives</h3><div class="qr" style="align-self:center"></div><div class="cap2"><span>Válido durante 10 minutos.</span><span>⧉</span></div></div>
+</div></div></section>
+
+<section class="opt A"><h2>A · Just stop the stretch</h2><p>Smallest change: ticket keeps its natural height, top-aligned. Honest, but leaves a gap under the ticket beside the tall QR card. Fine on phones; slightly unbalanced on laptop.</p>
+<div class="row"><div><div class="frame laptop"><div class="h">Patrulla</div><div class="top">
+ <div class="wrap"><div class="stub"><div class="side"><span>TABLERO</span></div><div class="body"><div class="lab">Código del tablero ⓘ</div><div class="code"><span>0492</span><span>4538</span></div><div class="hint">Teclealo en el tablero: la tele o el portátil de la sala.</div></div></div></div>
+ <div class="inv"><h3>Reclutar detectives</h3><div class="qr" style="align-self:center"></div><div class="cap2"><span>Válido durante 10 minutos.</span><span>⧉</span></div></div>
+</div><div class="sec">LA PATRULLA</div><div class="roster"><div>Inspector (tú)</div><div>Tablero</div></div></div><div class="cap">laptop</div></div></div></section>
+
+<section class="opt B"><h2>B · Horizontal invite card (recommended)</h2><p>The QR card becomes landscape: QR left, title + caption + copy right. Its height drops to ≈ the ticket's, so the two read as a matched pair: "code for the board" / "pass for phones". No dead space, nothing stretched. Phone keeps today's "Mostrar QR" behaviour.</p>
+<div class="row"><div><div class="frame laptop"><div class="h">Patrulla</div><div class="top">
+ <div class="wrap"><div class="stub"><div class="side"><span>TABLERO</span></div><div class="body"><div class="lab">Código del tablero ⓘ</div><div class="code"><span>0492</span><span>4538</span></div><div class="hint">Teclealo en el tablero: la tele o el portátil de la sala.</div></div></div></div>
+ <div class="inv"><div class="qr"></div><div class="t"><h3>Reclutar detectives</h3><span style="color:var(--muted);font-size:14px">Válido durante 10 minutos.</span><div class="ghost">⧉ Copiar enlace</div></div></div>
+</div><div class="sec">LA PATRULLA</div><div class="roster"><div>Inspector (tú)</div><div>Tablero</div></div></div><div class="cap">laptop</div></div>
+<div><div class="frame phone"><div class="h">Patrulla</div><div class="wrap"><div class="stub"><div class="side"><span>TABLERO</span></div><div class="body"><div class="lab">Código del tablero ⓘ</div><div class="code"><span>0492</span><span>4538</span></div><div class="hint">Teclealo en el tablero.</div></div></div></div>
+<div class="inv" style="margin-top:16px"><h3>Reclutar detectives</h3><div class="btn">Mostrar QR</div></div></div><div class="cap">phone (unchanged)</div></div></div></section>
+
+<section class="opt C"><h2>C · One pass, stacked left</h2><p>Ticket on top, QR print attached directly under it as a second paper stub (same paper, same perforation language), roster to the right. Most "object-like" and distinctive; biggest change, and it moves the roster, so more to retest.</p>
+<div class="row"><div><div class="frame laptop"><div class="h">Patrulla</div><div class="top" style="grid-template-columns:1fr 1fr;align-items:start">
+ <div class="left"><div class="wrap"><div class="stub"><div class="side"><span>TABLERO</span></div><div class="body"><div class="lab">Código del tablero ⓘ</div><div class="code"><span>0492</span><span>4538</span></div><div class="hint">Teclealo en el tablero: la tele o el portátil de la sala.</div></div></div></div>
+ <div class="wrap" style="rotate:.4deg"><div class="stub"><div class="side"><span>PASE</span></div><div class="body" style="flex-direction:row;align-items:center;gap:16px"><div class="qr" style="width:110px;height:110px;outline-color:#fff0"></div><div><div class="lab" style="border:0">Reclutar detectives</div><div class="hint">Válido durante 10 minutos.</div></div></div></div></div></div>
+ <div><div class="sec" style="margin-top:0">LA PATRULLA</div><div class="roster" style="grid-template-columns:1fr"><div>Inspector (tú)</div><div>Tablero</div></div></div>
+</div></div><div class="cap">laptop</div></div></div></section>
+</html>

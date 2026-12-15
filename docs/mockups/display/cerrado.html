@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es" class="is-wall">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla · Caso cerrado (mockup)</title>
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/base.css">
+<link rel="stylesheet" href="cerrado.css">
+</head>
+<!-- Mockup of the Display's dead-end screens (display.gone, display.replaced). Review artifact, not shipped code.
+     ?v=a El resguardo usado   ?v=b El expediente atado
+     ?state=gone|replaced   ?chrome=0 hides the review bar -->
+<body>
+<main class="end">
+  <div class="end__stage">
+    <p class="brand">Kulprits</p>
+    <div class="head">
+      <span class="rule" aria-hidden="true"></span>
+      <h1 id="title"></h1>
+      <p class="lead" id="text"></p>
+    </div>
+    <div class="object" id="object" aria-hidden="true"></div>
+    <a class="btn" id="again" href="conectar.html?v=a&chrome=0">Introducir otro código</a>
+  </div>
+</main>
+<nav class="review" id="review" aria-label="Revisión"></nav>
+<script>
+  const q = new URLSearchParams(location.search)
+  const v = q.get('v') === 'b' ? 'b' : 'a'
+  const state = q.get('state') === 'replaced' ? 'replaced' : 'gone'
+  const copy = {
+    gone: ['Caso cerrado', 'Archivado o abandonado. Introduce otro código.', 'Archivado'],
+    replaced: ['Tablero relevado del servicio', 'Otro tablero ocupó su sitio o el inspector lo retiró. Vuelve a meter el código.', 'Relevado'],
+  }[state]
+  document.body.dataset.v = v
+  document.body.dataset.state = state
+  title.textContent = copy[0]
+  document.getElementById('text').textContent = copy[1]
+  const bars = '<span class="group">' + '<i></i>'.repeat(4) + '</span>'
+  const stamp = `<span class="stamp">${copy[2]}</span>`
+  object.innerHTML = v === 'a'
+    ? `<div class="ticket"><p class="ticket__stub"><span>Tablero</span></p>
+       <div class="ticket__body"><p class="ticket__row"><b>Código del tablero</b><span>Válido para una pantalla</span></p>
+       <div class="bars">${bars}${bars}</div>${stamp}</div></div>`
+    : `<div class="folder"><span class="folder__tab">Expediente</span><div class="folder__sheet"></div>
+       <div class="folder__front"><span class="string string--v"></span><span class="string string--h"></span>
+       <svg class="knot" viewBox="0 0 80 80"><path d="M40 40C20 14 4 26 12 38s20 8 28 2c20-26 36-14 28-2s-20 8-28 2M40 40 26 72M40 40l17 29"/><circle cx="40" cy="40" r="5"/></svg>${stamp}</div></div>`
+  again.focus()
+  if (q.get('chrome') === '0') review.remove()
+  else review.innerHTML = [['a', 'gone', 'A · Cerrado'], ['a', 'replaced', 'A · Relevado'], ['b', 'gone', 'B · Cerrado'], ['b', 'replaced', 'B · Relevado']]
+    .map(([a, s, l]) => `<a href="?v=${a}&state=${s}"${a === v && s === state ? ' aria-current="page"' : ''}>${l}</a>`).join('')
+</script>
+</body>
+</html>

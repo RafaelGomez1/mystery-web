@@ -51,7 +51,7 @@ test.describe('language', () => {
   test('the interface is in Spanish', async ({ app }) => {
     await app.goto('/signin')
     await expect(app.locator('html')).toHaveAttribute('lang', 'es')
-    await expect(app.getByRole('heading', { name: 'Identifíquese' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Identifícate' })).toBeVisible()
     await expect(app.getByRole('button', { name: 'Continuar con Google' })).toBeVisible()
 
     await app.goto('/join')

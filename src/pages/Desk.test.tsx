@@ -193,7 +193,7 @@ describe('Desk', () => {
     seat('04817352')
     serve(() => state())
     renderDesk()
-    expect(screen.getByText('Cargando la etapa…')).toBeInTheDocument()
+    expect(screen.getByText('Abriendo la etapa…')).toBeInTheDocument()
     expect(await screen.findByText(new RegExp(CASE.title))).toBeInTheDocument()
     expect(screen.getAllByText('Primera pista').length).toBeGreaterThan(0)
     expect(screen.getByText('0481')).toBeInTheDocument()

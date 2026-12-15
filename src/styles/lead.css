@@ -429,6 +429,16 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
 /* the invite QR in the card itself on laptops and tablets (from 760px, as INLINE_QR in InvitePanel.tsx), in Sala and the briefing:
    a print standing alone, centred, with its caption under a perforation. Phones keep "Mostrar QR" and the window. */
 .lead .qr-inline { display: none; }
+/* Sala from 760px: the ticket and the invite side by side (the room is ~720px wide on a tablet and on a 1024 laptop, whose rail
+   takes 240px). Top-aligned, so the ticket keeps its own height whatever the invite card holds. */
+@media (min-width: 760px) {
+  .lead .room__top { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+  .lead .stub { grid-template-columns: 3rem minmax(0, 1fr);
+    --notch: radial-gradient(circle 0.65rem at 3rem 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 0.65rem at 3rem 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; }
+  .lead .stub__body { padding: var(--s-4) var(--s-5) var(--s-5); }
+  .lead .code { font-size: clamp(2.5rem, 4.6vw, 3.75rem); }
+  .lead .invite { padding: var(--s-4) var(--s-5) var(--s-5); }
+}
 @media (min-width: 760px) {
   .lead .invite:has(.qr-inline) { padding-bottom: var(--s-3); }
   .lead .invite .qr-inline { display: grid; justify-items: center; gap: var(--s-3); margin-top: auto; }
@@ -438,9 +448,23 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
   .lead .qr-inline__cap p { flex: 1; min-width: 0; margin: 0; }
   .lead .qr-inline__hint { font-size: 0.875rem; color: var(--c-text-muted); }
   .lead .qr-inline .invite__manual { justify-self: stretch; border-color: var(--c-line); }
+  /* In Sala, with a pass issued, the card is landscape: the print on the left, title, validity and copy on the right. It ends up
+     about the ticket's height, so the row sits level. (The briefing's compact card keeps the centred print.) The inline wrapper
+     steps aside so the title and the caption share the print's rows. */
+  .lead .invite:not(.invite--compact):has(.qr-inline) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s-4); row-gap: 0; align-content: center; align-items: center; padding: var(--s-4); }
+  .lead .invite:not(.invite--compact) .qr-inline { display: contents; }
+  .lead .invite:not(.invite--compact):has(.qr-inline) .invite__title { grid-column: 2; grid-row: 1; }
+  .lead .invite:not(.invite--compact) .qr-inline__img { grid-column: 1; grid-row: 1 / span 3; width: 6.75rem; height: 6.75rem; }
+  .lead .invite:not(.invite--compact) .qr-inline__cap { grid-column: 2; grid-row: 2; margin-top: var(--s-2); }
+  .lead .invite:not(.invite--compact) .qr-inline .invite__manual { grid-column: 2; grid-row: 3; margin-top: var(--s-2); }
+}
+/* the card is wider on a laptop: a bigger print */
+@media (min-width: 1200px) {
+  .lead .invite:not(.invite--compact) .qr-inline__img { width: 8.5rem; height: 8.5rem; }
 }
 /* roster */
 .lead .roster { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+@media (min-width: 760px) { .lead .roster { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); } }
 .lead .badge { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 3.5rem; padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3); background: var(--c-surface); border: 1px solid var(--c-raised); border-radius: var(--r-md); }
 .lead .badge--me { border-color: var(--c-line); }
 .lead .badge__av { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--c-raised); border: 1px solid var(--c-line); color: var(--c-text); }
@@ -490,14 +514,7 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
   .lead .board__form { position: sticky; top: 0; }
   .lead .board__empty { min-height: 20rem; margin-top: 1.75rem; }
   .lead .panel--room.is-active > .room { flex: 1; }
-  .lead .room__top { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s-5); }
-  .lead .stub { grid-template-columns: 3rem minmax(0, 1fr);
-    --notch: radial-gradient(circle 0.65rem at 3rem 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 0.65rem at 3rem 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; }
-  .lead .stub__body { padding: var(--s-4) var(--s-5) var(--s-5); }
-  .lead .code { font-size: clamp(2.5rem, 4.6vw, 3.75rem); }
-  .lead .invite { padding: var(--s-4) var(--s-5) var(--s-5); }
   .lead .invite__live .btn { width: auto; }
-  .lead .roster { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
 }
 @media (max-width: 479.98px) { .lead .chip__more { display: none; } }
 /* top bar on a phone: live is the dot alone (its text stays for screen readers); any other state needs its words,

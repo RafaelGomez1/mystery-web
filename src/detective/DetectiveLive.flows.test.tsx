@@ -181,7 +181,7 @@ describe('DetectiveLive flows', () => {
   it('shows a loading message while the stage is not known yet', async () => {
     serve({ state: { ...investigation, currentStage: undefined } })
     mount()
-    expect(await screen.findByText('Cargando la etapa…')).toBeInTheDocument()
+    expect(await screen.findByText('Abriendo la etapa…')).toBeInTheDocument()
   })
 
   it('shows characters errors with a retry that reads again', async () => {
@@ -227,7 +227,7 @@ describe('DetectiveLive flows', () => {
   it('retries the stage read from the Case section when the stage is missing and the refresh failed', async () => {
     serve({ state: { ...investigation, currentStage: undefined } })
     const { client } = mount()
-    await screen.findByText('Cargando la etapa…')
+    await screen.findByText('Abriendo la etapa…')
     serve({ state: 500 })
     await act(async () => {
       await client.invalidateQueries({ queryKey: ['investigation', 'inv-1'] })

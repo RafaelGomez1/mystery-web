@@ -18,7 +18,7 @@ const show = (stage: object, freshHint?: number) => {
 describe('EvidenceView', () => {
   it('shows a loading message while there is no stage', () => {
     renderRoute(<EvidenceView investigationId="inv-1" failed={false} onRetry={() => undefined} />)
-    expect(screen.getByText('Cargando la etapa…')).toBeInTheDocument()
+    expect(screen.getByText('Abriendo la etapa…')).toBeInTheDocument()
   })
 
   it('offers a retry when the stage failed to load', async () => {

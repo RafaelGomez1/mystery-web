@@ -30,7 +30,7 @@ describe('StageBand', () => {
 
   it('shows loading before the stage is known, and no detective badge until counted', () => {
     renderRoute(<StageBand stageFailed={false} stream="connecting" />)
-    expect(screen.getByText('Cargando la etapa…')).toBeInTheDocument()
+    expect(screen.getByText('Abriendo la etapa…')).toBeInTheDocument()
     expect(screen.queryByLabelText(/Detectives en la investigación/)).not.toBeInTheDocument()
   })
 

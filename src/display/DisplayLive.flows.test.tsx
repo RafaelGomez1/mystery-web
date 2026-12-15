@@ -260,7 +260,7 @@ describe('DisplayLive flows', () => {
     act(() => FakeEventSource.last.open())
     serve({ state: 401 })
     act(() => FakeEventSource.last.fail(true))
-    await userEvent.click(await screen.findByRole('link', { name: 'Introducir otro código' }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Meter otro código' }))
     expect(seatStore.get('inv-1', 'DISPLAY')).toBeUndefined()
   })
 
