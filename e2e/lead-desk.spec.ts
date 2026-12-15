@@ -128,7 +128,7 @@ test.describe('invite panel', () => {
     const qr = app.getByRole('dialog', { name: 'Únete a la patrulla' })
     await expect(qr).toBeVisible()
     await expect(qr.getByRole('img', { name: /Código QR para unirse/ })).toBeVisible()
-    await expect(qr.getByRole('button', { name: 'Copiar código' })).toBeVisible()
+    await expect(qr.getByRole('button', { name: 'Copiar enlace' })).toBeVisible()
     await expect(qr.getByText('Válido durante 10 minutos.')).toBeVisible()
     await expect(app.getByRole('timer')).toHaveCount(0)
     await expect(app.getByText(/join#code=/)).toHaveCount(0)
@@ -163,7 +163,7 @@ test.describe('invite panel', () => {
     await expect(card.getByRole('img', { name: /Código QR para unirse/ })).toBeVisible()
     // scoped: the closed QR window inside the card has the same line
     await expect(card.locator('.qr-inline').getByText('Válido durante 10 minutos.')).toBeVisible()
-    await expect(card.getByRole('button', { name: 'Copiar código' })).toBeVisible()
+    await expect(card.getByRole('button', { name: 'Copiar enlace' })).toBeVisible()
     await expect(app.getByRole('dialog', { name: 'Únete a la patrulla' })).toBeHidden()
     // the card's other lines step aside while the QR shows
     await expect(card.getByRole('button', { name: 'Mostrar QR' })).toBeHidden()

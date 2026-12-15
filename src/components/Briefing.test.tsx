@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MemberResponse } from '../api/client'
 import { Briefing } from './Briefing'
+import { joinLink } from './inviteUtils'
 
 const issueInviteCode = vi.fn()
 
@@ -137,7 +138,7 @@ describe('Briefing', () => {
     expect(screen.getByText('3 de 5')).toBeInTheDocument()
   })
 
-  it('on a laptop shows the QR in the step itself, with no window over the guide, and copies the code from there', async () => {
+  it('on a laptop shows the QR in the step itself, with no window over the guide, and copies the link from there', async () => {
     const user = userEvent.setup()
     issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
     setup()
@@ -151,8 +152,8 @@ describe('Briefing', () => {
     expect(await within(inline).findByAltText(/código qr/i)).toBeInTheDocument()
     expect(dialog().querySelector('.qr-dialog')).not.toHaveAttribute('open')
     expect(within(inline).getByText('Válido durante 10 minutos.')).toBeInTheDocument()
-    await user.click(within(inline).getByRole('button', { name: 'Copiar código' }))
-    expect(await navigator.clipboard.readText()).toBe('secret-code')
+    await user.click(within(inline).getByRole('button', { name: 'Copiar enlace' }))
+    expect(await navigator.clipboard.readText()).toBe(joinLink('secret-code'))
   })
 
   it('starts the count at zero', async () => {

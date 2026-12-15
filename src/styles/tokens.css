@@ -9,6 +9,7 @@
   --c-surface: #171717;
   --c-raised: #202020;
   --c-line: #6b6b6b;          /* meaningful borders, 3:1 on desk and surface */
+  --c-line-lit: #8a8a8a;      /* the same borders under a lamp glow (.lead-room, the Display join), where --c-line drops under 3:1 */
   --c-rule: #333333;          /* decorative dividers only */
   --c-paper: #d4d4d4;
   --c-ink: #0f0f0f;

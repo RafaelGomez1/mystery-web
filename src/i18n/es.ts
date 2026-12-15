@@ -311,9 +311,9 @@ export const es = {
   invite: {
     title: 'Reclutar detectives',
     hint: 'Un QR por pase. Caduca a los 10 minutos.',
-    copy: 'Copiar código',
-    copied: 'Código copiado',
-    codeLabel: 'Código de invitación',
+    copy: 'Copiar enlace',
+    copied: 'Enlace copiado',
+    codeLabel: 'Enlace de invitación',
     issue: 'Expedir pase',
     renew: 'Expedir otro pase',
     issuing: 'Expidiendo…',

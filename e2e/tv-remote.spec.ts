@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { DISPLAY_CODE, INVESTIGATION_ID } from './support/backend'
 import { viewportKind } from './support/checks'
 import { expect, test } from './support/fixtures'
 import { remoteGaps } from './support/remote'
@@ -79,6 +80,24 @@ test.describe('display with a TV remote', () => {
     await expect(app.getByRole('group', { name: /Teclado/ }).locator(':focus')).toBeVisible()
     await app.keyboard.press('Enter')
     await expect(app.getByLabel('Código del tablero')).toHaveValue(/^\d$/)
+  })
+
+  test('join: a whole code typed with arrows and OK opens the wall', async ({ app }) => {
+    await app.goto('/display/join')
+    await expect(app.getByLabel('Código del tablero')).toBeFocused()
+    await app.keyboard.press('ArrowDown')
+    const focusedKey = () => app.evaluate(() => document.activeElement?.textContent ?? '')
+    // The pad as it is drawn: two rows of five.
+    const at = (digit: string) => ({ row: Math.floor(((Number(digit) + 9) % 10) / 5), column: ((Number(digit) + 9) % 10) % 5 })
+    for (const digit of DISPLAY_CODE) {
+      const from = at(await focusedKey())
+      const to = at(digit)
+      if (to.row !== from.row) await app.keyboard.press(to.row > from.row ? 'ArrowDown' : 'ArrowUp')
+      for (let i = 0; i < Math.abs(to.column - from.column); i++) await app.keyboard.press(to.column > from.column ? 'ArrowRight' : 'ArrowLeft')
+      expect(await focusedKey()).toBe(digit)
+      await app.keyboard.press('Enter')
+    }
+    await app.waitForURL(`**/display/${INVESTIGATION_ID}`)
   })
 
   test('phone: the arrows walk to it, OK opens it and Back leaves', async ({ app }) => {

@@ -41,9 +41,12 @@ describe('DisplayJoin', () => {
   it('shows the code in two groups of four that fill as it is typed', async () => {
     mount()
     const groups = () => [...document.querySelectorAll('.djoin__group')].map((g) => g.textContent)
-    expect(groups()).toEqual(['····', '····'])
+    const next = () => [...document.querySelectorAll('.djoin__slot')].findIndex((s) => s.classList.contains('is-next'))
+    expect(groups()).toEqual(['', ''])
+    expect(next()).toBe(0)
     await userEvent.type(screen.getByLabelText('Código del tablero'), '04817')
-    expect(groups()).toEqual(['0481', '7···'])
+    expect(groups()).toEqual(['0481', '7'])
+    expect(next()).toBe(5)
   })
 
   it('registers the display with the typed code, keeps the seat and opens the wall', async () => {
@@ -53,9 +56,9 @@ describe('DisplayJoin', () => {
     arrival.clear()
     mount()
     await userEvent.type(screen.getByLabelText('Código del tablero'), '04817352')
-    // The accepted code holds in brass for a moment, then the wall opens and plays its arrival.
+    // The ticket is stamped and holds for a moment, then the wall opens and plays its arrival.
     expect(await screen.findByRole('status')).toHaveTextContent('Acceso concedido')
-    expect(document.querySelector('.djoin__field')).toHaveClass('is-granted')
+    expect(document.querySelector('.djoin__stamp')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getByRole('button', { name: 'Entrando…' })).toBeDisabled()
     expect(arrival.peek()).toBe(true)
     expect(await screen.findByText('live wall')).toBeInTheDocument()

@@ -1,8 +1,6 @@
 /* Lead surface: noir editorial, dark only. Everything here is scoped under `.lead`. Colour, type and shape tokens
    are global (tokens.css) and shared controls live in components.css; this file holds only Lead layouts. */
 .lead {
-  --c-line-lit: #8a8a8a;      /* secondary button border inside .lead-room, where the lamp glow would drop --c-line under 3:1 */
-
   --nav-h: 4rem;
 
   min-height: 100dvh;

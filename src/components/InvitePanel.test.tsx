@@ -59,9 +59,9 @@ describe('InvitePanel', () => {
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
     expect(screen.queryByText(/caduca en/i)).not.toBeInTheDocument()
     expect(screen.queryByText('secret-code')).not.toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Copiar código' }))
-    expect(await within(dialog).findByRole('status')).toHaveTextContent('Código copiado')
-    expect(await navigator.clipboard.readText()).toBe('secret-code')
+    await user.click(within(dialog).getByRole('button', { name: 'Copiar enlace' }))
+    expect(await within(dialog).findByRole('status')).toHaveTextContent('Enlace copiado')
+    expect(await navigator.clipboard.readText()).toBe(joinLink('secret-code'))
     expect(issueInviteCode).toHaveBeenCalledWith('access', 'inv-1')
     expect(screen.getByText('Pase en vigor')).toBeInTheDocument()
   })
@@ -119,21 +119,21 @@ describe('InvitePanel', () => {
     expect(await screen.findByText(/no tienes rango/i)).toBeInTheDocument()
   })
 
-  it('reveals the code for a manual copy when the clipboard is unavailable', async () => {
+  it('reveals the link for a manual copy when the clipboard is unavailable', async () => {
     issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
     setup()
     await userEvent.click(screen.getByRole('button', { name: /expedir pase/i }))
     const dialog = await screen.findByRole('dialog', { name: 'Únete a la patrulla' })
     const user = userEvent.setup()
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'))
-    await user.click(within(dialog).getByRole('button', { name: 'Copiar código' }))
-    expect(await within(dialog).findByRole('textbox', { name: 'Código de invitación' })).toHaveValue('secret-code')
+    await user.click(within(dialog).getByRole('button', { name: 'Copiar enlace' }))
+    expect(await within(dialog).findByRole('textbox', { name: 'Enlace de invitación' })).toHaveValue(joinLink('secret-code'))
   })
 
   describe('on a laptop', () => {
     beforeEach(() => vi.unstubAllGlobals()) // the test setup's matchMedia is a laptop
 
-    it('shows the QR in the card instead of opening a window, and copies the code from there', async () => {
+    it('shows the QR in the card instead of opening a window, and copies the link from there', async () => {
       issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
       const user = userEvent.setup()
       const { container } = setup()
@@ -146,9 +146,9 @@ describe('InvitePanel', () => {
       expect(await within(inline).findByAltText(/código qr/i)).toBeInTheDocument()
       expect(within(inline).getByText('Válido durante 10 minutos.')).toBeInTheDocument()
       expect(container.querySelector('.qr-dialog')).not.toHaveAttribute('open')
-      await user.click(within(inline).getByRole('button', { name: 'Copiar código' }))
-      expect(await within(inline).findByRole('status')).toHaveTextContent('Código copiado')
-      expect(await navigator.clipboard.readText()).toBe('secret-code')
+      await user.click(within(inline).getByRole('button', { name: 'Copiar enlace' }))
+      expect(await within(inline).findByRole('status')).toHaveTextContent('Enlace copiado')
+      expect(await navigator.clipboard.readText()).toBe(joinLink('secret-code'))
     })
 
     it('drops the QR when the code runs out, and offers a new one', async () => {

@@ -86,16 +86,15 @@ export function InvitePanel({ investigationId, compact = false, hint }: Props) {
     return () => clearTimeout(id)
   }, [copied])
 
-  const code = invite?.code
-  // The button copies the bare code (what /join's field expects); the QR is what carries the link.
-  const copyCode = async () => {
-    if (!code) return
+  // The button copies the same link the QR encodes, so a remote detective can open it straight into joining.
+  const copyLink = async () => {
+    if (!link) return
     try {
-      await navigator.clipboard.writeText(code)
-      setCopied(code)
+      await navigator.clipboard.writeText(link)
+      setCopied(link)
     } catch {
-      // No clipboard (insecure context, denied): reveal the code, selected, for a manual copy.
-      setManual(code)
+      // No clipboard (insecure context, denied): reveal the link, selected, for a manual copy.
+      setManual(link)
     }
   }
 
@@ -105,7 +104,7 @@ export function InvitePanel({ investigationId, compact = false, hint }: Props) {
     requestAnimationFrame(() => (showRef.current ?? issueRef.current)?.focus())
   }
 
-  const isCopied = Boolean(code) && copied === code
+  const isCopied = Boolean(link) && copied === link
   return (
     <section className={`invite${compact ? ' invite--compact' : ''}`} aria-labelledby={titleId}>
       <h3 className={compact ? 'sr-only' : 'invite__title'} id={titleId}>
@@ -123,18 +122,18 @@ export function InvitePanel({ investigationId, compact = false, hint }: Props) {
               variant="ghost"
               label={t('invite.copy')}
               wrapClassName="qr-inline__copy"
-              onClick={() => void copyCode()}
+              onClick={() => void copyLink()}
             />
             <span className="sr-only" role="status">
               {isCopied ? t('invite.copied') : ''}
             </span>
           </div>
-          {manual === code && (
+          {manual === link && (
               <input
                 className="invite__manual"
                 readOnly
                 autoFocus
-                value={code}
+                value={link}
                 aria-label={t('invite.codeLabel')}
                 translate="no"
                 onFocus={(e) => e.currentTarget.select()}
@@ -188,17 +187,17 @@ export function InvitePanel({ investigationId, compact = false, hint }: Props) {
         {qr && qr.link === link && <img className="qr-dialog__qr" src={qr.url} width={280} height={280} alt={t('invite.qrAlt')} />}
         <div className="qr-dialog__bar">
           <p>{t('invite.valid')}</p>
-          <IconButton icon={isCopied ? IconCheck : IconCopy} variant="ghost" label={t('invite.copy')} onClick={() => void copyCode()} />
+          <IconButton icon={isCopied ? IconCheck : IconCopy} variant="ghost" label={t('invite.copy')} onClick={() => void copyLink()} />
         </div>
         <span className="sr-only" role="status">
           {isCopied ? t('invite.copied') : ''}
         </span>
-        {manual === code && (
+        {manual === link && (
           <input
             className="invite__manual"
             readOnly
             autoFocus
-            value={code}
+            value={link}
             aria-label={t('invite.codeLabel')}
             translate="no"
             onFocus={(e) => e.currentTarget.select()}

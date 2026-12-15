@@ -15,7 +15,6 @@ import {
   Folder,
   Gavel,
   HatGlasses,
-  KeyRound,
   Lock,
   LogOut,
   Plus,
@@ -48,9 +47,6 @@ function Draw({ glyph: Glyph, size = 24 }: IconProps & { glyph: LucideIcon }) {
   return <Glyph size={size} strokeWidth={1.75} aria-hidden="true" focusable="false" />
 }
 
-export function IconKey(p: IconProps) {
-  return <Draw glyph={KeyRound} {...p} />
-}
 export function IconAccuse(p: IconProps) {
   return <Draw glyph={Gavel} {...p} />
 }

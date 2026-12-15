@@ -29,6 +29,7 @@ describe('DisplayJoin errors and states', () => {
     await userEvent.type(input, '12345678')
     await screen.findByText(/Código sin caso abierto/)
     expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(document.querySelector('.djoin__ticket')).toHaveClass('is-failed')
     await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
     await waitFor(() => expect(screen.getByRole('alert')).toBeEmptyDOMElement())
     expect(input.value).toBe('1234567')
@@ -83,6 +84,23 @@ describe('DisplayJoin errors and states', () => {
     await screen.findByText(/Código sin caso abierto/)
     await userEvent.type(input, '{Enter}')
     await waitFor(() => expect(calls).toBe(2))
+  })
+
+  it('one more digit on a full wrong code neither re-sends it nor clears the error', async () => {
+    let calls = 0
+    server.use(
+      http.post(endpoint, () => {
+        calls += 1
+        return apiError(404, 'X')
+      }),
+    )
+    mountJoin()
+    await userEvent.type(screen.getByLabelText('Código del tablero'), '12345678')
+    await screen.findByText(/Código sin caso abierto/)
+    await userEvent.click(screen.getByRole('button', { name: '9' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Código sin caso abierto')
+    expect(screen.getByLabelText('Código del tablero')).toHaveValue('12345678')
+    expect(calls).toBe(1)
   })
 
   it('a short code in the link prefills the field without joining', () => {

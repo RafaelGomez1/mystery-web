@@ -9,7 +9,7 @@ import { DetectiveArrival } from './DetectiveArrival'
 import { codeFromHash } from './detectiveModel'
 
 const RETRIES = 3
-/** How long "Acceso concedido" holds on the brass code before the teletype (as on the Display). */
+/** How long "Acceso concedido" holds on the brass code before the teletype (the Display stamps its ticket instead). */
 const GRANTED_MS = 650
 
 /**
