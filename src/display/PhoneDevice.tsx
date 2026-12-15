@@ -58,6 +58,15 @@ type Props = {
   compact?: boolean
 }
 
+/** How long the phone's own move takes right now (0 when it does not travel: reduced motion, a small screen). */
+function settleMs(el: HTMLElement): number {
+  const style = getComputedStyle(el)
+  const list = (v: string) => v.split(',').map((x) => (parseFloat(x) || 0) * (x.trim().endsWith('ms') ? 1 : 1000))
+  const durations = list(style.transitionDuration)
+  const delays = list(style.transitionDelay)
+  return Math.max(0, ...durations.map((d, i) => d + (delays[i % delays.length] ?? 0)))
+}
+
 function vibrate(pattern: number | number[]) {
   try {
     navigator.vibrate?.(pattern)
@@ -103,6 +112,8 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
   const [announce, setAnnounce] = useState('')
   const [shaking, setShaking] = useState(false)
   const [open, setOpen] = useState(!compact)
+  // On the wall: the phone is going back down. It keeps its screen until it lies docked, like it came up with one.
+  const [lowering, setLowering] = useState(false)
   const [activity, setActivity] = useState(0)
   const [clock, setClock] = useState(() => Date.now())
   const [focusTick, setFocusTick] = useState(0)
@@ -182,6 +193,7 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
   const arrive = useCallback(
     (entries: PhoneEntry[]) => {
       setOpen(true)
+      setLowering(false)
       for (const entry of entries) {
         const b = bannerOf(entry, unknownName)
         setAnnounce(
@@ -329,6 +341,23 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
       document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true })
     }
   }, [])
+  /** Docked on the wall the phone goes down the way it came up: first the move, then the lock screen. */
+  const lower = useCallback(() => {
+    setLowering(true)
+    lieDown()
+  }, [lieDown])
+  useEffect(() => {
+    if (!lowering) return
+    const finish = () => {
+      setBanner(null)
+      setScreen({ name: 'lock' })
+      setLowering(false)
+    }
+    const ms = rootRef.current ? settleMs(rootRef.current) : 0
+    if (ms === 0) return finish()
+    const id = window.setTimeout(finish, ms)
+    return () => window.clearTimeout(id)
+  }, [lowering, setScreen])
   useEffect(() => {
     const id = window.setTimeout(() => {
       if (compact) {
@@ -343,11 +372,14 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
       // On the wall an idle phone goes back to the lock screen and lies down in its column again.
       const next = wallIdleScreen(screenRef.current)
       if (next === screenRef.current) return
-      setScreen(next)
-      lieDown()
+      if (next.name === 'lock') lower()
+      else {
+        setScreen(next)
+        lieDown()
+      }
     }, compact ? IDLE_RETURN_MS : WALL_IDLE_MS)
     return () => window.clearTimeout(id)
-  }, [screen, activity, autoGo, setScreen, compact, lieDown])
+  }, [screen, activity, autoGo, setScreen, compact, lieDown, lower])
   useEffect(() => {
     const id = window.setInterval(() => setClock(Date.now()), 15_000)
     return () => window.clearInterval(id)
@@ -368,21 +400,37 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
     if (focusTick > 0) focusFirst()
   }, [focusTick, open, focusFirst])
 
+  const awake = ringingNow || banner !== null
+  // On the wall the phone lies low in the notebook column and rises while something happens on it.
+  const raised = awake || screen.name !== 'lock'
+  const inCall = screen.name === 'call' && screen.mode !== 'replay'
+  // `up` is what the column shows: a phone on its way down is no longer up, though it still holds its screen.
+  const up = raised && !lowering
+
   /** The `3` circle and the `3` key: unlock the phone, or go back into the one already up. */
   const pickUp = useCallback(() => {
     // A takeover, a card at full size or an open document has the wall.
     if ((suspended && !compact) || document.querySelector('dialog[open]')) return
     setOpen(true)
+    // Coming back up mid-descent: the idle wait that sent it down starts again.
+    if (lowering) setActivity((n) => n + 1)
+    setLowering(false)
     if (screenRef.current.name === 'lock') go({ name: 'home' })
     else setFocusTick((n) => n + 1)
-  }, [suspended, compact, go])
+  }, [suspended, compact, go, lowering])
+
+  /** `3` again puts the phone away. A call keeps it up (it only brings focus back); a takeover or dialog has the wall. */
+  const toggle = useCallback(() => {
+    if (compact || !up || inCall) pickUp()
+    else if (!suspended && !document.querySelector('dialog[open]')) lower()
+  }, [compact, up, inCall, suspended, pickUp, lower])
 
   // `3` opens the phone from anywhere (the remote's number key); `P` brings the keyboard to it as it is.
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
-      if (e.key === PHONE_KEY) pickUp()
+      if (e.key === PHONE_KEY) toggle()
       else if (e.key.toLowerCase() === 'p') {
         setOpen(true)
         setFocusTick((n) => n + 1)
@@ -390,7 +438,7 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [pickUp])
+  }, [pickUp, toggle])
 
   const back = () => {
     const to = backFrom(screenRef.current)
@@ -483,23 +531,14 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
   }
 
   const showBanner = banner && !(screen.name === 'messages' && screen.thread === banner.who.key) && screen.name !== 'call'
-  const awake = ringingNow || banner !== null
-  // On the wall the phone lies low in the notebook column and rises while something happens on it.
-  const raised = awake || screen.name !== 'lock'
-  const inCall = screen.name === 'call' && screen.mode !== 'replay'
   // Docked on the wall, a tap on the phone picks it up (the remote reaches it with the arrows). A tap on one of the
   // lock screen's own buttons keeps its action: opening that screen raises the phone anyway.
   const raiseOnTap = (e: React.MouseEvent) => {
-    if (compact || raised || rootRef.current?.contains(document.activeElement)) return
+    if (compact || up || rootRef.current?.contains(document.activeElement)) return
     if ((e.target as Element).closest('button, a')) return
     e.preventDefault()
     e.stopPropagation()
     go({ name: 'home' })
-  }
-  const putAway = () => {
-    setBanner(null)
-    setScreen({ name: 'lock' })
-    lieDown()
   }
   const waiting = unread + missed
   const classes = ['ph-device', awake ? 'is-awake' : '', shaking ? 'is-shake' : '', ringingNow ? 'is-ringing' : ''].filter(Boolean).join(' ')
@@ -564,7 +603,7 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
         </div>
       </div>
       {/* After the screen, so that focusing "the first button" of the phone never lands on it. */}
-      {!compact && !raised && (
+      {!compact && !up && (
         <button type="button" className="phone-key" onClick={pickUp} aria-label={t('display.phone.openKey')}>
           {PHONE_KEY}
         </button>
@@ -573,7 +612,7 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
   )
 
   return (
-    <section className={`phone${compact ? ' phone--compact' : ''}${raised ? ' is-raised' : ''}${suspended && !compact ? ' is-held' : ''}`} aria-label={t('display.phone.region')}>
+    <section className={`phone${compact ? ' phone--compact' : ''}${up ? ' is-raised' : ''}${suspended && !compact ? ' is-held' : ''}`} aria-label={t('display.phone.region')}>
       <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>
@@ -594,11 +633,11 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
               <PhIconClose size="1.4em" />
             </button>
           )}
-          {!compact && raised && !inCall && (
+          {!compact && up && !inCall && (
             <>
               {/* Tapping the dimmed column puts the phone away too; the labelled button is the way for the remote. */}
-              <button type="button" className="phone-backdrop" tabIndex={-1} aria-hidden="true" onClick={putAway} />
-              <button type="button" className="phone-putaway" onClick={putAway} aria-label={t('display.phone.putAway')}>
+              <button type="button" className="phone-backdrop" tabIndex={-1} aria-hidden="true" onClick={lower} />
+              <button type="button" className="phone-putaway" onClick={lower} aria-label={t('display.phone.putAway')}>
                 <PhIconClose size="1.4em" />
               </button>
             </>

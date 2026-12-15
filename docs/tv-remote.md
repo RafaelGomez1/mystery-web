@@ -38,7 +38,7 @@ Many TV browsers take Back for themselves and go back in history instead of send
 wall only) keeps a spare history entry and hands that Back to the page, so a stray press cannot disconnect the
 screen. Do not add history entries elsewhere on the wall without checking it.
 
-The phone on the wall is opened with its `3` circle (or the `3` key). While it lies docked, the arrows skip the
+The phone on the wall is opened with its `3` circle (or the `3` key), and `3` puts it away again: it goes down the way it came up, keeping its screen until it lies docked. A call keeps it up. While it lies docked, the arrows skip the
 buttons on its screen: they are below the edge.
 
 ## How to prove it

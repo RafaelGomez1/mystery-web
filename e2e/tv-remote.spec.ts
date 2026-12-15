@@ -157,6 +157,20 @@ test.describe('display with a TV remote', () => {
     await expect(app.getByRole('tab', { name: 'Pruebas' })).toBeFocused()
   })
 
+  test('phone: the 3 key raises it and lowers it again, keeping its screen on the way down', async ({ app }) => {
+    await openBoard(app)
+    const phone = app.locator('section.phone')
+    await app.keyboard.press('3')
+    await expect(phone).toHaveClass(/is-raised/)
+    await expect(app.getByRole('button', { name: 'Mensajes' })).toBeVisible()
+    await app.keyboard.press('3')
+    await expect(phone).not.toHaveClass(/is-raised/)
+    await expect(app.getByRole('button', { name: 'Desbloquear' })).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Abrir el teléfono (tecla 3)' })).toBeVisible()
+    await app.keyboard.press('3')
+    await expect(phone).toHaveClass(/is-raised/)
+  })
+
   test('solution: a long walkthrough is read back with Up and Down, and OK closes it', async ({ app, backend }) => {
     // Every paragraph of a text that scrolls waits to be read: many short ones, on a clock that can be wound on.
     await app.clock.install()

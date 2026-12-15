@@ -612,11 +612,64 @@ describe('PhoneDevice: remote and keyboard', () => {
     await screen.findByRole('button', { name: 'Desbloquear' })
     await open()
     expect(screen.getByRole('button', { name: 'Llamadas' })).toHaveFocus()
-    // Up already: the circle is gone, and 3 just goes back into the phone.
+    // Up already: the circle is gone, and 3 puts the phone away again.
     expect(screen.queryByRole('button', { name: 'Abrir el teléfono (tecla 3)' })).not.toBeInTheDocument()
-    ;(document.activeElement as HTMLElement).blur()
     await userEvent.keyboard('3')
-    expect(screen.getByRole('button', { name: 'Llamadas' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Abrir el teléfono (tecla 3)' })).toBeInTheDocument()
+  })
+
+  describe('lowering on the wall', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+    })
+
+    /** The phone's transform takes 640ms to travel, as in the dock's CSS. */
+    const travel = () => {
+      const real = window.getComputedStyle.bind(window)
+      return vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+        const style = real(el, pseudo)
+        if (!(el as Element).classList.contains('ph-device')) return style
+        return new Proxy(style, {
+          get: (target, key) =>
+            key === 'transitionDuration' ? '0.64s, 0s' : key === 'transitionDelay' ? '0s, 0.64s' : Reflect.get(target, key) instanceof Function ? Reflect.get(target, key).bind(target) : Reflect.get(target, key),
+        })
+      })
+    }
+
+    it('keeps its screen until it is down, then goes back to the lock screen', async () => {
+      serve([])
+      const { container } = renderRoute(<Harness />)
+      await screen.findByRole('button', { name: 'Desbloquear' })
+      await userEvent.keyboard('3')
+      const spy = travel()
+      await userEvent.keyboard('3')
+      expect(container.querySelector('section.phone')).not.toHaveClass('is-raised')
+      expect(screen.getByRole('button', { name: 'Llamadas' })).toBeInTheDocument()
+      tick(700)
+      expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeInTheDocument()
+      spy.mockRestore()
+    })
+
+    it('3 mid-way brings it back up with the screen it had', async () => {
+      serve([])
+      const { container } = renderRoute(<Harness />)
+      await screen.findByRole('button', { name: 'Desbloquear' })
+      await userEvent.keyboard('3')
+      const spy = travel()
+      await userEvent.keyboard('3')
+      await userEvent.keyboard('3')
+      expect(container.querySelector('section.phone')).toHaveClass('is-raised')
+      tick(700)
+      expect(screen.getByRole('button', { name: 'Llamadas' })).toBeInTheDocument()
+      spy.mockRestore()
+    })
+
+    it('does not put the phone away in the middle of a call', async () => {
+      await liveArrival([], [call(1)])
+      await userEvent.keyboard('3')
+      expect(screen.getByText('Llamada entrante')).toBeInTheDocument()
+    })
   })
 
   it('3 does nothing while something else has the wall', async () => {
