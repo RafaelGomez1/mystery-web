@@ -117,10 +117,7 @@ export function InvitePanel({ investigationId, compact = false, hint }: Props) {
         <div className="qr-inline">
           {qr && qr.link === link && <img className="qr-inline__img" src={qr.url} width={280} height={280} alt={t('invite.qrAlt')} />}
           <div className="qr-inline__cap">
-            <p>
-              <span className="qr-inline__title">{t('invite.scan')}</span>
-              <span className="qr-inline__hint">{t('invite.valid')}</span>
-            </p>
+            <p className="qr-inline__hint">{t('invite.valid')}</p>
             <IconButton
               icon={isCopied ? IconCheck : IconCopy}
               variant="ghost"
@@ -190,7 +187,7 @@ export function InvitePanel({ investigationId, compact = false, hint }: Props) {
         </div>
         {qr && qr.link === link && <img className="qr-dialog__qr" src={qr.url} width={280} height={280} alt={t('invite.qrAlt')} />}
         <div className="qr-dialog__bar">
-          <p>{t('invite.dialogHint')}</p>
+          <p>{t('invite.valid')}</p>
           <IconButton icon={isCopied ? IconCheck : IconCopy} variant="ghost" label={t('invite.copy')} onClick={() => void copyCode()} />
         </div>
         <span className="sr-only" role="status">

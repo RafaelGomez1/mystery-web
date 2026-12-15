@@ -7,7 +7,10 @@ import { useScopes } from '../auth/useScopes'
 import { errorMessage } from '../i18n'
 import { ConfirmDialog } from './ConfirmDialog'
 import { IconButton } from './IconButton'
-import { IconBadge, IconMagnifier, IconPeople, IconTrash } from './Icons'
+import { IconDetective, IconInspector, IconScreen, IconTrash } from './Icons'
+
+/** One icon per seat; the name beside it tells the detectives apart. */
+const ROLE_ICON = { LEAD: IconInspector, DISPLAY: IconScreen, DETECTIVE: IconDetective } as const
 
 export function MembersList({ investigationId }: { investigationId: string }) {
   const { t, i18n } = useTranslation()
@@ -71,13 +74,12 @@ export function MembersList({ investigationId }: { investigationId: string }) {
       {heading(count)}
       <ul className="roster">
         {members.data.map((m) => {
-          const name = m.name || undefined
-          const label = m.role === 'LEAD' ? t('members.lead') : m.role === 'DISPLAY' ? t('members.display') : (name ?? t('members.detective'))
-          const Icon = m.role === 'LEAD' ? IconBadge : m.role === 'DISPLAY' ? IconMagnifier : name ? null : IconPeople
+          const label = m.role === 'LEAD' ? t('members.lead') : m.role === 'DISPLAY' ? t('members.display') : m.name || t('members.detective')
+          const Icon = ROLE_ICON[m.role]
           return (
             <li className={`badge${m.role === 'LEAD' ? ' badge--me' : ''}`} key={m.id}>
               <span className="badge__av" aria-hidden="true">
-                {Icon ? <Icon size={20} /> : label.charAt(0).toUpperCase()}
+                <Icon size={22} />
               </span>
               <span className="badge__who">
                 <span className="badge__name" title={label}>

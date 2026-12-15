@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pase QR: solo la validez (mockup)</title>
+<!-- fonts from v3.css, then the app's own CSS, so only the QR caption differs from production.
+     ?v=now | new. Phones show the dialog, 760px and up the card. -->
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/base.css">
+<link rel="stylesheet" href="../../../src/styles/components.css">
+<link rel="stylesheet" href="../../../src/styles/pages.css">
+<link rel="stylesheet" href="../../../src/styles/lead.css">
+<script src="patrulla-iconos-glyphs.js"></script>
+</head>
+<body>
+<div class="lead" id="root"></div>
+<script>
+  const v = new URLSearchParams(location.search).get('v') ?? 'new'
+  const draw = (inner, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`
+  const icon = (n, size = 24) => draw(GLYPHS[n], size)
+  /* the inspector's shield: Lucide's shield with a small solid star */
+  const shield = (size) => draw(GLYPHS.shield + `<g transform="translate(12 11.8) scale(.4) translate(-12 -12)" fill="currentColor">${GLYPHS.star}</g>`, size)
+  const people = [
+    { role: 'LEAD', name: 'Inspector (tú)', at: '19:00' },
+    { role: 'DISPLAY', name: 'Tablero', at: '19:02' },
+    { role: 'DETECTIVE', name: 'Marcos', at: '19:04' },
+    { role: 'DETECTIVE', name: 'Inés', at: '19:05' },
+    { role: 'DETECTIVE', name: 'Rodrigo Fernández-Villaverde', at: '19:11' },
+    { role: 'DETECTIVE', name: 'Ana', at: '19:12' },
+  ]
+  const avatar = (p) => {
+    if (p.role === 'LEAD') return shield(22)
+    if (p.role === 'DISPLAY') return icon('tv', 22)
+    return icon('hat-glasses', 22)
+  }
+  const btn = (n, label, kind = 'ghost') => `<span class="icon-btn-wrap"><button type="button" class="icon-btn icon-btn--${kind}" aria-label="${label}">${icon(n, 22)}</button></span>`
+  const copy = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`
+  const close = copy.replace(/<rect.*\/>(?=<\/svg>)/, '<path d="M18 6 6 18M6 6l12 12"/>')
+  const act = (svg, label) => `<span class="icon-btn-wrap"><button type="button" class="icon-btn icon-btn--ghost" aria-label="${label}">${svg}</button></span>`
+  const QR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARgAAAEYCAYAAACHjumMAAAAAklEQVR4AewaftIAAAixSURBVO3BwW1cUQ5FwWuigyKYAuNlCgQXjsMBOAHPYhaz+2+AJ7Yl61T9+P3r5x8BwAITACwxAcASEwAsMQHAEhMALDEBwBITACwxAcASEwAsMQHAEhMALDEBwBITACwxAcASEwAsMQHAkpc+gEfqO5ku3fJIPZkunXiktk2XTjxST6ZLJx6pbdOlWx6p72S6dMMEAEtMALDEBABLTACwxAQAS0wAsMQEAEtMALDkpTeZLn0FHqlbHqmT6dITj9Rn4JG65ZE6mS498Uh9FdOlr8Ajtc0EAEtMALDEBABLTACwxAQAS0wAsMQEAEte+iQ8Uu8wXdo2XTrxSH0G06UnHqmT6dK26dKJR+qJR+pkurTNI/UO06W/zQQAS0wAsMQEAEtMALDEBABLTACwxAQAS0wAsOQlfFnTpVseqSfTpROP1K3p0hOP1Ml0CZ+LCQCWmABgiQkAlpgAYIkJAJaYAGCJCQCWvIQP55E6mS498UideKSeTJdueaROpktPPFInHqlbHqkn0yW8lwkAlpgAYIkJAJaYAGCJCQCWmABgiQkAlpgAYMlLn8R06V8xXTrxSD2ZLp14pG5Nl554pE48Uk+mSyceqSfTpROP1BOP1Ml0adt06bswAcASEwAsMQHAEhMALDEBwBITACwxAcCSl97EI/VdeKROpktPPFIn06UnHqmT6dKt6dITj9TJdOmJR+pkuvTEI/UOHin8lwkAlpgAYIkJAJaYAGCJCQCWmABgiQkAlpgAYMlLH2C6hP+ZLn0G06Vb06V38Eh9BdMl/P9MALDEBABLTACwxAQAS0wAsMQEAEtMALDkpQ/gkTqZLj3xSJ1Ml554pE6mS088UifTpW3TpROP1K3p0lcwXTrxSH0FHqmT6dItj9ST6dI2EwAsMQHAEhMALDEBwBITACwxAcASEwAsMQHAkh+/f/38o0seqVvTpXfwSD2ZLp14pJ5Ml048UremS7c8Uk+mSyceqVvTpa/AI3UyXbrlkXoyXbrlkTqZLt0wAcASEwAsMQHAEhMALDEBwBITACwxAcCSH79//fyjSx6pk+nSLY8U/n/TpVseqZPp0hOP1K3p0i2P1Ml06YlH6h2mS088Uu8wXbphAoAlJgBYYgKAJSYAWGICgCUmAFhiAoAlJgBY8tIHmC69w3TpiUfqZLr0XXikvhOP1C2P1JPp0i2P1K3p0olH6sl0aZsJAJaYAGCJCQCWmABgiQkAlpgAYIkJAJb8+P3r5x9d8kidTJeeeKROpktPPFLvMF164pH6KqZLTzxSJ9OlWx6pW9OlWx6pW9OlWx6pJ9OlE4/UrenSDRMALDEBwBITACwxAcASEwAsMQHAEhMALDEBwJKX3sQj9WS6dGu6dOKRejJdeofp0hOP1Ml06SvwSJ1Ml554pG55pL6T6dITj9Q2EwAsMQHAEhMALDEBwBITACwxAcASEwAs+fH7188/egOP1K3p0hOP1Ml06YlH6tZ06cQj9RVMl048Uk+mSyceqSfTpXfwSD2ZLp14pLZNl048UremSzdMALDEBABLTACwxAQAS0wAsMQEAEtMALDEBABLXvoAHqlb06UTj9Qtj9ST6dJXMV164pE6mS7dmi5t80idTJe+gunSiUdq23RpmwkAlpgAYIkJAJaYAGCJCQCWmABgiQkAlrz0AaZL7zBdeuKRuuWR+ldMl/4V06XPwCN1Ml36CjxSJ9OlGyYAWGICgCUmAFhiAoAlJgBYYgKAJSYAWGICgCUvfTPTpc/AI/VkuvQOHqkn06V/hUfqX+GROpkuPfFIbTMBwBITACwxAcASEwAsMQHAEhMALDEBwJKXPoBH6mS69MQjdWu6dOKR2jZdegeP1K3p0hOP1Ml06YlH6pZH6mS69GS6dOKR2uaROpku3fJI/W0mAFhiAoAlJgBYYgKAJSYAWGICgCUmAFhiAoAlL32A6dKJR+rJdOmWR+rWdOmWR+ozmC6deKRueaSeTJdOPFK3PFK3pku3PFK3PFJPpku3pkvbTACwxAQAS0wAsMQEAEtMALDEBABLTACw5MfvXz//6JJH6mS6dMsjdWu69MQjdTJduuWRujVd2uaROpkuPfFI3Zou3fJIfRXTpX+BCQCWmABgiQkAlpgAYIkJAJaYAGCJCQCWmABgyUsfYLr0DtOlbdOlWx6pk+nSLY/Uk+nSZzBdegeP1K3p0jaP1C2P1DtMl26YAGCJCQCWmABgiQkAlpgAYIkJAJaYAGDJSx/AI/WdTJeeTJdueaROpku3PFJPpkvv4JF6Ml36DDxSJ9OlWx6pJ9OlE4/U32YCgCUmAFhiAoAlJgBYYgKAJSYAWGICgCUmAFjy0ptMl74Cj9Q7eKSeTJdOPFJPpksn06VbHqltHqmT6dITj9St6dJXMV164pHaZgKAJSYAWGICgCUmAFhiAoAlJgBYYgKAJS99Eh6pd5gubfNIfQYeqZPp0rbp0olH6sl06R08Up/BdOmWR+rJdGmbCQCWmABgiQkAlpgAYIkJAJaYAGCJCQCWmABgyUv4cNOlWx6pk+nSE4/UO0yXPgOP1JPp0olH6sl06ZZH6pZH6mS69LeZAGCJCQCWmABgiQkAlpgAYIkJAJaYAGDJS/hwHqnPYLp04pG6NV26NV3a5pE6mS7d8kjd8kg9mS7d8kidTJdumABgiQkAlpgAYIkJAJaYAGCJCQCWmABgiQkAlrz0SUyX/hXTpc/AI3UyXbrlkdo2XTqZLj3xSN3ySJ1Mlz4Dj9ST6dI2EwAsMQHAEhMALDEBwBITACwxAcASEwAseelNPFLfhUfq1nTp1nTpxCN1a7r0xCP1Dh6pbdOlE4/UrenSNo/UyXTphgkAlpgAYIkJAJaYAGCJCQCWmABgiQkAlpgAYMmP379+/hEALDABwBITACwxAcASEwAsMQHAEhMALDEBwBITACwxAcASEwAsMQHAEhMALDEBwBITACwxAcCS/wBE1F75H19hmgAAAABJRU5ErkJggg=='
+  const now = v === 'now'
+  const tab = (n, label, on) => `<button type="button" role="tab" class="tab" aria-selected="${!!on}"><span class="tab__icon">${icon(n)}</span><span>${label}</span></button>`
+  document.getElementById('root').innerHTML = `
+  <div class="desk">
+    <header class="desk__top"><a class="brand" href="#">Kulprits</a>
+      <div class="desk__room">${btn('circle-question-mark', 'Instrucciones de servicio')}<button type="button" class="chip chip--count" aria-label="5 de servicio">${icon('users', 18)}<span>5</span></button></div></header>
+    <aside class="desk__rail"><div class="desk__tabs" role="tablist">${tab('search', 'Investigación')}${tab('folder', 'Pruebas')}${tab('pin', 'Corcho')}${tab('users', 'Patrulla', true)}</div></aside>
+    <main class="desk__main"><section class="panel panel--room is-active">
+      <section class="masthead section"><span class="rule-red"></span><div class="masthead__row"><h2 class="display">Patrulla</h2>${btn('octagon-x', 'Abandonar', 'danger')}</div></section>
+      <div class="room">
+        <div class="room__top">
+          <div class="stub-wrap"><section class="stub"><span class="stub__side"><span>Tablero</span></span><div class="stub__body"><div class="label-row"><h3 class="label">Código del tablero</h3></div><p class="code"><span>0481</span><span>7352</span></p><p class="stub__hint">Tecléalo en el tablero: la tele o el portátil de la sala.</p></div></section></div>
+          <section class="invite"><h3 class="invite__title">Reclutar detectives</h3><p class="invite__hint">Un QR por pase. Caduca a los 10 minutos.</p>
+            <div class="qr-inline"><img class="qr-inline__img" src="${QR}" width="280" height="280" alt="Código QR"><div class="qr-inline__cap"><p style="display: grid; gap: 0.2rem">${now ? `<span class="qr-inline__title" style="font: 400 1.25rem/1 var(--font-display); text-transform: uppercase">Escanéalo con el móvil</span><span class="qr-inline__hint">Vale durante 10 minutos.</span>` : `<span class="qr-inline__hint">Válido durante 10 minutos.</span>`}</p>${act(copy, "Copiar código")}</div></div>
+            <div class="invite__live"><p class="label">Pase en vigor</p><button type="button" class="btn btn--secondary">Mostrar QR</button></div></section>
+        </div>
+        <section class="members"><div class="strip"><h3>La patrulla</h3><span class="strip__line"></span><p class="label">5 de servicio, tú incluido</p></div>
+          <ul class="roster">${people.map((p) => `<li class="badge${p.role === 'LEAD' ? ' badge--me' : ''}"><span class="badge__av" aria-hidden="true">${avatar(p)}</span><span class="badge__who"><span class="badge__name" title="${p.name}">${p.name}</span><span class="badge__meta">De servicio desde las ${p.at}</span></span>${p.role === 'LEAD' ? '' : btn('trash', 'Quitar a ' + p.name)}</li>`).join('')}</ul>
+        </section>
+      </div></section></main>
+  </div>
+  <dialog class="qr-dialog"><div class="qr-dialog__head"><h2 class="qr-dialog__title">Únete a la patrulla</h2>${act(close, "Cerrar")}</div><img class="qr-dialog__qr" src="${QR}" width="280" height="280" alt="Código QR"><div class="qr-dialog__bar"><p>${now ? "Escanéalo con el móvil. Vale durante 10 minutos." : "Válido durante 10 minutos."}</p>${act(copy, "Copiar código")}</div></dialog>`
+  if (matchMedia("(max-width: 759px)").matches) document.querySelector(".qr-dialog").showModal()
+  /* ?at=roster: jump to the list (used by the compare page) */
+  if (new URLSearchParams(location.search).get('at') === 'roster') addEventListener('load', () => document.querySelector('.members').scrollIntoView())
+</script>
+</body>
+</html>

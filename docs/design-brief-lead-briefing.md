@@ -56,7 +56,7 @@ Status: **built** (2026-12-11): `src/components/Briefing.tsx`, `src/styles/brief
 ## Revision 2026-12-12: the invite QR on step 3
 
 - **Bug fixed:** closing the invite QR window (X, click outside, Escape) closed the whole guide. React passes a nested dialog's `close` event up to the parent dialog's `onClose`, so the guide now only reacts to its own close.
-- **Laptop (≥760px):** once a code is issued, the QR sits inside step 3, in the right column on the app's paper colours, with "Escanéalo con el móvil / Vale durante 10 minutos." and a copy button. There's no window on top of the guide. "Han entrado" stays right under it; next to the QR the names keep to two rows, newest first, and the brass count carries the total. The QR is 9.75rem, or 8.25rem on laptops up to 1100px wide or 820px tall and on tablets.
+- **Laptop (≥760px):** once a code is issued, the QR sits inside step 3, in the right column on the app's paper colours, with "Válido durante 10 minutos." and a copy button. There's no window on top of the guide. "Han entrado" stays right under it; next to the QR the names keep to two rows, newest first, and the brass count carries the total. The QR is 9.75rem, or 8.25rem on laptops up to 1100px wide or 820px tall and on tablets.
 - **Phone:** unchanged: "Mostrar QR" opens the QR window over the step, and closing it returns to the step.
 - **Names everywhere are newest first,** so someone who just joined is always on screen.
 - Mockup: `docs/mockups/lead/briefing.html#step=3&invite=live&joined=3` (approved and built 2026-12-12).
@@ -64,7 +64,7 @@ Status: **built** (2026-12-11): `src/components/Briefing.tsx`, `src/styles/brief
 ## Revision 2026-12-12 (b): the QR stands alone
 
 The side-by-side QR + text looked out of place: the text was squeezed, the copy button floated, and the left column was empty under the list.
-- **Laptop/tablet:** the QR is centred in its card like a printed ticket (11rem; 9.5rem on laptops up to 1100px wide or 820px tall and on tablets), with one caption under a dashed perforation: "Escanéalo con el móvil" / "Vale durante 10 minutos." on the left and the copy button on the right.
+- **Laptop/tablet:** the QR is centred in its card like a printed ticket (11rem; 9.5rem on laptops up to 1100px wide or 820px tall and on tablets), with one caption under a dashed perforation: "Válido durante 10 minutos." on the left and the copy button on the right.
 - **"Han entrado" moves to the left column,** under "En su móvil", in every invite state, so the columns balance and the QR has its column to itself.
 - **Names keep to two rows on every screen,** newest first. This also fixes the phone with 12 detectives, which scrolled.
 - **Phone:** otherwise unchanged.
@@ -77,4 +77,4 @@ The side-by-side QR + text looked out of place: the text was squeezed, the copy 
 - **No "N de 5" on screen, laptop or phone:** the bar alone shows progress. The text stays for screen readers only.
 - **Room chip, every desk section:** a pill (as today) with only the people icon and the number ("6"), no "en la mesa". Its accessible name and tooltip stay "6 en la mesa", and it still opens Sala. Only the Lead desk header has this chip; the Display and Detective screens don't show one.
 - Mockups: `docs/mockups/lead/briefing.html` and the five `*-v3.html` desk mockups (approved and built 2026-12-12).
-- **Sala's invite card on laptop (from 761px):** same approach as the guide. Generating a code shows the QR in the card itself, centred, with "Escanéalo con el móvil" / "Vale durante 10 minutos." and the copy button under a dashed perforation; no window opens. The hint and the "Invitación activa / Mostrar QR" row are hidden while the QR shows. Phones keep "Mostrar QR" and the window. Mockup: `docs/mockups/lead/sala-v3.html` (approved and built 2026-12-12).
+- **Sala's invite card on laptop (from 761px):** same approach as the guide. Generating a code shows the QR in the card itself, centred, with "Válido durante 10 minutos." and the copy button under a dashed perforation; no window opens. The hint and the "Invitación activa / Mostrar QR" row are hidden while the QR shows. Phones keep "Mostrar QR" and the window. Mockup: `docs/mockups/lead/sala-v3.html` (approved and built 2026-12-12).

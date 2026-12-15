@@ -129,7 +129,7 @@ test.describe('invite panel', () => {
     await expect(qr).toBeVisible()
     await expect(qr.getByRole('img', { name: /Código QR para unirse/ })).toBeVisible()
     await expect(qr.getByRole('button', { name: 'Copiar código' })).toBeVisible()
-    await expect(qr.getByText('Escanéalo con el móvil. Vale durante 10 minutos.')).toBeVisible()
+    await expect(qr.getByText('Válido durante 10 minutos.')).toBeVisible()
     await expect(app.getByRole('timer')).toHaveCount(0)
     await expect(app.getByText(/join#code=/)).toHaveCount(0)
     // Small, never full-screen: the desk stays visible around it.
@@ -161,9 +161,8 @@ test.describe('invite panel', () => {
 
     const card = app.getByRole('region', { name: 'Reclutar detectives' })
     await expect(card.getByRole('img', { name: /Código QR para unirse/ })).toBeVisible()
-    // exact: the closed QR window inside the card has a longer line with the same words
-    await expect(card.getByText('Escanéalo con el móvil', { exact: true })).toBeVisible()
-    await expect(card.getByText('Vale durante 10 minutos.', { exact: true })).toBeVisible()
+    // scoped: the closed QR window inside the card has the same line
+    await expect(card.locator('.qr-inline').getByText('Válido durante 10 minutos.')).toBeVisible()
     await expect(card.getByRole('button', { name: 'Copiar código' })).toBeVisible()
     await expect(app.getByRole('dialog', { name: 'Únete a la patrulla' })).toBeHidden()
     // the card's other lines step aside while the QR shows

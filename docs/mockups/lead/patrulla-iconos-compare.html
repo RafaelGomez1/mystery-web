@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrulla: iconos por puesto, ahora vs propuestas</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<style>
+  body { margin: 0; padding: var(--s-5); background: #050505; color: var(--c-text); font-family: var(--font-sans); }
+  h1 { margin: 0 0 var(--s-2); font: 400 2rem/1 var(--font-display); text-transform: uppercase; }
+  p { max-width: 70ch; color: var(--c-text-muted); }
+  h2 { margin: var(--s-6) 0 var(--s-3); font-size: var(--fs-lg); }
+  .row { display: flex; gap: var(--s-5); flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; max-width: 100%; overflow-x: auto; }
+  figcaption { margin-bottom: var(--s-2); font-weight: 700; }
+  iframe { display: block; border: 1px solid var(--c-line); background: var(--c-desk); }
+</style>
+</head>
+<body>
+<h1>Patrulla: iconos por puesto</h1>
+<p>A: un icono por puesto (placa, tele, sombrero y gafas). B: igual, pero cada detective lleva el suyo, por orden de llegada.</p>
+<h2>Teléfono, 375×812</h2>
+<div class="row">
+  <figure><figcaption>Ahora</figcaption><iframe title="Ahora, teléfono" src="patrulla-iconos.html?v=now&at=roster" width="375" height="812"></iframe></figure>
+  <figure><figcaption>A. Por puesto (recomendada)</figcaption><iframe title="A, teléfono" src="patrulla-iconos.html?v=roles&at=roster" width="375" height="812"></iframe></figure>
+  <figure><figcaption>B. Uno por detective</figcaption><iframe title="B, teléfono" src="patrulla-iconos.html?v=personal&at=roster" width="375" height="812"></iframe></figure>
+</div>
+<h2>Portátil, 1280×720</h2>
+<div class="row">
+  <figure><figcaption>Ahora</figcaption><iframe title="Ahora, portátil" src="patrulla-iconos.html?v=now" width="1280" height="720"></iframe></figure>
+  <figure><figcaption>A. Por puesto (recomendada)</figcaption><iframe title="A, portátil" src="patrulla-iconos.html?v=roles" width="1280" height="720"></iframe></figure>
+  <figure><figcaption>B. Uno por detective</figcaption><iframe title="B, portátil" src="patrulla-iconos.html?v=personal" width="1280" height="720"></iframe></figure>
+</div>
+</body>
+</html>

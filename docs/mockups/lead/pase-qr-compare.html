@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pase QR: antes y después (mockup)</title>
+<style>
+  body { margin: 0; padding: 24px; background: #262626; color: #eee; font: 16px/1.4 system-ui, sans-serif; }
+  h1 { margin: 0 0 16px; font-size: 20px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 32px; }
+  figure { margin: 0; max-width: 100%; overflow-x: auto; }
+  figcaption { margin-bottom: 8px; }
+  iframe { display: block; border: 1px solid #555; }
+</style>
+</head>
+<body>
+<h1>Móvil, 375 × 812</h1>
+<div class="row">
+  <figure><figcaption>Antes</figcaption><iframe title="Móvil, antes" src="pase-qr.html?v=now" width="375" height="812"></iframe></figure>
+  <figure><figcaption>Después</figcaption><iframe title="Móvil, después" src="pase-qr.html?v=new" width="375" height="812"></iframe></figure>
+</div>
+<h1>Portátil, 1280 × 720</h1>
+<div class="row">
+  <figure><figcaption>Antes</figcaption><iframe title="Portátil, antes" src="pase-qr.html?v=now" width="1280" height="720"></iframe></figure>
+  <figure><figcaption>Después</figcaption><iframe title="Portátil, después" src="pase-qr.html?v=new" width="1280" height="720"></iframe></figure>
+</div>
+</body>
+</html>

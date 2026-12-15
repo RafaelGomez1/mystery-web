@@ -340,7 +340,7 @@ describe('Desk', () => {
       return el
     })
     expect(await within(inline).findByAltText(/código qr/i)).toBeInTheDocument()
-    expect(within(inline).getByText('Escanéalo con el móvil')).toBeInTheDocument()
+    expect(within(inline).getByText('Válido durante 10 minutos.')).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Únete a la patrulla' })).not.toBeInTheDocument()
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
   })

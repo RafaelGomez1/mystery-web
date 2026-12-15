@@ -321,9 +321,7 @@ export const es = {
     active: 'Pase en vigor',
     show: 'Mostrar QR',
     dialogTitle: 'Únete a la patrulla',
-    dialogHint: 'Escanéalo con el móvil. Vale durante 10 minutos.',
-    scan: 'Escanéalo con el móvil',
-    valid: 'Vale durante 10 minutos.',
+    valid: 'Válido durante 10 minutos.',
     expired: 'Pase caducado. Expide otro.',
   },
   members: {

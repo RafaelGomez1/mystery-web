@@ -437,8 +437,7 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
   .lead .invite:has(.qr-inline) :is(.invite__live, .invite__hint) { display: none; }
   .lead .qr-inline__img { width: 11rem; height: 11rem; border-radius: var(--r-sm); }
   .lead .qr-inline__cap { justify-self: stretch; display: flex; align-items: center; gap: var(--s-3); padding-top: var(--s-3); border-top: 1px dashed var(--c-line); }
-  .lead .qr-inline__cap p { flex: 1; display: grid; gap: 0.2rem; min-width: 0; margin: 0; }
-  .lead .qr-inline__title { font: 400 1.25rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+  .lead .qr-inline__cap p { flex: 1; min-width: 0; margin: 0; }
   .lead .qr-inline__hint { font-size: 0.875rem; color: var(--c-text-muted); }
   .lead .qr-inline .invite__manual { justify-self: stretch; border-color: var(--c-line); }
 }
@@ -446,7 +445,7 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
 .lead .roster { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
 .lead .badge { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 3.5rem; padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3); background: var(--c-surface); border: 1px solid var(--c-raised); border-radius: var(--r-md); }
 .lead .badge--me { border-color: var(--c-line); }
-.lead .badge__av { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--c-raised); border: 1px solid var(--c-line); color: var(--c-text); font: 700 var(--fs-sm)/1 var(--font-sans); }
+.lead .badge__av { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--c-raised); border: 1px solid var(--c-line); color: var(--c-text); }
 .lead .badge--me .badge__av { border-color: var(--c-brass); color: var(--c-brass); }
 .lead .badge__who { display: grid; min-width: 0; }
 .lead .badge__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

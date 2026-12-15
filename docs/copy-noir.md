@@ -186,6 +186,7 @@ Today it is a manual. Proposed: an operations briefing, one line per job.
 | invite.issuing | Generando… | **Expidiendo…** |
 | invite.active | Invitación activa | **Pase en vigor** |
 | invite.dialogTitle | Únete a la mesa | **Únete a la patrulla** |
+| invite.valid | Escanéalo con el móvil. Vale durante 10 minutos. | **Válido durante 10 minutos.** |
 | invite.expired | El código ha caducado. Genera uno nuevo para seguir invitando. | **Pase caducado. Expide otro.** |
 | members.count_* | … detectives en la investigación, contándote a ti | **{{count}} de servicio, tú incluido** |
 | members.lead | Líder (tú) | **Inspector (tú)** |

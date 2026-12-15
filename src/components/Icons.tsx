@@ -7,7 +7,6 @@ import {
   Clock,
   LibraryBig,
   Tv,
-  BadgeCheck,
   Check,
   CircleHelp,
   Copy,
@@ -15,6 +14,7 @@ import {
   Flag,
   Folder,
   Gavel,
+  HatGlasses,
   KeyRound,
   Lock,
   LogOut,
@@ -27,6 +27,7 @@ import {
   RotateCw,
   Scan,
   Search,
+  Shield,
   Smartphone,
   Trash2,
   TriangleAlert,
@@ -68,8 +69,20 @@ export function IconPeople(p: IconProps) {
 export function IconPhone(p: IconProps) {
   return <Draw glyph={Phone} {...p} />
 }
-export function IconBadge(p: IconProps) {
-  return <Draw glyph={BadgeCheck} {...p} />
+/** The inspector's police shield: Lucide's shield with a small solid star, which its own set does not have. */
+export function IconInspector({ size = 24 }: IconProps) {
+  return (
+    <Shield size={size} strokeWidth={1.75} aria-hidden="true" focusable="false">
+      <path
+        d="m12 8.1 1.12 2.46 2.68.3-1.99 1.83.54 2.65L12 14l-2.35 1.34.54-2.65-1.99-1.83 2.68-.3z"
+        fill="currentColor"
+        strokeWidth={0.75}
+      />
+    </Shield>
+  )
+}
+export function IconDetective(p: IconProps) {
+  return <Draw glyph={HatGlasses} {...p} />
 }
 export function IconAlert(p: IconProps) {
   return <Draw glyph={TriangleAlert} {...p} />

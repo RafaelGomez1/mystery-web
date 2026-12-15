@@ -217,6 +217,15 @@ describe('MembersList', () => {
     { id: 'd', role: 'DETECTIVE', registeredAt: '2026-01-01T10:05:00Z' },
     { id: 's', role: 'DISPLAY', registeredAt: '2026-01-01T10:06:00Z' },
   ]
+  it('gives each role its own icon, the same for every detective', async () => {
+    m.searchMembers.mockResolvedValue([...members, { id: 'd2', role: 'DETECTIVE', name: 'Marcos', registeredAt: '2026-01-01T10:07:00Z' }])
+    wrap(<MembersList investigationId="inv" />)
+    const iconOf = async (name: string) => (await screen.findByText(name)).closest('li')?.querySelector('.badge__av svg')?.innerHTML
+    const [lead, detective, display, named] = [await iconOf('Inspector (tú)'), await iconOf('Detective'), await iconOf('Tablero'), await iconOf('Marcos')]
+    expect(lead).toBeTruthy()
+    expect(new Set([lead, detective, display]).size).toBe(3)
+    expect(named).toBe(detective)
+  })
   it('shows error and retries', async () => {
     m.searchMembers.mockRejectedValueOnce(apiErr()).mockResolvedValue(members)
     wrap(<MembersList investigationId="inv" />)

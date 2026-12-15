@@ -128,7 +128,7 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 **Invite card and QR dialog (Lead Patrulla).** The card holds the title, the hint ("caduca a los 10 minutos") and one button: yellow "Expedir pase" (or "Expedir otro pase" after expiry), or, while a code is valid, the "Pase en vigor" label with a secondary "Mostrar QR". The QR opens in a small `--c-sheet` dialog (max 22rem, never full-screen), with a League Gothic title "Únete a la patrulla", the QR, the 10-minute line, a copy icon button and an X. A backdrop click or Esc closes it. No countdown anywhere.
 
-**ID badges (Lead Patrulla).** The table is a grid of flat badges (surface, 1px `--c-raised`): round avatar (initial, or the badge/magnifier icon for the Lead and the room screen), bold name (ellipsis with the full name in `title`), muted "De servicio desde las HH:MM", and the remove icon button. The Lead's own badge has a `--c-line` border and a brass avatar ring, and no remove button.
+**ID badges (Lead Patrulla).** The table is a grid of flat badges (surface, 1px `--c-raised`): round avatar with one 22px icon per role, never an initial (a shield with a star for the Lead, a TV for the Tablero, a hat and glasses for every detective, named or not; `ROLE_ICON` in `MembersList`), bold name (ellipsis with the full name in `title`), muted "De servicio desde las HH:MM", and the remove icon button. The Lead's own badge has a `--c-line` border and a brass avatar ring, and no remove button.
 
 **Folder tabs (Display).** The view switcher sits on the board's top edge as folder tabs (League Gothic word, icon, key number); the active tab takes the board colour and joins it. Still a tablist: arrows switch, `1`–`3` from anywhere. Under 900px it stays a pill row.
 

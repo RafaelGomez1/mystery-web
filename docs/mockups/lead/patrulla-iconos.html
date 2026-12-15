@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrulla: iconos por puesto (mockup)</title>
+<!-- fonts from v3.css, then the app's own CSS, so only the avatars differ from production.
+     ?v=now | roles | personal -->
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/base.css">
+<link rel="stylesheet" href="../../../src/styles/components.css">
+<link rel="stylesheet" href="../../../src/styles/pages.css">
+<link rel="stylesheet" href="../../../src/styles/lead.css">
+<script src="patrulla-iconos-glyphs.js"></script>
+</head>
+<body>
+<div class="lead" id="root"></div>
+<script>
+  const v = new URLSearchParams(location.search).get('v') ?? 'roles'
+  const draw = (inner, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`
+  const icon = (n, size = 24) => draw(GLYPHS[n], size)
+  /* the inspector's shield: Lucide's shield with a small solid star */
+  const shield = (size) => draw(GLYPHS.shield + `<g transform="translate(12 11.8) scale(.4) translate(-12 -12)" fill="currentColor">${GLYPHS.star}</g>`, size)
+  const personal = ['hat-glasses', 'footprints', 'camera', 'flashlight', 'notebook-pen', 'coffee', 'key-round', 'venetian-mask']
+  const people = [
+    { role: 'LEAD', name: 'Inspector (tú)', at: '19:00' },
+    { role: 'DISPLAY', name: 'Tablero', at: '19:02' },
+    { role: 'DETECTIVE', name: 'Marcos', at: '19:04' },
+    { role: 'DETECTIVE', name: 'Inés', at: '19:05' },
+    { role: 'DETECTIVE', name: 'Rodrigo Fernández-Villaverde', at: '19:11' },
+    { role: 'DETECTIVE', name: 'Ana', at: '19:12' },
+  ]
+  let d = 0
+  const avatar = (p) => {
+    if (v === 'now') return p.role === 'LEAD' ? icon('badge-check', 20) : p.role === 'DISPLAY' ? icon('search', 20) : p.name[0]
+    if (p.role === 'LEAD') return shield(22)
+    if (p.role === 'DISPLAY') return icon('tv', 22)
+    return icon(v === 'personal' ? personal[d++ % personal.length] : 'hat-glasses', 22)
+  }
+  const btn = (n, label, kind = 'ghost') => `<span class="icon-btn-wrap"><button type="button" class="icon-btn icon-btn--${kind}" aria-label="${label}">${icon(n, 22)}</button></span>`
+  const tab = (n, label, on) => `<button type="button" role="tab" class="tab" aria-selected="${!!on}"><span class="tab__icon">${icon(n)}</span><span>${label}</span></button>`
+  document.getElementById('root').innerHTML = `
+  <div class="desk">
+    <header class="desk__top"><a class="brand" href="#">Kulprits</a>
+      <div class="desk__room">${btn('circle-question-mark', 'Instrucciones de servicio')}<button type="button" class="chip chip--count" aria-label="5 de servicio">${icon('users', 18)}<span>5</span></button></div></header>
+    <aside class="desk__rail"><div class="desk__tabs" role="tablist">${tab('search', 'Investigación')}${tab('folder', 'Pruebas')}${tab('pin', 'Corcho')}${tab('users', 'Patrulla', true)}</div></aside>
+    <main class="desk__main"><section class="panel panel--room is-active">
+      <section class="masthead section"><span class="rule-red"></span><div class="masthead__row"><h2 class="display">Patrulla</h2>${btn('octagon-x', 'Abandonar', 'danger')}</div></section>
+      <div class="room">
+        <div class="room__top">
+          <div class="stub-wrap"><section class="stub"><span class="stub__side"><span>Tablero</span></span><div class="stub__body"><div class="label-row"><h3 class="label">Código del tablero</h3></div><p class="code"><span>0481</span><span>7352</span></p><p class="stub__hint">Tecléalo en el tablero: la tele o el portátil de la sala.</p></div></section></div>
+          <section class="invite"><h3 class="title">Reclutar detectives</h3><p class="invite__hint">Un QR por pase. Caduca a los 10 minutos.</p><button type="button" class="btn btn--primary">Expedir pase</button></section>
+        </div>
+        <section class="members"><div class="strip"><h3>La patrulla</h3><span class="strip__line"></span><p class="label">5 de servicio, tú incluido</p></div>
+          <ul class="roster">${people.map((p) => `<li class="badge${p.role === 'LEAD' ? ' badge--me' : ''}"><span class="badge__av" aria-hidden="true">${avatar(p)}</span><span class="badge__who"><span class="badge__name" title="${p.name}">${p.name}</span><span class="badge__meta">De servicio desde las ${p.at}</span></span>${p.role === 'LEAD' ? '' : btn('trash', 'Quitar a ' + p.name)}</li>`).join('')}</ul>
+        </section>
+      </div></section></main>
+  </div>`
+  /* ?at=roster: jump to the list (used by the compare page) */
+  if (new URLSearchParams(location.search).get('at') === 'roster') addEventListener('load', () => document.querySelector('.members').scrollIntoView())
+</script>
+</body>
+</html>
