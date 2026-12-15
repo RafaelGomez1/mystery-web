@@ -25,6 +25,7 @@ import {
   Phone,
   Pin,
   RotateCw,
+  Scan,
   Search,
   Smartphone,
   Trash2,
@@ -105,6 +106,10 @@ export function IconZoomIn(p: IconProps) {
 }
 export function IconZoomOut(p: IconProps) {
   return <Draw glyph={ZoomOut} {...p} />
+}
+/** The whole document in view. */
+export function IconFit(p: IconProps) {
+  return <Draw glyph={Scan} {...p} />
 }
 export function IconBack(p: IconProps) {
   return <Draw glyph={ArrowLeft} {...p} />

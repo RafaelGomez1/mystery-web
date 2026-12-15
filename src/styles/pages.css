@@ -36,3 +36,40 @@ dialog::backdrop { background: rgb(5 5 5 / 0.8); }
 .viewer__zoom .btn { min-width: var(--tap); padding-inline: var(--s-3); }
 .viewer__stage { overflow: auto; touch-action: pan-x pan-y pinch-zoom; background: var(--c-desk); padding: var(--s-3); max-height: 76dvh; }
 .viewer__img { display: block; max-width: none; height: auto; margin-inline: auto; background: var(--c-paper); }
+
+/* The document viewer of the Lead and the detectives (DocumentViewer). Full screen on a phone, with the zoom at the
+   bottom, under the thumb. The stage owns every gesture: the browser must not scroll or magnify the page from here. */
+html:has(.docview[open]) { overflow: hidden; }
+.docview { margin: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; border: 0; border-radius: 0; overflow: hidden; touch-action: none; }
+.docview[open] { display: grid; grid-template: "top" auto "stage" minmax(0, 1fr) "tools" auto / minmax(0, 1fr); }
+.docview__top { grid-area: top; display: flex; align-items: center; gap: var(--s-3); min-width: 0; padding: calc(var(--s-2) + var(--safe-top)) var(--s-3) var(--s-2) var(--s-4); border-bottom: 1px solid var(--c-rule); }
+.docview__title { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--s-3); }
+.docview__doc { flex: none; font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }
+.docview__name { min-width: 0; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.docview__stage { grid-area: stage; position: relative; overflow: hidden; background: var(--c-desk); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.docview__stage:focus-visible { outline-offset: -3px; }
+.docview__stage.can-pan { cursor: grab; }
+.docview__stage.is-held { cursor: grabbing; }
+.docview__img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.docview__img.is-loading { visibility: hidden; }
+.docview__note { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s-3); padding: var(--s-4); text-align: center; color: var(--c-text-muted); }
+.docview__note svg { color: var(--c-brass); }
+.docview__tools { grid-area: tools; display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-4) calc(var(--s-2) + var(--safe-bottom)); border-top: 1px solid var(--c-rule); }
+.docview__percent { min-width: 4ch; text-align: center; font: 700 var(--fs-sm)/1 var(--font-mono); }
+.docview__fit { margin-left: auto; }
+/* At the bottom of the screen a tooltip can only open upwards. */
+.docview__tools .icon-btn__tip { top: auto; bottom: calc(100% + var(--s-1)); }
+/* A phone on its side, and every larger screen: one bar, so the document keeps the height. */
+@media (max-height: 30rem), (min-width: 48rem) {
+  .docview[open] { grid-template: "top tools close" auto "stage stage stage" minmax(0, 1fr) / minmax(0, 1fr) auto auto; }
+  .docview__top { display: contents; }
+  .docview__title { grid-area: top; align-self: center; padding-left: calc(var(--s-4) + env(safe-area-inset-left, 0px)); }
+  .docview__close { grid-area: close; align-self: center; margin: var(--s-1) calc(var(--s-3) + env(safe-area-inset-right, 0px)) var(--s-1) var(--s-1); }
+  .docview__tools { border: 0; padding: var(--s-1) var(--s-2); }
+  .docview__tools .icon-btn__tip { top: calc(100% + var(--s-1)); bottom: auto; }
+  .docview__stage { border-top: 1px solid var(--c-rule); }
+}
+@media (min-width: 48rem) and (min-height: 30.01rem) {
+  .docview { margin: auto; width: min(94vw, 76rem); height: 92dvh; border: 1px solid var(--c-line); border-radius: var(--r-md); }
+  .docview__tools, .docview__close { margin-block: var(--s-2); }
+}

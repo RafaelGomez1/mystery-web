@@ -45,6 +45,24 @@
         ],
         "createdAt": "2026-12-14T13:49:37.675Z",
         "reason": "Claude: screenshot shows light text on black/near-black; token colours not resolved by the detector"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "docs/mockups/lead/visor-tactil.html"
+        ],
+        "createdAt": "2026-12-15T11:50:02.549Z",
+        "reason": "agent triage: mockup viewer img gets its src from script when a document opens; hidden in a closed dialog until then"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/mockups/lead/visor-tactil.html"
+        ],
+        "createdAt": "2026-12-15T11:50:02.574Z",
+        "reason": "agent triage: the viewer stage is a pan/zoom canvas, so the document runs edge to edge by design"
       }
     ]
   }

@@ -304,6 +304,9 @@ export const es = {
     zoom: 'Zoom',
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
+    zoomFit: 'Ver entero',
+    zoomLevel: 'Zoom al {{percent}} %',
+    stageLabel: 'Documento. Flechas para moverte, más y menos para el zoom',
   },
   invite: {
     title: 'Reclutar detectives',

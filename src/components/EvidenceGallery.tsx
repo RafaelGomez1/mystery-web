@@ -5,9 +5,11 @@ import { api, type Evidence } from '../api/client'
 import { SIGNED_URL_REFRESH_MS } from '../config'
 import { errorMessage } from '../i18n'
 import type { SeatRole } from '../seat/seatStore'
+import { DocumentViewer } from './DocumentViewer'
 import { IconButton } from './IconButton'
 import { IconClose, IconFolder, IconZoomIn, IconZoomOut } from './Icons'
 
+/** The Display's viewer: buttons and arrows only, for a TV remote. Lead and Detective use `DocumentViewer`. */
 function EvidenceViewer({ evidence, onClose }: { evidence?: Evidence; onClose: () => void }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
@@ -71,9 +73,19 @@ function EvidenceViewer({ evidence, onClose }: { evidence?: Evidence; onClose: (
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** Lead desk: one strip per stage that has documents, plus the current one (newest first), with document cards numbered across the whole case. */
+/** Stage order, then API order: a document keeps its number when later stages unlock. */
+const numberDocuments = (evidences: Evidence[]) =>
+  new Map(
+    evidences
+      .map((e, i) => ({ e, i }))
+      .sort((a, b) => a.e.stageNumber - b.e.stageNumber || a.i - b.i)
+      .map(({ e }, n) => [e.id, pad(n + 1)]),
+  )
+
+/** Lead and Detective: one strip per stage that has documents, plus the current one (newest first), with document cards numbered across the whole case. */
 function EvidenceFiles({
   evidences,
+  numbers,
   stages,
   currentStage,
   broken,
@@ -81,6 +93,7 @@ function EvidenceFiles({
   onOpen,
 }: {
   evidences: Evidence[]
+  numbers: Map<string, string>
   stages: number[]
   currentStage: number
   broken: Set<string>
@@ -88,13 +101,6 @@ function EvidenceFiles({
   onOpen: (e: Evidence) => void
 }) {
   const { t } = useTranslation()
-  // Stage order, then API order: a document keeps its number when later stages unlock.
-  const numbers = new Map(
-    evidences
-      .map((e, i) => ({ e, i }))
-      .sort((a, b) => a.e.stageNumber - b.e.stageNumber || a.i - b.i)
-      .map(({ e }, n) => [e.id, n + 1]),
-  )
   return stages.map((n) => {
     const items = evidences.filter((e) => e.stageNumber === n)
     const titleId = `evidence-stage-${n}`
@@ -119,7 +125,7 @@ function EvidenceFiles({
               <li key={e.id}>
                 <button type="button" className="doc" onClick={() => onOpen(e)}>
                   <span className="doc__tab">
-                    {t('evidences.docTab', { n: pad(numbers.get(e.id) ?? 0) })}
+                    {t('evidences.docTab', { n: numbers.get(e.id) })}
                   </span>{' '}
                   <span className="doc__frame">
                     {broken.has(e.id) ? (
@@ -155,7 +161,7 @@ export function EvidenceGallery({
   currentStage: number
   /** Lets the Display pause its idle return while an evidence is being read. */
   onOpenChange?: (open: boolean) => void
-  /** The Lead's desk shows numbered document cards in stage strips; the other seats keep the plain gallery. */
+  /** Lead and Detective: numbered document cards in stage strips and a touch viewer. The Display keeps the plain gallery. */
   variant?: 'gallery' | 'files'
 }) {
   const { t } = useTranslation()
@@ -189,7 +195,9 @@ export function EvidenceGallery({
   }
 
   if (evidences.isPending) return <p className="panel__muted">{t('evidences.loading')}</p>
-  if (evidences.isError) {
+  const list = evidences.data
+  // A failed refresh must not take away the document being read: its viewer says what went wrong.
+  if (!list || (evidences.isError && !open)) {
     return (
       <div className="notice" role="alert">
         <span>{errorMessage(evidences.error)}</span>
@@ -201,7 +209,7 @@ export function EvidenceGallery({
   }
 
   // Every unlocked stage, newest (current) first. The current stage always has a group, even when empty.
-  const stages = [...new Set([currentStage, ...evidences.data.map((e) => e.stageNumber)])].sort((a, b) => b - a)
+  const stages = [...new Set([currentStage, ...list.map((e) => e.stageNumber)])].sort((a, b) => b - a)
 
   const card = (e: Evidence) => (
     <li key={e.id}>
@@ -222,17 +230,25 @@ export function EvidenceGallery({
   )
 
   if (variant === 'files') {
+    const numbers = numberDocuments(list)
+    // By id, not the opened object: a retry signs the URL again.
+    const shown = open && (list.find((e) => e.id === open.id) ?? open)
+    const retry = () => {
+      setBroken((prev) => new Set([...prev].filter((id) => id !== open?.id)))
+      return evidences.refetch()
+    }
     return (
       <section className="evidences evidences--files" aria-label={t('evidences.title')}>
         <EvidenceFiles
-          evidences={evidences.data}
+          evidences={list}
+          numbers={numbers}
           stages={stages}
           currentStage={currentStage}
           broken={broken}
           onImageError={onImageError}
           onOpen={setOpen}
         />
-        <EvidenceViewer evidence={open} onClose={() => setOpen(undefined)} />
+        {shown && <DocumentViewer key={shown.id} evidence={shown} number={numbers.get(shown.id) ?? ''} onRetry={retry} onClose={() => setOpen(undefined)} />}
       </section>
     )
   }
@@ -242,11 +258,11 @@ export function EvidenceGallery({
       <h3 className="section-title" id="evidences-title">
         {t('evidences.title')}
       </h3>
-      {evidences.data.length === 0 ? (
+      {list.length === 0 ? (
         <p className="panel__muted">{t('evidences.empty')}</p>
       ) : (
         stages.map((n) => {
-          const items = evidences.data.filter((e) => e.stageNumber === n)
+          const items = list.filter((e) => e.stageNumber === n)
           return (
             <div className="evidence-group" key={n}>
               <h4 className="evidence-group__title">

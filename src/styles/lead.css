@@ -323,8 +323,6 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
   .lead .strip__line { order: 3; flex-basis: 100%; }
   .lead .strip .label { white-space: normal; }
 }
-.lead .viewer__stage { background: var(--c-desk); }
-.lead .viewer__img { background: var(--c-surface); }
 
 /* tablero: a police report slip to file a note, a row of mugshots for who it is about, and one folder per suspect. */
 .lead .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
