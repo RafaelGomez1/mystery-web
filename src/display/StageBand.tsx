@@ -64,7 +64,7 @@ export function StageBand({ stage, stageFailed, stream, detectives, closing }: P
         {detectives !== undefined && (
           // same pill as the Lead's: icon and number on screen, the words as its accessible name
           <p className="band__badge" role="img" aria-label={`${t('display.band.detectivesLabel')}: ${t('display.band.detectives', { count: detectives })}`}>
-            <IconPeople size={18} />
+            <IconPeople size={20} />
             <span>{detectives}</span>
           </p>
         )}

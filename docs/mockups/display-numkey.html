@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Display number keys: before / after</title>
+<style>
+  :root {
+    --c-desk:#0f0f0f; --c-surface:#171717; --c-line:#6b6b6b; --c-ink:#0f0f0f; --c-text:#d4d4d4; --c-text-muted:#a3a3a3;
+    --c-brass:#e8c547; --c-focus:#e8c547; --c-board:#1d1e1c; --c-board-edge:#2b2c2a;
+    --font-display:'League Gothic','Arial Narrow',sans-serif; --font-mono:'JetBrains Mono',ui-monospace,monospace;
+    --fs-xs:.8125rem; --fs-sm:.9375rem; --fs-lg:1.25rem;
+    --s-1:.25rem; --s-2:.5rem; --s-3:.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem;
+    --shadow-lift:0 16px 40px rgb(0 0 0/.6); --r-sm:2px; --r-md:4px;
+    --tab-h:max(44px,2.6rem);
+    --key: 1.5rem; /* the one shared size */
+  }
+  * { box-sizing:border-box }
+  body { margin:0; padding:var(--s-5); background:var(--c-desk); color:var(--c-text); font:400 var(--fs-sm)/1.4 var(--font-mono) }
+  h1 { font:400 2rem/1 var(--font-display); letter-spacing:.05em; margin:0 0 var(--s-2); color:var(--c-brass) }
+  h2 { font:400 var(--fs-xs)/1 var(--font-mono); text-transform:uppercase; letter-spacing:.08em; color:var(--c-text-muted); margin:var(--s-6) 0 var(--s-3) }
+  p.note { color:var(--c-text-muted); max-width:60ch; margin:0 }
+  .row { display:grid; gap:var(--s-5); grid-template-columns:1fr 1fr }
+  @media (max-width: 900px) { .row { grid-template-columns:1fr } }
+  .cell { min-width:0; overflow-x:auto; background:var(--c-surface); border:1px solid var(--c-board-edge); padding:var(--s-4); }
+  .cell > b { display:block; font:700 var(--fs-xs)/1 var(--font-mono); text-transform:uppercase; letter-spacing:.08em; margin-bottom:var(--s-4) }
+  .cell.new > b { color:var(--c-brass) }
+
+  /* ---------- BEFORE ---------- */
+  .old-key { font:400 var(--fs-xs)/1 var(--font-mono); padding:.15em .4em; border:1px solid currentColor; border-radius:2px; }
+  .old-phone-key { display:grid; place-items:center; width:max(48px,3rem); height:max(48px,3rem); background:var(--c-brass); color:var(--c-ink); border-radius:50%; font:700 1.5rem/1 var(--font-mono); box-shadow:var(--shadow-lift) }
+
+  /* ---------- AFTER: the one shared badge ---------- */
+  .numkey { display:inline-grid; place-items:center; flex:none; width:var(--key); height:var(--key); padding:0; border-radius:50%;
+    background:var(--c-brass); color:var(--c-ink); font:700 .875rem/1 var(--font-mono); font-variant-numeric:tabular-nums; }
+  /* on a brass (selected) tab the circle inverts */
+  [aria-selected='true'] .numkey { background:var(--c-ink); color:var(--c-brass); }
+  .numkey--opt-outline[aria-selected] .numkey, [aria-selected='true'] .numkey.outline { background:var(--c-brass); color:var(--c-ink); box-shadow:0 0 0 2px var(--c-ink); }
+
+  /* ---------- tabs: compact (phone/laptop narrow) ---------- */
+  .vnav { display:inline-flex; gap:var(--s-1); padding:var(--s-1); border:1px solid var(--c-line); border-radius:var(--r-md); max-width:100% }
+  .tab { display:inline-flex; align-items:center; gap:var(--s-2); min-height:44px; padding:0 var(--s-3); background:transparent; border:0; border-radius:var(--r-sm); color:var(--c-text-muted); font:400 var(--fs-sm)/1 var(--font-mono); text-transform:uppercase; letter-spacing:.04em }
+  .tab svg { width:1.5rem; height:1.5rem; flex:none }
+  .tab[aria-selected='true'] { background:var(--c-brass); color:var(--c-ink) }
+  @media (max-width:520px) { .tab span.l { display:none } .tab { min-width:44px; justify-content:center } }
+
+  /* ---------- tabs: TV folder tabs ---------- */
+  .folder { display:flex; gap:var(--s-1); align-items:flex-end; }
+  .folder .tab { height:var(--tab-h); margin-bottom:-1px; padding:0 var(--s-5) 0 var(--s-4); background:var(--c-surface); border:1px solid var(--c-board-edge); border-bottom-color:transparent; border-radius:.6rem .6rem 0 0; font:400 var(--fs-lg)/1 var(--font-display); letter-spacing:.05em; text-transform:uppercase }
+  .folder .tab[aria-selected='true'] { background:var(--c-board); color:var(--c-text); border-bottom-color:var(--c-board) }
+  .folder .tab[aria-selected='true'] svg { color:var(--c-brass) }
+  .folder .tab[aria-selected='true'] .numkey { background:var(--c-brass); color:var(--c-ink) } /* on a charcoal tab, brass circle works as is */
+  .folder .old-key { opacity:.8 }
+  .boardedge { height:36px; background:var(--c-board); border:1px solid var(--c-board-edge) }
+
+  /* ---------- phone corner ---------- */
+  .phone-demo { position:relative; width:150px; height:260px; margin:var(--s-5) 0 0 var(--s-5); border:6px solid #2b2c2a; border-radius:22px; background:#0b0b0b; }
+  .phone-demo::after { content:""; position:absolute; inset:14px 10px auto; height:6px; border-radius:3px; background:#222 }
+  .pk { position:absolute; top:0; left:0; transform:translate(-25%,-25%); }
+  .pk-new { position:absolute; top:0; left:0; transform:translate(-25%,-25%); }
+  .pk-new .numkey { box-shadow:var(--shadow-lift) }
+
+  .stack { display:flex; gap:var(--s-5); flex-wrap:wrap; align-items:flex-start }
+  .legend { margin-top:var(--s-3); color:var(--c-text-muted); font-size:var(--fs-xs) }
+  .size-demo { display:flex; gap:var(--s-4); align-items:center; flex-wrap:wrap }
+  .size-demo figure { margin:0; text-align:center; font-size:var(--fs-xs); color:var(--c-text-muted) }
+  .size-demo .numkey { margin-bottom:var(--s-2) }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-7M8 3h8l-1 6 3 3H6l3-3-1-6z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></symbol>
+    <symbol id="i-accuse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4M12 16h.01"/></symbol>
+  </defs>
+</svg>
+
+<h1>Number keys: one badge</h1>
+<p class="note">Left is what the Display has now. Right is the proposal: every number key (1 board, 2 evidence, 3 phone, 4 accusation) is the same brass circle at the same size.</p>
+
+<h2>1 · Tabs, compact layout (phone and laptop width)</h2>
+<div class="row">
+  <div class="cell"><b>Before</b>
+    <div class="vnav" role="tablist">
+      <button class="tab" aria-selected="true"><svg><use href="#i-pin"/></svg><span class="l">Board</span><kbd class="old-key">1</kbd></button>
+      <button class="tab" aria-selected="false"><svg><use href="#i-folder"/></svg><span class="l">Evidence</span><kbd class="old-key">2</kbd></button>
+      <button class="tab" aria-selected="false"><svg><use href="#i-accuse"/></svg><span class="l">Accusation</span><kbd class="old-key">4</kbd></button>
+    </div>
+  </div>
+  <div class="cell new"><b>After</b>
+    <div class="vnav" role="tablist">
+      <button class="tab" aria-selected="true"><svg><use href="#i-pin"/></svg><span class="l">Board</span><kbd class="numkey">1</kbd></button>
+      <button class="tab" aria-selected="false"><svg><use href="#i-folder"/></svg><span class="l">Evidence</span><kbd class="numkey">2</kbd></button>
+      <button class="tab" aria-selected="false"><svg><use href="#i-accuse"/></svg><span class="l">Accusation</span><kbd class="numkey">4</kbd></button>
+    </div>
+    <p class="legend">Selected tab: ink circle, brass digit (inverted so it does not vanish into the brass fill).</p>
+  </div>
+</div>
+
+<h2>2 · Tabs, TV folder layout</h2>
+<div class="row">
+  <div class="cell"><b>Before</b>
+    <div class="folder">
+      <button class="tab" aria-selected="true"><svg><use href="#i-pin"/></svg><span>Board</span><kbd class="old-key">1</kbd></button>
+      <button class="tab" aria-selected="false"><svg><use href="#i-folder"/></svg><span>Evidence</span><kbd class="old-key">2</kbd></button>
+      <button class="tab" aria-selected="false"><svg><use href="#i-accuse"/></svg><span>Accusation</span><kbd class="old-key">4</kbd></button>
+    </div>
+    <div class="boardedge"></div>
+  </div>
+  <div class="cell new"><b>After</b>
+    <div class="folder">
+      <button class="tab" aria-selected="true"><svg><use href="#i-pin"/></svg><span>Board</span><kbd class="numkey">1</kbd></button>
+      <button class="tab" aria-selected="false"><svg><use href="#i-folder"/></svg><span>Evidence</span><kbd class="numkey">2</kbd></button>
+      <button class="tab" aria-selected="false"><svg><use href="#i-accuse"/></svg><span>Accusation</span><kbd class="numkey">4</kbd></button>
+    </div>
+    <div class="boardedge"></div>
+    <p class="legend">Folder tabs are charcoal when selected, so the brass circle stays brass here. No inversion needed.</p>
+  </div>
+</div>
+
+<h2>3 · Phone key (3), top-left corner of the phone</h2>
+<div class="row">
+  <div class="cell"><b>Before · 48px</b>
+    <div class="phone-demo"><span class="pk old-phone-key">3</span></div>
+  </div>
+  <div class="cell new"><b>After · 24px, same as the tabs</b>
+    <div class="phone-demo"><span class="pk-new"><span class="numkey">3</span></span></div>
+    <p class="legend" style="margin-top:var(--s-5)">Still a real button and still sits on the corner; it just matches the others.</p>
+  </div>
+</div>
+
+<h2>4 · Size check: 24px vs 28px</h2>
+<div class="cell">
+  <div class="size-demo">
+    <figure><span class="numkey" style="--key:1.5rem">1</span><div>24px · digit 14px</div></figure>
+    <figure><span class="numkey" style="--key:1.75rem;font-size:1rem">1</span><div>28px · digit 16px</div></figure>
+    <figure><span class="numkey" style="--key:3rem;font-size:1.5rem">3</span><div>48px (current phone)</div></figure>
+  </div>
+</div>
+</body>
+</html>

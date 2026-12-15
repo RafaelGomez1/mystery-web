@@ -40,7 +40,8 @@
 .band__prompt--closing { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--c-brass); font-size: 1.6rem; }
 .band__status { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s-1) var(--s-3); max-width: 26rem; }
 .band__status .vnav-wrap { flex-basis: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-1); }
-.band__badge { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--tap); margin: 0; padding: 0 var(--s-3) 0 0.625rem; border: 1px solid var(--c-line); border-radius: 999px; font: 700 var(--fs-sm)/1 var(--font-mono); color: var(--c-text); }
+.band__badge { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 2rem; margin: 0; padding: 0 var(--s-3); border: 1px solid var(--c-line); border-radius: 999px; font: 600 var(--fs-xs)/1 var(--font-mono); color: var(--c-text-muted); }
+.band__badge svg { width: 1.25rem; height: 1.25rem; flex: none; }
 
 /* ---------- Sound ---------- */
 .sound { position: relative; }
@@ -80,7 +81,10 @@
 .vnav__tab { display: inline-flex; align-items: center; gap: var(--s-2); min-height: max(44px, 2.2rem); padding: 0 var(--s-4); background: transparent; border: 0; border-radius: var(--r-sm); color: var(--c-text-muted); font: 400 var(--fs-sm)/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; transition: background var(--t-base) var(--ease-out), color var(--t-base) var(--ease-out); }
 .vnav__tab:hover { color: var(--c-text); }
 .vnav__tab[aria-selected='true'] { background: var(--c-brass); color: var(--c-on-brass); }
-.vnav__key { font: 400 var(--fs-xs)/1 var(--font-mono); padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 2px; }
+/* One number key everywhere (1 board, 2 evidence, 3 phone, 4 accusation): a brass circle. 24px compact, 28px on the wall. */
+.vnav__key, .phone-key { --key: 1.5rem; display: inline-grid; place-items: center; flex: none; width: var(--key); height: var(--key); padding: 0; border-radius: 50%; background: var(--c-brass); color: var(--c-ink); font: 700 0.875rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+/* On the brass selected tab the circle inverts so it does not vanish. */
+.vnav__tab[aria-selected='true'] .vnav__key { background: var(--c-ink); color: var(--c-brass); }
 
 /* ---------- The desk: board, notebook, bin ---------- */
 .dk-desk { height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(10rem, 14vw, 12rem); gap: var(--s-5); animation: dk-appear var(--t-base) var(--ease-out) both; }
@@ -328,8 +332,9 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
   .vnav__tab { height: var(--tab-h); min-height: var(--tab-h); margin-bottom: -1px; padding: 0 var(--s-5) 0 var(--s-4); background: var(--c-surface); border: 1px solid var(--c-board-edge); border-bottom-color: transparent; border-radius: 0.6rem 0.6rem 0 0; font: 400 var(--fs-lg)/1 var(--font-display); letter-spacing: 0.05em; color: var(--c-text-muted); }
   .vnav__tab[aria-selected='true'] { background: var(--c-board); color: var(--c-text); border-bottom-color: var(--c-board); }
   .vnav__tab[aria-selected='true'] svg { color: var(--c-brass); }
+  .vnav__tab[aria-selected='true'] .vnav__key { background: var(--c-brass); color: var(--c-ink); } /* the wall's selected tab is charcoal, not brass */
   .vnav__tab:focus-visible { outline-offset: -4px; }
-  .vnav__key { font-size: var(--fs-xs); opacity: 0.8; }
+  .vnav__key, .phone-key { --key: 1.75rem; font-size: 1rem; }
   .vnav__legend { padding-bottom: var(--s-2); text-align: left; max-width: none; }
   .display__panel > .dk-desk > .dk-boardwrap > .dk-board, .display__panel > .acc, .display__panel > .display__evidences { border-top-left-radius: 0; }
 
@@ -355,7 +360,8 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
   .ph-peek-badge { position: absolute; z-index: 4; right: 8%; top: -0.5rem; min-width: 1.6rem; padding: 0.25rem 0.45rem; background: var(--c-string-solid); color: #fff; border-radius: var(--r-sm); font: 700 0.875rem/1 var(--font-mono); text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 4px 10px rgb(0 0 0 / 0.5); }
   .phone:is(.is-raised, :has(.ph-frame:focus-within)) .ph-peek-badge { display: none; }
   /* The key that picks the phone up, sitting on its corner. Focusing it leaves the phone lying: OK raises it. */
-  .phone-key { position: absolute; z-index: 4; top: 0; left: 0; transform: translate(-25%, -25%); display: grid; place-items: center; width: max(48px, 3rem); height: max(48px, 3rem); padding: 0; background: var(--c-brass); color: var(--c-ink); border: 0; border-radius: 50%; font: 700 1.5rem/1 var(--font-mono); box-shadow: var(--shadow-lift); cursor: pointer; }
+  .phone-key { position: absolute; z-index: 4; top: 0; left: 0; transform: translate(-25%, -25%); border: 0; box-shadow: var(--shadow-lift); cursor: pointer; }
+  .phone-key::after { content: ''; position: absolute; inset: -0.75rem; } /* the circle is small; the tap target is not */
   .phone-key:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; }
   .phone:has(.ph-frame:focus-within) .phone-key { display: none; }
 
