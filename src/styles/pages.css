@@ -1,7 +1,7 @@
 .form-note { font-size: var(--fs-sm); color: var(--c-string); }
 /* ---------- Lobby: invite, members, connection ---------- */
-.lamp { display: inline-flex; align-items: center; gap: var(--s-2); margin-left: 0; order: 0; align-self: center; font: 400 var(--fs-xs)/1 var(--font-mono); color: var(--c-text); }
-.lamp__dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--c-brass); }
+.lamp { display: inline-flex; white-space: nowrap; align-items: center; gap: var(--s-2); margin-left: 0; order: 0; align-self: center; font: 400 var(--fs-xs)/1 var(--font-mono); color: var(--c-text); }
+.lamp__dot { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--c-brass); }
 .lamp--connecting .lamp__dot { background: transparent; border: 2px solid var(--c-brass); }
 .lamp--closed .lamp__dot { background: transparent; border: 2px solid var(--c-string-solid); }
 .panel__muted { color: var(--c-text-muted); }

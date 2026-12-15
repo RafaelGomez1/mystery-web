@@ -503,6 +503,15 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
   .lead .roster { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
 }
 @media (max-width: 479.98px) { .lead .chip__more { display: none; } }
+/* top bar on a phone: live is the dot alone (its text stays for screen readers); any other state needs its words,
+   so the room count gives way (the Patrulla tab leads to the same place) */
+@media (max-width: 479.98px) {
+  .lead .desk__top, .lead .desk__room { gap: var(--s-2); }
+  .lead .desk__room .lamp { min-width: 0; }
+  .lead .desk__room .lamp__text { overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+  .lead .desk__room .lamp--open .lamp__text { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .lead .desk__room:has(.lamp:not(.lamp--open)) .chip--count { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { .lead * { transition-duration: 0.01ms !important; } }
 
 /* Sala: the abandon icon sits on the heading row; help and tooltip affordances inherit the lead palette. */
