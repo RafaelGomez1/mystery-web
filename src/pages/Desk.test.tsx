@@ -357,17 +357,39 @@ describe('Desk', () => {
   it('abandons after confirming and then shows the end screen', async () => {
     seat()
     let canceled = false
-    serve(() => state({ status: canceled ? 'CANCELED' : 'ONGOING' }))
+    let retakes = 0
+    // A canceled investigation cannot be read again, not even by its Lead.
+    serve(() => (canceled ? apiError(401, 'UNAUTHORIZED') : state()))
     server.use(
       http.post(api(`/v1/api/investigations/${ID}/abandon`), () => {
         canceled = true
         return new HttpResponse(null, { status: 204 })
+      }),
+      http.post(api(`/v1/api/investigations/${ID}/members/lead`), () => {
+        retakes++
+        return apiError(401, 'UNAUTHORIZED')
       }),
     )
     renderDesk()
     await userEvent.click(await screen.findByRole('button', { name: 'Archivar' }))
     const dialog = screen.getByRole('dialog', { name: '¿Archivar el caso?' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Archivar' }))
+    expect(await screen.findByRole('heading', { name: 'Archivado' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a tus casos' })).toHaveAttribute('href', '/lead')
+    // The desk was left on purpose: it stays on this screen once the read fails, and never tries to take the seat back.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(screen.getByRole('heading', { name: 'Archivado' })).toBeInTheDocument()
+    expect(retakes).toBe(0)
+  })
+
+  it('shows the archived screen when the case is archived from another device', async () => {
+    seat()
+    let canceled = false
+    serve(() => (canceled ? apiError(401, 'UNAUTHORIZED') : state()))
+    renderDesk()
+    await screen.findByRole('button', { name: 'Archivar' })
+    canceled = true
+    act(() => FakeEventSource.last.emit('investigation.canceled', { payload: {} }))
     expect(await screen.findByRole('heading', { name: 'Archivado' })).toBeInTheDocument()
   })
 

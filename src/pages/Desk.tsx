@@ -13,6 +13,7 @@ import { IconButton } from '../components/IconButton'
 import { Briefing } from '../components/Briefing'
 import { Board } from '../components/Board'
 import { AbandonButton } from '../components/AbandonButton'
+import { ClosedFile } from '../components/ClosedFile'
 import { AccusePanel } from '../components/AccusePanel'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StageMasthead } from '../components/StageMasthead'
@@ -61,6 +62,10 @@ export default function Desk() {
   const { getTokens } = useLeadAuth()
   const unauthorized = state.error instanceof ApiError && state.error.status === 401
   const isLead = seat?.role === 'LEAD'
+  // When this desk saw its case archived: here, or from another device (the live event). The API answers 401 to every
+  // read from then on, so the state cannot tell it; after a reload the reason is unknown again.
+  const [archivedAt, setArchivedAt] = useState<Date | null>(null)
+  const markArchived = useCallback(() => setArchivedAt((at) => at ?? new Date()), [])
   const recover = useMutation({
     mutationFn: async () => {
       const { accessToken } = await getTokens()
@@ -70,8 +75,8 @@ export default function Desk() {
   })
   const { mutate: startRecovery, isIdle: recoveryIdle } = recover
   useEffect(() => {
-    if (unauthorized && isLead && recoveryIdle) startRecovery()
-  }, [unauthorized, isLead, recoveryIdle, startRecovery])
+    if (unauthorized && isLead && recoveryIdle && !archivedAt) startRecovery()
+  }, [archivedAt, unauthorized, isLead, recoveryIdle, startRecovery])
   const recovering = isLead && (recover.isIdle || recover.isPending)
 
   const cases = useCases()
@@ -90,12 +95,13 @@ export default function Desk() {
   const [sheet, setSheet] = useState<'live' | 'again' | null>(null)
   const [liveWrong, setLiveWrong] = useState<string[]>([])
   const onEvent = useCallback((event: StreamEvent) => {
+    if (event.type === 'investigation.canceled') markArchived()
     const next = verdictFor(event)
     if (!next || event.replayed) return
     setVerdict(next)
     if (next.kind !== 'solved') setLiveWrong((ids) => (ids.includes(next.characterId) ? ids : [...ids, next.characterId]))
     if (next.kind !== 'wrong') setSheet('live')
-  }, [])
+  }, [markArchived])
   const streamState = useInvestigationStream(investigationId, 'LEAD', Boolean(seat), onEvent)
   const caseId = state.data?.caseId
   const characters = useQuery({
@@ -107,23 +113,16 @@ export default function Desk() {
   const ended = state.data?.status === 'FINISHED'
   const culprit = useCulprit('LEAD', investigationId, Boolean(seat) && ended)
 
+  if (archivedAt || state.data?.status === 'CANCELED') {
+    const date = archivedAt && new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).format(archivedAt)
+    return <ClosedFile title={t('end.canceledTitle')} text={t('end.canceledText')} stamp={date ?? undefined} caseTitle={caseTitle} />
+  }
+
   if (unauthorized && recovering) return <StatusPanel lead tone="loading" title={t('desk.reconnecting')} />
 
   const gone = !seat || unauthorized
   if (gone) {
-    return (
-      <StatusPanel
-        lead
-        tone="empty"
-        title={t('desk.abandoned')}
-        text={t('desk.abandonedText')}
-        actions={[]}
-      >
-        <Link className="btn btn--primary" to="/lead">
-          {t('desk.toCases')}
-        </Link>
-      </StatusPanel>
-    )
+    return <ClosedFile title={t('desk.abandoned')} text={t('desk.abandonedText')} stamp={t('desk.noAccess')} />
   }
 
   if (state.isError && !state.data) {
@@ -142,9 +141,8 @@ export default function Desk() {
     )
   }
 
-  const status = state.data?.status
-  if (status === 'FINISHED' || status === 'CANCELED') {
-    const key = status === 'CANCELED' ? 'canceled' : state.data?.accusationAttemptsLeft === 0 || verdict?.kind === 'exhausted' ? 'exhausted' : 'solved'
+  if (state.data?.status === 'FINISHED') {
+    const key = state.data?.accusationAttemptsLeft === 0 || verdict?.kind === 'exhausted' ? 'exhausted' : 'solved'
     const culpritId = culprit.data?.culprit.id ?? (verdict?.kind === 'solved' ? verdict.characterId : undefined)
     const who = characterById(characters.data ?? [], culpritId) ?? culprit.data?.culprit
     const wrong = accusedIds(state.data?.accusedCharacters ?? [], verdict)
@@ -152,7 +150,7 @@ export default function Desk() {
       .map((id) => characterById(characters.data ?? [], id)?.name ?? '')
       .filter(Boolean)
     // A case closed before anyone was accused has no story to tell.
-    const told = key !== 'canceled' && Boolean(state.data?.accusationStartedAt || verdict)
+    const told = Boolean(state.data?.accusationStartedAt || verdict)
     return (
       <>
         <StatusPanel lead tone="empty" title={t(`end.${key}Title`)} text={who && told ? `${t('finale.who', { name: who.name })} ${t(`end.${key}Text`)}` : t(`end.${key}Text`)} actions={[]}>
@@ -277,7 +275,7 @@ export default function Desk() {
                   <span className="rule-red" aria-hidden="true" />
                   <div className="masthead__row">
                     <h2 className="display">{t('desk.tabs.room')}</h2>
-                    <AbandonButton investigationId={investigationId} />
+                    <AbandonButton investigationId={investigationId} onAbandoned={markArchived} />
                   </div>
                 </section>
                 <div className="room">

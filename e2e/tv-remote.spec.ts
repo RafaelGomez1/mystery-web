@@ -3,7 +3,7 @@ import { DISPLAY_CODE, INVESTIGATION_ID } from './support/backend'
 import { viewportKind } from './support/checks'
 import { expect, test } from './support/fixtures'
 import { remoteGaps } from './support/remote'
-import { joinDisplay } from './support/seats'
+import { dropStream, joinDisplay } from './support/seats'
 
 // Rules: docs/tv-remote.md. Remote inputs only here: no Tab, no click() on the screen under test.
 const NONE = { unreachable: [], trapped: [] }
@@ -98,6 +98,28 @@ test.describe('display with a TV remote', () => {
       await app.keyboard.press('Enter')
     }
     await app.waitForURL(`**/display/${INVESTIGATION_ID}`)
+  })
+
+  test('closed case: the way back to the join is focused, and OK takes it', async ({ app, backend }) => {
+    await openBoard(app)
+    backend.status = 'CANCELED'
+    await backend.emit('investigation.canceled', {})
+    const again = app.getByRole('link', { name: 'Meter otro código' })
+    await expect(again).toBeFocused()
+    expect(await remoteGaps(app)).toEqual(NONE)
+    await app.keyboard.press('Enter')
+    await expect(app.getByLabel('Código del tablero')).toBeFocused()
+  })
+
+  test('replaced board: the way back to the join is focused, and OK takes it', async ({ app, backend }) => {
+    await openBoard(app)
+    backend.status = 'CANCELED' // the seat is gone, with no word of why
+    await dropStream(app)
+    await expect(app.getByRole('heading', { name: 'Tablero relevado del servicio' })).toBeVisible()
+    await expect(app.getByRole('link', { name: 'Meter otro código' })).toBeFocused()
+    expect(await remoteGaps(app)).toEqual(NONE)
+    await app.keyboard.press('Enter')
+    await expect(app.getByLabel('Código del tablero')).toBeFocused()
   })
 
   test('phone: the arrows walk to it, OK opens it and Back leaves', async ({ app }) => {

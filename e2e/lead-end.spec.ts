@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { INVESTIGATION_ID, type FakeBackend } from './support/backend'
 import { expectHealthyLayout } from './support/checks'
 import { expect, test } from './support/fixtures'
-import { callsTo, dialog, openCase, openSection, serveCanceledState, signInAsLead, skipBriefing } from './support/lead'
+import { callsTo, dialog, openCase, openSection, signInAsLead, skipBriefing } from './support/lead'
 
 /** Opens the desk at the final stage ("¿Quién fue?") and opens the accusation, as the Lead does. */
 async function openFinalStage(page: Page, backend: FakeBackend, { start = true }: { start?: boolean } = {}) {
@@ -147,7 +147,6 @@ test.describe('accusation', () => {
 
 test.describe('abandoning', () => {
   test('confirming abandons the investigation and shows the canceled screen', async ({ app, backend }) => {
-    await serveCanceledState(app, backend)
     await signInAsLead(app)
     await openCase(app)
     await openSection(app, 'Patrulla')
@@ -159,6 +158,7 @@ test.describe('abandoning', () => {
 
     await expect(app.getByRole('heading', { level: 1, name: 'Archivado' })).toBeVisible()
     await expect(app.getByText('Expediente archivado.')).toBeVisible()
+    await expect(app.getByText('Caso fuera de tu jurisdicción')).toHaveCount(0)
     const calls = callsTo(backend, 'POST', /\/abandon$/)
     expect(calls).toHaveLength(1)
     expect(calls[0].auth).toMatch(/^Bearer /)
@@ -209,7 +209,6 @@ test.describe('abandoning', () => {
   })
 
   test('the investigation.canceled event shows the canceled screen', async ({ app, backend }) => {
-    await serveCanceledState(app, backend)
     await signInAsLead(app)
     await openCase(app)
     await expect(app.getByText('En directo')).toBeVisible()

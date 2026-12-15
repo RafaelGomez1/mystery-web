@@ -103,17 +103,20 @@ export default function DetectiveLive() {
     </Link>
   )
 
-  const unauthorized = state.error instanceof ApiError && state.error.status === 401
-  if (terminal === 'canceled' || unauthorized) {
+  const finished = state.data?.status === 'FINISHED' || terminal === 'ended' || ending !== null
+  // The stream was cut with no word of why: this seat was removed. Checked before the 401, which the API also answers
+  // to a removed seat (an archived case says so over the stream).
+  if (stream === 'closed' && terminal === null && wasOpen && !finished) {
     return (
-      <StatusPanel tone="empty" title={t('detective.gone.title')} text={t('detective.gone.text')}>
+      <StatusPanel tone="empty" title={t('detective.removed.title')} text={t('detective.removed.text')}>
         {again}
       </StatusPanel>
     )
   }
-  if (stream === 'closed' && terminal === null && wasOpen) {
+  const unauthorized = state.error instanceof ApiError && state.error.status === 401
+  if (terminal === 'canceled' || unauthorized) {
     return (
-      <StatusPanel tone="empty" title={t('detective.removed.title')} text={t('detective.removed.text')}>
+      <StatusPanel tone="empty" title={t('detective.gone.title')} text={t('detective.gone.text')}>
         {again}
       </StatusPanel>
     )
@@ -126,7 +129,6 @@ export default function DetectiveLive() {
     )
   }
 
-  const finished = state.data?.status === 'FINISHED' || terminal === 'ended' || ending !== null
   const accused = outcome?.characterId ? characters.data?.find((c) => c.id === outcome.characterId) : undefined
   const charStatus = characters.isError ? 'error' : characters.isSuccess ? 'ready' : 'loading'
   const select = (next: DetectiveTab) => {

@@ -178,9 +178,9 @@ test.describe('display wall', () => {
     await expect(app.getByText('¿Quién fue?').first()).toBeVisible()
   })
 
-  test('a failed state read shows the error panel', async ({ app, backend }) => {
+  test('a failed state read shows the error panel', async ({ app }) => {
     await app.goto('/display/join')
-    backend.status = 'CANCELED' // the state read answers 404
+    await app.route(/\/v1\/api\/investigations\/[^/?]+\?seat=display$/, (route) => route.fulfill({ status: 500, json: { code: 'BOOM' } }))
     await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
     await expect(app.getByRole('alert')).toContainText('Tu mesa no responde')
     await expect(app.getByRole('button', { name: 'Volver a intentarlo' })).toBeVisible()
@@ -520,7 +520,7 @@ test.describe('display stream', () => {
 
   test('a drop when the seat was replaced shows the "screen closed" panel', async ({ app, backend }) => {
     await joinDisplay(app)
-    backend.status = 'CANCELED' // the state read answers 404 once the stream is gone
+    backend.status = 'CANCELED' // the state read answers 401 once the stream is gone
     await dropStream(app)
     await expect(app.getByRole('heading', { name: 'Tablero relevado del servicio' })).toBeVisible()
     await expect(app.getByRole('link', { name: 'Meter otro código' })).toBeVisible()

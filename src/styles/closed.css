@@ -1,0 +1,82 @@
+/* The screens of a client with no case left (docs/design-brief-closed-case.md): the Display's used ticket, on the join's
+   desk (`.djoin`, display.css), and the Lead's tied file, on the sign-in's (`.signin`, lead.css). Here are only the two
+   objects and what differs from those layouts. No masks, filters or blend modes: the ticket is drawn on TVs. */
+
+/* The stamp lands once; after it nothing moves. */
+.closed-stamp { position: absolute; z-index: 1; padding: 0.35rem 0.9rem 0.2rem; border: 0.26rem solid currentColor; border-radius: var(--r-md); color: var(--c-stamp-ink); font: 400 2.5rem/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; animation: closed-thud var(--t-base) cubic-bezier(0.5, 0, 0.75, 0) 320ms both; }
+@keyframes closed-thud { from { scale: 1.9; opacity: 0; } }
+
+/* ---------- Display: the used ticket ---------- */
+/* Clipped: the stamp starts large and would widen a phone page while it lands. */
+.djoin.djoin--closed { overflow: clip; }
+.djoin--closed .djoin__title { max-width: none; text-wrap: balance; }
+.djoin--closed .djoin__lead { max-width: 24rem; }
+/* Above the ticket, whose shadow would dull the button on a phone. */
+.djoin--closed .djoin__way { position: relative; z-index: 1; display: grid; }
+.djoin--closed .djoin__way .btn { min-height: max(44px, 3rem); padding-inline: 1.6rem; }
+.djoin--closed .djoin__way .btn:focus-visible { outline: 0.22rem solid var(--c-focus); outline-offset: 0.3rem; border-radius: var(--r-md); }
+
+.torn { --stub: 2.25rem; --ink-soft: rgb(29 22 12 / 0.55);
+  --grain: radial-gradient(rgb(0 0 0 / 0.05) 0.5px, transparent 0.9px) 0 0 / 3px 3px, linear-gradient(170deg, rgb(255 255 255 / 0.28), transparent 45%, rgb(29 22 12 / 0.06));
+  /* The perforation's half holes, in the colour of the desk behind. */
+  --holes: radial-gradient(circle, var(--c-desk) 0 0.13rem, transparent 0.16rem);
+  display: grid; grid-template-columns: var(--stub) minmax(0, 1fr); gap: 0.75rem; color: var(--c-manila-ink); }
+.torn__stub, .torn__body { position: relative; box-shadow: 0 1.2rem 2.4rem rgb(0 0 0 / 0.6), 0 2px 4px rgb(0 0 0 / 0.5); }
+.torn__stub { display: grid; place-items: center; border-radius: var(--r-md) 0 0 var(--r-md); rotate: -5deg; translate: 0 0.5rem; background: var(--holes) right -0.2rem top 0 / 0.4rem 0.6rem repeat-y, var(--grain), var(--c-file-paper); animation: closed-tear 420ms var(--ease-out) both; }
+@keyframes closed-tear { from { rotate: -1deg; translate: 0.7rem 0; } }
+.torn__stub span { writing-mode: vertical-rl; rotate: 180deg; font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.24em; text-transform: uppercase; color: var(--c-stamp-ink); }
+.torn__body { min-width: 0; padding: 0.9rem 0.9rem 1.1rem; border-radius: 0 var(--r-md) var(--r-md) 0; rotate: -1deg; background: var(--holes) left -0.2rem top 0 / 0.4rem 0.6rem repeat-y, var(--grain), var(--c-file-paper); }
+.torn__row { display: flex; justify-content: space-between; gap: var(--s-4); padding-bottom: var(--s-2); border-bottom: 1px solid var(--ink-soft); font: 400 var(--fs-xs)/1.2 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.torn__one { display: none; }
+/* One redaction bar per half of the code, over the four lines its digits were written on. */
+.torn__code { display: flex; gap: 0.7rem; margin-top: var(--s-3); }
+.torn__half { flex: 1; position: relative; height: 3.2rem; background: repeating-linear-gradient(90deg, var(--ink-soft) 0 calc(25% - 0.15rem), transparent calc(25% - 0.15rem) calc(25% + 0.05rem)) bottom / 100% 0.19rem no-repeat; }
+.torn__half::before { content: ''; position: absolute; inset: 0.6rem -0.15rem 0.75rem; background: var(--c-redact); rotate: -0.6deg; }
+.torn .closed-stamp { left: 50%; top: 58%; translate: -50% -50%; rotate: -7deg; background: var(--c-file-paper); }
+
+@media (min-width: 900px) {
+  .djoin--closed .djoin__stage { grid-template-rows: 1fr auto auto 1fr; align-content: stretch; gap: 0 4rem; }
+  .djoin--closed .djoin__head { grid-area: 2 / 1; }
+  .djoin--closed .djoin__way { grid-area: 3 / 1; justify-self: start; margin-top: 2rem; }
+  .djoin--closed .djoin__desk { grid-area: 1 / 2 / -1 / 3; align-self: center; }
+  /* The longer of the two titles takes three lines: smaller, so it never outgrows the screen. */
+  .djoin--closed .djoin__title--long { font-size: min(5rem, 8vw); }
+  .torn { --stub: 3.25rem; gap: 1rem; }
+  .torn__body { padding: 1.1rem 1.5rem 1.4rem; }
+  .torn__one { display: inline; }
+  .torn__code { gap: 1.2rem; margin-top: 0.9rem; }
+  .torn__half { height: 4.4rem; }
+  .torn__half::before { inset-block: 0.8rem 1rem; }
+  .torn .closed-stamp { font-size: 3.6rem; }
+}
+
+/* ---------- Lead: the tied file ---------- */
+.lead.signin--closed { overflow: clip; }
+.lead.signin--closed .signin__stage { max-width: 34rem; align-content: start; padding-top: var(--s-6); }
+/* Only the stamp moves here: the sign-in's arrival is its own. */
+.lead.signin--closed .signin__main > * { animation: none; }
+.lead.signin--closed .signin__act .btn { min-height: 3.25rem; }
+
+.tied { position: relative; width: min(100%, 19rem); aspect-ratio: 4 / 3; margin-top: 1.9rem; rotate: 1.5deg; color: var(--c-manila-ink); }
+.tied__tab { position: absolute; left: 0; bottom: 100%; padding: 0.55rem 1.2rem 0.45rem; border-radius: var(--r-md) var(--r-md) 0 0; background: #b3a98f; font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.tied__sheet { position: absolute; inset: 0.35rem -0.35rem 0.6rem 0.6rem; background: var(--c-file-paper); rotate: 1.2deg; box-shadow: 0 2px 4px rgb(0 0 0 / 0.4); }
+.tied__front { position: absolute; inset: 0; border-radius: 0 var(--r-md) var(--r-md) var(--r-md); background: radial-gradient(rgb(0 0 0 / 0.06) 0.5px, transparent 0.9px) 0 0 / 3px 3px, linear-gradient(170deg, rgb(255 255 255 / 0.22), transparent 45%, rgb(29 22 12 / 0.12)), #c9c1ad; box-shadow: 0 1.2rem 2.4rem rgb(0 0 0 / 0.6), 0 2px 4px rgb(0 0 0 / 0.5); }
+.tied__label { position: absolute; top: 41%; left: 6%; max-width: 60%; padding: 0.4rem 0.6rem 0.3rem; background: var(--c-file-paper); box-shadow: 0 1px 2px rgb(0 0 0 / 0.35); rotate: -0.8deg; font: 400 1.35rem/1.05 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; text-wrap: balance; overflow-wrap: break-word; }
+/* Two lines at most, clamped inside the padding so a third never shows through it. */
+.tied__label span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tied__string { position: absolute; background: var(--c-string-board); box-shadow: 0 0.12rem 0.16rem rgb(0 0 0 / 0.45); }
+.tied__string--down { top: 0; bottom: 0; left: 72%; width: 0.2rem; }
+.tied__string--across { left: 0; right: 0; top: 34%; height: 0.2rem; }
+.tied__knot { position: absolute; left: calc(72% + 0.1rem); top: calc(34% + 0.1rem); width: 5rem; height: 5rem; translate: -50% -50%; }
+.tied__knot path { fill: none; stroke: var(--c-string-board); stroke-width: 3.2; stroke-linecap: round; }
+.tied__knot circle { fill: var(--c-string-board); }
+.tied .closed-stamp { right: 5%; bottom: 7%; rotate: -7deg; font-size: 1.9rem; border-width: 0.2rem; background: #c3baa5; }
+
+@media (min-width: 820px) {
+  .lead.signin--closed .signin__stage { max-width: 72rem; align-content: center; padding-top: var(--s-7); }
+  .lead.signin--closed .signin__main { max-width: 28rem; }
+  .lead.signin--closed .signin__act { justify-items: start; }
+  .tied { width: min(100%, 28rem); }
+  .tied__label { font-size: 2rem; }
+  .tied .closed-stamp { font-size: 2.8rem; border-width: 0.26rem; }
+}

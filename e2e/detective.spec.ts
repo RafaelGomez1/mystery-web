@@ -344,7 +344,7 @@ test.describe('detective stream', () => {
 
   test('a drop when the seat is gone ends in the "you left" panel', async ({ app, backend }) => {
     await joinDetective(app)
-    backend.status = 'CANCELED' // the state read now answers 404: the seat is gone
+    backend.status = 'CANCELED' // the state read now answers 401: the seat is gone
     await dropStream(app)
     await expect(app.getByRole('heading', { name: 'Te han retirado del caso' })).toBeVisible()
     await expect(app.getByRole('link', { name: 'Usar otro pase' })).toBeVisible()

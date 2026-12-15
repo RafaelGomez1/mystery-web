@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen } from '@testing-library/react'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { seatStore } from '../seat/seatStore'
@@ -203,5 +203,66 @@ describe('DisplayLive', () => {
     expect(screen.getByText('Habéis resuelto el caso.')).toBeInTheDocument()
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Corcho de la investigación' })).toBeInTheDocument()
+  })
+
+  describe('when the network comes back after the seat has expired', () => {
+    const unauthorized = () => new Response('{"code":"UNAUTHORIZED"}', { status: 401 })
+    const reconnect = async () => {
+      vi.mocked(fetch).mockClear()
+      vi.mocked(fetch).mockImplementation(async () => unauthorized())
+      act(() => onlineManager.setOnline(false))
+      act(() => onlineManager.setOnline(true))
+      await waitFor(() => expect(fetch).toHaveBeenCalled())
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    }
+    afterEach(() => onlineManager.setOnline(true))
+
+    it('keeps the end of the case that is already on the wall', async () => {
+      routes({
+        '/investigations/inv-1?seat=display': () => new Response(JSON.stringify({ ...state, status: 'FINISHED', accusationStartedAt: 'x' })),
+        '/culprit': () => new Response(JSON.stringify({ culprit: { id: 'c1', name: 'Ana' }, walkthrough: 'Fue Ana, con el candelabro.' })),
+      })
+      mount()
+      await screen.findByText('Fue Ana, con el candelabro.')
+      await reconnect()
+      expect(screen.getByText('Fue Ana, con el candelabro.')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Meter otro código' })).not.toBeInTheDocument()
+    })
+
+    it('keeps the end of the case when the stream drops before saying it ended', async () => {
+      routes({
+        '/investigations/inv-1?seat=display': () => new Response(JSON.stringify({ ...state, status: 'FINISHED', accusationStartedAt: 'x' })),
+        '/culprit': () => new Response(JSON.stringify({ culprit: { id: 'c1', name: 'Ana' }, walkthrough: 'Fue Ana, con el candelabro.' })),
+      })
+      mount()
+      await screen.findByText('Fue Ana, con el candelabro.')
+      act(() => stream().onopen?.())
+      vi.mocked(fetch).mockImplementation(async () => unauthorized())
+      act(() => {
+        stream().readyState = 2
+        stream().onerror?.()
+      })
+      expect(await screen.findByText('Sin conexión')).toBeInTheDocument()
+      expect(screen.getByText('Fue Ana, con el candelabro.')).toBeInTheDocument()
+    })
+
+    it('keeps the board of a case closed before any accusation', async () => {
+      routes({
+        '/investigations/inv-1?seat=display': () => new Response(JSON.stringify({ ...state, status: 'FINISHED' })),
+      })
+      mount()
+      await screen.findByRole('button', { name: 'Ver las notas de Ana' })
+      await reconnect()
+      expect(screen.getByRole('button', { name: 'Ver las notas de Ana' })).toBeInTheDocument()
+      expect(screen.queryByText('No se ha podido leer el tablero.')).not.toBeInTheDocument()
+    })
+
+    it('closes the wall of a case that was still open', async () => {
+      routes()
+      mount()
+      await screen.findByText('¿Desde dónde se llamó?')
+      await reconnect()
+      expect(await screen.findByRole('link', { name: 'Meter otro código' })).toHaveFocus()
+    })
   })
 })

@@ -65,20 +65,5 @@ export function dialog(page: Page, title: string): Locator {
   return page.getByRole('dialog', { name: title })
 }
 
-/**
- * The fake answers 404 for a canceled investigation, but the real API answers CANCELED (or 401).
- * Serves the CANCELED state so the desk shows its end screen.
- */
-export async function serveCanceledState(page: Page, backend: FakeBackend) {
-  // The Lead reads `…/investigations/:id?seat=lead`: match the path with or without a query.
-  await page.route(new RegExp(`/v1/api/investigations/${INVESTIGATION_ID}(\\?|$)`), async (route) => {
-    if (route.request().method() === 'GET' && backend.status === 'CANCELED') {
-      await route.fulfill({ json: { ...backend.state(), status: 'CANCELED' } })
-      return
-    }
-    await route.fallback()
-  })
-}
-
 export const callsTo = (backend: FakeBackend, method: string, pathPattern: RegExp) =>
   backend.calls.filter((c) => c.method === method && pathPattern.test(c.path))

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { DISPLAY_CODE, INVESTIGATION_ID, INVITE_CODE } from './support/backend'
 import { expect, test } from './support/fixtures'
 import { openCase, signInAsLead } from './support/lead'
-import { joinDetective } from './support/seats'
+import { dropStream, joinDetective, joinDisplay } from './support/seats'
 
 // Synthetic evidence images (no real case data): a tall receipt, a wide map and a square photo.
 const svg = (w: number, h: number, fill: string, body = '') =>
@@ -51,6 +51,8 @@ const SCREENS = [
   'desk-board',
   'desk-room',
   'desk-accuse',
+  'desk-archived',
+  'desk-gone',
   'detective-join',
   'detective-welcome',
   'detective-case',
@@ -59,6 +61,8 @@ const SCREENS = [
   'display-wall',
   'display-accusation',
   'display-solved',
+  'display-closed',
+  'display-replaced',
 ] as const
 type Screen = (typeof SCREENS)[number]
 
@@ -170,6 +174,43 @@ for (const scheme of SCHEMES) {
           await expect(app.getByRole('heading', { name: 'Así fue' })).toBeVisible({ timeout: 15_000 })
           await app.waitForTimeout(1200)
           await shoot(app, 'display-solved')
+        })
+
+        // The screens of a client with no case left: the Display's used ticket, the Lead's tied file.
+        test('display-closed', async ({ app, backend }) => {
+          await joinDisplay(app)
+          backend.status = 'CANCELED'
+          await backend.emit('investigation.canceled', {})
+          await expect(app.getByRole('heading', { name: 'Caso cerrado' })).toBeVisible()
+          await app.waitForTimeout(800)
+          await shoot(app, 'display-closed')
+        })
+
+        test('display-replaced', async ({ app, backend }) => {
+          await joinDisplay(app)
+          backend.status = 'CANCELED'
+          await dropStream(app)
+          await expect(app.getByRole('heading', { name: 'Tablero relevado del servicio' })).toBeVisible()
+          await app.waitForTimeout(800)
+          await shoot(app, 'display-replaced')
+        })
+
+        test('desk-archived and desk-gone', async ({ app: leadApp, backend }) => {
+          await signInAsLead(leadApp)
+          await openCase(leadApp)
+          await expect(leadApp.getByText('En directo')).toBeVisible()
+          backend.status = 'CANCELED'
+          await backend.emit('investigation.canceled', {})
+          await expect(leadApp.getByRole('heading', { name: 'Archivado' })).toBeVisible()
+          await leadApp.waitForTimeout(800)
+          // The stamp carries today's date: pinned, or the committed image would change every day.
+          await leadApp.locator('.closed-stamp').evaluate((stamp) => (stamp.textContent = '15 dic 2026'))
+          await shoot(leadApp, 'desk-archived')
+          // No seat for this one in the browser: the reason is unknown.
+          await leadApp.goto('/lead/00000000-0000-4000-8000-000000000000')
+          await expect(leadApp.getByRole('heading', { name: 'Caso fuera de tu jurisdicción' })).toBeVisible()
+          await leadApp.waitForTimeout(800)
+          await shoot(leadApp, 'desk-gone')
         })
 
         test('detective-join', async ({ app }) => {

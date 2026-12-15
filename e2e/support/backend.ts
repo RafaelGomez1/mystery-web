@@ -181,7 +181,8 @@ export class FakeBackend {
       return route.fulfill({ status: 204 })
     }
     if (method === 'GET' && /\/investigations\/[^/]+$/.test(path)) {
-      if (this.status === 'CANCELED') return err(404, 'INVESTIGATION_NOT_FOUND')
+      // As the API: nobody can read a canceled investigation, not even its Lead.
+      if (this.status === 'CANCELED') return err(401, 'UNAUTHORIZED')
       return this.json(route, seat === 'detective' ? this.detectiveState() : this.state())
     }
     if (method === 'GET' && path.endsWith('/evidences')) return this.json(route, this.evidences)

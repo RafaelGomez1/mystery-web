@@ -9,7 +9,13 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { IconButton } from './IconButton'
 import { IconAbandon } from './Icons'
 
-export function AbandonButton({ investigationId }: { investigationId: string }) {
+type Props = {
+  investigationId: string
+  /** The case is archived for good: the API will not let anyone read it again. */
+  onAbandoned?: () => void
+}
+
+export function AbandonButton({ investigationId, onAbandoned }: Props) {
   const { t } = useTranslation()
   const { getTokens } = useLeadAuth()
   const { can } = useScopes()
@@ -18,7 +24,8 @@ export function AbandonButton({ investigationId }: { investigationId: string }) 
 
   const abandon = useMutation({
     mutationFn: async () => api.abandon((await getTokens()).accessToken, investigationId),
-    // Either way the state is re-read: a canceled investigation answers 401 or CANCELED and the desk shows the end screen.
+    onSuccess: onAbandoned,
+    // Either way the state is re-read: after a failure it may have ended some other way.
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['investigation', investigationId] }),
   })
 

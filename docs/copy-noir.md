@@ -101,6 +101,7 @@ Revision 2: your wording changes are in (Tablero, Inspector, Corcho, the investi
 | desk.reconnecting | Recuperando tu sitio en la mesa… | **Volviendo a tu puesto…** |
 | desk.abandoned | No podemos acceder a esta investigación | **Caso fuera de tu jurisdicción** |
 | desk.abandonedText | Puede que se haya abandonado o terminado hace tiempo (…), o que este navegador haya perdido tu sesión en la investigación. Vuelve a tus casos para abrir otro expediente. | **Se cerró, se archivó hace más de 15 minutos o este navegador perdió tu sesión. Vuelve a tus casos.** |
+| desk.file / noAccess | *(new: the tied file)* | **Expediente** / **Sin acceso** |
 | desk.loadFailed | No hemos podido abrir la mesa de investigación | **Tu mesa no responde** |
 | desk.roomCount | {{count}} en la mesa | **{{count}} de servicio** |
 | desk.membersTitle | En la sala | **La patrulla** |
@@ -297,6 +298,7 @@ Today it is a manual. Proposed: an operations briefing, one line per job.
 | display.phone.noMessages / noCalls | Aún no hay mensajes. / Aún no hay llamadas. | **Línea en silencio.** (both) |
 | display.gone.title / text | Esta investigación ya no está activa / El líder la abandonó o ya terminó. Introduce otro código para abrir otra investigación. | **Caso cerrado** / **Archivado o abandonado. Introduce otro código.** |
 | display.replaced.title / text | Esta pantalla se ha cerrado / Otra pantalla ha ocupado su sitio o el líder la ha retirado. Vuelve a introducir el código para abrirla de nuevo. | **Tablero relevado del servicio** / **Otro tablero ocupó su sitio o el inspector lo retiró. Vuelve a meter el código.** |
+| display.gone.stamp / replaced.stamp | *(new: the used ticket)* | **Archivado** / **Relevado** |
 
 ## Errors (`errors.*`)
 

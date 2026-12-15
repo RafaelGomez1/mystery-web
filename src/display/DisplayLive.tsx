@@ -15,6 +15,7 @@ import '../styles/display.css'
 import { AccusationView } from './AccusationView'
 import { arrival } from './arrival'
 import { ArrivalMoment } from './ArrivalMoment'
+import { ClosedTicket } from './ClosedTicket'
 import { Desk } from './Desk'
 import { buildColumns, homeView, VIEW_KEYS, viewsFor, type ViewId } from './displayModel'
 import { FinaleMoment } from './FinaleMoment'
@@ -211,20 +212,23 @@ export default function DisplayLive() {
     </Link>
   )
 
+  const data = state.data
+  // With the end on the wall, the seat running out (15 minutes later) takes nothing away: what was read stays.
+  const finished = data?.status === 'FINISHED' || Boolean(data && terminal === 'ended')
   const unauthorized = state.error instanceof ApiError && state.error.status === 401
-  const replaced = stream === 'closed' && terminal === null && wasOpen
+  const replaced = stream === 'closed' && terminal === null && wasOpen && !finished
   if (replaced) {
     return (
-      <StatusPanel tone="empty" title={t('display.replaced.title')} text={t('display.replaced.text')}>
+      <ClosedTicket long title={t('display.replaced.title')} text={t('display.replaced.text')} stamp={t('display.replaced.stamp')}>
         {again}
-      </StatusPanel>
+      </ClosedTicket>
     )
   }
-  if (terminal === 'canceled' || unauthorized) {
+  if (terminal === 'canceled' || (unauthorized && !finished)) {
     return (
-      <StatusPanel tone="empty" title={t('display.gone.title')} text={t('display.gone.text')}>
+      <ClosedTicket title={t('display.gone.title')} text={t('display.gone.text')} stamp={t('display.gone.stamp')}>
         {again}
-      </StatusPanel>
+      </ClosedTicket>
     )
   }
   if (state.isError && !state.data) {
@@ -239,12 +243,10 @@ export default function DisplayLive() {
     )
   }
 
-  const data = state.data
   // Nothing else to wait for (the moment was skipped, or taken over by a hand-picked view): let go of the old stage.
   if (heldStage && !moment && !momentPending) setHeldStage(undefined)
   const liveStage = data?.currentStage
   const stage = heldStage ?? liveStage
-  const finished = data?.status === 'FINISHED' || terminal === 'ended'
   const exhausted = verdict?.kind === 'exhausted' || data?.accusationAttemptsLeft === 0
   const outcome = finished ? (exhausted && verdict?.kind !== 'solved' ? 'exhausted' : 'solved') : null
   const accused = accusedIds([...(data?.accusedCharacters ?? []), ...liveWrong], verdict)
@@ -258,7 +260,8 @@ export default function DisplayLive() {
   const accusationShown = accusationEnd || (!finished && activeView === 'accusation')
   const endTitle = t(exhausted ? 'display.end.exhaustedTitle' : 'display.end.solvedTitle')
   const closing = finished ? { text: t(exhausted ? 'display.end.exhaustedText' : 'display.end.solvedText') } : undefined
-  const boardStatus = board.isError || characters.isError ? 'error' : board.isSuccess && characters.isSuccess ? 'ready' : 'loading'
+  const boardRead = Boolean(board.data && characters.data)
+  const boardStatus = finished && boardRead ? 'ready' : board.isError || characters.isError ? 'error' : boardRead ? 'ready' : 'loading'
   const retryBoard = () => {
     void board.refetch()
     void characters.refetch()

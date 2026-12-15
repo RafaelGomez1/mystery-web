@@ -193,12 +193,13 @@ describe('DetectiveLive flows', () => {
     expect(await screen.findByRole('button', { name: 'Ver a Ana Ruiz' })).toBeInTheDocument()
   })
 
-  it('tells a removed detective they left, once the stream closes for a seat that is gone', async () => {
+  // The API answers 401 to a seat that was removed, the same as for an archived case.
+  it.each([401, 403] as const)('tells a removed detective they left, once the stream closes for a seat that is gone (%i)', async (status) => {
     serve()
     mount()
     await screen.findByText('Mira la hora.')
     act(() => FakeEventSource.last.open())
-    serve({ state: 403 })
+    serve({ state: status })
     act(() => FakeEventSource.last.fail(true))
     expect(await screen.findByText('Te han retirado del caso')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'Usar otro pase' }))
