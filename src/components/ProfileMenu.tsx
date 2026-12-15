@@ -4,8 +4,8 @@ import { useLeadAuth } from '../auth/useLeadAuth'
 import { IconLogOut } from './Icons'
 
 /**
- * The Lead's account, as a round avatar chip in the top bar. It opens a small popover (a bottom sheet on a phone,
- * above the tab bar so navigation never hides) with the name and the sign-out action.
+ * The Lead's account, as a round avatar chip in the top bar. It opens a small popover under the chip, on every screen
+ * size, with the name and the sign-out action. Nothing overlays the bottom tab bar; a press outside or Esc closes it.
  */
 export function ProfileMenu() {
   const { t } = useTranslation()
@@ -46,26 +46,23 @@ export function ProfileMenu() {
         <span aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
       </button>
       {open && (
-        <>
-          <div className="profile__scrim" aria-hidden="true" />
-          <div id={id} className="profile__panel" role="group" aria-label={t('header.accountPanel')}>
-            <div className="profile__who">
-              <span className="profile__avatar" aria-hidden="true">
-                {name.charAt(0).toUpperCase()}
+        <div id={id} className="profile__panel" role="group" aria-label={t('header.accountPanel')}>
+          <div className="profile__who">
+            <span className="profile__avatar" aria-hidden="true">
+              {name.charAt(0).toUpperCase()}
+            </span>
+            <div className="profile__text">
+              <span className="profile__name" translate="no">
+                {name}
               </span>
-              <div className="profile__text">
-                <span className="profile__name" translate="no">
-                  {name}
-                </span>
-                <span className="label">{t('header.signedIn')}</span>
-              </div>
+              <span className="label">{t('header.signedIn')}</span>
             </div>
-            <button type="button" className="profile__out" onClick={() => void signOut()}>
-              <IconLogOut size={20} />
-              <span>{t('common.signOut')}</span>
-            </button>
           </div>
-        </>
+          <button type="button" className="profile__out" onClick={() => void signOut()}>
+            <IconLogOut size={20} />
+            <span>{t('common.signOut')}</span>
+          </button>
+        </div>
       )}
     </div>
   )
