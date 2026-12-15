@@ -133,6 +133,8 @@ Today it is a manual. Proposed: an operations briefing, one line per job.
 | briefing.display.hiddenText | Por seguridad, el código solo se muestra donde abriste el caso. Búscalo en Sala de ese dispositivo. | **Clasificado. Está en Patrulla, en el aparato donde abriste el caso.** |
 | briefing.display.waiting | Esperando a la pantalla… | **Esperando señal del tablero…** |
 | briefing.display.connected | Pantalla conectada | **Tablero conectado** |
+| briefing.detectives.lede | Tus amigos, cada uno con su móvil. Sin cuenta. | **Tus amigos, cada uno con su móvil. Escanean el QR y entran, sin cuenta.** |
+| briefing.detectives.issueHint | Vale 10 minutos. Lo escanean con el móvil. | **El pase vale 10 minutos. Puedes expedir otro.** |
 | briefing.detectives.seeEvidence | Las evidencias y los personajes. | **Las pruebas y los sospechosos.** |
 | briefing.detectives.cannot | No pueden revelar, pasar de etapa ni acusar. | **No revelan, no avanzan, no acusan.** |
 | briefing.loop.title | Así avanza una etapa | **El procedimiento** |

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía, paso 3: Los detectives</title>
+<!-- Uses the app's own styles, so it shows what would ship. #invite=idle|live  #joined=N  #nomock=1 -->
+<link rel="stylesheet" href="/node_modules/@fontsource/caveat/600.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/atkinson-hyperlegible/400.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/atkinson-hyperlegible/700.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/league-gothic/400.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/jetbrains-mono/700.css">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/base.css">
+<link rel="stylesheet" href="/src/styles/components.css">
+<link rel="stylesheet" href="/src/styles/lead.css">
+<link rel="stylesheet" href="/src/styles/accusation.css">
+<link rel="stylesheet" href="/src/styles/briefing.css">
+<style>
+  /* Proposed change to briefing.css. Two classes, so the generic .brief__cols rule further down cannot override it. */
+  @media (min-width: 760px) {
+    .brief__cols.brief__cols--detectives { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; justify-content: normal; row-gap: var(--s-4); }
+    .brief__cols--detectives > .brief__setup { display: contents; }
+    .brief__cols--detectives .brief__sees { grid-column: 1; grid-row: 1; }
+    .brief__cols--detectives .brief__invite { grid-column: 2; grid-row: 1 / span 2; align-content: start; }
+    .brief__cols--detectives .joined { grid-column: 1; grid-row: 2; align-self: start; }
+  }
+  /* mock only */
+  [data-invite="idle"] .when-live, [data-invite="live"] .when-idle { display: none !important; }
+  .mock { position: fixed; z-index: 9; bottom: 0; left: 0; display: flex; gap: 4px; padding: 4px; background: #000; }
+  /* the app has no .qr-inline until a pass exists; here it is only hidden, so undo lead.css's :has() */
+  [data-invite="idle"] .lead .invite.invite--compact .invite__hint.when-idle { display: block; }
+</style>
+</head>
+<body data-invite="live">
+<div class="lead">
+<dialog class="brief" aria-labelledby="name">
+  <div class="brief__top">
+    <span class="brief__name" id="name">Instrucciones de servicio</span>
+    <span class="brief__rail" aria-hidden="true"><i class="is-done"></i><i class="is-done"></i><i class="is-now"></i><i></i><i></i></span>
+    <button type="button" class="brief__skip">Saltar</button>
+  </div>
+  <div class="brief__body" data-step="3">
+    <section class="brief__step">
+      <span class="rule-red" aria-hidden="true"></span>
+      <h2 class="display brief__title">Los detectives</h2>
+      <p class="brief__lede">Tus amigos, cada uno con su móvil. Escanean el QR y entran, sin cuenta.</p>
+      <div class="brief__cols brief__cols--detectives">
+        <div class="brief__setup">
+          <div class="brief__invite">
+            <h3 class="brief__sub">Invítalos ahora</h3>
+            <section class="invite invite--compact">
+              <p class="invite__hint when-idle">El pase vale 10 minutos. Puedes expedir otro.</p>
+              <div class="qr-inline when-live">
+                <img class="qr-inline__img" width="280" height="280" alt="QR de muestra">
+                <div class="qr-inline__cap">
+                  <p class="qr-inline__hint">Válido durante 10 minutos.</p>
+                  <button class="icon-btn icon-btn--ghost" type="button" aria-label="Copiar enlace"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>
+                </div>
+              </div>
+              <div class="invite__live when-live"><p class="label">Pase en vigor</p><button type="button" class="btn btn--secondary">Mostrar QR</button></div>
+              <button type="button" class="btn btn--primary invite__issue when-idle">Expedir pase</button>
+            </section>
+          </div>
+          <section class="joined"><h4 class="label">Han entrado</h4><span class="joined__n">0</span></section>
+        </div>
+        <div class="brief__sees">
+          <h3 class="brief__sub">En su móvil</h3>
+          <ul class="shows">
+            <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M5 21V4h13l-3 4 3 4H5"/></svg><span>La etapa y su reto.</span></li>
+            <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M8 9h8M8 13h5"/></svg><span>Solo las pistas que reveles.</span></li>
+            <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>Las pruebas y los sospechosos.</span></li>
+            <li class="is-no"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>No revelan, no avanzan, no acusan.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="brief__foot">
+    <button type="button" class="btn btn--secondary brief__back"><span>← Atrás</span></button>
+    <button type="button" class="btn btn--secondary brief__next"><span>Siguiente →</span></button>
+  </div>
+  <div class="mock"><button data-v="idle">Sin pase</button><button data-v="live">Con pase</button></div>
+</dialog>
+</div>
+<script>
+  const q = new URLSearchParams(location.hash.slice(1))
+  document.body.dataset.invite = q.get('invite') || 'live'
+  document.querySelector('.joined__n').textContent = q.get('joined') || '0'
+  if (q.get('nomock')) document.querySelector('.mock').remove()
+  document.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { document.body.dataset.invite = b.dataset.v } })
+  // sample QR pattern, not scannable
+  let r = ''
+  const f = (x, y) => `<path d="M${x} ${y}h7v7h-7z"/><path fill="#f2e6cc" d="M${x + 1} ${y + 1}h5v5h-5z"/><path d="M${x + 2} ${y + 2}h3v3h-3z"/>`
+  for (let y = 0; y < 29; y++) for (let x = 0; x < 29; x++) if (!((x < 8 && y < 8) || (x > 20 && y < 8) || (x < 8 && y > 20)) && (x * 7 + y * 13 + x * y) % 5 < 2) r += `<path d="M${x} ${y}h1v1h-1z"/>`
+  document.querySelector('.qr-inline__img').src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 33 33" fill="#2a2017" shape-rendering="crispEdges"><path fill="#f2e6cc" d="M-2-2h33v33h-33z"/>${r}${f(0, 0)}${f(22, 0)}${f(0, 22)}</svg>`)
+  document.querySelector('dialog').showModal()
+</script>
+</body>
+</html>

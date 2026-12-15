@@ -103,12 +103,26 @@ describe('Briefing', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
+  it('explains the detectives step: how they get in, what they see and what they cannot do', async () => {
+    setup()
+    await goTo(3)
+    expect(screen.getByText('Tus amigos, cada uno con su móvil. Escanean el QR y entran, sin cuenta.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'Invítalos ahora' })).toBeInTheDocument()
+    expect(screen.getByText('El pase vale 10 minutos. Puedes expedir otro.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'En su móvil' })).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'La etapa y su reto.',
+      'Solo las pistas que reveles.',
+      'Las pruebas y los sospechosos.',
+      'No revelan, no avanzan, no acusan.',
+    ])
+  })
+
   it('invites from the detectives step and counts who joins, without naming them', async () => {
     asPhone()
     issueInviteCode.mockResolvedValue({ code: 'secret-code', expiresAt: new Date(Date.now() + 600_000).toISOString() })
     const { rerender } = setup({ members: [member('l', 'LEAD'), member('a', 'DETECTIVE', 'Zorro Veloz')] })
     await goTo(3)
-    expect(screen.queryByText('Vale 10 minutos. Lo escanean con el móvil.')).not.toBeInTheDocument()
     const joined = screen.getByRole('region', { name: /han entrado/i })
     expect(within(joined).getByRole('status')).toHaveTextContent('Han entrado: 1')
     expect(joined.querySelector('.joined__n')).not.toHaveClass('is-bump')

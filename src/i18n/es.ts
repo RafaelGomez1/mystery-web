@@ -192,8 +192,16 @@ export const es = {
     },
     detectives: {
       title: 'Los detectives',
+      lede: 'Tus amigos, cada uno con su móvil. Escanean el QR y entran, sin cuenta.',
+      setup: 'Invítalos ahora',
+      issueHint: 'El pase vale 10 minutos. Puedes expedir otro.',
       joined: 'Han entrado',
       joinedCount: 'Han entrado: {{count}}',
+      sees: 'En su móvil',
+      seeStage: 'La etapa y su reto.',
+      seeHints: 'Solo las pistas que reveles.',
+      seeEvidence: 'Las pruebas y los sospechosos.',
+      cannot: 'No revelan, no avanzan, no acusan.',
     },
     loop: {
       title: 'El procedimiento',

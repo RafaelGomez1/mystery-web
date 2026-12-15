@@ -63,6 +63,15 @@
         ],
         "createdAt": "2026-12-15T11:50:02.574Z",
         "reason": "agent triage: the viewer stage is a pan/zoom canvas, so the document runs edge to edge by design"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "docs/mockups/lead/briefing-detectives.html"
+        ],
+        "createdAt": "2026-12-15T23:03:59.388Z",
+        "reason": "agent: static mockup; the sample QR src is set by the page's inline script and was seen rendering"
       }
     ]
   }

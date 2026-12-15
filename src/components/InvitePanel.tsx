@@ -14,7 +14,7 @@ const INLINE_QR = '(min-width: 760px)'
 
 type Props = {
   investigationId: string
-  /** The briefing's version: no visible title, and `hint` shown only until a code is issued; an empty `hint` shows none. */
+  /** The briefing's version: no visible title, and `hint` shown only until a code is issued. */
   compact?: boolean
   hint?: string
 }
@@ -110,7 +110,7 @@ export function InvitePanel({ investigationId, compact = false, hint }: Props) {
       <h3 className={compact ? 'sr-only' : 'invite__title'} id={titleId}>
         {t('invite.title')}
       </h3>
-      {(!compact || !active) && hint !== '' && <p className="invite__hint">{hint ?? t('invite.hint')}</p>}
+      {(!compact || !active) && <p className="invite__hint">{hint ?? t('invite.hint')}</p>}
 
       {active && (
         <div className="qr-inline">

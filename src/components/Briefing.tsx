@@ -121,10 +121,25 @@ export function Briefing({ investigationId, displayCode, members, first, onClose
           {step === 3 && (
             <>
               {heading(t('briefing.detectives.title'))}
+              <p className="brief__lede">{t('briefing.detectives.lede')}</p>
               <div className="brief__cols brief__cols--detectives">
                 <div className="brief__setup">
-                  <InvitePanel investigationId={investigationId} compact hint="" />
+                  <div className="brief__invite">
+                    <h3 className="brief__sub">{t('briefing.detectives.setup')}</h3>
+                    <InvitePanel investigationId={investigationId} compact hint={t('briefing.detectives.issueHint')} />
+                  </div>
                   <Joined count={members.filter((m) => m.role === 'DETECTIVE').length} />
+                </div>
+                <div className="brief__sees">
+                  <h3 className="brief__sub">{t('briefing.detectives.sees')}</h3>
+                  <ul className="shows">
+                    <Show icon={<IconFlag size={20} />}>{t('briefing.detectives.seeStage')}</Show>
+                    <Show icon={<IconHintCard size={20} />}>{t('briefing.detectives.seeHints')}</Show>
+                    <Show icon={<IconFolder size={20} />}>{t('briefing.detectives.seeEvidence')}</Show>
+                    <Show icon={<IconLock size={20} />} muted>
+                      {t('briefing.detectives.cannot')}
+                    </Show>
+                  </ul>
                 </div>
               </div>
             </>
