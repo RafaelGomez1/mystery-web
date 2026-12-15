@@ -161,6 +161,26 @@ describe('StageActions', () => {
       expect(screen.getByRole('button', { name: 'Iniciar acusación' })).toBeEnabled()
     })
 
+    it('has no solution card, only hints', () => {
+      setup(stage({ number: 7, isLastStage: true, solutionRevealed: false, hints: [{ id: 'h1', number: 1, text: '', revealed: false }] }))
+      expect(screen.queryByRole('button', { name: /solución/i })).not.toBeInTheDocument()
+      expect(screen.queryByText('Solución')).not.toBeInTheDocument()
+      expect(screen.getByText('0 de 1 pistas reveladas')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Iniciar acusación' })).toBeEnabled()
+    })
+
+    it('says there are no hints without mentioning a solution', () => {
+      setup(last())
+      expect(screen.getByText('Sin pistas')).toBeInTheDocument()
+    })
+
+    it('puts the yellow card after the hints', () => {
+      setup(stage({ number: 7, isLastStage: true, hints: [{ id: 'h1', number: 1, text: '', revealed: false }] }))
+      const file = screen.getByRole('heading', { name: /Pista 1/ })
+      const card = screen.getByRole('heading', { name: 'Hora de acusar' })
+      expect(file.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
     it('starts the accusation with the Lead token and reads the state again', async () => {
       const client = new QueryClient()
       const spy = vi.spyOn(client, 'invalidateQueries')

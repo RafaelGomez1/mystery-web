@@ -248,6 +248,8 @@ export const es = {
     title: 'Fichas de esta etapa',
     summary: '{{revealed}} de {{total}} pistas reveladas · solución {{solution}}',
     summaryNoHints: 'Sin pistas · solución {{solution}}',
+    summaryLast: '{{revealed}} de {{total}} pistas reveladas',
+    summaryLastNoHints: 'Sin pistas',
     summarySealed: 'sellada',
     summaryOpen: 'revelada',
     liveTitle: '¿Lo tiene la patrulla?',

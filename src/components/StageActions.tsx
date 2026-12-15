@@ -12,7 +12,8 @@ type Hint = NonNullable<CurrentStage['hints']>[number]
 
 /**
  * The live loop of a stage. One yellow card carries the stage-level step (unlock the next stage, or open the
- * accusation on the last one); every hint and the solution is a case-file card that reveals itself, in order.
+ * accusation on the last one); every hint and the solution is a case-file card that reveals itself, in order. The last
+ * stage has no solution card: the accusation takes its place. On a phone the yellow card closes the page, under the hints.
  * Each action has exactly one button on screen. Unrevealed text never reaches the DOM.
  */
 export function StageActions({ investigationId, stage, accusing = false }: { investigationId: string; stage: CurrentStage; /** The accusation has started: nothing can be revealed any more, only what the room already saw is kept. */ accusing?: boolean }) {
@@ -88,36 +89,15 @@ export function StageActions({ investigationId, stage, accusing = false }: { inv
 
   return (
     <>
-      <section className="section next-wrap" aria-labelledby="next-title">
-        <div className="next">
-          <h2 className="display" id="next-title">
-            {card.title}
-          </h2>
-          <p>{card.text}</p>
-          <button
-            type="button"
-            className="btn btn--ink"
-            disabled={busy || !card.allowed}
-            aria-describedby={card.reason ? 'actions-reason' : undefined}
-            onClick={card.run}
-          >
-            {pendingKey === card.key ? card.busyLabel : card.label}
-          </button>
-          {card.reason && (
-            <p className="reason" id="actions-reason">
-              {card.reason}
-            </p>
-          )}
-        </div>
-      </section>
-
       <section className="section files-wrap" aria-labelledby="actions-title">
         <div className="files-head">
           <h2 className="title" id="actions-title">
             {t('actions.title')}
           </h2>
           <p className="label">
-            {t(hints.length ? 'actions.summary' : 'actions.summaryNoHints', { revealed: revealedCount, total: hints.length, solution: t(solutionRevealed ? 'actions.summaryOpen' : 'actions.summarySealed') })}
+            {isLast
+              ? t(hints.length ? 'actions.summaryLast' : 'actions.summaryLastNoHints', { revealed: revealedCount, total: hints.length })
+              : t(hints.length ? 'actions.summary' : 'actions.summaryNoHints', { revealed: revealedCount, total: hints.length, solution: t(solutionRevealed ? 'actions.summaryOpen' : 'actions.summarySealed') })}
           </p>
         </div>
         <ol className="files">
@@ -168,50 +148,52 @@ export function StageActions({ investigationId, stage, accusing = false }: { inv
               </li>
             )
           })}
-          <li className={`file file--solution${solutionRevealed ? ' is-open' : ''}`}>
-            <h3 className="file__tab">
-              {t('actions.solution')}
-              <span className="file__state"> · {t(solutionRevealed ? 'actions.stateOpen' : 'actions.stateSealed')}</span>
-            </h3>
-            <div className="file__body">
-              {solutionRevealed ? (
-                <>
-                  <p className="label">{t('actions.answer')}</p>
-                  <p className="file__answer">{stage.solution}</p>
-                </>
-              ) : (
-                <>
-                  <span className="file__flap" aria-hidden="true" />
-                  <span className="file__stamp" aria-hidden="true">
-                    {t('actions.stampSecret')}
-                  </span>
-                  <span className="bars bars--short" aria-hidden="true">
-                    <i />
-                    <i />
-                  </span>
-                </>
-              )}
-              <div className="file__foot">
+          {!isLast && (
+            <li className={`file file--solution${solutionRevealed ? ' is-open' : ''}`}>
+              <h3 className="file__tab">
+                {t('actions.solution')}
+                <span className="file__state"> · {t(solutionRevealed ? 'actions.stateOpen' : 'actions.stateSealed')}</span>
+              </h3>
+              <div className="file__body">
                 {solutionRevealed ? (
-                  <p className="label">{t('actions.onScreen')}</p>
+                  <>
+                    <p className="label">{t('actions.answer')}</p>
+                    <p className="file__answer">{stage.solution}</p>
+                  </>
                 ) : (
                   <>
-                    <p className="label">{t('actions.solutionWhen')}</p>
-                    <button
-                      type="button"
-                      className="btn btn--secondary"
-                      disabled={busy || !canSolution}
-                      aria-describedby={!canSolution ? 'reason-solution' : undefined}
-                      onClick={() => setConfirmSolution(true)}
-                    >
-                      {pendingKey === 'solution' ? t('actions.revealing') : t('actions.revealSolution')}
-                    </button>
-                    {reasonFor(canSolution, 'reason-solution')}
+                    <span className="file__flap" aria-hidden="true" />
+                    <span className="file__stamp" aria-hidden="true">
+                      {t('actions.stampSecret')}
+                    </span>
+                    <span className="bars bars--short" aria-hidden="true">
+                      <i />
+                      <i />
+                    </span>
                   </>
                 )}
+                <div className="file__foot">
+                  {solutionRevealed ? (
+                    <p className="label">{t('actions.onScreen')}</p>
+                  ) : (
+                    <>
+                      <p className="label">{t('actions.solutionWhen')}</p>
+                      <button
+                        type="button"
+                        className="btn btn--secondary"
+                        disabled={busy || !canSolution}
+                        aria-describedby={!canSolution ? 'reason-solution' : undefined}
+                        onClick={() => setConfirmSolution(true)}
+                      >
+                        {pendingKey === 'solution' ? t('actions.revealing') : t('actions.revealSolution')}
+                      </button>
+                      {reasonFor(canSolution, 'reason-solution')}
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          </li>
+            </li>
+          )}
         </ol>
         {act.isError && (
           <div className="notice" role="alert">
@@ -219,6 +201,29 @@ export function StageActions({ investigationId, stage, accusing = false }: { inv
             <span>{errorMessage(act.error)}</span>
           </div>
         )}
+      </section>
+
+      <section className="section next-wrap" aria-labelledby="next-title">
+        <div className="next">
+          <h2 className="display" id="next-title">
+            {card.title}
+          </h2>
+          <p>{card.text}</p>
+          <button
+            type="button"
+            className="btn btn--ink"
+            disabled={busy || !card.allowed}
+            aria-describedby={card.reason ? 'actions-reason' : undefined}
+            onClick={card.run}
+          >
+            {pendingKey === card.key ? card.busyLabel : card.label}
+          </button>
+          {card.reason && (
+            <p className="reason" id="actions-reason">
+              {card.reason}
+            </p>
+          )}
+        </div>
       </section>
 
       <ConfirmDialog
