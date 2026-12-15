@@ -101,7 +101,7 @@ Revision 2: your wording changes are in (Tablero, Inspector, Corcho, the investi
 | desk.reconnecting | Recuperando tu sitio en la mesa… | **Volviendo a tu puesto…** |
 | desk.abandoned | No podemos acceder a esta investigación | **Caso fuera de tu jurisdicción** |
 | desk.abandonedText | Puede que se haya abandonado o terminado hace tiempo (…), o que este navegador haya perdido tu sesión en la investigación. Vuelve a tus casos para abrir otro expediente. | **Se cerró, se archivó hace más de 15 minutos o este navegador perdió tu sesión. Vuelve a tus casos.** |
-| desk.file / noAccess | *(new: the tied file)* | **Expediente** / **Sin acceso** |
+| desk.noAccess | *(new: the used ticket's stamp on the Lead)* | **Sin acceso** |
 | desk.loadFailed | No hemos podido abrir la mesa de investigación | **Tu mesa no responde** |
 | desk.roomCount | {{count}} en la mesa | **{{count}} de servicio** |
 | desk.membersTitle | En la sala | **La patrulla** |

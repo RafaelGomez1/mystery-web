@@ -143,7 +143,6 @@ export const es = {
     displayTitle: 'Tablero',
     membersTitle: 'La patrulla',
     reconnecting: 'Volviendo a tu puesto…',
-    file: 'Expediente',
     noAccess: 'Sin acceso',
     abandoned: 'Caso fuera de tu jurisdicción',
     abandonedText: 'Se cerró, se archivó hace más de 15 minutos o este navegador perdió tu sesión. Vuelve a tus casos.',

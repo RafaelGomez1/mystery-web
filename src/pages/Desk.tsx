@@ -13,7 +13,7 @@ import { IconButton } from '../components/IconButton'
 import { Briefing } from '../components/Briefing'
 import { Board } from '../components/Board'
 import { AbandonButton } from '../components/AbandonButton'
-import { ClosedFile } from '../components/ClosedFile'
+import { ClosedDesk } from '../components/ClosedDesk'
 import { AccusePanel } from '../components/AccusePanel'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StageMasthead } from '../components/StageMasthead'
@@ -115,14 +115,14 @@ export default function Desk() {
 
   if (archivedAt || state.data?.status === 'CANCELED') {
     const date = archivedAt && new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).format(archivedAt)
-    return <ClosedFile title={t('end.canceledTitle')} text={t('end.canceledText')} stamp={date ?? undefined} caseTitle={caseTitle} />
+    return <ClosedDesk title={t('end.canceledTitle')} text={t('end.canceledText')} stamp={date ?? t('display.gone.stamp')} />
   }
 
   if (unauthorized && recovering) return <StatusPanel lead tone="loading" title={t('desk.reconnecting')} />
 
   const gone = !seat || unauthorized
   if (gone) {
-    return <ClosedFile title={t('desk.abandoned')} text={t('desk.abandonedText')} stamp={t('desk.noAccess')} />
+    return <ClosedDesk title={t('desk.abandoned')} text={t('desk.abandonedText')} stamp={t('desk.noAccess')} />
   }
 
   if (state.isError && !state.data) {

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { UsedTicket } from '../components/UsedTicket'
 import { APP_NAME } from '../config'
-import '../styles/closed.css'
 
 type Props = {
   title: string
@@ -14,12 +13,8 @@ type Props = {
   children: ReactNode
 }
 
-/**
- * The wall without a case: the join's ticket, used. Its stub is torn off, the code is struck out (it is never stored,
- * so there is nothing to show) and the reason is stamped on it. The way on leads to the blank ticket.
- */
+/** The wall without a case: the join's desk with its ticket used. The way on leads to the blank ticket. */
 export function ClosedTicket({ title, text, stamp, long, children }: Props) {
-  const { t } = useTranslation()
   return (
     <main className="djoin djoin--closed" id="main">
       <div className="djoin__stage">
@@ -32,22 +27,7 @@ export function ClosedTicket({ title, text, stamp, long, children }: Props) {
           <p className="djoin__lead">{text}</p>
         </div>
         <div className="djoin__desk">
-          <div className="torn" aria-hidden="true">
-            <p className="torn__stub">
-              <span>{t('desk.displayStub')}</span>
-            </p>
-            <div className="torn__body">
-              <p className="torn__row">
-                <b>{t('display.join.codeLabel')}</b>
-                <span className="torn__one">{t('briefing.display.validOne')}</span>
-              </p>
-              <div className="torn__code">
-                <span className="torn__half" />
-                <span className="torn__half" />
-              </div>
-              <span className="closed-stamp">{stamp}</span>
-            </div>
-          </div>
+          <UsedTicket stamp={stamp} />
         </div>
         <div className="djoin__way">{children}</div>
       </div>

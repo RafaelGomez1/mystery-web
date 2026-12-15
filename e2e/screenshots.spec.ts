@@ -176,7 +176,7 @@ for (const scheme of SCHEMES) {
           await shoot(app, 'display-solved')
         })
 
-        // The screens of a client with no case left: the Display's used ticket, the Lead's tied file.
+        // The screens of a client with no case left: the board's used ticket, on the Display and on the Lead.
         test('display-closed', async ({ app, backend }) => {
           await joinDisplay(app)
           backend.status = 'CANCELED'

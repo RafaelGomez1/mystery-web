@@ -125,6 +125,9 @@ describe('Desk', () => {
     renderDesk()
     expect(screen.getByRole('heading', { name: 'Caso fuera de tu jurisdicción' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ir a tus casos' })).toHaveAttribute('href', '/lead')
+    // The board's ticket, used.
+    expect(screen.getByText('Código del tablero')).toBeInTheDocument()
+    expect(screen.getByText('Sin acceso')).toBeInTheDocument()
     expect(FakeEventSource.instances).toHaveLength(0)
   })
 
