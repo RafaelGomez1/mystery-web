@@ -116,6 +116,10 @@ export function CaseForm({ body, onChange }: Props) {
                     <Field label={`Stage ${stage.number} solution`} wide>
                       {(id) => <input id={id} className="adm-input" value={stage.challenge.type === 'question' ? stage.challenge.solution : ''} onChange={(e) => stage.challenge.type === 'question' && setStage(index, { ...stage, challenge: { ...stage.challenge, solution: e.target.value } })} />}
                     </Field>
+                    <Field label={`Stage ${stage.number} walkthrough (optional)`} wide>
+                      {/* Absent when empty: the API refuses a blank one. */}
+                      {(id) => <textarea id={id} className="adm-input" rows={3} placeholder="How the solution is reached, one paragraph per line. Up to about 400 characters fits the shared screen." value={stage.challenge.type === 'question' ? (stage.challenge.walkthrough ?? '') : ''} onChange={(e) => stage.challenge.type === 'question' && setStage(index, { ...stage, challenge: { ...stage.challenge, walkthrough: e.target.value || undefined } })} />}
+                    </Field>
                   </>
                 ) : (
                   <>

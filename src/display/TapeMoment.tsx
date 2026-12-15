@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { TYPE_PER_SECOND } from '../accusation/finaleModel'
 import type { CurrentStage } from '../api/client'
 import { Tape } from '../components/Tape'
-import { MOMENT_MS, paragraphs, type MomentKind } from './displayModel'
+import { ANSWER_MS, paragraphs, solutionPace, type MomentKind } from './displayModel'
 import { cue, useChoreography } from './choreography'
 import { frames, play, sleep } from './motion'
+import { sound } from './sound'
 
 /** The event arrives before the refetch brings the new stage or the solution; past this the moment is skipped. */
 export const MOMENT_READY_MS = 1500
@@ -35,7 +37,7 @@ type Props = {
 
 /**
  * The three tape moments over the whole wall: a barrier torn open on a new stage, the solution's sheet peeled
- * open (30 s, with its walkthrough), and the scene taped off when the accusation begins. Like a text from the Comisario,
+ * open (its walkthrough then typed out), and the scene taped off when the accusation begins. Like a text from the Comisario,
  * nothing shows until the state holds what the moment says; past `MOMENT_READY_MS` it is skipped.
  */
 export function TapeMoment({ kind, stage, fromStageId, attemptsLeft, onReveal, onDone }: Props) {
@@ -121,24 +123,29 @@ function SolutionMoment({ stage, onDone }: { stage: CurrentStage; onDone: () => 
   const root = useRef<HTMLDivElement>(null)
   const dim = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLElement>(null)
-  const body = useRef<HTMLDivElement>(null)
+  const answer = useRef<HTMLParagraphElement>(null)
+  const walkBox = useRef<HTMLDivElement>(null)
   const timer = useRef<HTMLSpanElement>(null)
   const sealA = useRef<HTMLDivElement>(null)
   const sealB = useRef<HTMLDivElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   const solution = stage.solution ?? ''
   const walk = paragraphs(stage.walkthrough)
-  const length = walk.join(' ').length
   const question = 'text' in stage.challenge ? stage.challenge.text : undefined
   const tape = t('display.moment.tapeSolution')
 
   useChoreography(async (signal, reduced) => {
-    const parts = [...(body.current?.querySelectorAll<HTMLElement>('.moment__answer, .moment__how h3, .moment__walk p') ?? [])]
+    const box = walkBox.current
+    // The larger type first; one step down only when the text does not fit this screen under this answer.
+    if (box && overflows(box)) box.dataset.size = 'sm'
+    const pace = solutionPace(walk, box !== null && overflows(box))
     if (reduced) {
       // Hidden, not removed: these nodes belong to React.
       sealA.current?.style.setProperty('display', 'none')
       sealB.current?.style.setProperty('display', 'none')
-      for (const p of parts) p.style.opacity = '1'
+      // Nothing runs down without motion: a still bar would say nothing.
+      timer.current?.style.setProperty('display', 'none')
+      answer.current?.style.setProperty('opacity', '1')
       void play(dim.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 }, signal)
       await play(sheet.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 }, signal)
     } else {
@@ -151,12 +158,17 @@ function SolutionMoment({ stage, onDone }: { stage: CurrentStage; onDone: () => 
       await sleep(380, signal)
       await peel(sealA.current, 'ltr', 640, signal)
       await peel(sealB.current, 'rtl', 600, signal)
-      // Then the solution, then the walkthrough in reading order.
-      parts.forEach((p, i) => void play(p, [{ opacity: 0, translate: '0 0.6rem' }, { opacity: 1, translate: '0 0' }], { duration: 480, delay: i * 140 }, signal))
+      void play(answer.current, [{ opacity: 0, translate: '0 0.6rem' }, { opacity: 1, translate: '0 0' }], { duration: 480 }, signal)
     }
-    // 30 s to read it, shown by the bar running down. OK, Esc or the button closes it sooner.
-    if (!reduced) void play(timer.current, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: MOMENT_MS.solution, easing: 'linear' }, signal)
-    await sleep(MOMENT_MS.solution, signal)
+    // The answer alone, the walkthrough told, then time to read it whole; the bar runs down over all of it.
+    // OK, Esc or the button closes it sooner.
+    const ends = Date.now() + pace.total
+    if (!reduced) void play(timer.current, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: pace.total, easing: 'linear' }, signal)
+    if (box) {
+      await sleep(ANSWER_MS, signal)
+      await tell(box, walk, pace.paragraphs, reduced, signal)
+    }
+    await sleep(ends - Date.now(), signal)
     await play(root.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 260 }, signal)
   }, onDone)
 
@@ -175,6 +187,12 @@ function SolutionMoment({ stage, onDone }: { stage: CurrentStage; onDone: () => 
         e.preventDefault()
         onDone()
       }
+      // Once told, a text longer than the sheet can be read back with the arrows; OK stays on the button.
+      const box = walkBox.current
+      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && box?.dataset.told !== undefined && overflows(box)) {
+        e.preventDefault()
+        box.scrollTop += (e.key === 'ArrowUp' ? -0.6 : 0.6) * box.clientHeight
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -189,16 +207,24 @@ function SolutionMoment({ stage, onDone }: { stage: CurrentStage; onDone: () => 
             <p className="moment__label">{t('display.moment.solutionLabel', { number: stage.number, total: stage.totalStages })}</p>
             {question && <p className="moment__q">{question}</p>}
           </header>
-          <div ref={body} className="moment__body">
-            <p className="moment__answer" id="moment-solution">
+          <div className="moment__body">
+            <p ref={answer} className="moment__answer" id="moment-solution">
               {solution}
             </p>
             {walk.length > 0 && (
-              <section className="moment__how">
-                <h3>{t('display.moment.how')}</h3>
-                <div className="moment__walk" data-size={length > 700 ? 'sm' : 'md'} data-cols={length > 380 ? 2 : 1}>
+              <section className="moment__how" aria-label={t('display.moment.how')}>
+                {/* Assistive tech gets the whole text once; the one typed out is for the room. */}
+                <div className="sr-only">
                   {walk.map((p, i) => (
                     <p key={i}>{p}</p>
+                  ))}
+                </div>
+                <div ref={walkBox} className="moment__walk" aria-hidden="true">
+                  {walk.map((p, i) => (
+                    <p key={i}>
+                      <span />
+                      <span className="moment__rest">{p}</span>
+                    </p>
                   ))}
                 </div>
               </section>
@@ -222,6 +248,55 @@ function SolutionMoment({ stage, onDone }: { stage: CurrentStage; onDone: () => 
       </div>
     </div>
   )
+}
+
+const overflows = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1
+
+/**
+ * Types the walkthrough out, a paragraph at a time, each in the time `pace` gives it. The text still to come already
+ * holds its place unseen, so the sheet never grows and no line rewraps. Typed by the clock: a slow TV types in bigger
+ * steps instead of falling behind the timer bar. Without motion the paragraphs fade in one by one.
+ */
+async function tell(box: HTMLElement, walk: readonly string[], pace: readonly number[], reduced: boolean, signal: AbortSignal) {
+  for (const [i, text] of walk.entries()) {
+    const start = Date.now()
+    const p = box.children[i]
+    const [told, rest] = p.children
+    const upTo = (n: number) => {
+      told.textContent = text.slice(0, n)
+      rest.textContent = text.slice(n)
+      follow(box, told)
+    }
+    if (reduced) {
+      upTo(text.length)
+      void play(p, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 }, signal)
+    } else {
+      told.className = 'moment__told'
+      let keys = 0
+      for (let n = 0; n < text.length; ) {
+        n = Math.min(text.length, Math.max(n + 1, Math.floor(((Date.now() - start) / 1000) * TYPE_PER_SECOND)))
+        upTo(n)
+        if (Math.floor(n / 3) > keys) {
+          keys = Math.floor(n / 3)
+          sound.play('key')
+        }
+        await sleep(1000 / TYPE_PER_SECOND, signal)
+        if (signal.aborted) return
+      }
+      told.className = ''
+    }
+    await sleep(pace[i] - (Date.now() - start), signal)
+    if (signal.aborted) return
+  }
+  box.dataset.told = ''
+}
+
+/** Keeps the line being told in view, with some air under it. */
+function follow(box: HTMLElement, told: Element) {
+  const line = [...told.getClientRects()].at(-1)
+  if (!line) return
+  const over = line.bottom + line.height / 2 - box.getBoundingClientRect().bottom
+  if (over > 0) box.scrollTop += over
 }
 
 /** Peels a strip off from one end: the tape is uncovered behind the curl that rides the peel front, then it is gone. */

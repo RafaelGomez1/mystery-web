@@ -1,3 +1,4 @@
+import { READ_PER_SECOND, readMs, TYPE_PER_SECOND } from '../accusation/finaleModel'
 import type { BoardNote, BoardNotes, Character } from '../api/client'
 
 export type ViewId = 'board' | 'evidences' | 'accusation'
@@ -23,10 +24,29 @@ export type MomentKind = 'unlock' | 'solution' | 'accusation'
 
 export const IDLE_RETURN_MS = 60_000
 export const INPUT_GRACE_MS = 4_000
-/** How long a peek at another view stays before the wall returns to where it was (plus any moments still to play). */
+/** How long a peek at another view stays before the wall returns to where it was, counted from the end of its moments. */
 export const PEEK_MS = 6_000
-/** How long each tape moment holds the wall. The solution stays long enough to read its walkthrough. */
-export const MOMENT_MS: Record<MomentKind, number> = { unlock: 2_900, solution: 30_000, accusation: 3_300 }
+
+/** The stage's solution: the answer alone, then its walkthrough typed out with a short breath between paragraphs. */
+export const ANSWER_MS = 1_000
+export const BREATH_MS = 600
+/** The whole text then stays until it could be read aloud, and never less than this. */
+export const HOLD_MS = 8_000
+/** A stage without a walkthrough: the answer is all there is to read. */
+export const ANSWER_ONLY_MS = 10_000
+
+/**
+ * How long each paragraph of a walkthrough takes, and the whole telling from the answer to the end. Known before it
+ * starts, so the timer bar is true from the first second. A text that `scrolls` cannot be read back at the end, so
+ * there each paragraph waits until it could be read.
+ */
+export function solutionPace(walk: readonly string[], scrolls: boolean): { paragraphs: number[]; total: number } {
+  if (walk.length === 0) return { paragraphs: [], total: ANSWER_ONLY_MS }
+  const paragraphs = walk.map((p) => (scrolls ? readMs(p) : (p.length / TYPE_PER_SECOND) * 1000 + BREATH_MS))
+  const telling = paragraphs.reduce((ms, p) => ms + p, 0)
+  const reading = (walk.join(' ').length / READ_PER_SECOND) * 1000
+  return { paragraphs, total: ANSWER_MS + telling + Math.max(HOLD_MS, reading - telling) }
+}
 
 /** `stay`: the view change is permanent (the accusation), not a peek that returns by itself. */
 const ACCUSATION_EVENTS = new Set(['accusation.started', 'accusation.failed', 'accusation.succeeded', 'accusation.attemptsExhausted'])

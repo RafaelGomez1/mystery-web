@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BoardNotes, Character } from '../api/client'
-import {
-  buildColumns,
-  homeView,
-  INPUT_GRACE_MS,
-  reactionFor,
-  promptSize,
-  paragraphs,
-  viewsFor,
-} from './displayModel'
+import { ANSWER_MS, ANSWER_ONLY_MS, BREATH_MS, buildColumns, HOLD_MS, homeView, INPUT_GRACE_MS, paragraphs, promptSize, reactionFor, solutionPace, viewsFor } from './displayModel'
 
 const chars: Character[] = [
   { id: 'a', name: 'Ana', imageUrl: 'a.png' },
@@ -92,5 +84,26 @@ describe('paragraphs', () => {
     expect(paragraphs('Uno.\n\n  Dos. \nTres.')).toEqual(['Uno.', 'Dos.', 'Tres.'])
     expect(paragraphs()).toEqual([])
     expect(paragraphs('  \n ')).toEqual([])
+  })
+})
+
+describe('solutionPace', () => {
+  it('gives the answer alone a fixed time', () => {
+    expect(solutionPace([], false)).toEqual({ paragraphs: [], total: ANSWER_ONLY_MS })
+  })
+
+  it('types with a short breath between paragraphs and never holds the end for less than the minimum', () => {
+    const { paragraphs, total } = solutionPace(['x'.repeat(45), 'x'.repeat(90)], false)
+    expect(paragraphs).toEqual([1000 + BREATH_MS, 2000 + BREATH_MS])
+    expect(total).toBe(ANSWER_MS + 3000 + 2 * BREATH_MS + HOLD_MS)
+  })
+
+  it('leaves time to read the whole text aloud', () => {
+    const { total } = solutionPace(['x'.repeat(400)], false)
+    expect(total).toBeCloseTo(ANSWER_MS + (400 / 17) * 1000)
+  })
+
+  it('holds each paragraph until it could be read when the text scrolls away', () => {
+    expect(solutionPace(['x'.repeat(170)], true).paragraphs).toEqual([10_000])
   })
 })

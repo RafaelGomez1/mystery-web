@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { DISPLAY_CODE, INVESTIGATION_ID } from './support/backend'
+import { DISPLAY_CODE, INVESTIGATION_ID, WALKTHROUGH } from './support/backend'
 import { expectHealthyLayout } from './support/checks'
 import { expect, test } from './support/fixtures'
 import { dropStream, joinDisplay, QUERY_RETRY_TIMEOUT, stateReads, TAKEOVER_TIMEOUT } from './support/seats'
@@ -317,6 +317,9 @@ test.describe('display takeovers', () => {
     // The tape moment: the sheet is peeled open on the answer.
     await expect(app.getByText('Solución · Etapa 1 de 3')).toBeVisible({ timeout: TAKEOVER_TIMEOUT })
     await expect(app.getByText('Desde la cabina del andén 4.')).toBeVisible()
+    // Its walkthrough is typed out under it, and stays whole on the sheet.
+    await expect(app.locator('.moment__walk p').last().locator('span').first()).toHaveText(WALKTHROUGH[1], { timeout: 15_000 })
+    expect(await app.locator('.moment__walk').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
     await app.keyboard.press('Escape')
     await expect(app.getByText('Desde la cabina del andén 4.')).toBeHidden()
   })

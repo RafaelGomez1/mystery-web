@@ -410,21 +410,26 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
 .moment__meta { font: 400 var(--fs-sm)/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-muted); }
 
 .moment__sol { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--s-6); }
-.moment__sheet { position: relative; width: min(100%, 54rem); max-height: 100%; overflow: hidden; display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-6) var(--s-7) var(--s-6); background: var(--c-sheet); color: var(--c-ink); box-shadow: var(--shadow-lift); transform: rotate(-0.6deg); opacity: 0; }
+.moment__sheet { position: relative; width: min(100%, 60rem); max-height: 100%; overflow: hidden; display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-6) var(--s-7) var(--s-5); background: var(--c-sheet); color: var(--c-ink); box-shadow: var(--shadow-lift); transform: rotate(-0.6deg); opacity: 0; }
 .moment__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-5); padding-bottom: var(--s-3); border-bottom: 2px solid var(--c-ink); }
 .moment__label { font: 700 var(--fs-sm)/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .moment__q { max-width: 46ch; color: var(--c-ink-muted); text-align: right; }
-.moment__body { display: grid; gap: var(--s-4); min-height: 0; }
-.moment__answer { font: 400 3.2rem/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; text-wrap: balance; }
-.moment__how { display: grid; gap: var(--s-2); }
-.moment__how h3 { font: 700 var(--fs-xs)/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-ink-muted); }
-.moment__walk { max-width: 68ch; font-size: 1.05rem; line-height: 1.45; text-wrap: pretty; overflow-wrap: break-word; }
-.moment__walk[data-size="sm"] { font-size: var(--fs-md); }
-.moment__walk p + p { margin-top: 0.6em; }
-.moment__answer, .moment__how h3, .moment__walk p { opacity: 0; }
-.moment__foot { display: flex; justify-content: flex-end; }
+.moment__body { display: flex; flex-direction: column; gap: var(--s-5); min-height: 0; }
+.moment__answer { flex: none; opacity: 0; font: 400 3.2rem/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; text-wrap: balance; }
+/* One column, read from the sofa. A text that does not fit steps down once; past that it scrolls as it is told. */
+.moment__how { display: flex; flex-direction: column; min-height: 0; }
+.moment__walk { max-width: 70ch; min-height: 0; overflow-y: auto; scrollbar-width: none; scroll-behavior: smooth; font-size: 1.2rem; line-height: 1.42; text-wrap: pretty; overflow-wrap: break-word; }
+.moment__walk[data-size="sm"] { max-width: 75ch; font-size: 1.05rem; }
+.moment__walk p { position: relative; }
+.moment__walk p + p { margin-top: 0.7em; }
+.moment__rest { opacity: 0; }
+/* out of the flow, so the caret never breaks a word or moves a line */
+.moment__told::after { content: ''; position: absolute; width: 0.5em; height: 1.05em; margin: 0.18em 0 0 0.08em; background: var(--c-ink); animation: finale-caret 900ms steps(1) infinite; }
+.moment__foot { flex: none; display: flex; justify-content: flex-end; }
 .moment .moment__close { color: var(--c-ink); border-color: var(--c-ink-line); }
 .moment .moment__close:hover, .moment .moment__close:focus-visible { border-color: var(--c-ink); }
+/* brass is lost on the light sheet */
+.moment .moment__close:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 3px; box-shadow: none; }
 .moment__timer { position: absolute; left: 0; right: 0; bottom: 0; height: 0.3rem; background: var(--c-ink); opacity: 0.55; transform-origin: left; }
 .moment__seal { position: absolute; left: -30%; width: 160%; top: 50%; height: 3rem; margin-top: -1.5rem; }
 .moment__seal--a { rotate: -21deg; }
@@ -442,17 +447,28 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
 .moment__hero-text strong { font: 400 4.5rem/0.9 var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; }
 .moment__hero-text small { font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 
-@media (min-width: 900px) {
-  .moment__walk[data-cols="2"] { max-width: none; column-count: 2; column-gap: var(--s-6); }
-  .moment__walk[data-cols="2"] p { break-inside: avoid; }
+@media (prefers-reduced-motion: reduce) {
+  .moment__walk { scroll-behavior: auto; }
+}
+/* A phone on its side: the room goes to the answer and its walkthrough; the question is on the wall behind. */
+@media (max-height: 480px) {
+  .moment__sol { padding: var(--s-3); }
+  .moment__sheet { padding: var(--s-4) var(--s-5) var(--s-3); gap: var(--s-2); }
+  .moment__q { display: none; }
+  .moment__body { gap: var(--s-3); }
+  .moment__answer { font-size: 2rem; }
 }
 @media (max-width: 699px) {
   .moment__reveal { padding-bottom: 14rem; }
   .moment__title { font-size: 1.75rem; }
   .moment__sol { padding: var(--s-4); }
-  .moment__sheet { padding: var(--s-5) var(--s-4) var(--s-4); gap: var(--s-3); overflow-y: auto; }
+  .moment__sheet { padding: var(--s-5) var(--s-4) var(--s-4); gap: var(--s-4); }
   .moment__q { text-align: left; }
+  .moment__body { gap: var(--s-4); }
   .moment__answer { font-size: 2.6rem; }
+  .moment__walk { font-size: 1.125rem; }
+  .moment__walk[data-size="sm"] { font-size: var(--fs-md); }
+  .moment .moment__close { width: 100%; }
   .moment__hero { --h: 6rem; margin-top: -3rem; }
   .moment__hero-text strong { font-size: 3.6rem; }
 }

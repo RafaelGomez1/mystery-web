@@ -122,7 +122,7 @@ describe('DisplayLive flows', () => {
     await ready()
     emit('stage.solutionRevealed')
     expect(await screen.findByText('Solución · Etapa 1 de 3')).toBeInTheDocument()
-    expect(screen.getByText('La llamada entró a las 3:12.')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Cómo se llega' })).toHaveTextContent('La llamada entró a las 3:12.')
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar · OK' }))
     await waitFor(() => expect(screen.queryByText('Solución · Etapa 1 de 3')).not.toBeInTheDocument())
   })

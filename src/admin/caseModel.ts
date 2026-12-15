@@ -160,6 +160,7 @@ export function validateCase(body: CaseBody): string[] {
     } else {
       if (last) problems.push('The last stage must be the culprit selection.')
       if (blank(challenge.text) || blank(challenge.solution)) problems.push(`${label}: the question and its solution are required.`)
+      if (challenge.walkthrough !== undefined && blank(challenge.walkthrough)) problems.push(`${label}: the walkthrough is blank; write it or leave it empty.`)
     }
     if (stage.hints.some((hint) => blank(hint.text))) problems.push(`${label} has an empty hint.`)
     if ((stage.evidences ?? []).some((evidence) => blank(evidence.name))) problems.push(`${label} has an unnamed evidence.`)

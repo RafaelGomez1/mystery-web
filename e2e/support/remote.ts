@@ -5,14 +5,15 @@ const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] as const
 /**
  * What a TV remote cannot do on the current screen (docs/tv-remote.md, R1 and R2): starting from the focused element,
  * presses every arrow on every control it can get to. `unreachable` are controls no arrow path leads to; `trapped`
- * are controls with no arrow path back to the start. With a modal dialog open, only its controls count.
+ * are controls with no arrow path back to the start. With a dialog or a full-screen moment up, only its controls count.
  * View tabs are left out as targets, and Left/Right are not pressed on them: they switch view (tested on its own).
  */
 export async function remoteGaps(page: Page) {
   const scan = () =>
     page.evaluate(() => {
       const win = window as unknown as { __remoteSeq?: number }
-      const root = document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]') ?? document.body
+      // The same screens the app keeps the arrows in (SCOPES in src/display/remote.ts): the topmost one counts.
+      const root = [...document.querySelectorAll('dialog[open], [aria-modal="true"], [data-remote-scope]')].at(-1) ?? document.body
       const controls = [...root.querySelectorAll<HTMLElement>('button, a[href], input, [tabindex]')].filter(
         (el) =>
           !el.matches(':disabled, [tabindex="-1"], [role="tab"], .skip-link') &&

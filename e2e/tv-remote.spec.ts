@@ -137,4 +137,34 @@ test.describe('display with a TV remote', () => {
     await pressTvBack(app)
     await expect(app.getByRole('tab', { name: 'Pruebas' })).toBeFocused()
   })
+
+  test('solution: a long walkthrough is read back with Up and Down, and OK closes it', async ({ app, backend }) => {
+    // Every paragraph of a text that scrolls waits to be read: many short ones, on a clock that can be wound on.
+    await app.clock.install()
+    backend.walkthrough = Array.from({ length: 14 }, (_, i) => `Paso ${i + 1}: la cabina queda detrás de la taquilla.`)
+    await openBoard(app)
+    backend.solutionRevealed = true
+    await backend.emit('stage.solutionRevealed', { stageId: 's1' })
+    const walk = app.locator('.moment__walk')
+    const close = app.getByRole('button', { name: 'Cerrar · OK' })
+    await expect(close).toBeFocused({ timeout: 10_000 })
+    expect(await remoteGaps(app)).toEqual(NONE)
+    await expect
+      .poll(async () => {
+        await app.clock.runFor(3_000)
+        return walk.getAttribute('data-told')
+      }, { timeout: 20_000, intervals: [50] })
+      .toBe('')
+    const at = () => walk.evaluate((el) => el.scrollTop)
+    const end = await at()
+    expect(end).toBeGreaterThan(0)
+    await app.keyboard.press('ArrowUp')
+    expect(await at()).toBeLessThan(end)
+    await expect(close).toBeFocused()
+    await app.keyboard.press('ArrowDown')
+    expect(await at()).toBe(end)
+    await app.keyboard.press('Enter')
+    await expect(walk).toBeHidden()
+    await expect(app.getByRole('tab', { selected: true })).toBeFocused()
+  })
 })

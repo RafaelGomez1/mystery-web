@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es" class="is-wall">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla · La solución contada (mockup)</title>
+<!-- fonts and the mockup bar, then the app's real styles: what is new lives in recorrido.css only -->
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/base.css">
+<link rel="stylesheet" href="../../../src/styles/components.css">
+<link rel="stylesheet" href="../../../src/styles/display.css">
+<link rel="stylesheet" href="recorrido.css">
+<script src="recorrido.js" defer></script>
+</head>
+<body data-walk="normal" data-reduced="off" data-sound="on">
+<div class="backdrop" aria-hidden="true"></div>
+<main id="stage"></main>
+<div class="mock-bar" role="toolbar" aria-label="Opciones del mockup">
+  <button type="button" id="play"><b>▶ Revelar solución</b></button>
+  <span class="sep"></span>
+  <b>Recorrido</b>
+  <button type="button" data-set="walk:none">Sin texto</button>
+  <button type="button" data-set="walk:short">Corto</button>
+  <button type="button" data-set="walk:normal">400</button>
+  <button type="button" data-set="walk:long">1500</button>
+  <span class="sep"></span>
+  <button type="button" data-set="reduced:off">Movimiento</button>
+  <button type="button" data-set="reduced:on">Reducido</button>
+  <span class="sep"></span>
+  <button type="button" data-set="sound:on">Sonido</button>
+  <button type="button" data-set="sound:off">Mudo</button>
+</div>
+</body>
+</html>

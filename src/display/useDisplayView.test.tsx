@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { IDLE_RETURN_MS, INPUT_GRACE_MS, MOMENT_MS, PEEK_MS, type ViewId } from './displayModel'
+import { IDLE_RETURN_MS, INPUT_GRACE_MS, PEEK_MS, type ViewId } from './displayModel'
 import { useDisplayView } from './useDisplayView'
 
 describe('useDisplayView', () => {
@@ -41,9 +41,12 @@ describe('useDisplayView', () => {
     act(() => result.current.react({ type: 'stage.unlocked', replayed: false }))
     expect(result.current.view).toBe('evidences')
     expect(result.current.moment?.kind).toBe('unlock')
+    // However long the moments take, the peek is counted from their end.
+    act(() => void vi.advanceTimersByTime(PEEK_MS * 3))
+    expect(result.current.view).toBe('evidences')
     act(() => result.current.endMoment())
     expect(result.current.moment).toBeNull()
-    act(() => void vi.advanceTimersByTime(PEEK_MS + MOMENT_MS.unlock - 1))
+    act(() => void vi.advanceTimersByTime(PEEK_MS - 1))
     expect(result.current.view).toBe('evidences')
     act(() => void vi.advanceTimersByTime(1))
     expect(result.current.view).toBe('board')

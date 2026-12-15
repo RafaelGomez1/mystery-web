@@ -215,6 +215,12 @@ describe('AdminCatalogue', () => {
     await user.selectOptions(screen.getByLabelText('Stage 1 challenge'), 'question')
     await user.type(screen.getByLabelText('Stage 1 question'), '?')
     await user.type(screen.getByLabelText('Stage 1 solution'), '!')
+    // Typing it and clearing it leaves no blank walkthrough behind.
+    const how = screen.getByLabelText('Stage 1 walkthrough (optional)')
+    await user.type(how, 'Step one')
+    expect(how).toHaveValue('Step one')
+    await user.clear(how)
+    expect(how).toHaveValue('')
 
     await user.click(screen.getByText(/Message · Bob Harlow · text/))
     await user.selectOptions(screen.getByLabelText('Trigger'), 'hintRevealed')

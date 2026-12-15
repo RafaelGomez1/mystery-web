@@ -79,6 +79,15 @@ describe('validateCase', () => {
     )
   })
 
+  it('takes a question with or without a walkthrough, but not a blank one', () => {
+    const withWalkthrough = (walkthrough?: string) =>
+      problemsFor((body) => (body.stages[0].challenge = { type: 'question', text: '?', solution: '!', walkthrough }))
+    const blankOne = 'Stage 1: the walkthrough is blank; write it or leave it empty.'
+    expect(withWalkthrough()).not.toContain(blankOne)
+    expect(withWalkthrough('Step one')).not.toContain(blankOne)
+    expect(withWalkthrough('  ')).toContain(blankOne)
+  })
+
   it('checks phone events against the stages, hints and characters', () => {
     const problems = problemsFor((body) => {
       body.phoneEvents = [

@@ -6,6 +6,11 @@ export const INVESTIGATION_ID = '9f8e7d6c-1111-4222-8333-444455556666'
 export const DISPLAY_CODE = '04817352'
 export const INVITE_CODE = 'e2e-invite-code-not-a-secret'
 
+/** What explains the first stage's solution, about as long as a real one. */
+export const WALKTHROUGH = [
+  'El registro marca la llamada a las 3:12, tres minutos antes de que llegara el tren: quien llamó ya estaba en la estación.',
+  'La única cabina con un número que empieza por 91 es la del andén 4, junto a la taquilla. Desde el andén solo se ve su puerta, y por eso el revisor no vio a nadie.',
+]
 const STAGES = [
   { title: 'La llamada de madrugada', text: '¿Desde qué teléfono se hizo la llamada?', hints: ['Mira la hora del registro.', 'La cabina estaba junto al andén.'], solution: 'Desde la cabina del andén 4.' },
   { title: 'El andén vacío', text: '¿Quién validó el billete de Elvira?', hints: ['Fíjate en la cartera.'], solution: 'El jefe de estación.' },
@@ -40,6 +45,7 @@ export class FakeBackend {
   stage = 0
   revealedHints = 0
   solutionRevealed = false
+  walkthrough = WALKTHROUGH
   status: 'ONGOING' | 'FINISHED' | 'CANCELED' = 'ONGOING'
   attemptsLeft = 3
   accusationStartedAt: string | undefined
@@ -80,7 +86,7 @@ export class FakeBackend {
         challenge: this.stage === STAGES.length - 1 ? { type: 'culpritSelection' } : { type: 'question', text: st.text },
         hints: st.hints.map((text, i) => ({ id: `h${this.stage}-${i + 1}`, number: i + 1, text, revealed: i < this.revealedHints })),
         solutionRevealed: this.solutionRevealed,
-        ...(this.solutionRevealed ? { solution: st.solution } : {}),
+        ...(this.solutionRevealed ? { solution: st.solution, ...(this.stage === 0 ? { walkthrough: this.walkthrough.join('\n') } : {}) } : {}),
       },
     }
   }

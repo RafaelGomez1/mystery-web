@@ -21,9 +21,11 @@ export function nameList(names: readonly string[], locale = 'es'): string {
 
 /** The report types itself out quicker than anyone reads, so the room reads along and never waits on it. */
 export const TYPE_PER_SECOND = 45
-/** Each paragraph stays alone until it could be read aloud (about 17 characters a second), 4 to 12 s in all. */
+/** About how fast a text is read aloud to a room. */
+export const READ_PER_SECOND = 17
+/** Each paragraph stays alone until it could be read aloud, 4 to 12 s in all. */
 export function readMs(text: string): number {
-  return Math.min(12_000, Math.max(4_000, (text.length / 17) * 1000))
+  return Math.min(12_000, Math.max(4_000, (text.length / READ_PER_SECOND) * 1000))
 }
 
 /** The finale reads the culprit; past this the moment goes on with what it has, never holding the wall. */

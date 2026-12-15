@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { IDLE_RETURN_MS, INPUT_GRACE_MS, MOMENT_MS, PEEK_MS, reactionFor, type MomentKind, type Reaction, type ViewId } from './displayModel'
+import { IDLE_RETURN_MS, INPUT_GRACE_MS, PEEK_MS, reactionFor, type MomentKind, type Reaction, type ViewId } from './displayModel'
 
 /**
  * The wall's view state: which view is showing, a tape moment (stage unlocked, solution revealed,
@@ -15,7 +15,6 @@ export function useDisplayView(home: ViewId = 'board') {
   // Moments play one at a time, in arrival order: a solution reveal followed at once by a stage unlock is two
   // moments, not one cutting the other short. The accusation is the exception and clears the line.
   const momentLine = useRef<MomentKind[]>([])
-  const momentKind = useRef<MomentKind | null>(null)
   // How many moments are still to come (waiting in line, or held back by the controller grace): the phone stays quiet for them.
   const [backlog, setBacklog] = useState(0)
   const calmWaiters = useRef<(() => void)[]>([])
@@ -43,13 +42,11 @@ export function useDisplayView(home: ViewId = 'board') {
 
   const startMoment = useCallback((kind: MomentKind) => {
     momentUp.current = true
-    momentKind.current = kind
     setMoment({ kind, id: ++momentId.current })
   }, [])
 
   const clearMoments = useCallback(() => {
     momentLine.current = []
-    momentKind.current = null
     momentUp.current = false
     setMoment(null)
   }, [])
@@ -122,11 +119,14 @@ export function useDisplayView(home: ViewId = 'board') {
       // The accusation view stays until someone moves away by hand (or the idle return brings it back).
       if (reaction.stay) return
       // The peek is counted from when the wall can be seen again, after its moment.
-      returnTimer.current = setTimeout(() => {
-        if (token.current === mine) show(before)
-      }, PEEK_MS + [momentKind.current, ...momentLine.current].reduce((ms, kind) => ms + (kind ? MOMENT_MS[kind] : 0), 0))
+      whenCalm(() => {
+        if (token.current !== mine) return
+        returnTimer.current = setTimeout(() => {
+          if (token.current === mine) show(before)
+        }, PEEK_MS)
+      })
     },
-    [show, startMoment, clearMoments, sync],
+    [show, startMoment, clearMoments, sync, whenCalm],
   )
 
   const react = useCallback(
@@ -172,7 +172,6 @@ export function useDisplayView(home: ViewId = 'board') {
       sync()
       return
     }
-    momentKind.current = null
     momentUp.current = false
     setMoment(null)
     sync()

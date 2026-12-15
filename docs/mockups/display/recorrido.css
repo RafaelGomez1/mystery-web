@@ -1,0 +1,32 @@
+/* The solution told to the room (mockup). Only what changes from `.moment--solution` in src/styles/display.css. */
+.backdrop { position: fixed; inset: 0; background: var(--c-board); }
+body.is-playing .mock-bar { display: none; }
+
+/* The sheet opens at its final size: the text still to come already holds its place, unseen. */
+.moment__sheet { width: min(100%, 60rem); padding-bottom: var(--s-5); }
+.moment__body { display: flex; flex-direction: column; gap: var(--s-5); flex: 0 1 auto; }
+.moment__answer, .moment__how { flex: none; }
+.moment__how { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; gap: var(--s-3); }
+
+/* One column, set to be read from the sofa. A text that does not fit steps down once; past that it scrolls by itself. */
+.moment__walk { max-width: 70ch; min-height: 0; font-size: 1.2rem; line-height: 1.42; overflow-y: auto; scrollbar-width: none; }
+.moment__walk[data-size="sm"] { max-width: 75ch; font-size: 1.05rem; }
+.moment__walk p { opacity: 1; }
+.moment__walk p + p { margin-top: 0.7em; }
+.moment__walk .rest { opacity: 0; }
+.moment__walk .caret { display: inline-block; width: 0; }
+.moment__walk .caret::after { content: ""; display: inline-block; width: 0.5em; height: 1.05em; margin-left: 0.08em; vertical-align: -0.15em; background: var(--c-ink); animation: caret 900ms steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.moment__foot { flex: none; }
+
+@media (max-width: 699px) {
+  .moment__sheet { gap: var(--s-4); overflow: hidden; }
+  .moment__body { gap: var(--s-4); }
+  .moment__answer { font-size: 2.6rem; }
+  .moment__walk { font-size: 1.125rem; }
+  .moment__walk[data-size="sm"] { font-size: 1rem; }
+  .moment .moment__close { width: 100%; }
+}
+
+/* Brass is lost on the light sheet: ink ring, as on the finale's report. */
+.moment .moment__close:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 3px; box-shadow: none; }
