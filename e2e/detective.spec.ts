@@ -150,7 +150,7 @@ test.describe('detective characters view', () => {
   test('has no notes and no accusation controls', async ({ app }) => {
     await joinDetective(app)
     await showCharacters(app)
-    await expect(app.getByText('Colgar en el corcho')).toHaveCount(0)
+    await expect(app.getByText('Añadir')).toHaveCount(0)
     await expect(app.getByText('Acusar')).toHaveCount(0)
   })
 
@@ -307,8 +307,8 @@ test.describe('detective live events', () => {
     backend.status = 'CANCELED'
     await backend.emit('investigation.canceled', {})
 
-    await expect(app.getByRole('heading', { name: 'Investigación abandonada' })).toBeVisible()
-    await expect(app.getByText('El inspector ha dado carpetazo al caso.')).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Investigación archivada' })).toBeVisible()
+    await expect(app.getByText('El inspector ha archivado el caso.')).toBeVisible()
     await app.getByRole('link', { name: 'Usar otro pase' }).click()
     await app.waitForURL('**/join')
     await expect(app.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()

@@ -62,9 +62,10 @@ export function StageBand({ stage, stageFailed, stream, detectives, closing }: P
       <div className="band__status">
         <ConnectionLamp state={stream} />
         {detectives !== undefined && (
-          <p className="band__badge" aria-label={t('display.band.detectivesLabel')}>
-            <IconPeople size={22} />
-            <span>{t('display.band.detectives', { count: detectives })}</span>
+          // same pill as the Lead's: icon and number on screen, the words as its accessible name
+          <p className="band__badge" role="img" aria-label={`${t('display.band.detectivesLabel')}: ${t('display.band.detectives', { count: detectives })}`}>
+            <IconPeople size={18} />
+            <span>{detectives}</span>
           </p>
         )}
         <SoundControl />

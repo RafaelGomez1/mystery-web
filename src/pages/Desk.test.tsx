@@ -178,7 +178,7 @@ describe('Desk', () => {
   })
 
   it.each([
-    ['CANCELED', 3, 'Carpetazo'],
+    ['CANCELED', 3, 'Archivado'],
     ['FINISHED', 0, 'Caso sin resolver'],
     ['FINISHED', 2, '¡Caso resuelto!'],
   ])('shows the end screen for %s with %i attempts left', async (status, attempts, title) => {
@@ -312,7 +312,7 @@ describe('Desk', () => {
     serve(() => state())
     renderDesk()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Revelar pista 2' })).toBeDisabled())
-    expect(screen.getByRole('button', { name: 'Dar carpetazo' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Archivar' })).toBeDisabled()
   })
 
   it('shows who is at the table as just a number, named "N de servicio" for screen readers', async () => {
@@ -363,10 +363,10 @@ describe('Desk', () => {
       }),
     )
     renderDesk()
-    await userEvent.click(await screen.findByRole('button', { name: 'Dar carpetazo' }))
-    const dialog = screen.getByRole('dialog', { name: '¿Dar carpetazo al caso?' })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Dar carpetazo' }))
-    expect(await screen.findByRole('heading', { name: 'Carpetazo' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Archivar' }))
+    const dialog = screen.getByRole('dialog', { name: '¿Archivar el caso?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Archivar' }))
+    expect(await screen.findByRole('heading', { name: 'Archivado' })).toBeInTheDocument()
   })
 
   it('cancelling the abandon dialog does not call the API', async () => {
@@ -380,8 +380,8 @@ describe('Desk', () => {
       }),
     )
     renderDesk()
-    await userEvent.click(await screen.findByRole('button', { name: 'Dar carpetazo' }))
-    const dialog = screen.getByRole('dialog', { name: '¿Dar carpetazo al caso?' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Archivar' }))
+    const dialog = screen.getByRole('dialog', { name: '¿Archivar el caso?' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
     expect(called).toBe(false)
     expect(screen.getByRole('tablist')).toBeInTheDocument()
@@ -550,7 +550,7 @@ describe('Desk', () => {
     )
     FakeEventSource.last.open()
     FakeEventSource.last.emit('investigation.canceled', { sequence: 1, payload: {} })
-    expect(await screen.findByRole('heading', { name: 'Carpetazo' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Archivado' })).toBeInTheDocument()
     expect(reads).toBeGreaterThan(0)
     expect(FakeEventSource.last.closed).toBe(true)
   })

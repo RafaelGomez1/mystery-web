@@ -107,7 +107,7 @@ describe('DisplayLive', () => {
     expect(screen.getByText('La llamada')).toBeInTheDocument()
     expect(screen.getByText('Etapa 1 de 3')).toBeInTheDocument()
     expect(screen.getByText('Pistas: 1 de 3'.replace('3', '2'))).toBeInTheDocument()
-    expect(screen.getByText('2 de servicio')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Detectives de servicio.*2 de servicio/ })).toBeInTheDocument()
   })
 
   it('asks for the sound first, and any key turns it on', async () => {

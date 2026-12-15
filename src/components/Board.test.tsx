@@ -63,7 +63,7 @@ describe('Board', () => {
   it('adds a trimmed note with a client-generated id', async () => {
     wrap(<Board investigationId="inv" caseId="case" />)
     await userEvent.type(await screen.findByLabelText('Nueva nota'), '  Nueva pista  ')
-    await userEvent.click(screen.getByRole('button', { name: 'Colgar en el corcho' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Añadir' }))
     await waitFor(() => expect(addNote).toHaveBeenCalled())
     const note = addNote.mock.calls[0][2]
     expect(note.text).toBe('Nueva pista')
@@ -74,7 +74,7 @@ describe('Board', () => {
     scopes = []
     wrap(<Board investigationId="inv" caseId="case" />)
     await screen.findByLabelText('Nueva nota')
-    expect(screen.getByRole('button', { name: 'Colgar en el corcho' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Añadir' })).toBeDisabled()
   })
 
   it('confirms before removing a note', async () => {

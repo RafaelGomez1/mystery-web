@@ -148,12 +148,12 @@ describe('DetectiveLive', () => {
     const first = mount()
     await screen.findByText('Mira la hora.')
     act(() => FakeEventSource.instances[0].emit('investigation.canceled'))
-    expect(await screen.findByText('Investigación abandonada')).toBeInTheDocument()
+    expect(await screen.findByText('Investigación archivada')).toBeInTheDocument()
     first.unmount()
 
     routes(401)
     mount()
-    expect(await screen.findByText('Investigación abandonada')).toBeInTheDocument()
+    expect(await screen.findByText('Investigación archivada')).toBeInTheDocument()
   })
 
   it('ends with a closed case and no culprit', async () => {

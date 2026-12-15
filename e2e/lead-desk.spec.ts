@@ -376,19 +376,19 @@ test.describe('board notes', () => {
     await openSection(app, 'Corcho')
     await expect(app.getByRole('heading', { name: 'Corcho limpio' })).toBeVisible()
     await expect(app.getByText('0 de 50 notas', { exact: true })).toBeVisible()
-    await expect(app.getByRole('button', { name: 'Colgar en el corcho' })).toBeDisabled()
+    await expect(app.getByRole('button', { name: 'Añadir' })).toBeDisabled()
     await expectHealthyLayout(app)
 
     await app.getByLabel('Nueva nota').fill('La llamada fue a las 3:12')
-    await app.getByRole('button', { name: 'Colgar en el corcho' }).click()
-    const general = app.getByRole('region', { name: 'Generales' })
+    await app.getByRole('button', { name: 'Añadir' }).click()
+    const general = app.getByRole('region', { name: 'Libreta' })
     await expect(general.getByText('La llamada fue a las 3:12')).toBeVisible()
     await expect(app.getByLabel('Nueva nota')).toHaveValue('')
     await expect(app.getByText('1 de 50 notas', { exact: true })).toBeVisible()
 
     await app.getByLabel('Nueva nota').fill('Tenía el billete en la mano')
     await app.getByRole('radio', { name: 'Elvira Montes' }).check()
-    await app.getByRole('button', { name: 'Colgar en el corcho' }).click()
+    await app.getByRole('button', { name: 'Añadir' }).click()
     await expect(app.getByRole('region', { name: 'Elvira Montes' }).getByText('Tenía el billete en la mano')).toBeVisible()
     await expect(app.getByText('2 de 50 notas', { exact: true })).toBeVisible()
 
@@ -407,7 +407,7 @@ test.describe('board notes', () => {
     await app.getByLabel('Texto de la nota').fill('Pista corregida')
     await app.getByRole('button', { name: 'Guardar' }).click()
 
-    const general = app.getByRole('region', { name: 'Generales' })
+    const general = app.getByRole('region', { name: 'Libreta' })
     await expect(general.getByText('Pista corregida')).toBeVisible()
     await expect(app.getByText('Pista vieja')).toHaveCount(0)
     const edits = callsTo(backend, 'PATCH', /\/board\/notes\/n1$/)
@@ -422,7 +422,7 @@ test.describe('board notes', () => {
     await app.getByRole('button', { name: 'Editar la nota: Pista vieja' }).click()
     await app.getByLabel('Texto de la nota').fill('Otra cosa')
     await app.getByRole('button', { name: 'Cancelar' }).click()
-    await expect(app.getByRole('region', { name: 'Generales' }).getByText('Pista vieja')).toBeVisible()
+    await expect(app.getByRole('region', { name: 'Libreta' }).getByText('Pista vieja')).toBeVisible()
     expect(callsTo(backend, 'PATCH', /\/board\/notes\//)).toHaveLength(0)
   })
 
@@ -445,7 +445,7 @@ test.describe('board notes', () => {
     await openSection(app, 'Corcho')
     await app.getByRole('button', { name: 'Arrancar la nota: Pista vieja' }).click()
     await dialog(app, '¿Arrancar la nota?').getByRole('button', { name: 'Cancelar' }).click()
-    await expect(app.getByRole('region', { name: 'Generales' }).getByText('Pista vieja')).toBeVisible()
+    await expect(app.getByRole('region', { name: 'Libreta' }).getByText('Pista vieja')).toBeVisible()
     expect(callsTo(backend, 'DELETE', /\/board\/notes\//)).toHaveLength(0)
   })
 
@@ -456,7 +456,7 @@ test.describe('board notes', () => {
     await expect(app.getByText('50 de 50 notas', { exact: true })).toBeVisible()
     await expect(app.getByText('Corcho lleno. Arranca una para colgar otra.')).toBeVisible()
     await app.getByLabel('Nueva nota').fill('Una más')
-    await expect(app.getByRole('button', { name: 'Colgar en el corcho' })).toBeDisabled()
+    await expect(app.getByRole('button', { name: 'Añadir' })).toBeDisabled()
   })
 
   test('the board.noteAdded event refreshes the notes', async ({ app, backend }) => {
@@ -466,7 +466,7 @@ test.describe('board notes', () => {
     await expect(app.getByText('En directo')).toBeVisible()
     backend.notes.push({ id: 'n9', text: 'Nota de otro lado' })
     await backend.emit('board.noteAdded', { noteId: 'n9' })
-    await expect(app.getByRole('region', { name: 'Generales' }).getByText('Nota de otro lado')).toBeVisible()
+    await expect(app.getByRole('region', { name: 'Libreta' }).getByText('Nota de otro lado')).toBeVisible()
   })
 })
 

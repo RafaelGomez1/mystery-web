@@ -144,17 +144,17 @@ test.describe('display wall', () => {
     await expect(app.getByText('Etapa 1 de 3')).toBeVisible()
     await expect(app.getByText('¿Desde qué teléfono se hizo la llamada?')).toBeVisible()
     await expect(app.getByText('Pistas: 0 de 2')).toBeVisible()
-    await expect(app.getByLabel(/Detectives de servicio/).getByText('1 de servicio')).toBeVisible()
+    await expect(app.getByRole('img', { name: /Detectives de servicio.*1 de servicio/ })).toBeVisible()
     await expect(app.getByRole('region', { name: 'Corcho de la investigación' })).toBeVisible()
     await expectHealthyLayout(app)
   })
 
   test('a joining detective updates the counter', async ({ app, backend }) => {
     await joinDisplay(app)
-    await expect(app.getByLabel(/Detectives de servicio/).getByText('1 de servicio')).toBeVisible()
+    await expect(app.getByRole('img', { name: /Detectives de servicio.*1 de servicio/ })).toBeVisible()
     backend.members.push({ id: 'm-d1', investigationId: INVESTIGATION_ID, role: 'DETECTIVE', registeredAt: '2026-12-06T18:06:00Z' })
     await backend.emit('member.joined', {})
-    await expect(app.getByLabel(/Detectives de servicio/).getByText('2 de servicio')).toBeVisible()
+    await expect(app.getByRole('img', { name: /Detectives de servicio.*2 de servicio/ })).toBeVisible()
   })
 
   test('the stage band follows hints, unlocked stages and the final question', async ({ app, backend }) => {
