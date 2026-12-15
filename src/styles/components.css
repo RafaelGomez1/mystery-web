@@ -66,9 +66,7 @@
 .brand { display: inline-flex; align-items: center; gap: var(--s-2); text-decoration: none; color: var(--c-text); min-height: var(--tap); }
 .brand__mark { color: var(--c-brass); display: inline-flex; }
 .brand__name { font-family: var(--font-typewriter); font-size: var(--fs-lg); }
-.app-header__user { display: flex; align-items: center; gap: var(--s-4); min-width: 0; }
-.app-header__name { color: var(--c-text-muted); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 9rem; }
-@media (min-width: 768px) { .app-header { padding-inline: var(--s-6); } .app-header__name { max-width: 20rem; } }
+@media (min-width: 768px) { .app-header { padding-inline: var(--s-6); } }
 /* Header content aligns with the page column on wide screens */
 @media (min-width: 1280px) { .app-header { padding-inline: max(var(--s-6), calc((100% - var(--content-max)) / 2 + var(--s-6))); } }
 
@@ -137,7 +135,9 @@
   position: absolute;
   z-index: 20;
   top: calc(100% + var(--s-1));
-  left: 0;
+  /* Right edge on the button, growing leftwards: never overflows the viewport sideways (which would widen the
+     layout and push the fixed tab bar off screen on a phone). Slid right in HelpTip if it passes the left edge. */
+  right: 0;
   width: min(20rem, calc(100vw - 2 * var(--s-3)));
   padding: var(--s-3) var(--s-4);
   border: 1px solid var(--c-line);

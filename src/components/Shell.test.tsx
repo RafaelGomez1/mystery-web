@@ -25,10 +25,11 @@ beforeEach(() => {
 })
 
 describe('AppHeader', () => {
-  it('shows the user name, links to /lead and signs out', async () => {
+  it('links to /lead and keeps the account behind the profile chip', async () => {
     inRouter(<AppHeader />)
-    expect(screen.getByText('Marta')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Kulprits/ })).toHaveAttribute('href', '/lead')
+    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cuenta de Marta' }))
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
     expect(signOut).toHaveBeenCalledOnce()
   })
@@ -36,7 +37,7 @@ describe('AppHeader', () => {
   it('falls back to the default name', () => {
     userName = undefined
     inRouter(<AppHeader />)
-    expect(screen.getByText('Inspector')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cuenta de Inspector' })).toBeInTheDocument()
   })
 })
 

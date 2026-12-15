@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useMatch } from 'react-router'
-import { useLeadAuth } from '../auth/useLeadAuth'
 import { APP_NAME } from '../config'
-import { IconButton } from './IconButton'
+import { ProfileMenu } from './ProfileMenu'
 import { loadCatalogue } from '../pages/leadPages'
-import { IconCatalogue, IconFolder, IconLogOut } from './Icons'
+import { IconCatalogue, IconFolder } from './Icons'
 
 type Props = {
   /** Phone only: the sections sit in a bottom tab bar. A sub-page with its own back link (the case page) leaves it out. */
@@ -12,7 +11,7 @@ type Props = {
 }
 
 /**
- * Header of the Lead's archive pages: brand, the two sections (Mis casos, Catálogo) and the account. From 760px the
+ * Header of the Lead's archive pages: brand, the two sections (Mis casos, Catálogo) and the profile menu. From 760px the
  * sections are links in the header; on a phone the same nav is a bottom tab bar, as on the desk.
  */
 const preloadCatalogue = () => {
@@ -21,7 +20,6 @@ const preloadCatalogue = () => {
 
 export function AppHeader({ tabBar = true }: Props) {
   const { t } = useTranslation()
-  const { userName, signOut } = useLeadAuth()
   // On the case list the brand would link to the page the Lead is already on.
   const onCaseList = useMatch({ path: '/lead', end: true }) !== null
   return (
@@ -51,10 +49,7 @@ export function AppHeader({ tabBar = true }: Props) {
           <span>{t('nav.catalogue')}</span>
         </NavLink>
       </nav>
-      <div className="app-header__user">
-        <span className="app-header__name">{userName ?? t('header.defaultName')}</span>
-        <IconButton icon={IconLogOut} label={t('common.signOut')} text={t('common.signOut')} className="signout" onClick={() => void signOut()} />
-      </div>
+      <ProfileMenu />
     </header>
   )
 }

@@ -204,12 +204,14 @@ describe('Desk', () => {
     expect(await screen.findByText('En directo')).toBeInTheDocument()
   })
 
-  it('keeps the account (name and sign-out) in the Sala tab, apart from the members', async () => {
+  it('keeps the account (name and sign-out) in the top bar profile menu, not in the Sala tab', async () => {
     seat()
     serve(() => state())
     renderDesk()
     await userEvent.click((await screen.findAllByRole('tab'))[3])
-    const account = screen.getByRole('region', { name: 'Tu cuenta' })
+    expect(screen.queryByRole('region', { name: 'Tu cuenta' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cuenta de Lucía' }))
+    const account = screen.getByRole('group', { name: 'Tu cuenta' })
     expect(within(account).getByText('Lucía')).toBeInTheDocument()
     await userEvent.click(within(account).getByRole('button', { name: 'Cerrar sesión' }))
     expect(signOut).toHaveBeenCalledTimes(1)

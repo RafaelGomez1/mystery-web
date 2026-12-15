@@ -52,7 +52,7 @@ export const es = {
     failedTitle: 'No hay mesa libre',
     failedText: 'Fallo al darte de alta. Prueba otra vez.',
   },
-  header: { account: 'Cuenta de {{name}}', defaultName: 'Inspector' },
+  header: { account: 'Cuenta de {{name}}', accountPanel: 'Tu cuenta', signedIn: 'Sesión iniciada', defaultName: 'Inspector' },
   nav: { label: 'Secciones', cases: 'Mis casos', catalogue: 'Catálogo' },
   cases: {
     title: 'Mis casos',
@@ -142,8 +142,6 @@ export const es = {
     roomCount: '{{count}} de servicio',
     displayTitle: 'Tablero',
     membersTitle: 'La patrulla',
-    accountTitle: 'Tu cuenta',
-    accountSignedIn: 'Sesión iniciada',
     reconnecting: 'Volviendo a tu puesto…',
     abandoned: 'Caso fuera de tu jurisdicción',
     abandonedText: 'Se cerró, se archivó hace más de 15 minutos o este navegador perdió tu sesión. Vuelve a tus casos.',

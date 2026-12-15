@@ -61,7 +61,7 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 ## Shape, space, elevation
 
-- Radius: `--r-sm` 2px (chips, small controls), `--r-md` 4px (panels, buttons, inputs, dialogs), `--r-lg` is also 4px here. Nothing rounder, no pills.
+- Radius: `--r-sm` 2px (chips, small controls), `--r-md` 4px (panels, buttons, inputs, dialogs), `--r-lg` is also 4px here. Nothing rounder, no pills, except the Google sign-in button (see Buttons) and round avatars.
 - Borders: 1px `--c-line` on panels, inputs and dialogs; 2px on buttons.
 - Space: the `--s-1` to `--s-8` scale (0.25rem to 4.5rem). Tap targets are at least `--tap` (44px).
 - Shadow: `--shadow-paper` is `none`. `--shadow-lift` (`0 16px 40px rgb(0 0 0 / 0.6)`) is only for **dialogs** and objects that are physically lifted (Display takeover sheet, polaroids, post-its). Panels, cards, inputs and status panels get none.
@@ -77,6 +77,8 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 **Fingerprint loader (every full-screen loading state).** `PrintBox`, inside any `StatusPanel tone="loading"`: a dark lightbox (`--c-desk`, 1px `--c-rule`, brass corner ticks, mono "Ficha 01 / Índice D.") holding one seeded whorl print. The ridges draw in from the core outward (about 1.4s), then a 2px brass scan line sweeps top to bottom in a calm loop. No steps or marks: a generic load has no real progress to show. The fallback of a route that is still downloading is titled for what it opens: "Buscando en el archivo…" (case list), "Abriendo el caso…" (desk, Detective), "Montando el tablero…" (Display). A loader that follows another within 1.5s continues the print instead of redrawing it. Reduced motion: the whole print, nothing moves. Small inline loading lines inside panels stay as muted text. There is no "Un momento…" panel any more.
 
 **Identity check (sign-in handoff).** `IdentityCheck` is the single loading screen from `/callback` through the session gate to the case list, on the desk backdrop. One panel: the fingerprint loader's lightbox and a readout with the League Gothic title, a muted line and three mono steps (Huella recibida, Cotejo con el archivo, Tu mesa de investigación; ring pending, brass dot active, brass check done). Side by side from 768px, stacked below. The steps follow real states: `print` (Auth0 finishing: ridges draw from the core outward), `match` (registering the user: a brass scan line sweeps and brass marks blink on ridge endings), `enter` (identified: ridges go brass, marks lock, a brass "Identificado" stamp lands; held at least 600ms while the cases prefetch, at most 2.5s), `stalled` (after 15s: the print dims, the title is the alarm, Recargar / Empezar de nuevo). The route change between callback and gate continues the animation instead of redrawing it. Reduced motion: the print is whole and nothing moves; the stamp simply appears. The print is decorative (`aria-hidden`); the `role="status"` region announces the title. The stamp is a desk object (tilted); the panel is not.
+
+**Profile menu (Lead top bar).** The account is a round 44px avatar chip (the initial, `--c-raised`, 1px `--c-line`, brass border while open) at the right end of the Lead's top bar: `AppHeader` on the archive pages and the desk's top bar next to the room count. It opens a disclosure (`ProfileMenu`): the avatar, the name (ellipsis) with a mono "Sesión iniciada" label, and a full-width "Cerrar sesión" row. On a phone it is a bottom sheet that stops above the tab bar (`--nav-h` + safe area; at 0 where the page has no tab bar), with a scrim that also stops above it so navigation is never hidden or dimmed; from 640px a popover under the chip (17.5rem, `--shadow-lift`). Esc, an outside press or the chip closes it, and Esc returns focus to the chip. The Sala has no account row any more.
 
 **Case folder (Lead case list).** One folder per case: a flat `--c-surface` panel with a 1px `--c-raised` border, square top-left corner and a `--c-raised` mono tab ("Caso Nº 001", the list position). Only the cover is a desk object: tilted -2deg, `--c-text` frame, `--shadow-lift`, brass pin. The meta block is a `<dl>` with mono labels on dashed rules. The whole folder opens the case (the button's `::after` overlay); hover and keyboard focus (`:focus-visible` on the button) light the folder border. Header counter: zero-padded brass number plus a plural mono label.
 
@@ -94,7 +96,7 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 **Buttons.** 2px border, `--r-md`.
 - Primary: `--c-brass` fill, `--c-on-brass` text. One per panel. On the case list only a sole case gets it; with several cases every button stays secondary until the API says which one is in progress.
-- Google sign-in: the one allowed exception to the single yellow action. A white button with the Google glyph on the sign-in screen, kept recognisable for brand reasons.
+- Google sign-in: the one allowed exception to the single yellow action, and to the no-pills rule. A white, full-width pill (`border-radius: 999px`) with the Google glyph on the sign-in screen, kept recognisable for brand reasons. No other button is a pill.
 - Secondary: transparent, `--c-text`, border `--c-line`; border goes brass on hover and focus.
 - Ink: dark fill with yellow text, for the single "next step" panel on the Lead desk.
 - Danger: transparent with an alarm border; fills red on hover.
@@ -124,7 +126,7 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 **Invite card and QR dialog (Lead Patrulla).** The card holds the title, the hint ("caduca a los 10 minutos") and one button: yellow "Expedir pase" (or "Expedir otro pase" after expiry), or, while a code is valid, the "Pase en vigor" label with a secondary "Mostrar QR". The QR opens in a small `--c-sheet` dialog (max 22rem, never full-screen), with a League Gothic title "Únete a la patrulla", the QR, the 10-minute line, a copy icon button and an X. A backdrop click or Esc closes it. No countdown anywhere.
 
-**ID badges (Lead Patrulla).** The table is a grid of flat badges (surface, 1px `--c-raised`): round avatar (initial, or the badge/magnifier icon for the Lead and the room screen), bold name (ellipsis with the full name in `title`), muted "De servicio desde las HH:MM", and the remove icon button. The Lead's own badge has a `--c-line` border and a brass avatar ring, and no remove button. The account is a slim row at the panel foot, under a 1px rule.
+**ID badges (Lead Patrulla).** The table is a grid of flat badges (surface, 1px `--c-raised`): round avatar (initial, or the badge/magnifier icon for the Lead and the room screen), bold name (ellipsis with the full name in `title`), muted "De servicio desde las HH:MM", and the remove icon button. The Lead's own badge has a `--c-line` border and a brass avatar ring, and no remove button.
 
 **Folder tabs (Display).** The view switcher sits on the board's top edge as folder tabs (League Gothic word, icon, key number); the active tab takes the board colour and joins it. Still a tablist: arrows switch, `1`–`3` from anywhere. Under 900px it stays a pill row.
 

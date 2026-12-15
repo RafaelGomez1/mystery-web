@@ -38,7 +38,7 @@
 .lead .signin__title { margin: var(--s-4) 0 0; font: 400 clamp(3.25rem, 15vw, 4.5rem)/0.9 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; overflow-wrap: break-word; }
 .lead .signin__lead { margin: var(--s-4) 0 0; font-size: 1.125rem; color: var(--c-text-muted); text-wrap: pretty; }
 .lead .signin__act { margin-top: var(--s-5); display: grid; gap: var(--s-3); }
-.lead .signin__act .btn--google { width: 100%; min-height: 3.25rem; padding: 0 var(--s-4); gap: 0.625rem; white-space: nowrap; font-size: 1.0625rem; border: 1px solid #747775; transition: background-color var(--t-fast), translate var(--t-fast) var(--ease-out); }
+.lead .signin__act .btn--google { width: 100%; border-radius: 999px; min-height: 3.25rem; padding: 0 var(--s-4); gap: 0.625rem; white-space: nowrap; font-size: 1.0625rem; border: 1px solid #747775; transition: background-color var(--t-fast), translate var(--t-fast) var(--ease-out); }
 .lead .signin__act .btn--google:active:not(:disabled), .lead .signin__act .btn--google[aria-busy='true'] { transform: none; translate: 0 1px; }
 .lead .signin__act .btn--google[aria-busy='true']:disabled { opacity: 1; }
 .lead .signin__act .form-note { margin: 0; padding: var(--s-3) var(--s-4); border: 1px solid var(--c-string-solid); border-radius: var(--r-md); }
@@ -141,7 +141,6 @@
 .lead .brand { font: 400 1.75rem/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; color: var(--c-text); display: inline-flex; align-items: center; min-height: var(--tap); }
 .lead .app-header { background: var(--c-desk); border-bottom: 1px solid var(--c-rule); padding-inline: max(var(--s-4), calc((100% - 44rem) / 2 + var(--s-4))); }
 @media (min-width: 1024px) { .lead .app-header { padding-inline: max(var(--s-6), calc((100% - 60rem) / 2 + var(--s-6))); } }
-.lead .app-header__name { color: var(--c-text-muted); }
 
 /* ---------- case list ---------- */
 .lead .lead-page { width: 100%; max-width: 64rem; margin-inline: auto; padding: var(--s-5) var(--s-4) var(--s-8); flex: 1; position: relative; z-index: 1; }
@@ -387,7 +386,7 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
 .lead .board__empty h3 { margin: 0; font: 400 2rem/1 var(--font-display); text-transform: uppercase; color: var(--c-text); }
 .lead .board__empty p { max-width: 40ch; }
 
-/* sala: ticket stub + invite card, ID-badge roster, slim account row at the foot */
+/* sala: ticket stub + invite card, ID-badge roster */
 .lead .room { display: flex; flex-direction: column; flex: 1; gap: var(--s-5); }
 .lead .room__top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
 /* The display code is a paper ticket, a desk object: file paper and manila ink (the paper the Display prints its arrival
@@ -455,14 +454,6 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
 .lead .badge__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lead .badge__meta { font-size: var(--fs-sm); line-height: 1.35; color: var(--c-text-muted); }
 .lead .badge:not(:has(.icon-btn)) { padding-right: var(--s-3); }
-/* account: a slim row at the panel foot */
-.lead .account { margin-top: auto; padding-top: var(--s-4); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-3); border-top: 1px solid var(--c-rule); }
-.lead .account__avatar { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 50%; background: var(--c-raised); border: 1px solid var(--c-line); font: 700 var(--fs-sm)/1 var(--font-sans); }
-.lead .account__who { display: grid; min-width: 0; }
-.lead .account__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lead .account__out { grid-column: 1 / -1; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); }
-@media (min-width: 640px) { .lead .account { grid-template-columns: auto minmax(0, 1fr) auto; } .lead .account__out { grid-column: auto; width: auto; } }
-
 /* ---------- laptop ---------- */
 @media (min-width: 1024px) {
   .lead .desk { display: grid; grid-template-columns: 15rem minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 100dvh; min-height: 0; }
@@ -726,4 +717,24 @@ html:has(.lead .stage--accusing) { scroll-padding-bottom: calc(4rem + var(--safe
 @media (max-width: 559px) {
   .lead .purchase .confirm__actions { flex-direction: column-reverse; align-items: stretch; }
   .lead .purchase .confirm__actions .btn { flex: none; }
+}
+
+/* ---------- profile menu (top bar of the archive pages and the desk) ----------
+   A phone gets a bottom sheet that stops above the tab bar, so navigation never hides. From 640px a popover under the chip. */
+.lead .profile { position: relative; flex: none; }
+.lead .profile__chip { display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; border: 1px solid var(--c-line); border-radius: 50%; background: var(--c-raised); color: var(--c-text); font: 700 var(--fs-md)/1 var(--font-sans); cursor: pointer; }
+.lead .profile__chip:hover, .lead .profile__chip[aria-expanded='true'] { border-color: var(--c-brass); }
+.lead .profile__scrim { position: fixed; inset: 0 0 var(--profile-bottom, calc(var(--nav-h) + var(--safe-bottom))); z-index: 40; background: rgb(0 0 0 / 0.6); }
+.lead .profile__panel { position: fixed; z-index: 41; left: 0; right: 0; bottom: var(--profile-bottom, calc(var(--nav-h) + var(--safe-bottom))); background: var(--c-surface); border-top: 1px solid var(--c-line); border-radius: var(--r-md) var(--r-md) 0 0; box-shadow: var(--shadow-lift); }
+.lead .app-header--no-bar .profile { --profile-bottom: 0px; }
+.lead .profile__who { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-4); border-bottom: 1px solid var(--c-rule); }
+.lead .profile__avatar { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; background: var(--c-raised); border: 1px solid var(--c-brass); font: 700 var(--fs-lg)/1 var(--font-sans); }
+.lead .profile__text { display: grid; min-width: 0; }
+.lead .profile__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.lead .profile__out { display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: 3rem; padding: 0 var(--s-4); border: 0; background: none; color: var(--c-text); font: 700 var(--fs-sm)/1 var(--font-sans); text-align: left; cursor: pointer; }
+.lead .profile__out:hover { background: var(--c-raised); }
+.lead .profile__out:focus-visible { outline-offset: -3px; }
+@media (min-width: 640px) {
+  .lead .profile__scrim { display: none; }
+  .lead .profile__panel { position: absolute; left: auto; right: 0; bottom: auto; top: calc(100% + var(--s-2)); width: 17.5rem; border: 1px solid var(--c-line); border-radius: var(--r-md); }
 }

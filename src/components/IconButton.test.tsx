@@ -80,4 +80,24 @@ describe('HelpTip', () => {
     await userEvent.click(screen.getByText('fuera'))
     expect(screen.queryByRole('note')).not.toBeInTheDocument()
   })
+
+  it('keeps the note inside the left edge by sliding it right, never past the right edge', async () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    const at = (left: number) => rect.mockReturnValue({ left, right: left + 320, top: 0, bottom: 0, width: 320, height: 0, x: left, y: 0, toJSON: () => ({}) })
+    const tip = (
+      <HelpTip label="Cómo invitar">
+        <p>Instrucciones</p>
+      </HelpTip>
+    )
+    at(-40)
+    const { unmount } = render(tip)
+    await userEvent.click(screen.getByRole('button', { name: 'Cómo invitar' }))
+    expect(screen.getByRole('note').style.transform).toBe('translateX(52px)')
+    unmount()
+    at(40)
+    render(tip)
+    await userEvent.click(screen.getByRole('button', { name: 'Cómo invitar' }))
+    expect(screen.getByRole('note').style.transform).toBe('none')
+    rect.mockRestore()
+  })
 })

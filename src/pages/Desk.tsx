@@ -8,7 +8,7 @@ import { errorMessage } from '../i18n'
 import { useCases } from '../api/hooks'
 import { useLeadAuth } from '../auth/useLeadAuth'
 import { APP_NAME } from '../config'
-import { IconFolder, IconHelp, IconLogOut, IconMagnifier, IconPeople, IconPin } from '../components/Icons'
+import { IconFolder, IconHelp, IconMagnifier, IconPeople, IconPin } from '../components/Icons'
 import { IconButton } from '../components/IconButton'
 import { Briefing } from '../components/Briefing'
 import { Board } from '../components/Board'
@@ -20,6 +20,7 @@ import { StageActions } from '../components/StageActions'
 import { ConnectionLamp } from '../components/ConnectionLamp'
 import { DeskPanel, DeskShell } from '../components/DeskShell'
 import { HelpTip } from '../components/HelpTip'
+import { ProfileMenu } from '../components/ProfileMenu'
 import { InvitePanel } from '../components/InvitePanel'
 import { MembersList } from '../components/MembersList'
 import { StatusPanel } from '../components/StatusPanel'
@@ -57,7 +58,7 @@ export default function Desk() {
 
   // A 401 is ambiguous: the cookie is missing, or the investigation is over. The lead can tell which by taking
   // the seat again (Bearer): it succeeds and sets the cookie if the investigation is still ongoing, and fails if not.
-  const { getTokens, userName, signOut } = useLeadAuth()
+  const { getTokens } = useLeadAuth()
   const unauthorized = state.error instanceof ApiError && state.error.status === 401
   const isLead = seat?.role === 'LEAD'
   const recover = useMutation({
@@ -220,6 +221,7 @@ export default function Desk() {
             <IconPeople size={18} />
             <span>{memberCount}</span>
           </button>
+          <ProfileMenu />
         </>
       }
     >
@@ -316,24 +318,6 @@ export default function Desk() {
                     <InvitePanel investigationId={investigationId} />
                   </div>
                   <MembersList investigationId={investigationId} />
-                  <section className="account" aria-labelledby="account-title">
-                    <h3 className="sr-only" id="account-title">
-                      {t('desk.accountTitle')}
-                    </h3>
-                    <span className="account__avatar" aria-hidden="true">
-                      {(userName ?? t('header.defaultName')).charAt(0).toUpperCase()}
-                    </span>
-                    <div className="account__who">
-                      <span className="account__name" translate="no">
-                        {userName ?? t('header.defaultName')}
-                      </span>
-                      <span className="label">{t('desk.accountSignedIn')}</span>
-                    </div>
-                    <button type="button" className="btn btn--secondary account__out signout" onClick={() => void signOut()}>
-                      <IconLogOut size={18} />
-                      <span>{t('common.signOut')}</span>
-                    </button>
-                  </section>
                 </div>
               </>
             )}

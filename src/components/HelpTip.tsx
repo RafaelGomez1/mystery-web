@@ -22,14 +22,14 @@ export function HelpTip({ label, children }: { label: string; children: ReactNod
     }
   }, [open])
 
-  // Keep the note inside the viewport: measure it in place, then slide it left by however far it overflows.
+  // The note grows leftwards from the button (see .helptip__pop), so only the left edge can pass the viewport:
+  // slide it right by however far it does. It never overflows to the right, which would widen the page on a phone.
   useLayoutEffect(() => {
     const el = pop.current
     if (!open || !el) return
     el.style.transform = 'none'
-    const { left, right } = el.getBoundingClientRect()
-    const overflow = right - (document.documentElement.clientWidth - EDGE)
-    el.style.transform = overflow > 0 ? `translateX(${-Math.min(overflow, Math.max(0, left - EDGE))}px)` : 'none'
+    const { left } = el.getBoundingClientRect()
+    el.style.transform = left < EDGE ? `translateX(${EDGE - left}px)` : 'none'
   }, [open])
 
   return (

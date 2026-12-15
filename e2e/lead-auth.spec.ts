@@ -26,6 +26,7 @@ test.describe('lead sign-in', () => {
       await route.fulfill({ status: 200, contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(back)})</script>` })
     })
     await signInAsLead(app)
+    await app.getByRole('button', { name: /^Cuenta de / }).click()
     await app.getByRole('button', { name: 'Cerrar sesión' }).click()
     await app.waitForURL('**/signin')
     await expect(app.getByRole('button', { name: 'Continuar con Google' })).toBeVisible()
