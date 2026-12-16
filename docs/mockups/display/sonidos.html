@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla · Audición de sonidos (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="sonidos.css">
+<!-- Los sonidos generados de hoy: src/display/sound.ts empaquetado tal cual, para comparar. -->
+<script src="sonidos.motor.js"></script>
+<script src="sonidos.js" defer></script>
+</head>
+<body>
+<div class="bar">
+  <button class="btn btn--stop" id="stop" type="button">Parar todo</button>
+  <label class="check"><input type="checkbox" id="tv"> Simular altavoz de tele</label>
+  <button class="btn" id="copy" type="button">Copiar mi elección</button>
+  <p class="bar__state" id="state" role="status">Cargando…</p>
+</div>
+<main>
+  <header class="intro">
+    <span class="rule-red"></span>
+    <h1 class="display">Audición de sonidos</h1>
+    <p>Escucha cada opción y marca la que prefieras. Las secuencias usan lo que tengas marcado. Nada de esto está todavía en la app: las grabaciones se reproducen desde Freesound, todas con licencia CC0.</p>
+  </header>
+  <section aria-labelledby="h-seq">
+    <h2 class="title" id="h-seq">Secuencias, con los tiempos de la app</h2>
+    <div class="seqs" id="seqs"></div>
+  </section>
+  <div id="groups"></div>
+  <section aria-labelledby="h-out">
+    <h2 class="title" id="h-out">Tu elección</h2>
+    <textarea id="out" readonly rows="20" aria-labelledby="h-out"></textarea>
+  </section>
+</main>
+</body>
+</html>

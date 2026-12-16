@@ -224,12 +224,12 @@ export function cleanUp(el: HTMLElement | null, fx: Fx, tray?: HTMLElement | nul
 
 /* ---------- sound ---------- */
 
-export type CueAt = { at: number; cue: 'pen' | 'paper' | 'crumple' | 'toss' | 'rub'; seconds?: number }
+export type CueAt = { at: number; cue: 'marker' | 'pencil' | 'paper' | 'crumple' | 'toss' | 'rub'; seconds?: number }
 
 /** When each cue sounds, in ms from the start of the job, matching the choreography above. */
 export function cues(phase: Phase, book: boolean): CueAt[] {
   const k = scale(phase, book)
-  const pen = (at: number): CueAt => ({ at, cue: 'pen', seconds: phase.typeMs / 1000 })
+  const pen = (at: number): CueAt => ({ at, cue: book ? 'pencil' : 'marker', seconds: phase.typeMs / 1000 })
   if (book) {
     if (phase.kind === 'add') return [pen(350 * k)]
     const rubbing: CueAt = { at: 350 * k, cue: 'rub', seconds: phase.eraseMs / 1000 }
@@ -237,7 +237,7 @@ export function cues(phase: Phase, book: boolean): CueAt[] {
     return [rubbing, pen((350 + 400 + 250) * k + phase.eraseMs + RENDER_MS)]
   }
   if (phase.kind === 'add') return [pen(660 * k), { at: (660 + 320 + 600) * k + phase.typeMs, cue: 'paper' }]
-  if (phase.kind === 'edit') return [{ at: 400 * k, cue: 'pen', seconds: phase.eraseMs / 1000 }, pen(400 * k + phase.eraseMs + RENDER_MS)]
+  if (phase.kind === 'edit') return [{ at: 400 * k, cue: 'marker', seconds: phase.eraseMs / 1000 }, pen(400 * k + phase.eraseMs + RENDER_MS)]
   const at = (part: number) => (part / PAPER_MS) * phase.ms
   return [{ at: 0, cue: 'paper' }, { at: at(680), cue: 'crumple' }, { at: at(1400), cue: 'toss' }]
 }

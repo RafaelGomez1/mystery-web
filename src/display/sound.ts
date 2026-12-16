@@ -1,22 +1,23 @@
 import { useSyncExternalStore } from 'react'
+import { forgetRecordings, loadRecordings, playRecording } from './recordings'
 
 /**
- * One-shot cues, all synthesized with Web Audio (no asset files, nothing to license or ship).
- * `pen` scratches while a note is written, `rub` while the eraser works, `crumple` and `toss` belong to a removed note,
- * `message` is the phone's text tone. The `tape*` cues voice the barrier tape of the stage, solution and accusation moments:
- * pulled taut, torn, peeled off, slapped on, and the wide strip landing. The finale has its own: the print lifted off the
- * board, a red string snapping taut, the lamp failing, a spotlight coming on, the low sting of an unsolved case, and the
- * typewriter keys of the report. The arrival has the teleprinter's hammering and its paper torn off. The call ringtone is
- * a loop: see `sound.startRing`.
+ * One-shot cues. Most are short CC0 recordings (`recordings.ts`); the rest are synthesized here with Web Audio.
+ * `marker` and `pencil` write a note on the board or in the notebook, `rub` is the eraser, `crumple` and `toss` belong to a
+ * removed note, `message` is the phone's text tone. The `tape*` cues voice the barrier tape of the stage, solution and
+ * accusation moments: pulled taut, torn, peeled off, slapped on, and the wide strip landing. The finale has its own: the
+ * print lifted off the board, a red string snapping taut, the lamp failing, a spotlight coming on, the sting of an unsolved
+ * case, and the typewriter keys of the report. The arrival has the teleprinter's hammering and its paper torn off.
+ * The call ringtone is a loop: see `sound.startRing`.
  */
 export type Cue =
-  | 'pin'
   | 'paper'
   | 'stamp'
   | 'wrong'
   | 'solved'
   | 'message'
-  | 'pen'
+  | 'marker'
+  | 'pencil'
   | 'rub'
   | 'crumple'
   | 'toss'
@@ -57,6 +58,8 @@ let unlocked = false
 let snapshot: SoundSnapshot = { ...settings, unlocked }
 const listeners = new Set<() => void>()
 let ctx: AudioContext | null = null
+// Everything the wall plays goes through one gain, so muting cuts what is already sounding.
+let bus: GainNode | null = null
 
 function emit() {
   snapshot = { ...settings, unlocked }
@@ -79,7 +82,39 @@ function context(): AudioContext | null {
   }
 }
 
-/** A short pitched blip: the building block of the phone tones and the pin. */
+function output(c: AudioContext): GainNode {
+  if (bus) return bus
+  // Cues overlap in the finale: the limiter keeps the sum from clipping.
+  const limiter = c.createDynamicsCompressor()
+  limiter.threshold.value = -4
+  limiter.ratio.value = 20
+  limiter.attack.value = 0.002
+  bus = c.createGain()
+  bus.connect(limiter).connect(c.destination)
+  return bus
+}
+
+/** A quick fade instead of a click, then the node is let go. */
+function fadeOut(c: AudioContext, node: GainNode) {
+  node.gain.setTargetAtTime(0, c.currentTime, 0.03)
+  window.setTimeout(() => node.disconnect(), 300)
+}
+
+/** Cuts whatever is sounding; the next cue gets a fresh bus. */
+function silence() {
+  if (ctx && bus) fadeOut(ctx, bus)
+  bus = null
+}
+
+/** A gain for one synthesized sound. */
+function voice(c: AudioContext): GainNode {
+  const gain = c.createGain()
+  gain.gain.value = CUES_GAIN
+  gain.connect(output(c))
+  return gain
+}
+
+/** A short pitched blip: the building block of the phone tones. */
 function tone(c: AudioContext, out: AudioNode, freq: number, at: number, length: number, level: number, type: OscillatorType = 'sine') {
   const osc = c.createOscillator()
   const gain = c.createGain()
@@ -134,20 +169,11 @@ function glide(c: AudioContext, out: AudioNode, from: number, to: number, at: nu
   osc.stop(at + length + 0.02)
 }
 
-/** Adhesive letting go: many tiny clicks over `length`, thickest in the middle. */
-function crackle(c: AudioContext, out: AudioNode, at: number, length: number, count: number, level: number, freq: number) {
-  for (let i = 0; i < count; i++) {
-    const p = i / count
-    const swell = 0.4 + 0.6 * Math.sin(p * Math.PI)
-    burst(c, out, at + length * p + (Math.random() * length) / count, 0.008 + Math.random() * 0.014, level * swell * (0.5 + Math.random() * 0.5), freq * (0.8 + Math.random() * 0.5), 1.6)
-  }
-}
-
-const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
-  // A pin pressed into felt: a dull tick and a tiny bright click.
-  pin: { length: 0.2, make: (c, o, t) => { tone(c, o, 180, t, 0.09, 0.7, 'triangle'); tone(c, o, 2400, t, 0.03, 0.25, 'square') } },
-  paper: { length: 0.35, make: (c, o, t) => { burst(c, o, t, 0.3, 0.5, 3200, 0.6) } },
-  stamp: { length: 0.35, make: (c, o, t) => { tone(c, o, 90, t, 0.3, 0.9, 'sine'); burst(c, o, t, 0.12, 0.5, 400) } },
+/**
+ * The synthesized cues. `wrong`, `solved`, `sting` and `message` also have a recording and are its stand-in while it is
+ * not loaded: a verdict or a message is never silent. The other recorded cues just stay quiet.
+ */
+const RECIPES: Partial<Record<Cue, { length: number; make: Recipe }>> = {
   // A wrong accusation: the rubber stamp lands, then two dull notes fall. Heavy, not a buzzer.
   wrong: {
     length: 0.9,
@@ -173,42 +199,6 @@ const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
   },
   // Two soft rising notes, clearly a text tone and not an alarm.
   message: { length: 0.6, make: (c, o, t) => { tone(c, o, 880, t, 0.18, 0.5); tone(c, o, 1320, t + 0.14, 0.3, 0.5) } },
-  // The pen: short bandpass scratches, uneven on purpose, for the whole `length`.
-  pen: {
-    length: 1.4,
-    make: (c, o, t, length) => {
-      let at = t
-      while (at < t + length - 0.05) {
-        const stroke = 0.06 + Math.random() * 0.08
-        burst(c, o, at, stroke, 0.18 + Math.random() * 0.12, 4200 + Math.random() * 1800, 2.2)
-        at += stroke + 0.03 + Math.random() * 0.06
-      }
-    },
-  },
-  // The eraser: soft, low strokes back and forth, about seven a second, for the whole `length`.
-  rub: {
-    length: 1,
-    make: (c, o, t, length) => {
-      for (let at = t; at < t + length - 0.05; at += 1 / 7) burst(c, o, at, 0.1, 0.16 + Math.random() * 0.06, 900 + Math.random() * 500, 0.9)
-    },
-  },
-  crumple: {
-    length: 0.7,
-    make: (c, o, t) => {
-      for (let i = 0; i < 7; i++) burst(c, o, t + i * 0.08 + Math.random() * 0.03, 0.07, 0.35, 2000 + Math.random() * 3000, 1.2)
-    },
-  },
-  toss: { length: 0.4, make: (c, o, t) => { burst(c, o, t, 0.25, 0.3, 700, 0.5, 'lowpass'); tone(c, o, 120, t + 0.28, 0.1, 0.5, 'triangle') } },
-  // Tape pulled across and snapping taut: a rising hiss and a short rubbery squeak.
-  tapeStretch: { length: 0.35, make: (c, o, t) => { burst(c, o, t, 0.32, 0.18, 1800, 1.2); glide(c, o, 340, 560, t + 0.04, 0.22, 0.06, 'triangle') } },
-  // Tape torn through: a fast dense crackle over a short tearing body.
-  tapeRip: { length: 0.3, make: (c, o, t) => { crackle(c, o, t, 0.26, 26, 0.55, 3200); burst(c, o, t, 0.24, 0.3, 1700, 0.7) } },
-  // Tape peeled off a sheet: a slower crackle for the whole `length`.
-  tapePeel: { length: 0.62, make: (c, o, t, length) => { crackle(c, o, t, length, Math.round(length * 70), 0.32, 3800); burst(c, o, t, length, 0.05, 5000, 0.5, 'highpass') } },
-  // A strip slapped onto the wall: a dull smack and a few sticky clicks.
-  tapeSlap: { length: 0.15, make: (c, o, t) => { glide(c, o, 150, 80, t, 0.13, 0.55); burst(c, o, t, 0.06, 0.4, 1400, 0.6, 'lowpass'); crackle(c, o, t + 0.01, 0.05, 5, 0.2, 3000) } },
-  // The wide accusation strip landing: heavy and low.
-  tapeThud: { length: 0.36, make: (c, o, t) => { glide(c, o, 110, 48, t, 0.34, 0.9); burst(c, o, t, 0.12, 0.55, 900, 0.6, 'lowpass'); crackle(c, o, t + 0.02, 0.09, 8, 0.25, 2800) } },
   // The culprit's print pulled off the felt: a soft rising whoosh.
   lift: {
     length: 0.5,
@@ -219,15 +209,8 @@ const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
   },
   // A red string snapping taut onto the tack: a short plucked twang.
   string: { length: 0.45, make: (c, o, t) => { glide(c, o, 210, 196, t, 0.42, 0.09, 'triangle'); burst(c, o, t, 0.03, 0.15, 2400, 1.4) } },
-  // The lamp buzzing and failing, the switch, and the dark settling in low.
-  lampOut: {
-    length: 2.4,
-    make: (c, o, t) => {
-      for (const d of [0, 0.18, 0.3, 0.52]) tone(c, o, 100, t + d, 0.09, 0.05, 'square')
-      burst(c, o, t + 0.7, 0.04, 0.5, 3000, 0.5, 'highpass')
-      glide(c, o, 70, 38, t + 0.72, 1.6, 0.35)
-    },
-  },
+  // Under the recorded flicker: the dark settling in low.
+  lampOut: { length: 2.4, make: (c, o, t) => { glide(c, o, 70, 38, t + 0.72, 1.6, 0.35) } },
   // A theatre light thrown on: a low clunk and its hum.
   spotlight: { length: 1.4, make: (c, o, t) => { burst(c, o, t, 0.08, 0.6, 300, 0.6, 'lowpass'); tone(c, o, 60, t, 1.3, 0.05, 'sawtooth') } },
   // An unsolved case: two low notes a semitone apart, held. No fanfare.
@@ -238,8 +221,6 @@ const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
       glide(c, o, 116.5, 110, t, 1.8, 0.12, 'sawtooth')
     },
   },
-  // One typewriter key.
-  key: { length: 0.03, make: (c, o, t) => { burst(c, o, t, 0.018, 0.12 + Math.random() * 0.06, 2200 + Math.random() * 900, 2) } },
   // The teleprinter typing a line: fast, even hammer strikes with a dull mechanical thump, for the whole `length`.
   teletype: {
     length: 0.4,
@@ -250,8 +231,6 @@ const RECIPES: Record<Cue, { length: number; make: Recipe }> = {
       }
     },
   },
-  // The message torn off along the platen: a short, papery rip.
-  tear: { length: 0.32, make: (c, o, t) => { crackle(c, o, t, 0.28, 18, 0.35, 2200); burst(c, o, t, 0.26, 0.28, 1300, 0.7) } },
 }
 
 /** The call: a two-burst electronic ring, once per cycle. */
@@ -264,6 +243,10 @@ function ringCycle(c: AudioContext, out: AudioNode, at: number) {
 const RING_EVERY_MS = 2400
 
 export const sound = {
+  /** Gets the recordings ready in the background, before sound is even on. Nothing waits for them. */
+  preload() {
+    if ('OfflineAudioContext' in window) void loadRecordings()
+  },
   unlock() {
     unlocked = true
     // The unlocking tap is the user gesture that lets the context run.
@@ -272,6 +255,7 @@ export const sound = {
   },
   set(patch: Partial<SoundSettings>) {
     settings = { ...settings, ...patch }
+    if (settings.muted) silence()
     try {
       localStorage.setItem(KEY, JSON.stringify(settings))
     } catch {
@@ -279,39 +263,41 @@ export const sound = {
     }
     emit()
   },
-  /** Plays a cue; `seconds` stretches the pen scratch to the length of the writing. */
+  /** Plays a cue; `seconds` stretches writing, rubbing and peeling to the length of their animation. */
   play(cue: Cue, seconds?: number) {
     if (!audible()) return
     const c = context()
     if (!c) return
     try {
+      const at = c.currentTime + 0.01
+      const recorded = playRecording(cue, c, output(c), at, seconds)
       const recipe = RECIPES[cue]
-      const master = c.createGain()
-      master.gain.value = CUES_GAIN
-      master.connect(c.destination)
-      recipe.make(c, master, c.currentTime + 0.01, seconds ?? recipe.length)
+      // The lamp is the one cue made of both.
+      if (recipe && (!recorded || cue === 'lampOut')) recipe.make(c, voice(c), at, seconds ?? recipe.length)
     } catch {
       /* a failing synth never breaks the wall */
     }
   },
-  /** Rings until the returned function is called. Silent while muted; mute applies at once to the next cycle. */
+  /** Rings until the returned function is called, which also cuts the burst that is sounding. Silent while muted. */
   startRing(): () => void {
+    let ringing: GainNode | null = null
     const cycle = () => {
       if (!audible()) return
       const c = context()
       if (!c) return
       try {
-        const master = c.createGain()
-        master.gain.value = CUES_GAIN
-        master.connect(c.destination)
-        ringCycle(c, master, c.currentTime + 0.01)
+        ringing = voice(c)
+        ringCycle(c, ringing, c.currentTime + 0.01)
       } catch {
         /* see play */
       }
     }
     cycle()
     const timer = window.setInterval(cycle, RING_EVERY_MS)
-    return () => window.clearInterval(timer)
+    return () => {
+      window.clearInterval(timer)
+      if (ctx && ringing) fadeOut(ctx, ringing)
+    }
   },
   /** Volume for recorded voices (calls, voice notes): follows the mute switch. */
   voiceVolume(): number {
@@ -322,6 +308,8 @@ export const sound = {
     settings = { ...DEFAULTS }
     unlocked = false
     ctx = null
+    bus = null
+    forgetRecordings()
     emit()
   },
 }
@@ -336,7 +324,7 @@ export function useSound(): SoundSnapshot {
   )
 }
 
-/** The in-world sound for an event, if it has one. Each cue has a visual twin on screen. The phone plays its own ring and the desk voices its own notes (pen, rub, paper, crumple) when their animation plays. */
+/** The in-world sound for an event, if it has one. Each cue has a visual twin on screen. The phone plays its own ring and the desk voices its own notes (marker, pencil, rub, paper, crumple) when their animation plays. */
 export function cueFor(type: string): Cue | undefined {
   switch (type) {
     // A stage unlocked, a solution revealed and the accusation opening voice their tape when their moment plays.

@@ -76,6 +76,10 @@ export default function DisplayLive() {
   // Straight in from an accepted code (not a refresh): the teletype arrival covers the wall's first reads.
   const [arriving, setArriving] = useState(arrival.peek)
   useEffect(() => arrival.clear(), [])
+  // A refresh skips the code screen; and whatever failed there is asked for again.
+  useEffect(() => {
+    if (hasSeat) sound.preload()
+  }, [hasSeat])
 
   const state = useQuery({
     queryKey: ['investigation', investigationId],

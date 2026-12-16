@@ -167,6 +167,7 @@ describe('DisplayLive flows', () => {
         sampleRate = 8000
         destination = node()
         resume() { return Promise.resolve() }
+        createDynamicsCompressor() { return node({ threshold: {}, ratio: {}, attack: {} }) }
         createGain() { return node({ gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} } }) }
         createOscillator() { return node({ frequency: { setValueAtTime() {} }, start: () => started++, stop() {} }) }
       },
