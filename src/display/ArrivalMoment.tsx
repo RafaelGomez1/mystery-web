@@ -5,6 +5,7 @@ import { Teletype, type TeletypeLine } from '../components/Teletype'
 import { flyValues, pad, printLines, showPrinted, tearOff, teletypeParts, useInputBlock, until, type TeletypeCue } from '../components/teletypeMotion'
 import { cue, useChoreography } from './choreography'
 import { play, sleep } from './motion'
+import { measured } from './perf'
 
 /** The stage and the patrol come with the wall's first reads; a line still without its data past this is left out. */
 export const ARRIVAL_READY_MS = 1500
@@ -72,9 +73,11 @@ export function ArrivalMoment({ held, stage, detectives, onDone }: Props) {
       return
     }
 
-    await printLines(parts.sheet, ORDER, { pending: DATA_LINES, readyMs: ARRIVAL_READY_MS, cue: voice }, signal)
-    await tearOff(parts.sheet, signal, voice)
-    await flyValues(parts, { target: (key) => (TARGETS[key] ? document.querySelector<HTMLElement>(TARGETS[key]) : null), cue: voice }, signal)
+    await measured('ticketPrint', () => printLines(parts.sheet, ORDER, { pending: DATA_LINES, readyMs: ARRIVAL_READY_MS, cue: voice }, signal))
+    await measured('ticketFly', async () => {
+      await tearOff(parts.sheet, signal, voice)
+      await flyValues(parts, { target: (key) => (TARGETS[key] ? document.querySelector<HTMLElement>(TARGETS[key]) : null), cue: voice }, signal)
+    })
   }, onDone)
 
   return (

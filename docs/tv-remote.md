@@ -12,6 +12,7 @@ Back arrives under different names: `Escape`, `Backspace`, `GoBack`, `BrowserBac
 Arrows and digits can arrive under other names too: `Left`/`Up`, or an empty or `Unidentified` `key` with only a key
 code. `src/display/remoteKeys.ts` is the one place that names them; compare `event.key` with the standard names only
 and let it do the rest. To see what a TV really sends, open any Display address with `?keys`.
+To see how well it moves, open it with `?perf`.
 
 ## Rules
 

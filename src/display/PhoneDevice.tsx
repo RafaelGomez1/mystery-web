@@ -36,8 +36,12 @@ import {
   type RingAction,
   type Screen,
 } from './phoneModel'
+import { beginSpan } from './perf'
 import { RING_EVERY_MS, sound } from './sound'
 import { phoneAudioPlaying } from './usePhoneAudio'
+
+/** The phone's way up or down (`--t-slow`) and a little after, as `?perf` watches it. */
+const PHONE_MOVE_MS = 700
 
 const PAGE = 100
 const RING_TICK_MS = 500
@@ -407,6 +411,17 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
   const inCall = screen.name === 'call' && screen.mode !== 'replay'
   // `up` is what the column shows: a phone on its way down is no longer up, though it still holds its screen.
   const up = raised && !lowering
+  const wasUp = useRef(up)
+  useEffect(() => {
+    if (wasUp.current === up) return
+    wasUp.current = up
+    const end = beginSpan('phone')
+    const id = window.setTimeout(end, PHONE_MOVE_MS)
+    return () => {
+      window.clearTimeout(id)
+      end()
+    }
+  }, [up])
 
   /** The `3` circle and the `3` key: unlock the phone, or go back into the one already up. */
   const pickUp = useCallback(() => {

@@ -1,0 +1,25 @@
+/* The performance readout (?perf): over everything, never in the way of focus or pointer. Its own layer and contained,
+   so redrawing it does not repaint the board it measures. */
+.perfprobe {
+  position: fixed;
+  inset: auto auto var(--s-4) var(--s-4);
+  width: 23rem;
+  max-width: calc(100vw - 2 * var(--s-4));
+  z-index: 210;
+  contain: layout paint style;
+  will-change: transform;
+  padding: var(--s-2) var(--s-3);
+  background: var(--c-ink);
+  border: 1px solid var(--c-brass);
+  color: var(--c-text);
+  font: 0.75rem/1.35 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.perfprobe p { margin: 0; }
+.perfprobe table { width: 100%; margin-top: var(--s-2); border-collapse: collapse; }
+.perfprobe th, .perfprobe td { padding: 0 0 0 var(--s-2); font-weight: 400; text-align: right; white-space: nowrap; }
+.perfprobe th:first-child { padding-left: 0; text-align: left; white-space: normal; }
+.perfprobe thead th { color: var(--c-text-muted); border-bottom: 1px solid var(--c-rule); }
+.perfprobe .is-over { color: var(--c-string); font-weight: 700; }

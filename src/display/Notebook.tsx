@@ -6,6 +6,7 @@ import { Ink, type InkMode } from './Ink'
 import { cleanUp, eraseLine, rewriteLine, writeLine } from './noteMotion'
 import { pageOfNote, paginate } from './notebookModel'
 import { FIXED_MS, type Phase } from './noteStage'
+import { beginSpan } from './perf'
 
 /** Used until the page has been measured (and in tests, where nothing has a size). */
 const FALLBACK = { charsPerLine: 24, linesPerPage: 13 }
@@ -115,6 +116,8 @@ export function Notebook({
   )
 }
 
+const SPAN = { add: 'bookAdd', edit: 'bookEdit', remove: 'bookRemove' } as const
+
 type Step = { phase: Phase; name: 'write' | 'collapse' }
 
 /** One general note. Its phase plays here: the eraser and the pencil, then the gap closing. */
@@ -130,6 +133,7 @@ function Paragraph({ note, phase, reduced, tray }: { note: BoardNote; phase?: Ph
     if (!active || !el) return
     const ctrl = new AbortController()
     const tools = fxNow(fx)
+    const end = beginSpan(SPAN[active.kind])
     const crumbs = tray.current
     if (active.kind === 'add') void writeLine(el, active, tools, ctrl.signal)
     else if (active.kind === 'edit') void rewriteLine(el, active, tools, crumbs, () => setStep({ phase: active, name: 'write' }), ctrl.signal)
@@ -137,6 +141,7 @@ function Paragraph({ note, phase, reduced, tray }: { note: BoardNote; phase?: Ph
     return () => {
       ctrl.abort()
       cleanUp(el, tools, crumbs)
+      end()
     }
   }, [active, fx, tray])
 

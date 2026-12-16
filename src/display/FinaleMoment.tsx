@@ -67,7 +67,7 @@ export function FinaleMoment({ kind, culprit, onSwap, onLit, onDone }: Props) {
       'wall',
       signal,
     )
-  }, onDone)
+  }, onDone, 'finale')
 
   // The longest word always fits the width; a long full name wraps and steps down to fit the height.
   const word = Math.max(...culprit.name.split(/\s+/).map((w) => w.length), 1)
