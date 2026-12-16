@@ -1,0 +1,25 @@
+body { height: auto; }
+main { max-width: 68rem; margin: 0 auto; padding: var(--s-6) var(--s-4) var(--s-8); display: grid; gap: var(--s-7); }
+.intro { display: grid; gap: var(--s-3); max-width: 42rem; }
+.bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); padding: var(--s-2) var(--s-4); background: var(--c-desk); border-bottom: 1px solid var(--c-line); }
+.bar__state { color: var(--c-text-muted); margin-left: auto; }
+.btn { background: transparent; border: 2px solid var(--c-line); cursor: pointer; font-weight: 700; }
+.btn:hover { border-color: var(--c-brass); }
+.check { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--tap); cursor: pointer; }
+input { accent-color: var(--c-brass); width: 1.25rem; height: 1.25rem; flex: none; }
+.seqs { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-4); }
+#groups { display: grid; gap: var(--s-7); }
+.group { display: grid; gap: var(--s-4); }
+.sounds { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); align-items: start; }
+.sound { margin: 0; min-width: 0; padding: var(--s-4); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.sound legend { padding: 0 var(--s-2); font-weight: 700; }
+.sound > p { color: var(--c-text-muted); margin-bottom: var(--s-2); }
+.opt { display: grid; grid-template-columns: auto 1fr; gap: var(--s-3); align-items: center; padding: var(--s-2) 0; border-top: 1px solid var(--c-rule); }
+.opt__play { min-width: 6.5rem; min-height: var(--tap); border: 2px solid var(--c-line); border-radius: var(--r-md); background: transparent; cursor: pointer; font-weight: 700; }
+.opt__play:hover { border-color: var(--c-brass); }
+.opt__play:disabled { opacity: 0.5; cursor: not-allowed; }
+.opt label { display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); cursor: pointer; }
+.opt small { display: block; font-size: 0.875rem; color: var(--c-text-muted); }
+.opt a { color: inherit; }
+.opt.is-failed small { color: var(--c-string); }
+textarea { width: 100%; margin-top: var(--s-3); padding: var(--s-3); background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-line); border-radius: var(--r-md); font: 400 0.875rem/1.5 var(--font-mono); }

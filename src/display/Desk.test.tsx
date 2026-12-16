@@ -222,12 +222,12 @@ describe('Desk', () => {
       rerender(<Desk {...props({ liveSignal: 1 })} />)
       rerender(<Desk {...props({ liveSignal: 1, columns: grown('Hola.') })} />)
       await act(() => vi.advanceTimersByTimeAsync(2700))
-      expect(played).toEqual(['pen', 'paper'])
+      expect(played).toEqual(['marker', 'paper'])
       played.length = 0
       const edited = grown('Hola.').map((c) => (c.id === 'c2' ? { ...c, notes: [{ id: 'n2', text: 'Adiós.' }] } : c))
       rerender(<Desk {...props({ liveSignal: 2, columns: edited })} />)
       await act(() => vi.advanceTimersByTimeAsync(2500))
-      expect(played).toEqual(['pen', 'pen'])
+      expect(played).toEqual(['marker', 'marker'])
       played.length = 0
       rerender(<Desk {...props({ liveSignal: 3, columns: columns() })} />)
       await act(() => vi.advanceTimersByTimeAsync(2500))

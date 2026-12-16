@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { seatStore } from '../seat/seatStore'
 import { arrival } from './arrival'
 import DisplayJoin from './DisplayJoin'
+import { sound } from './sound'
 
 function mount() {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
@@ -28,6 +29,13 @@ describe('DisplayJoin', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     window.history.replaceState(null, '', '/')
+  })
+
+  it('starts getting the sounds ready while the code is typed', () => {
+    const preload = vi.spyOn(sound, 'preload').mockImplementation(() => undefined)
+    mount()
+    expect(preload).toHaveBeenCalledTimes(1)
+    preload.mockRestore()
   })
 
   it('says one generic thing for every failed code and never echoes it', async () => {

@@ -1,17 +1,22 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cueFor, sound, useSound } from './sound'
+import { RECORDINGS, RETRY_MS } from './recordings'
+import { cueFor, sound, useSound, type Cue } from './sound'
 import { SoundControl } from './SoundControl'
 import { SoundGate } from './SoundGate'
 
 /** A recording stand-in for Web Audio: every node is a chainable stub and we count what starts. */
 let started: number
 let contexts: number
+/** What each recording was started with: [when, offset into the file], and when it stops. */
+let takes: { at: number; from: number; until: number; loop: boolean }[]
+/** Gains told to fade to nothing. */
+let faded: number
 function installAudio() {
-  const param = () => ({ value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() })
+  const param = () => ({ value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), setTargetAtTime: () => faded++ })
   const node = (extra: object = {}) => {
-    const n: Record<string, unknown> = { connect: vi.fn((to: unknown) => to ?? n), ...extra }
+    const n: Record<string, unknown> = { connect: vi.fn((to: unknown) => to ?? n), disconnect: vi.fn(), ...extra }
     return n
   }
   vi.stubGlobal(
@@ -28,15 +33,51 @@ function installAudio() {
       createOscillator() { return node({ frequency: param(), start: () => started++, stop: vi.fn() }) }
       createBiquadFilter() { return node({ frequency: param(), Q: param() }) }
       createBuffer(_c: number, length: number) { return { getChannelData: () => new Float32Array(length) } }
-      createBufferSource() { return node({ start: () => started++, stop: vi.fn() }) }
+      createDynamicsCompressor() { return node({ threshold: param(), ratio: param(), attack: param() }) }
+      createBufferSource() {
+        const src = node({
+          loop: false,
+          playbackRate: param(),
+          start(at: number, from?: number) {
+            started++
+            if (from !== undefined) takes.push({ at, from, until: 0, loop: src.loop as boolean })
+          },
+          stop(until: number) {
+            if ((src.buffer as { recorded?: boolean }).recorded) takes[takes.length - 1].until = until
+          },
+        })
+        return src
+      }
     },
   )
 }
 
+function installDecoder() {
+  vi.stubGlobal(
+    'OfflineAudioContext',
+    class {
+      decodeAudioData = (bytes: ArrayBuffer) => (bytes.byteLength ? Promise.resolve({ recorded: true }) : Promise.reject(new Error('unreadable')))
+    },
+  )
+}
+
+/** Serves the recordings: `bad` names the files that fail. */
+function serveRecordings(bad: (url: string) => boolean = () => false, bytes = 8) {
+  const get = vi.fn((url: string) => Promise.resolve(new Response(new ArrayBuffer(bytes), { status: bad(url) ? 500 : 200 })))
+  vi.stubGlobal('fetch', get)
+  return get
+}
+/** Lets the downloads and decoding finish. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
 beforeEach(() => {
   started = 0
   contexts = 0
+  takes = []
+  faded = 0
+  serveRecordings(() => true)
   installAudio()
+  installDecoder()
   sound.reset()
   localStorage.clear()
 })
@@ -47,40 +88,31 @@ afterEach(() => {
 
 describe('sound.play', () => {
   it('is silent until unlocked', () => {
-    sound.play('pin')
+    sound.play('lift')
     expect(started).toBe(0)
   })
 
-  it.each(['pin', 'paper', 'stamp', 'wrong', 'solved', 'message', 'pen', 'crumple', 'toss', 'tapeStretch', 'tapeRip', 'tapePeel', 'tapeSlap', 'tapeThud', 'lift', 'string', 'lampOut', 'spotlight', 'sting', 'key'] as const)('synthesizes %s once unlocked', (cue) => {
+  it.each(['wrong', 'solved', 'message', 'lift', 'string', 'lampOut', 'spotlight', 'sting', 'teletype'] as const)('synthesizes %s once unlocked', (cue) => {
     sound.unlock()
     sound.play(cue)
     expect(started).toBeGreaterThan(0)
     expect(contexts).toBe(1)
   })
 
-  it('stretches the pen scratch to the writing time', () => {
-    sound.unlock()
-    sound.play('pen', 0.3)
-    const short = started
-    started = 0
-    sound.play('pen', 2.5)
-    expect(started).toBeGreaterThan(short)
-  })
-
   it('does not play while muted', () => {
     sound.unlock()
     sound.set({ muted: true })
-    sound.play('pin')
+    sound.play('lift')
     expect(started).toBe(0)
     sound.set({ muted: false })
-    sound.play('pin')
+    sound.play('lift')
     expect(started).toBeGreaterThan(0)
   })
 
   it('does nothing, quietly, where Web Audio does not exist', () => {
     vi.stubGlobal('AudioContext', undefined)
     sound.unlock()
-    expect(() => sound.play('pin')).not.toThrow()
+    expect(() => sound.play('lift')).not.toThrow()
     expect(() => sound.startRing()()).not.toThrow()
   })
 
@@ -89,7 +121,7 @@ describe('sound.play', () => {
       throw new Error('no audio')
     })
     sound.unlock()
-    expect(() => sound.play('stamp')).not.toThrow()
+    expect(() => sound.play('wrong')).not.toThrow()
   })
 
   it('swallows a synth that fails midway', () => {
@@ -102,11 +134,164 @@ describe('sound.play', () => {
     })
     sound.reset()
     sound.unlock()
-    expect(() => sound.play('pin')).not.toThrow()
+    expect(() => sound.play('lift')).not.toThrow()
+  })
+})
+
+describe('the recordings', () => {
+  it('are downloaded in the background, the ones that carry news first, and each file once', async () => {
+    const get = serveRecordings()
+    sound.preload()
+    sound.preload()
+    expect(get.mock.calls.map(([url]) => url)).toEqual(['wrong', 'solved', 'sting', 'message'].map((cue) => RECORDINGS[cue as Cue]?.url))
+    await settle()
+    const urls = get.mock.calls.map(([url]) => url)
+    expect(new Set(urls).size).toBe(urls.length)
+    expect(new Set(urls)).toEqual(new Set(Object.values(RECORDINGS).map((r) => r.url)))
+  })
+
+  it('are not downloaded where there is nothing to play them with', () => {
+    const get = serveRecordings()
+    vi.unstubAllGlobals()
+    vi.stubGlobal('fetch', get)
+    sound.preload()
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it.each(Object.keys(RECORDINGS) as Cue[])('play %s from the file, inside its usable part', async (cue) => {
+    serveRecordings()
+    sound.preload()
+    await settle()
+    sound.unlock()
+    await settle()
+    sound.play(cue)
+    const r = RECORDINGS[cue]
+    expect(takes.length).toBeGreaterThan(0)
+    for (const take of takes) {
+      expect(take.from).toBeGreaterThanOrEqual(r?.start ?? 0)
+      expect(take.from).toBeLessThanOrEqual((r?.start ?? 0) + (r?.length ?? 0))
+    }
+  })
+
+  it('are ready before sound is turned on, with no live context made for it', async () => {
+    serveRecordings()
+    sound.preload()
+    await settle()
+    expect(contexts).toBe(0)
+    sound.unlock()
+    sound.play('stamp')
+    expect(takes).toHaveLength(1)
+  })
+
+  it('that arrive after sound was turned on play too', async () => {
+    serveRecordings()
+    sound.unlock()
+    sound.preload()
+    await settle()
+    sound.play('stamp')
+    expect(takes).toHaveLength(1)
+  })
+
+  it('are not asked for twice while a slow download is on its way', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    const get = vi.fn(() => new Promise<Response>(() => undefined))
+    vi.stubGlobal('fetch', get)
+    sound.unlock()
+    sound.preload()
+    const first = get.mock.calls.length
+    now.mockReturnValue(1_000_000 + RETRY_MS * 2)
+    sound.preload()
+    sound.play('wrong')
+    expect(get).toHaveBeenCalledTimes(first)
+    now.mockRestore()
+  })
+
+  it('last as long as the writing, however long it is', async () => {
+    serveRecordings()
+    sound.unlock()
+    sound.preload()
+    await settle()
+    sound.play('marker', 9)
+    expect(takes).toHaveLength(1)
+    expect(takes[0].loop).toBe(true)
+    expect(takes[0].until).toBeCloseTo(9.03, 2)
+    takes = []
+    sound.play('pencil', 4)
+    expect(takes.length).toBeGreaterThan(3)
+    expect(takes.at(-1)?.until).toBeLessThanOrEqual(4.04)
+    takes = []
+    sound.play('pencil')
+    expect(takes.length).toBeGreaterThan(0)
+  })
+
+  it('that are missing leave a verdict to its synthesized stand-in, and a pen silent', async () => {
+    sound.unlock()
+    sound.preload()
+    await settle()
+    sound.play('marker', 1)
+    expect(started).toBe(0)
+    sound.play('wrong')
+    expect(started).toBeGreaterThan(0)
+    expect(takes).toHaveLength(0)
+  })
+
+  it.each([
+    ['cannot be read', () => serveRecordings(undefined, 0)],
+    ['never arrive', () => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline'))))],
+  ])('that %s fall back the same way', async (_name, serve) => {
+    serve()
+    sound.unlock()
+    sound.preload()
+    await settle()
+    sound.play('message')
+    expect(started).toBeGreaterThan(0)
+    expect(takes).toHaveLength(0)
+  })
+
+  it('that failed are asked for again by a later cue, not by every cue', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    sound.unlock()
+    sound.preload()
+    await settle()
+    const get = serveRecordings()
+    sound.play('key')
+    expect(get).not.toHaveBeenCalled()
+    now.mockReturnValue(1_000_000 + RETRY_MS)
+    sound.play('key')
+    sound.play('key')
+    expect(get).toHaveBeenCalledTimes(1)
+    await settle()
+    sound.play('key')
+    expect(takes).toHaveLength(1)
+    now.mockRestore()
+  })
+})
+
+describe('muting', () => {
+  it('cuts what is already sounding, and the next cue is heard again', () => {
+    vi.useFakeTimers()
+    sound.unlock()
+    sound.play('solved')
+    expect(faded).toBe(0)
+    sound.set({ muted: true })
+    expect(faded).toBe(1)
+    vi.runAllTimers()
+    sound.set({ muted: false })
+    started = 0
+    sound.play('solved')
+    expect(started).toBeGreaterThan(0)
   })
 })
 
 describe('sound.startRing', () => {
+  it('cuts the burst that is sounding when the call is answered', () => {
+    sound.unlock()
+    const stop = sound.startRing()
+    expect(faded).toBe(0)
+    stop()
+    expect(faded).toBe(1)
+  })
+
   it('rings now and every cycle until stopped', () => {
     vi.useFakeTimers()
     sound.unlock()

@@ -24,11 +24,11 @@ describe('cues', () => {
   it('times the post-it sounds to its choreography', () => {
     const add = phase({ ms: FIXED_MS.postit.add + 800 })
     expect(cues(add, false)).toEqual([
-      { at: 660, cue: 'pen', seconds: 0.8 },
+      { at: 660, cue: 'marker', seconds: 0.8 },
       { at: 660 + 320 + 600 + 800, cue: 'paper' },
     ])
     const edit = cues(phase({ kind: 'edit', ms: FIXED_MS.postit.edit + 600 + 800, eraseMs: 600 }), false)
-    expect(edit.map((c) => c.cue)).toEqual(['pen', 'pen'])
+    expect(edit.map((c) => c.cue)).toEqual(['marker', 'marker'])
     expect(edit[0].seconds).toBe(0.6)
     const thrown = cues(phase({ kind: 'remove', ms: PAPER_MS, typeMs: 0 }), false)
     expect(thrown.map((c) => c.cue)).toEqual(['paper', 'crumple', 'toss'])
@@ -36,10 +36,10 @@ describe('cues', () => {
   })
 
   it('times the notebook sounds: pencil, eraser, and both for an edit; a backlog halves the fixed part', () => {
-    expect(cues(phase({ ms: FIXED_MS.book.add + 800 }), true)).toEqual([{ at: 350, cue: 'pen', seconds: 0.8 }])
+    expect(cues(phase({ ms: FIXED_MS.book.add + 800 }), true)).toEqual([{ at: 350, cue: 'pencil', seconds: 0.8 }])
     expect(cues(phase({ kind: 'remove', ms: FIXED_MS.book.remove + 900, typeMs: 0, eraseMs: 900 }), true)).toEqual([{ at: 350, cue: 'rub', seconds: 0.9 }])
     const edit = cues(phase({ kind: 'edit', ms: (FIXED_MS.book.edit + 900 + 800) / 2, typeMs: 400, eraseMs: 450 }), true)
-    expect(edit.map((c) => c.cue)).toEqual(['rub', 'pen'])
+    expect(edit.map((c) => c.cue)).toEqual(['rub', 'pencil'])
     expect(edit[0].at).toBe(175)
   })
 })

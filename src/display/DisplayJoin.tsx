@@ -9,6 +9,7 @@ import { seatStore } from '../seat/seatStore'
 import '../styles/display.css'
 import { arrival } from './arrival'
 import { useRemote } from './remote'
+import { sound } from './sound'
 import { useWallRoot } from './useWallRoot'
 
 const CODE_LENGTH = 8
@@ -33,6 +34,9 @@ export default function DisplayJoin() {
   const autoSubmitted = useRef(false)
   // The investigation the accepted code opened: the ticket is stamped, then the wall opens on it.
   const [granted, setGranted] = useState<string | null>(null)
+
+  // The code takes a while to type with a remote: the sounds arrive meanwhile instead of competing with the wall's photos.
+  useEffect(() => sound.preload(), [])
 
   const join = useMutation({
     mutationFn: (value: string) => api.registerDisplay(value),
