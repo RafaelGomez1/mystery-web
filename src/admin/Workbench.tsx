@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
-import { ChevronLeft, Copy, Trash2 } from 'lucide-react'
+import { ChevronLeft, Copy, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { adminApi, apiErrorMessage, type AdminClient } from './api'
-import { sampleCase, validateCase, type CaseBody } from './caseModel'
+import { lacksWalkthrough, sampleCase, validateCase, type CaseBody } from './caseModel'
 import type { CaseRecord } from './cases'
 import { CaseForm } from './CaseForm'
 import { DocumentsPanel } from './DocumentsPanel'
@@ -64,6 +64,7 @@ export function Workbench({ record, draftBody, onDraftBody, client, hasToken, ho
   const isNew = record === null
   const body = isNew ? draftBody : record.body
   const problems = isNew ? validateCase(draftBody) : []
+  const untold = isNew ? draftBody.stages.filter(lacksWalkthrough).map((stage) => stage.number) : []
   const canAct = hasToken && client !== null
 
   const done = () => setAsking(null)
@@ -186,7 +187,19 @@ export function Workbench({ record, draftBody, onDraftBody, client, hasToken, ho
 
       {isNew ? (
         <div className="adm-formbar">
-          <span className="adm-hint">{hasToken ? 'The draft is remembered in this browser once created.' : 'Creating needs an access token.'}</span>
+          <div className="adm-formbar__say">
+            <div className="adm-flag" role="status" aria-label="Missing walkthroughs">
+              {untold.length > 0 ? (
+                <>
+                  <TriangleAlert className="adm-icon" aria-hidden="true" />
+                  <span>
+                    No walkthrough: {untold.length === 1 ? 'stage' : 'stages'} {untold.join(', ')}
+                  </span>
+                </>
+              ) : null}
+            </div>
+            <span className="adm-hint">{hasToken ? 'The draft is remembered in this browser once created.' : 'Creating needs an access token.'}</span>
+          </div>
           <span className="adm-spacer" />
           <button type="button" className="adm-btn" onClick={() => onDraftBody(sampleCase())}>
             Reset

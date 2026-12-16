@@ -1,5 +1,5 @@
-import { ChevronRight, Plus, Trash2 } from 'lucide-react'
-import { blankStage, newId, renumber, type CaseBody, type Stage } from './caseModel'
+import { ChevronRight, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { blankStage, lacksWalkthrough, newId, renumber, type CaseBody, type Stage } from './caseModel'
 import { PhoneEventsEditor } from './PhoneEventsEditor'
 import { Field } from './ui'
 
@@ -88,6 +88,12 @@ export function CaseForm({ body, onChange }: Props) {
               <ChevronRight className="adm-icon adm-chev" aria-hidden="true" />
               <span className="adm-stage__n">{stage.number}</span>
               <b>{stage.title || 'Untitled stage'}</b>
+              {lacksWalkthrough(stage) ? (
+                <span className="adm-chip adm-chip--flag">
+                  <TriangleAlert className="adm-icon adm-icon--sm" aria-hidden="true" />
+                  No walkthrough
+                </span>
+              ) : null}
               <span className={`adm-chip${stage.challenge.type === 'culpritSelection' ? ' adm-chip--live' : ''}`}>{stage.challenge.type === 'question' ? 'Question' : 'Culprit selection'}</span>
             </summary>
             <div className="adm-stage__body">
@@ -116,9 +122,9 @@ export function CaseForm({ body, onChange }: Props) {
                     <Field label={`Stage ${stage.number} solution`} wide>
                       {(id) => <input id={id} className="adm-input" value={stage.challenge.type === 'question' ? stage.challenge.solution : ''} onChange={(e) => stage.challenge.type === 'question' && setStage(index, { ...stage, challenge: { ...stage.challenge, solution: e.target.value } })} />}
                     </Field>
-                    <Field label={`Stage ${stage.number} walkthrough (optional)`} wide>
+                    <Field label={`Stage ${stage.number} walkthrough (optional)`} hint={lacksWalkthrough(stage) ? 'Without it, the Display shows only the answer.' : undefined} wide>
                       {/* Absent when empty: the API refuses a blank one. */}
-                      {(id) => <textarea id={id} className="adm-input" rows={3} placeholder="How the solution is reached, one paragraph per line. Up to about 400 characters fits the shared screen." value={stage.challenge.type === 'question' ? (stage.challenge.walkthrough ?? '') : ''} onChange={(e) => stage.challenge.type === 'question' && setStage(index, { ...stage, challenge: { ...stage.challenge, walkthrough: e.target.value || undefined } })} />}
+                      {(id) => <textarea id={id} aria-describedby={lacksWalkthrough(stage) ? `${id}-hint` : undefined} className="adm-input" rows={3} placeholder="How the solution is reached, one paragraph per line. Up to about 400 characters fits the shared screen." value={stage.challenge.type === 'question' ? (stage.challenge.walkthrough ?? '') : ''} onChange={(e) => stage.challenge.type === 'question' && setStage(index, { ...stage, challenge: { ...stage.challenge, walkthrough: e.target.value || undefined } })} />}
                     </Field>
                   </>
                 ) : (

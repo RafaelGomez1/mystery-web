@@ -218,3 +218,17 @@ body[data-mode="notoken"] .shell > * { }
   .mock-states { position: static; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; } }
+
+/* Missing walkthrough: a flag, not an error. Never red, never blocks Create. */
+[hidden] { display: none !important; }
+.chip--nowalk { color: var(--c-text); border: 1px dashed var(--c-line); background: none; }
+.chip--nowalk .icon { width: .9rem; height: .9rem; }
+.formbar__say { display: grid; gap: 2px; }
+.nowalk { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); color: var(--c-text); }
+.nowalk:empty { display: none; }
+@media (max-width: 699px) {
+  .stage > summary { flex-wrap: wrap; padding-block: var(--s-2); row-gap: var(--s-1); }
+  .stage > summary b { flex-basis: calc(100% - 5.5rem); }
+  .formbar__say { flex-basis: 100%; }
+  .formbar .spacer { display: none; }
+}

@@ -69,10 +69,7 @@ describe('config', () => {
   })
 
   it('ignores preview mock in production mode', async () => {
-    vi.stubEnv('MODE', 'production')
-    vi.stubEnv('VITE_PREVIEW_MOCK', 'true')
-    vi.resetModules()
-    const { config, authConfigured } = await import('./config')
+    const { config, authConfigured } = await load({ MODE: 'production', VITE_PREVIEW_MOCK: 'true' })
     expect(config.previewMock).toBe(false)
     expect(authConfigured).toBe(false)
   })

@@ -62,7 +62,7 @@ export function sampleCase(): CaseBody {
     id: newId(),
     number: 1,
     title: 'The arrival',
-    challenge: { type: 'question', text: 'Who rang the bell at midnight?', solution: 'The butler' },
+    challenge: { type: 'question', text: 'Who rang the bell at midnight?', solution: 'The butler', walkthrough: 'The bell wire was cut from inside the pantry.\nOnly the butler had the pantry key.' },
     hints: [hint(1, 'Look at the guest list'), hint(2, 'Count the umbrellas by the door')],
     evidences: [
       { id: newId(), name: 'Guest list' },
@@ -132,6 +132,9 @@ export function parseCaseBody(text: string): { ok: true; body: CaseBody } | { ok
   if (!isRecord(value.price) || !isRecord(value.players)) return { ok: false, error: '"price" and "players" must be objects' }
   return { ok: true, body: value as unknown as CaseBody }
 }
+
+/** A question may go without a walkthrough, but then the Display shows only its answer: worth a flag, not a problem. */
+export const lacksWalkthrough = ({ challenge }: Stage): boolean => challenge.type === 'question' && !challenge.walkthrough?.trim()
 
 /** The business rules the API enforces, so most failures show before the request. */
 export function validateCase(body: CaseBody): string[] {

@@ -171,6 +171,32 @@ describe('AdminCatalogue', () => {
     expect(screen.getByText('The title is empty.')).toBeInTheDocument()
   })
 
+  it('flags the questions without a walkthrough, and still creates the case', async () => {
+    backend()
+    const user = mount()
+    await withToken(user)
+    const flag = screen.getByRole('status', { name: 'Missing walkthroughs' })
+    expect(flag).toBeEmptyDOMElement()
+    expect(screen.queryByText('No walkthrough')).not.toBeInTheDocument()
+
+    const how = screen.getByLabelText('Stage 1 walkthrough (optional)')
+    await user.clear(how)
+    expect(flag).toHaveTextContent('No walkthrough: stage 1')
+    expect(screen.getByText('No walkthrough')).toBeInTheDocument()
+    expect(how).toHaveAccessibleDescription('Without it, the Display shows only the answer.')
+    await user.click(screen.getByRole('button', { name: 'Add stage' }))
+    expect(flag).toHaveTextContent(/No walkthrough: stages 1, \d/)
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(flag).toBeEmptyDOMElement()
+    await user.clear(screen.getByLabelText('Stage 1 walkthrough (optional)'))
+    await user.click(screen.getByRole('button', { name: 'Create draft' }))
+    expect(await screen.findByText('Draft created.')).toBeInTheDocument()
+    // A saved case keeps the chip on its stage.
+    expect(screen.getByText('No walkthrough')).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Missing walkthroughs' })).not.toBeInTheDocument()
+  })
+
   it('edits through the form: price, stages, hints, evidence, characters and phone events', async () => {
     backend()
     const user = mount()

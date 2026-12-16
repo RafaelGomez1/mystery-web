@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blankStage, describeEvent, documentTargets, parseCaseBody, renumber, sampleCase, validateCase, type CaseBody } from './caseModel'
+import { blankStage, describeEvent, documentTargets, lacksWalkthrough, parseCaseBody, renumber, sampleCase, validateCase, type CaseBody } from './caseModel'
 
 const clone = (body: CaseBody): CaseBody => JSON.parse(JSON.stringify(body)) as CaseBody
 
@@ -7,6 +7,7 @@ describe('sampleCase', () => {
   it('is valid and makes unique ids', () => {
     const body = sampleCase()
     expect(validateCase(body)).toEqual([])
+    expect(body.stages.some(lacksWalkthrough)).toBe(false)
     expect(sampleCase().characters[0].id).not.toBe(body.characters[0].id)
   })
 })
@@ -104,6 +105,17 @@ describe('validateCase', () => {
         'Phone event 2: the unknown sender needs a label.',
       ]),
     )
+  })
+})
+
+describe('lacksWalkthrough', () => {
+  it('flags a question without one, and leaves the culprit selection to validateCase', () => {
+    const [question, accusation] = sampleCase().stages
+    const withText = (walkthrough?: string) => ({ ...question, challenge: { type: 'question' as const, text: '?', solution: '!', walkthrough } })
+    expect(lacksWalkthrough(withText())).toBe(true)
+    expect(lacksWalkthrough(withText('  '))).toBe(true)
+    expect(lacksWalkthrough(withText('Step one'))).toBe(false)
+    expect(lacksWalkthrough({ ...accusation, challenge: { type: 'culpritSelection', culprit: 'c', walkthrough: '' } })).toBe(false)
   })
 })
 

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
-/** A label above one control, the hint or error line under it. */
+/** A label above one control, the hint or error line under it (id `<control id>-hint`, for `aria-describedby`). */
 export function Field({ label, hint, error, wide, children }: { label: string; hint?: string; error?: boolean; wide?: boolean; children: (id: string) => ReactNode }) {
   const id = useId()
   return (
@@ -9,7 +9,7 @@ export function Field({ label, hint, error, wide, children }: { label: string; h
         {label}
       </label>
       {children(id)}
-      {hint ? <span className="adm-hint">{hint}</span> : null}
+      {hint ? <span className="adm-hint" id={`${id}-hint`}>{hint}</span> : null}
     </div>
   )
 }
