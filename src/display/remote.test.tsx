@@ -135,6 +135,60 @@ describe('useRemote', () => {
     expect(screen.getByText('3')).toHaveFocus()
   })
 
+  const raised = (
+    <Wired>
+      <button role="tab" aria-selected="true">
+        tab
+      </button>
+      <button>carta</button>
+      <aside className="display__dock">
+        <section className="phone is-raised">
+          <div className="phone-stage">
+            <button>cerrar</button>
+            <div className="ph-frame">
+              <button>llamadas</button>
+              <button>mensajes</button>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </Wired>
+  )
+  const onWall = { tab: box(0, 0), carta: box(300, 500), llamadas: box(600, 500), mensajes: box(720, 500), cerrar: box(860, 100) }
+
+  it('keeps the arrows inside the raised phone, its X included', () => {
+    place(onWall)
+    render(raised)
+    const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key })
+    screen.getByText('llamadas').focus()
+    press('ArrowLeft')
+    expect(screen.getByText('llamadas')).toHaveFocus()
+    press('ArrowDown')
+    expect(screen.getByText('llamadas')).toHaveFocus()
+    press('ArrowRight')
+    expect(screen.getByText('mensajes')).toHaveFocus()
+    press('ArrowRight')
+    expect(screen.getByText('cerrar')).toHaveFocus()
+    press('ArrowUp')
+    expect(screen.getByText('cerrar')).toHaveFocus()
+  })
+
+  it('walks into a phone that rose by itself', () => {
+    place(onWall)
+    render(raised)
+    screen.getByText('carta').focus()
+    fireEvent.keyDown(screen.getByText('carta'), { key: 'ArrowRight' })
+    expect(screen.getByText('llamadas')).toHaveFocus()
+  })
+
+  it('finds lost focus again inside the raised phone, however close the wall is', async () => {
+    place({ ...onWall, carta: box(850, 100) })
+    render(raised)
+    screen.getByText('cerrar').focus()
+    screen.getByText('cerrar').remove()
+    await vi.waitFor(() => expect(screen.getByText('mensajes')).toHaveFocus())
+  })
+
   it('stays inside an open dialog', () => {
     place({})
     render(<Wall dialog />)

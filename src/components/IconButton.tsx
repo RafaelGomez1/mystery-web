@@ -6,8 +6,8 @@ type Props = {
   icon: ComponentType<{ size?: number }>
   /** Accessible name. Say the action and, when it is not obvious, the object. */
   label: string
-  /** Short visible tooltip when the accessible name is long (for example it quotes a whole note). */
-  tip?: string
+  /** Short visible tooltip when the accessible name is long (for example it quotes a whole note). `false` shows none. */
+  tip?: string | false
   /** Why the button is disabled; shown in the tooltip and announced as its description. */
   reason?: string
   variant?: Variant
@@ -68,6 +68,7 @@ export function IconButton({
   const tipText = (disabled && reason) || tip || label
   // Described only when the tip adds something the name does not already say.
   const describe = tipText !== label
+  const hasTip = !text && tip !== false
 
   return (
     <span
@@ -76,7 +77,7 @@ export function IconButton({
       onPointerDown={(e) => {
         touching.current = e.pointerType === 'touch'
         longPressed.current = false
-        if (!touching.current || text) return
+        if (!touching.current || !hasTip) return
         timers.current.press = window.setTimeout(() => {
           longPressed.current = true
           setTouchTip(true)
@@ -94,7 +95,7 @@ export function IconButton({
         type={type}
         className={`icon-btn icon-btn--${variant}${text ? ' icon-btn--text' : ''}${className ? ` ${className}` : ''}`}
         aria-label={text ? undefined : label}
-        aria-describedby={text || !describe ? undefined : tipId}
+        aria-describedby={!hasTip || !describe ? undefined : tipId}
         aria-pressed={pressed}
         disabled={disabled}
         onClick={(e) => {
@@ -109,7 +110,7 @@ export function IconButton({
         <Icon size={size} />
         {text && <span className="icon-btn__text">{text}</span>}
       </button>
-      {!text && (
+      {hasTip && (
         <span
           id={tipId}
           role="tooltip"

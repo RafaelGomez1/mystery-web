@@ -293,6 +293,8 @@ Today it is a manual. Proposed: an operations briefing, one line per job.
 | display.band.detectives_* | {{count}} detective(s) dentro | **{{count}} de servicio** |
 | display.band.detectivesLabel | Detectives en la investigación, contando al líder | **Detectives de servicio, contando al inspector** |
 | display.board.region | Tablero de la investigación | **Corcho de la investigación** |
+| display.board.noNotes | Sin notas | **Ni una nota** |
+| display.board.noNotesText | (nuevo) | **Lo que el inspector apunte sobre {{name}} se colgará aquí.** |
 | display.board.back | Volver al tablero | **Volver al corcho** |
 | display.board.emptyText | Los sospechosos aparecerán aquí en cuanto empiece la investigación. | **Aquí se ficharán los sospechosos.** |
 | display.board.generalEmpty | Todavía no hay notas generales. | **Sin novedad.** |

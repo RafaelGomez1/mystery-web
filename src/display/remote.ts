@@ -11,6 +11,8 @@ type Box = { left: number; top: number; right: number; bottom: number }
 
 const DIRECTIONS = new Set<string>(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
 const SCOPES = 'dialog[open], [aria-modal="true"], [data-remote-scope]'
+/** The phone while it is up: on the wall, or open over a narrow screen. Its X and Back are the ways out, not its edges. */
+const PHONE_UP = '.phone.is-raised .phone-stage, .phone--compact .phone-stage'
 const CONTROLS = 'button, a[href], input, select, textarea, [tabindex]'
 /** Sideways drift costs more than distance ahead: an arrow should feel straight. */
 const DRIFT = 3
@@ -96,8 +98,9 @@ function recoverFocus(lost: HTMLElement, from: DOMRect, inPhone: boolean) {
     const to = el.getBoundingClientRect()
     return Math.hypot(to.left + to.right - from.left - from.right, to.top + to.bottom - from.top - from.bottom)
   }
+  const phone = inPhone ? document.querySelector(PHONE_UP) : null
   remoteControls()
-    .filter((el) => el !== lost && (inPhone || !el.closest('.phone')))
+    .filter((el) => el !== lost && (phone ? phone.contains(el) : inPhone || !el.closest('.phone')))
     .sort((a, b) => away(a) - away(b))[0]
     ?.focus()
 }
@@ -115,8 +118,9 @@ function move(event: KeyboardEvent) {
     return
   }
   if (canScroll(active, direction)) return
+  const phone = active.closest(PHONE_UP)
   const others = controls
-    .filter((el) => el !== active)
+    .filter((el) => el !== active && (!phone || phone.contains(el)))
     .map((el) => ({ el, box: el.getBoundingClientRect() }))
     .filter(({ el, box }) => !covered(el, box))
   let next: HTMLElement | undefined = others[nearest(active.getBoundingClientRect(), others.map((o) => o.box), direction)]?.el

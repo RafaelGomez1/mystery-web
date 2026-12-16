@@ -37,37 +37,69 @@ describe('FinaleMoment', () => {
     vi.restoreAllMocks()
   })
 
-  it.each([
-    ['solved', 'Caso resuelto. Fue Aurelio.', ['lift', 'string', 'stamp', 'solved', 'tapePeel']],
-    ['exhausted', 'Caso sin resolver. Fue Aurelio.', ['lampOut', 'spotlight', 'sting', 'stamp', 'lift']],
-  ] as const)('%s: lifts the print off the grid, stamps it and flies it onto the end board', async (kind, announce, cues) => {
+  it('solved: cuts to black, builds the end board behind it, then names the culprit to the same sounds', async () => {
+    const play = vi.spyOn(sound, 'play')
+    const onSwap = vi.fn()
+    const onDone = vi.fn()
+    render(<FinaleMoment kind="solved" culprit={culprit} onSwap={onSwap} onDone={onDone} />)
+    const step = () => document.querySelector<HTMLElement>('.finale-title')?.dataset.step
+    expect(screen.getByRole('status')).toHaveTextContent('Caso resuelto. Fue Aurelio.')
+    expect(step()).toBe('dark')
+    expect(onSwap).not.toHaveBeenCalled()
+    await act(() => vi.advanceTimersByTimeAsync(200))
+    expect(onSwap).toHaveBeenCalledOnce()
+    await act(() => vi.advanceTimersByTimeAsync(900))
+    expect(step()).toBe('it')
+    await act(() => vi.advanceTimersByTimeAsync(500))
+    expect(step()).toBe('name')
+    expect(onDone).not.toHaveBeenCalled()
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(onSwap).toHaveBeenCalledOnce()
+    expect(onDone).toHaveBeenCalledOnce()
+    expect(play.mock.calls.map((c) => c[0])).toEqual(['lift', ...Array<string>(6).fill('string'), 'stamp', 'solved', 'tapePeel', 'lift'])
+  })
+
+  it('solved: stops without touching the wall when it is taken away', async () => {
+    const onSwap = vi.fn()
+    const onDone = vi.fn()
+    const { unmount } = render(<FinaleMoment kind="solved" culprit={culprit} onSwap={onSwap} onDone={onDone} />)
+    unmount()
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(onSwap).not.toHaveBeenCalled()
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('unsolved: lifts the print off the grid, stamps it and flies it onto the end board', async () => {
     wall()
     const play = vi.spyOn(sound, 'play')
     const onSwap = vi.fn()
     const onDone = vi.fn()
-    render(<FinaleMoment kind={kind} culprit={culprit} onSwap={onSwap} onDone={onDone} />)
-    expect(screen.getByRole('status')).toHaveTextContent(announce)
+    render(<FinaleMoment kind="exhausted" culprit={culprit} onSwap={onSwap} onDone={onDone} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Caso sin resolver. Fue Aurelio.')
     expect(document.querySelector<HTMLElement>('[data-character-id="c3"]')?.style.visibility).toBe('hidden')
     await act(() => vi.advanceTimersByTimeAsync(3000))
     expect(onSwap).not.toHaveBeenCalled()
     await act(() => vi.advanceTimersByTimeAsync(10_000))
     expect(onSwap).toHaveBeenCalledOnce()
     expect(onDone).toHaveBeenCalledOnce()
-    for (const cue of cues) expect(play.mock.calls.map((c) => c[0])).toContain(cue)
+    for (const cue of ['lampOut', 'spotlight', 'sting', 'stamp', 'lift']) expect(play.mock.calls.map((c) => c[0])).toContain(cue)
   })
 
-  it('under reduced motion only sounds and goes straight to the end board', async () => {
+  it.each([
+    ['solved', 'solved'],
+    ['exhausted', 'sting'],
+  ] as const)('%s, under reduced motion: only sounds and goes straight to the end board', async (kind, cue) => {
     restore()
     restore = motion(true)
     wall()
     const play = vi.spyOn(sound, 'play')
     const onSwap = vi.fn()
     const onDone = vi.fn()
-    render(<FinaleMoment kind="exhausted" culprit={culprit} onSwap={onSwap} onDone={onDone} />)
+    render(<FinaleMoment kind={kind} culprit={culprit} onSwap={onSwap} onDone={onDone} />)
     await act(() => vi.advanceTimersByTimeAsync(50))
     expect(onSwap).toHaveBeenCalledOnce()
     expect(onDone).toHaveBeenCalledOnce()
-    expect(play).toHaveBeenCalledWith('sting')
+    expect(play).toHaveBeenCalledWith(cue)
   })
 })
 
@@ -96,6 +128,18 @@ describe('FinaleBoard', () => {
     expect([...document.querySelectorAll('.report__body p')].map((p) => p.textContent)).toEqual(['Uno dos tres.', 'Cuatro.'])
     expect(document.querySelector('.is-typing')).not.toBeInTheDocument()
     expect(document.querySelector('.sr-only')).not.toBeInTheDocument()
+  })
+
+  it('stamps the print only when a solved end was seen live, once it is on the board', () => {
+    const stamping = () => document.querySelector('.fboard')?.classList.contains('is-stamping')
+    const { rerender } = render(<FinaleBoard {...props} arriving live />)
+    expect(stamping()).toBe(false)
+    rerender(<FinaleBoard {...props} live />)
+    expect(stamping()).toBe(true)
+    rerender(<FinaleBoard {...props} live={false} />)
+    expect(stamping()).toBe(false)
+    rerender(<FinaleBoard {...props} kind="exhausted" live />)
+    expect(stamping()).toBe(false)
   })
 
   it('stands the print alone when there is no story to tell, and says how many tries it took', () => {

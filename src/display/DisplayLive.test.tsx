@@ -1,5 +1,6 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { seatStore } from '../seat/seatStore'
@@ -118,6 +119,26 @@ describe('DisplayLive', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
     })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('a number key takes focus to its tab from anywhere, but not from under an open character', async () => {
+    routes()
+    mount()
+    await screen.findByRole('dialog', { name: '¿Con sonido?' })
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' })))
+    const card = await screen.findByRole('button', { name: 'Ver las notas de Ana' })
+    card.focus()
+    await userEvent.keyboard('2')
+    const proofs = screen.getByRole('tab', { name: /Pruebas/ })
+    expect(proofs).toHaveAttribute('aria-selected', 'true')
+    expect(proofs).toHaveFocus()
+    await userEvent.keyboard('1')
+    expect(screen.getByRole('tab', { name: /Corcho/ })).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver las notas de Ana' }))
+    await userEvent.keyboard('1')
+    expect(screen.getByRole('button', { name: 'Volver al corcho' })).toHaveFocus()
+    await userEvent.keyboard('2')
+    expect(screen.getByRole('tab', { name: /Pruebas/ })).toHaveFocus()
   })
 
   it('plays the teletype arrival straight after a join, once the sound question is answered', async () => {

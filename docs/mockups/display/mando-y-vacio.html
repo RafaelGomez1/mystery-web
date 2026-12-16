@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es" class="is-wall">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla · Mando, pestañas y ficha sin notas (mockup)</title>
+<!-- The app's own styles, so only the proposal below differs from today's wall. -->
+<link rel="stylesheet" href="../../../node_modules/@fontsource/caveat/600.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/atkinson-hyperlegible/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/atkinson-hyperlegible/700.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/league-gothic/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/700.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/base.css">
+<link rel="stylesheet" href="../../../src/styles/components.css">
+<link rel="stylesheet" href="../../../src/styles/polaroid.css">
+<link rel="stylesheet" href="../../../src/styles/display.css">
+<link rel="stylesheet" href="../../../src/styles/phone.css">
+<style>
+/* ===== PROPOSAL 1: the view you are in is the only tab with a filled number (focus is the ring, as today) ===== */
+.vnav__tab[aria-selected='false'] .vnav__key { background: transparent; color: var(--c-text-muted); box-shadow: inset 0 0 0 2px var(--c-line); }
+
+/* ===== PROPOSAL 2: a character without notes. Its backdrop turns solid: the dimmed board showed through the words ===== */
+.dk-focus { background: var(--c-desk); border: 1px solid var(--c-board-edge); }
+.dk-none { display: grid; gap: var(--s-5); align-content: center; min-height: min(18rem, calc((100dvh - 16rem) * 0.99)); padding: var(--s-2) var(--s-3); }
+.dk-none__title { margin: 0; font: 400 3rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; color: var(--c-text); text-wrap: balance; }
+.dk-none__text { margin: var(--s-2) 0 0; max-width: 34ch; font-size: var(--fs-lg); line-height: 1.4; color: var(--c-text-muted); text-wrap: pretty; }
+/* A: the places where post-its would hang, at a post-it's size and tilt */
+.dk-none__slots { display: flex; gap: var(--s-5); margin: 0; padding: 0; list-style: none; }
+.dk-none__slots li { width: 9rem; aspect-ratio: 5 / 4; border: 2px dashed var(--c-line); border-radius: 1px; rotate: var(--r); }
+.dk-none__slots li:nth-child(2) { opacity: 0.6; }
+.dk-none__slots li:nth-child(3) { opacity: 0.3; }
+/* B: words only */
+[data-empty='b'] .dk-none__slots { display: none; }
+[data-empty='b'] .dk-none__title { font-size: min(6rem, 9vw); line-height: 0.95; max-width: 12ch; }
+
+/* ===== PROPOSAL 3: under 900px the notes go below the photo (today they are squeezed to one letter) ===== */
+@media (max-width: 899px) {
+  .dk-focus { padding: var(--s-4); }
+  .dk-focus__card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'photo' 'notes' 'back'; gap: var(--s-4); }
+  .polaroid.dk-polaroid--static { width: 8.5rem; }
+  .dk-none { min-height: 0; align-content: start; gap: var(--s-4); padding: var(--s-2) 0; }
+  .dk-none__title { font-size: 2rem; }
+  .dk-none__text { font-size: var(--fs-md); margin-top: var(--s-1); }
+  .dk-none__slots { gap: var(--s-3); }
+  .dk-none__slots li { width: 5rem; }
+  [data-empty='b'] .dk-none__title { font-size: 3.25rem; }
+}
+
+/* ---------- mockup only ---------- */
+.mk { position: fixed; z-index: 500; left: 50%; bottom: 8px; translate: -50% 0; display: flex; gap: 4px; padding: 4px; background: #000; border: 1px solid #6b6b6b; border-radius: 4px; max-width: calc(100vw - 16px); overflow-x: auto; }
+.mk button { flex: none; min-height: 32px; padding: 0 10px; border: 0; border-radius: 2px; background: transparent; color: #d4d4d4; font: 400 13px/1 "Atkinson Hyperlegible", sans-serif; cursor: pointer; }
+.mk button[aria-pressed='true'] { background: #d4d4d4; color: #0f0f0f; }
+body.no-mk .mk { display: none; }
+.mk-photo { display: block; width: 100%; height: 100%; }
+.display [hidden] { display: none !important; }
+@media (max-width: 899px) { .display__dock { display: none; } }
+</style>
+</head>
+<body data-empty="a">
+<div class="display">
+  <header class="band"><div class="band__main"><div class="band__head"><p class="band__chip band__chip--stage">Etapa 2 de 3</p><h1 class="band__title">El andén vacío</h1><p class="band__chip">Pistas: 1 de 3</p></div><p class="band__prompt" data-size="md">El tren llegó sin un solo pasajero a bordo, pero el billete de Elvira fue validado a las 2:58. ¿Quién pudo validarlo por ella y por qué razón querría hacerlo precisamente esa noche?</p></div><div class="band__status"><span class="lamp lamp--open"><span class="lamp__dot"></span><span class="lamp__text">En directo</span></span></div></header>
+  <div class="display__body" data-view="board">
+    <main class="display__main">
+      <div class="vnav-wrap"><div class="vnav" role="tablist" aria-label="Vistas del tablero">
+        <button type="button" role="tab" class="vnav__tab" data-go="board" aria-selected="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg><span>Corcho</span><kbd class="vnav__key" aria-hidden="true">1</kbd></button>
+        <button type="button" role="tab" class="vnav__tab" data-go="evidences" aria-selected="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Pruebas</span><kbd class="vnav__key" aria-hidden="true">2</kbd></button>
+      </div></div>
+      <section class="display__panel">
+        <div class="dk-desk" id="board">
+          <div class="dk-boardwrap"><div class="dk-board"><ul class="dk-islands" id="cards"></ul></div><div id="focus"></div></div>
+          <section class="dk-book"><div class="dk-book__cover"></div><div class="dk-book__page"><h2 class="dk-book__title">Cuaderno</h2><div class="dk-book__body"><ul class="dk-book__list"><li class="dk-para"><span class="dk-para__text">La llamada se hizo a las 3:12, justo antes de que llegara el tren.</span></li></ul></div></div></section>
+        </div>
+        <div class="display__evidences" id="evidences" hidden><h2 class="section-title">Pruebas</h2></div>
+      </section>
+    </main>
+    <aside class="display__dock"><section class="phone" id="phone"><div class="phone-stage">
+      <button type="button" class="phone-putaway" id="putaway" aria-label="Guardar el teléfono" hidden><svg width="1.4em" height="1.4em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="ph-device"><div class="ph-frame"><div class="ph-screen"><div class="ph-status"><span class="ph-status__time">13:02</span><span class="ph-status__hole"></span><span></span></div><div class="ph-view" id="screen"></div><button type="button" class="ph-homebar" aria-label="Ir al inicio"><span class="ph-homebar__pill"></span></button></div></div><button type="button" class="phone-key" id="key3" aria-label="Abrir el teléfono (tecla 3)">3</button></div>
+    </div></section></aside>
+  </div>
+</div>
+<nav class="mk" aria-label="Estados del mockup">
+  <button type="button" data-s="board">Corcho</button>
+  <button type="button" data-s="phone">Teléfono abierto</button>
+  <button type="button" data-s="a">Sin notas A</button>
+  <button type="button" data-s="b">Sin notas B</button>
+  <button type="button" data-s="notes">Con notas</button>
+</nav>
+<script>
+const $ = (q, r = document) => r.querySelector(q)
+const PEOPLE = [
+  { id: 'mo', name: 'Mercedes Ortiz', c: '#4a2f45', d: '#a8799c', x: 16, y: 17, notes: [] },
+  { id: 'em', name: 'Elvira Montes', c: '#4f3a30', d: '#b8937f', x: 65, y: 23, notes: ['Su billete se validó a las 2:58.', 'Nadie la vio subir.'] },
+  { id: 'rr', name: 'Ramón el Revisor', c: '#33485a', d: '#86a6bd', x: 21, y: 78, notes: ['No estaba de servicio esa noche.'] },
+  { id: 'da', name: 'Don Aurelio', c: '#3d5c38', d: '#8fbb86', x: 73, y: 72, notes: [] },
+]
+const ini = (n) => n.split(' ').filter((w) => /^[A-ZÁÉ]/.test(w)).map((w) => w[0]).join('').slice(0, 2)
+const photo = (p) => `<span class="polaroid__photo"><svg class="mk-photo" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${p.c}"/><circle cx="50" cy="40" r="22" fill="${p.d}"/><circle cx="50" cy="106" r="36" fill="${p.d}"/><text x="50" y="47" text-anchor="middle" font-size="18" font-family="serif" fill="#1b1b1b">${ini(p.name)}</text></svg></span>`
+const tack = '<svg class="tack" viewBox="-12 -12 24 24" aria-hidden="true"><defs><radialGradient id="dome" cx="36%" cy="32%" r="70%"><stop offset="0" stop-color="#fff4cc"/><stop offset=".22" stop-color="#f0d27e"/><stop offset=".55" stop-color="#c99a3c"/><stop offset="1" stop-color="#4d3810"/></radialGradient></defs><circle r="10" fill="#b98b33"/><circle r="8.4" fill="url(#dome)"/></svg>'
+
+$('#cards').innerHTML = PEOPLE.map((p, i) => `<li class="dk-island"><button type="button" class="polaroid dk-polaroid" data-id="${p.id}" aria-label="Ver las notas de ${p.name}" style="left:${p.x}%;top:${p.y}%;width:clamp(4.6rem,14%,6rem);--tilt:${[1, -1, 1.2, -1.4][i]}deg">${photo(p)}<span class="polaroid__name" style="font-size:.85rem">${p.name}</span>${tack}</button>${p.notes.length ? `<ul class="dk-notes">${p.notes.map((n, j) => `<li class="dk-note" style="left:${p.x + 15}%;top:${p.y - 7 + j * 17}%;width:clamp(4.8rem,15%,6.5rem);z-index:${j + 1};--rot:${[-1, -3][j]}deg"><span class="dk-note__shadow"></span><div class="dk-note__paper"><div class="dk-note__text" style="font-size:.95rem">${n}</div></div></li>`).join('')}</ul>` : ''}</li>`).join('')
+
+const HOME = `<div class="ph-home"><ul class="ph-home__grid" aria-hidden="true">${'<li class="ph-slot"></li>'.repeat(6)}</ul><ul class="ph-dock">
+<li><button type="button" class="ph-app" data-first><span class="ph-app__tile"><svg width="58%" height="58%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 006.5 6.5L16 14l4 1.5V19a2 2 0 01-2 2A15 15 0 013 6a2 2 0 012-2z"/></svg></span><span class="ph-app__label">Llamadas</span></button></li>
+<li><button type="button" class="ph-app"><span class="ph-app__tile"><svg width="58%" height="58%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 011 1v10a1 1 0 01-1 1h-9l-5 4v-4H4a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg></span><span class="ph-app__label">Mensajes</span></button></li></ul></div>`
+const LOCK = '<div class="ph-lock"><p class="ph-lock__time">13:02</p><p class="ph-lock__date">Miércoles, 16 de diciembre</p></div>'
+const phone = $('#phone')
+const up = () => phone.classList.contains('is-raised')
+const tab = () => $('[role=tab][aria-selected=true]')
+
+function raise() { phone.classList.add('is-raised'); $('#putaway').hidden = false; $('#key3').hidden = true; $('#key3').style.display = 'none'; $('#screen').innerHTML = HOME; $('[data-first]').focus({ preventScroll: true }) }
+function lower(focus = true) { if (!up()) return; phone.classList.remove('is-raised'); $('#putaway').hidden = true; $('#key3').style.display = ''; $('#key3').hidden = false; $('#screen').innerHTML = LOCK; if (focus) tab().focus() }
+/* Picking a view by any route: the tab, its filled number and the ring arrive together. */
+function view(id) {
+  close(false); lower(false)
+  document.querySelectorAll('[role=tab]').forEach((t) => { const on = t.dataset.go === id; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1 })
+  $('.display__body').dataset.view = id
+  $('#board').hidden = id !== 'board'; $('#evidences').hidden = id !== 'evidences'
+  tab().focus()
+}
+let opener = null
+function open(p) {
+  lower(false); opener = $(`[data-id=${p.id}]`)
+  const none = `<div class="dk-none"><ul class="dk-none__slots" aria-hidden="true"><li style="--r:-2deg"></li><li style="--r:1.5deg"></li><li style="--r:-1deg"></li></ul><div><p class="dk-none__title">Ni una nota</p><p class="dk-none__text">Lo que el inspector apunte sobre ${p.name} se colgará aquí.</p></div></div>`
+  $('#focus').innerHTML = `<div class="dk-focus" role="dialog" aria-modal="true" aria-label="Notas de ${p.name}"><div class="dk-focus__card"><div class="polaroid dk-polaroid dk-polaroid--static">${photo(p)}<span class="polaroid__name">${p.name}</span>${tack}</div><div class="dk-focus__notes">${p.notes.length ? `<ul class="dk-focus__list">${p.notes.map((n) => `<li class="dk-note__paper dk-note__paper--focus">${n}</li>`).join('')}</ul>` : none}</div><span class="icon-btn-wrap dk-focus__back"><button type="button" class="icon-btn icon-btn--primary" aria-label="Volver al corcho"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button></span></div></div>`
+  $('#focus button').focus(); $('#focus button').onclick = () => close()
+}
+function close(focus = true) { if (!$('#focus').firstChild) return; $('#focus').innerHTML = ''; if (focus) opener?.focus() }
+
+/* The remote: while focus is in the raised phone the arrows stay in it. Right or Up reach the X. */
+function move(dir) {
+  const a = document.activeElement
+  const inPhone = up() && phone.contains(a)
+  const root = $('#focus').firstChild ? $('#focus') : inPhone ? phone : $('.display')
+  const all = [...root.querySelectorAll('button')].filter((b) => b !== a && b.tabIndex >= 0 && b.getClientRects().length && !(b.closest('.ph-frame') && !up()))
+  const v = /Up|Down/.test(dir), s = /Down|Right/.test(dir) ? 1 : -1, f = a.getBoundingClientRect()
+  const mid = (r) => [(r.left + r.right) / 2, (r.top + r.bottom) / 2]
+  let best, score = Infinity
+  for (const b of all) { const r = b.getBoundingClientRect(), [x, y] = mid(r), [fx, fy] = mid(f); const ahead = (v ? y - fy : x - fx) * s; if (ahead <= (v ? Math.min(r.height, f.height) : Math.min(r.width, f.width)) / 4) continue; const n = ahead + Math.abs(v ? x - fx : y - fy) * 1.3; if (n < score) { score = n; best = b } }
+  if (dir === 'ArrowUp' && a.closest('.display__panel') && !best?.closest('.display__panel')) best = tab()
+  best?.focus({ preventScroll: true })
+}
+addEventListener('keydown', (e) => {
+  if (e.key === 'h') return document.body.classList.toggle('no-mk')
+  if (e.key === '1') return view('board')
+  if (e.key === '2') return view('evidences')
+  if (e.key === '3') return $('#focus').firstChild ? undefined : up() ? lower() : raise()
+  if (e.key === 'Escape' || e.key === 'Backspace') return $('#focus').firstChild ? close() : lower()
+  if (!e.key.startsWith('Arrow')) return
+  e.preventDefault()
+  const a = document.activeElement
+  if (a === document.body) return tab().focus()
+  if (a.role === 'tab' && /Left|Right/.test(e.key)) return view(a.dataset.go === 'board' ? 'evidences' : 'board')
+  move(e.key)
+})
+document.querySelectorAll('[role=tab]').forEach((t) => (t.onclick = () => view(t.dataset.go)))
+document.querySelectorAll('[data-id]').forEach((b) => (b.onclick = () => open(PEOPLE.find((p) => p.id === b.dataset.id))))
+$('#key3').onclick = raise; $('#putaway').onclick = () => lower()
+function state(s) {
+  view('board')
+  if (s === 'phone') raise()
+  if (s === 'a' || s === 'b') { document.body.dataset.empty = s; open(PEOPLE[3]) }
+  if (s === 'notes') open(PEOPLE[1])
+  document.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === s))
+  history.replaceState(null, '', '#' + s)
+}
+document.querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => state(b.dataset.s)))
+$('#screen').innerHTML = LOCK
+addEventListener('load', () => state(location.hash.slice(1) || 'board'))
+</script>
+</body>
+</html>

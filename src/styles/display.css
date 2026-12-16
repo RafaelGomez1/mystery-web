@@ -85,6 +85,8 @@
 .vnav__key, .phone-key { --key: 1.5rem; display: inline-grid; place-items: center; flex: none; width: var(--key); height: var(--key); padding: 0; border-radius: 50%; background: var(--c-brass); color: var(--c-ink); font: 700 0.875rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 /* On the brass selected tab the circle inverts so it does not vanish. */
 .vnav__tab[aria-selected='true'] .vnav__key { background: var(--c-ink); color: var(--c-brass); }
+/* Only the open view has a filled number: it shows where the wall is even when the focus ring is elsewhere. */
+.vnav__tab[aria-selected='false'] .vnav__key { background: transparent; color: var(--c-text-muted); box-shadow: inset 0 0 0 2px var(--c-line); }
 
 /* ---------- The desk: board, notebook, bin ---------- */
 .dk-desk { height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(10rem, 14vw, 12rem); gap: var(--s-5); animation: dk-appear var(--t-base) var(--ease-out) both; }
@@ -213,19 +215,28 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
 .dk-book__flip:disabled { border-style: dashed; opacity: 0.4; cursor: not-allowed; }
 .dk-book__flip:focus-visible { outline-color: var(--c-ink); }
 
-/* One character at full size, over a dimmed desk */
+/* One character at full size, on a solid backdrop: the board does not show through the words. */
 .dk-desk:has(.dk-focus) { grid-template-columns: minmax(0, 1fr); }
 .dk-desk:has(.dk-focus) .dk-book { display: none; }
 /* The detail takes the whole wall: the phone stays mounted (its ring and call state live in it) but out of sight. */
 .display__body:has(.dk-focus) { grid-template-columns: minmax(0, 1fr); }
 .display__body:has(.dk-focus) .display__dock { display: none; }
-.dk-focus { position: absolute; inset: 0; z-index: 200; display: grid; place-items: center; padding: var(--s-5); background: rgb(8 8 8 / 0.94); border-radius: var(--r-md); animation: dk-appear var(--t-base) var(--ease-out) both; }
+.dk-focus { position: absolute; inset: 0; z-index: 200; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: var(--s-5); background: var(--c-desk); border: 1px solid var(--c-board-edge); border-radius: var(--r-md); animation: dk-appear var(--t-base) var(--ease-out) both; }
+/* The basket hangs over the board's corner, past the backdrop. */
+.dk-boardwrap:has(.dk-focus) .dk-bin { visibility: hidden; }
 .dk-focus__card { width: min(100%, 90rem); height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'photo notes' 'back back'; gap: var(--s-5); align-items: start; }
 .dk-focus__card > .dk-polaroid { grid-area: photo; }
 .dk-focus__notes { grid-area: notes; min-height: 0; max-height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--c-brass) transparent; }
 .dk-focus__back { grid-area: back; justify-self: start; }
 .dk-focus__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
-.dk-focus__empty { padding: var(--s-4); background: var(--c-paper); color: var(--c-ink); }
+/* Nobody has written about them yet: the places where the post-its would hang, level with the photo. */
+.dk-none { display: grid; align-content: center; gap: var(--s-5); min-height: min(18rem, calc((100dvh - 16rem) * 0.99)); padding: var(--s-2) var(--s-3); }
+.dk-none__title { font: 400 3rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; text-wrap: balance; }
+.dk-none__text { margin-top: var(--s-2); max-width: 34ch; font-size: var(--fs-lg); line-height: 1.4; color: var(--c-text-muted); text-wrap: pretty; overflow-wrap: break-word; }
+.dk-none__slots { display: flex; gap: var(--s-5); }
+.dk-none__slots i { flex: 0 1 9rem; aspect-ratio: 5 / 4; border: 2px dashed var(--c-line); border-radius: 1px; rotate: -2deg; }
+.dk-none__slots i:nth-child(2) { rotate: 1.5deg; opacity: 0.6; }
+.dk-none__slots i:nth-child(3) { rotate: -1deg; opacity: 0.3; }
 
 .stamp { display: inline-block; padding: 0.05em 0.4em; font-family: var(--font-typewriter); font-size: var(--fs-2xl); line-height: 1.2; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-string-solid); border: 0.2em solid currentColor; border-radius: 6px; transform: rotate(-5deg); animation: stamp-in var(--t-base) var(--ease-out) both; }
 .display__end .stamp { font-size: calc(var(--fs-2xl) * 1.4); }
@@ -331,6 +342,15 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
   .dk-desk { height: auto; grid-template-columns: 1fr; gap: var(--s-5); }
   .dk-boardwrap { height: 60dvh; min-height: 22rem; }
   .dk-book { height: 22rem; }
+  /* Photo on top, notes below it. */
+  .dk-focus { padding: var(--s-4); }
+  .dk-focus__card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'photo' 'notes' 'back'; gap: var(--s-4); }
+  .polaroid.dk-polaroid--static { width: 8.5rem; }
+  .dk-none { min-height: 0; align-content: start; gap: var(--s-4); padding: var(--s-2) 0; }
+  .dk-none__title { font-size: 2rem; }
+  .dk-none__text { margin-top: var(--s-1); font-size: var(--fs-md); }
+  .dk-none__slots { gap: var(--s-3); }
+  .dk-none__slots i { flex-basis: 5rem; }
   .takeover { position: fixed; z-index: 70; border-radius: 0; }
 }
 @media (prefers-reduced-motion: reduce) {

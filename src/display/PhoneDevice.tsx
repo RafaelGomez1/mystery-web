@@ -5,7 +5,7 @@ import { api, type PhoneEntry } from '../api/client'
 import '../styles/phone.css'
 import { PhoneCallScreen, PhoneCalls } from './PhoneCalls'
 import { PhoneMessages } from './PhoneMessages'
-import { PHONE_KEY } from './displayModel'
+import { PHONE_KEY, viewForKey, viewsFor, type ViewId } from './displayModel'
 import { PhIconChat, PhIconClose, PhoneHome, PhoneLock, PhoneStatusBar, type PhoneCharacter } from './PhoneParts'
 import {
   AUTO_OPEN_MS,
@@ -56,6 +56,8 @@ type Props = {
   suspended: boolean
   /** Narrow or portrait layout: the phone is a floating button that opens over the board. */
   compact?: boolean
+  /** The wall's views: the number key of one puts the phone away. */
+  views?: readonly ViewId[]
 }
 
 /** How long the phone's own move takes right now (0 when it does not travel: reduced motion, a small screen). */
@@ -81,7 +83,7 @@ function vibrate(pattern: number | number[]) {
  * seconds, opens the thread; a live call jumps to the incoming-call screen and rings until it is answered or
  * missed. Entries held on load, or replayed by a reconnect, never wake it.
  */
-export function PhoneDevice({ investigationId, characters, signal, hints, hintSignal = 0, suspended, compact = false }: Props) {
+export function PhoneDevice({ investigationId, characters, signal, hints, hintSignal = 0, suspended, compact = false, views = viewsFor(false) }: Props) {
   const { t, i18n } = useTranslation()
   const unknownName = t('display.phone.unknown')
   const chiefName = t('display.phone.chief')
@@ -431,18 +433,25 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
       if (e.key === PHONE_KEY) toggle()
-      else if (e.key.toLowerCase() === 'p') {
+      else if (viewForKey(e.key, views)) {
+        // Another view was picked: the phone does not stay up over it, unless there is a call on it.
+        if (inCall) return
+        if (compact) setOpen(false)
+        else if (up) lower()
+      } else if (e.key.toLowerCase() === 'p') {
         setOpen(true)
         setFocusTick((n) => n + 1)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [pickUp, toggle])
+  }, [toggle, views, compact, up, inCall, lower])
 
   const back = () => {
     const to = backFrom(screenRef.current)
-    if (to) go(to)
+    // On the wall the lock screen is what a phone lying down shows: Back from the home screen puts it away.
+    if (!compact && to?.name === 'lock') lower()
+    else if (to) go(to)
     else if (compact && screenRef.current.name === 'lock') setOpen(false)
   }
 

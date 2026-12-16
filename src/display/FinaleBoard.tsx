@@ -33,7 +33,7 @@ export function FinaleBoard({ kind, culprit, accused, walkthrough, loading, fail
   const tried = accused.length === 0 ? '' : kind === 'solved' ? t('finale.before', { names: accused.join(' · ') }) : t('finale.accused', { names: nameList(accused) })
 
   return (
-    <div className={`fboard${report ? '' : ' is-solo'}${arriving ? ' is-arriving' : ''}`}>
+    <div className={`fboard${report ? '' : ' is-solo'}${arriving ? ' is-arriving' : kind === 'solved' && live ? ' is-stamping' : ''}`}>
       <div className="fboard__who">
         <CulpritPrint kind={kind} name={culprit?.name} imageUrl={culprit?.imageUrl} />
         {line && <p className="fboard__line">{line}</p>}

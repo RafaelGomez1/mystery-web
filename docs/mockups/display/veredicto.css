@@ -1,0 +1,77 @@
+/* Rules of this mockup, for weak TV graphics: a moment moves opaque layers with transform or opacity, one or two at a
+   time. No filter, blur, blend mode, SVG line, size change or measuring. Transforms are written as `transform`
+   (not the `translate`/`scale`/`rotate` properties, which need Chromium 104). */
+
+/* The wall underneath gets the paint rules the board already has ("Board effects" in noir-theme.md). */
+.polaroid { filter: none; box-shadow: 0 1px 1px rgb(0 0 0 / 0.55), 0.15rem 0.5rem 0.55rem rgb(0 0 0 / 0.5); }
+.acc__tape .tape, .tape { filter: none; }
+.polaroid > .tack, .report > .tack { border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fff4cc 0, #f0d27e 22%, #c99a3c 55%, #7d5c1c 85%, #4d3810); box-shadow: 0.06rem 0.12rem 0.2rem rgb(0 0 0 / 0.45); }
+.report > .tack { aspect-ratio: 1; }
+
+/* Both boards are always laid out; the swap only flips visibility, so nothing is built mid-animation. */
+.display__panel { overflow: hidden; }
+#before, #after { position: absolute; inset: 0; height: auto; }
+#after { visibility: hidden; }
+.is-after #before { visibility: hidden; }
+.is-after #after { visibility: visible; }
+.display__body { grid-template-columns: minmax(0, 1fr); }
+.is-after #nav { display: none; }
+
+.v-sheet { position: absolute; inset: 0; z-index: 8; background: var(--c-board); border: 1px solid var(--c-board-edge); border-radius: var(--r-md); opacity: 0; pointer-events: none; }
+
+/* 1 · Sello */
+#grid { position: relative; }
+.v-scrim { position: absolute; z-index: 1; inset: -50vh -50vw; width: auto !important; background: var(--c-board); opacity: 0; pointer-events: none; }
+#grid > .is-culprit { z-index: 2; }
+#grid > .is-culprit .finale-stamp { opacity: 0; }
+
+/* Full-screen layers sit off until their cue. */
+.v-black, .v-tape, .v-folder { position: fixed; z-index: 60; visibility: hidden; pointer-events: none; }
+
+/* 2 · Rótulo */
+.v-black { inset: 0; display: grid; place-items: center; background: #050505; }
+.v-title { display: grid; justify-items: center; gap: 0.12em; max-width: 92vw; text-align: center; font: 400 min(15vw, 30vh)/0.92 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--c-text); }
+.v-title #fue { font-size: 0.36em; line-height: 1; color: var(--c-text-muted); }
+.v-title #who { color: var(--c-brass); text-wrap: balance; }
+.v-title span { visibility: hidden; }
+
+/* 3 · Titular: the barrier tape, as tall as half the wall */
+.v-tape { left: 0; right: 0; top: 22vh; height: 56vh; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; color: var(--c-ink); background: #f2c230; border-block: 1.4vh solid var(--c-ink); transform: translateX(-100%); }
+.v-tape__row { display: flex; gap: 1.1em; padding: 0.28em 0 0.2em; white-space: nowrap; font: 400 5.2vh/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+.v-tape__row span { display: inline-flex; align-items: center; gap: 1.1em; }
+.v-tape__row span::after { content: ''; width: 0.22em; height: 0.22em; background: currentColor; transform: rotate(45deg); }
+.v-tape__name { padding: 0 4vw; text-align: center; text-wrap: balance; font: 400 min(17vw, 34vh)/0.88 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; }
+
+/* 4 · Carpetazo: the case folder's cover */
+.v-folder { inset: 0; display: grid; place-items: center; background: #a98c58; border-bottom: 0.5rem solid #7f673c; transform: translateY(-100%); }
+.v-folder::before { content: ''; position: absolute; inset: 4vh 2.5vw; border: 2px solid #8d7345; }
+.v-folder__label { position: relative; width: min(74vw, 110vh); padding: 4vh 4vw 19vh; background: var(--c-file-paper); color: var(--c-manila-ink); border: 2px solid #7f673c; }
+.v-folder__label p:first-child { padding-bottom: 1.6vh; border-bottom: 2px solid var(--c-manila-ink); font: 700 max(1rem, 2.6vh)/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
+.v-folder__name { margin-top: 3vh; font: 400 min(14vw, 24vh)/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; }
+.v-folder__stamp { position: absolute; left: 50%; top: 68%; padding: 0.08em 0.36em 0.04em; white-space: nowrap; font: 400 min(11vw, 13vh)/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-stamp-ink); background: var(--c-file-paper); border: 0.09em solid currentColor; border-radius: 3px; opacity: 0; transform: translate(-50%, -50%) rotate(-7deg); }
+
+/* review bar */
+.v-bar { position: fixed; z-index: 100; left: 50%; bottom: 0.75rem; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 1rem); padding: 10px 12px; background: var(--c-raised); border: 1px solid var(--c-line); border-radius: var(--r-md); font: 400 14px/1.4 var(--font-sans); }
+.v-bar__row { display: flex; flex-wrap: wrap; gap: 6px; }
+.v-bar button { min-height: 44px; padding: 0 12px; background: transparent; border: 1px solid var(--c-line); border-radius: var(--r-md); cursor: pointer; font-size: 14px; }
+.v-bar button[aria-pressed='true'] { background: var(--c-brass); border-color: var(--c-brass); color: var(--c-on-brass); }
+.v-bar p { margin-top: 8px; max-width: 46rem; color: var(--c-text-muted); }
+.is-playing .v-bar, .no-bar .v-bar { visibility: hidden; }
+
+@media (max-width: 899px) {
+  /* the page scrolls here, as the app's does: the boards take turns in the flow instead of being stacked */
+  .display { height: auto; min-height: 100dvh; padding-bottom: 17rem; }
+  .display__panel { min-height: 60dvh; }
+  #before, #after { position: relative; }
+  #before { height: 66dvh; }
+  #after, .is-after #before { display: none; }
+  .is-after #after { display: flex; }
+  .vnav__tab { font-size: 0.875rem; }
+  .v-folder__label { width: 84vw; padding-bottom: 14vh; }
+  .v-folder__stamp { top: 57%; }
+  .v-title { font-size: min(23vw, 30vh); }
+  .v-tape { top: 31vh; height: 38vh; }
+  .v-tape__name { font-size: min(23vw, 34vh); }
+  .v-tape__row { font-size: 4vh; }
+  .v-folder__name { font-size: 19vw; }
+}

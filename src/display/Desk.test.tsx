@@ -79,9 +79,31 @@ describe('Desk', () => {
     expect(photo).toHaveFocus()
 
     await userEvent.click(screen.getByRole('button', { name: 'Ver las notas de Ramón' }))
-    expect(screen.getByText('Sin notas')).toBeInTheDocument()
+    expect(screen.getByText('Ni una nota')).toBeInTheDocument()
+    expect(screen.getByText('Lo que el inspector apunte sobre Ramón se colgará aquí.')).toBeInTheDocument()
+    // The arrow says enough: no tooltip, the name is still there for a screen reader.
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Volver al corcho' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('reads through a long list with Up and Down, keeping focus on the way back', async () => {
+    render(<Desk {...props()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Ver las notas de Elvira' }))
+    const list = document.querySelector('.dk-focus__notes') as HTMLElement
+    Object.defineProperty(list, 'clientHeight', { value: 100 })
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+    expect(list.scrollTop).toBe(120)
+    await userEvent.keyboard('{ArrowUp}')
+    expect(list.scrollTop).toBe(60)
+    expect(screen.getByRole('button', { name: 'Volver al corcho' })).toHaveFocus()
+  })
+
+  it('promises no more notes once the case is finished', async () => {
+    render(<Desk {...props({ finished: true })} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Ver las notas de Ramón' }))
+    expect(screen.getByText('Ni una nota')).toBeInTheDocument()
+    expect(screen.queryByText(/se colgará aquí/)).not.toBeInTheDocument()
   })
 
   it('tells the wall when a character is open, so the notebook and phone step aside, and when it closes or unmounts', async () => {

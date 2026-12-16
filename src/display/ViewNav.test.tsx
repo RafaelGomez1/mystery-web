@@ -42,6 +42,22 @@ describe('ViewNav', () => {
     expect(onSelect).toHaveBeenLastCalledWith('evidences')
   })
 
+  it('takes the focus ring along when the wall changes view by itself, but only from another tab', () => {
+    const nav = (view: 'board' | 'evidences') => (
+      <>
+        <ViewNav view={view} onSelect={() => undefined} legend={false} />
+        <button>carta</button>
+      </>
+    )
+    const { rerender } = render(nav('board'))
+    screen.getByRole('tab', { name: /Corcho/ }).focus()
+    rerender(nav('evidences'))
+    expect(screen.getByRole('tab', { name: /Pruebas/ })).toHaveFocus()
+    screen.getByText('carta').focus()
+    rerender(nav('board'))
+    expect(screen.getByText('carta')).toHaveFocus()
+  })
+
   it('ignores other keys', async () => {
     const onSelect = vi.fn()
     render(<ViewNav view="board" onSelect={onSelect} legend={false} />)
