@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BoardNote } from '../api/client'
 import type { Column } from './displayModel'
@@ -139,6 +139,7 @@ export function Desk({
   columns,
   general,
   compact,
+  finished = false,
   status,
   liveSignal,
   onRetry,
@@ -147,6 +148,8 @@ export function Desk({
   columns: Column[]
   general: BoardNote[]
   compact: boolean
+  /** The case is over: nobody will add a note any more. */
+  finished?: boolean
   status: 'loading' | 'error' | 'ready'
   /** Bumped for each live board event: only a change that follows one is played. */
   liveSignal: number
@@ -297,7 +300,7 @@ export function Desk({
         <canvas className="dk-paperfx" ref={canvas} aria-hidden="true" />
         <div className="dk-fx" ref={layer} aria-hidden="true" />
         <Wastebasket binRef={bin} label={t('display.desk.bin')} />
-        {focused && <Focused column={focused} onBack={closeFocus} />}
+        {focused && <Focused column={focused} finished={finished} onBack={closeFocus} />}
       </div>
       <Notebook notes={staged.notes[GENERAL] ?? general} phases={staged.phases} status={status} reduced={reduced} />
       <p className="sr-only" role="status" aria-live="polite">
@@ -367,9 +370,10 @@ function PostIt({
 }
 
 /** One character at full size, over a dimmed desk. Back (or Escape) returns. */
-function Focused({ column, onBack }: { column: Column; onBack: () => void }) {
+function Focused({ column, finished, onBack }: { column: Column; finished: boolean; onBack: () => void }) {
   const { t } = useTranslation()
   const back = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   useEffect(() => {
     back.current?.focus()
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -382,17 +386,37 @@ function Focused({ column, onBack }: { column: Column; onBack: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onBack])
 
+  // The arrow back is the only control: Up and Down read through a list longer than the wall.
+  const onArrow = (e: KeyboardEvent) => {
+    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
+    const el = list.current
+    if (!step || !el) return
+    e.preventDefault()
+    el.scrollTop += step * el.clientHeight * 0.6
+  }
+
   return (
-    <div className="dk-focus" role="dialog" aria-modal="true" aria-label={t('display.board.opened', { name: column.name })}>
+    <div className="dk-focus" role="dialog" aria-modal="true" aria-label={t('display.board.opened', { name: column.name })} onKeyDown={onArrow}>
       <div className="dk-focus__card">
         <div className="polaroid dk-polaroid dk-polaroid--static">
           <Photo column={column} />
           <PolaroidName className="polaroid__name" name={column.name} />
           <Tack />
         </div>
-        <div className="dk-focus__notes">
+        <div className="dk-focus__notes" ref={list}>
           {column.notes.length === 0 ? (
-            <p className="dk-focus__empty">{t('display.board.noNotes')}</p>
+            <div className="dk-none">
+              {/* Where the post-its would hang. */}
+              <span className="dk-none__slots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              <div>
+                <p className="dk-none__title">{t('display.board.noNotes')}</p>
+                {!finished && <p className="dk-none__text">{t('display.board.noNotesText', { name: column.name })}</p>}
+              </div>
+            </div>
           ) : (
             <ul className="dk-focus__list">
               {column.notes.map((n) => (
@@ -412,7 +436,7 @@ function Focused({ column, onBack }: { column: Column; onBack: () => void }) {
           size={28}
           wrapClassName="dk-focus__back"
           label={t('display.board.back')}
-          tipAlign="start"
+          tip={false}
           onClick={onBack}
         />
       </div>

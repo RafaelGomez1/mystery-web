@@ -17,7 +17,7 @@ import { arrival } from './arrival'
 import { ArrivalMoment } from './ArrivalMoment'
 import { ClosedTicket } from './ClosedTicket'
 import { Desk } from './Desk'
-import { buildColumns, homeView, VIEW_KEYS, viewsFor, type ViewId } from './displayModel'
+import { buildColumns, homeView, viewForKey, viewsFor, type ViewId } from './displayModel'
 import { FinaleMoment } from './FinaleMoment'
 import { PhoneDevice } from './PhoneDevice'
 import { useRemote } from './remote'
@@ -57,6 +57,8 @@ export default function DisplayLive() {
   const [phoneSignal, setPhoneSignal] = useState<{ count: number; type: string | null; numbers: number[] }>({ count: 0, type: null, numbers: [] })
   const [boardSignal, setBoardSignal] = useState(0)
   const [touched, setTouched] = useState(false)
+  // Bumped for each view picked with a number key: focus goes to its tab, wherever it was.
+  const [picked, setPicked] = useState(0)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [startedSignal, setStartedSignal] = useState(false)
   const [hintSignal, setHintSignal] = useState(0)
@@ -172,8 +174,10 @@ export default function DisplayLive() {
       setTouched(true)
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
-      const index = VIEW_KEYS.indexOf(e.key)
-      if (index >= 0 && index < views.length) select(views[index])
+      const next = viewForKey(e.key, views)
+      if (!next) return
+      select(next)
+      setPicked((n) => n + 1)
     }
     const onPointer = () => {
       touch()
@@ -186,6 +190,11 @@ export default function DisplayLive() {
       window.removeEventListener('pointerdown', onPointer)
     }
   }, [touch, select, views])
+
+  // Whatever still covers the wall (a character at full size, the sound question) keeps focus.
+  useEffect(() => {
+    if (picked > 0 && !document.querySelector('dialog[open], [aria-modal="true"]')) document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
+  }, [picked])
 
   // With the sound question answered, focus rests on the view switcher so the d-pad works straight away.
   useEffect(() => {
@@ -302,6 +311,7 @@ export default function DisplayLive() {
                 columns={columns}
                 general={board.data?.generalNotes ?? []}
                 compact={compact}
+                finished={finished}
                 status={boardStatus}
                 liveSignal={boardSignal}
                 onRetry={retryBoard}
@@ -347,6 +357,7 @@ export default function DisplayLive() {
             hintSignal={hintSignal}
             suspended={((moment !== null || momentPending) && !closing) || finale !== null || cardOpen || arriving}
             compact={compact}
+            views={views}
           />
         </aside>
       </div>

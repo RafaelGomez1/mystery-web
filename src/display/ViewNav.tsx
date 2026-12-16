@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconAccuse, IconFolder, IconPin } from '../components/Icons'
 import { VIEW_KEYS, viewsFor, type ViewId } from './displayModel'
@@ -13,6 +13,11 @@ const ICONS = { board: IconPin, evidences: IconFolder, accusation: IconAccuse } 
 export function ViewNav({ views = viewsFor(false), view, onSelect, legend }: { views?: readonly ViewId[]; view: ViewId; onSelect: (view: ViewId) => void; legend: boolean }) {
   const { t } = useTranslation()
   const refs = useRef<Partial<Record<ViewId, HTMLButtonElement | null>>>({})
+
+  // The focus ring never stays on a tab the wall has left (a number key, the idle return, a new stage).
+  useEffect(() => {
+    if (Object.values(refs.current).some((tab) => tab === document.activeElement)) refs.current[view]?.focus()
+  }, [view])
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0

@@ -207,7 +207,7 @@ const RECIPES: Partial<Record<Cue, { length: number; make: Recipe }>> = {
       glide(c, o, 180, 320, t, 0.4, 0.04, 'triangle')
     },
   },
-  // A red string snapping taut onto the tack: a short plucked twang.
+  // A string snapping taut: a short plucked twang, under the "Fue" of a solved case.
   string: { length: 0.45, make: (c, o, t) => { glide(c, o, 210, 196, t, 0.42, 0.09, 'triangle'); burst(c, o, t, 0.03, 0.15, 2400, 1.4) } },
   // Under the recorded flicker: the dark settling in low.
   lampOut: { length: 2.4, make: (c, o, t) => { glide(c, o, 70, 38, t + 0.72, 1.6, 0.35) } },

@@ -279,7 +279,7 @@ test.describe('display character board', () => {
 
     await app.getByRole('button', { name: 'Ver las notas de Don Aurelio' }).click()
     const empty = app.getByRole('dialog', { name: 'Notas de Don Aurelio' })
-    await expect(empty.getByText('Sin notas')).toBeVisible()
+    await expect(empty.getByText('Ni una nota')).toBeVisible()
     // Escape is read on the window: make sure focus sits on the card (not, say, the docked phone) before pressing it.
     await expect(empty.getByRole('button', { name: 'Volver al corcho' })).toBeFocused()
     await app.keyboard.press('Escape')

@@ -18,7 +18,7 @@ and let it do the rest. To see what a TV really sends, open any Display address 
 | # | Rule | If broken |
 |---|---|---|
 | R1 | Every enabled control is reachable with the arrows from where focus rests. | P0 |
-| R2 | No dead ends: from any focused control the arrows lead back out of its area (phone, list, panel). Inside a modal dialog they reach every control, the close button included. | P0 |
+| R2 | No dead ends: from any focused control the arrows lead back out of its area (list, panel). Inside a modal dialog or the raised phone they stay, and reach every control, the close button included. | P0 |
 | R3 | OK does what a click does: use `<button>` or `<a>`, never a click or pointer handler alone. | P0 |
 | R4 | A shortcut (`P`, `1`-`3`) is an extra. The same action has an on-screen control under R1. | P0 |
 | R5 | Something is always focused: on load, after a dialog or overlay closes, and when the focused element goes away. | P1 |
@@ -38,8 +38,11 @@ Many TV browsers take Back for themselves and go back in history instead of send
 wall only) keeps a spare history entry and hands that Back to the page, so a stray press cannot disconnect the
 screen. Do not add history entries elsewhere on the wall without checking it.
 
-The phone on the wall is opened with its `3` circle (or the `3` key), and `3` puts it away again: it goes down the way it came up, keeping its screen until it lies docked. A call keeps it up. While it lies docked, the arrows skip the
+The phone on the wall is opened with its `3` circle (or the `3` key), and `3` puts it away again: it goes down the way it came up, keeping its screen until it lies docked. A call keeps it up. While focus is in the raised phone the arrows stay in it (`PHONE_UP` in `remote.ts`): the ways out are its X, Back and `3`. A phone that rises by itself does not take focus; the arrows can walk into it. While it lies docked, the arrows skip the
 buttons on its screen: they are below the edge.
+
+The focus ring and the selected tab always agree: a number key (`1`, `2`, `4`) moves focus to the tab it opens and puts
+the phone away (not during a call), and when the wall changes view by itself while a tab has focus, focus follows.
 
 ## How to prove it
 

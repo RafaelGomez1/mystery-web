@@ -14,6 +14,11 @@ export function viewsFor(started: boolean): readonly ViewId[] {
   return started ? VIEWS : BEFORE_ACCUSATION
 }
 
+/** The view a number key opens right now, if any. */
+export function viewForKey(key: string, views: readonly ViewId[]): ViewId | undefined {
+  return views[VIEW_KEYS.indexOf(key)]
+}
+
 /** Where the wall rests: the suspects once the accusation has started, otherwise the board. */
 export function homeView(started: boolean): ViewId {
   return started ? 'accusation' : 'board'

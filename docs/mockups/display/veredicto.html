@@ -1,0 +1,100 @@
+<!doctype html>
+<!-- Static review artifact, not shipped code. Four light replacements for the solved finale (FinaleMoment, kind "solved"). -->
+<html lang="es" class="is-wall">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla · Veredicto ligero (mockup)</title>
+<link rel="stylesheet" href="../../../node_modules/@fontsource/league-gothic/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/atkinson-hyperlegible/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/700.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/base.css">
+<link rel="stylesheet" href="../../../src/styles/pages.css">
+<link rel="stylesheet" href="../../../src/styles/components.css">
+<link rel="stylesheet" href="../../../src/styles/polaroid.css">
+<link rel="stylesheet" href="../../../src/styles/accusation.css">
+<link rel="stylesheet" href="../../../src/styles/display.css">
+<link rel="stylesheet" href="../../../src/styles/finale.css">
+<link rel="stylesheet" href="veredicto.css">
+<script src="../shared/cast.js"></script>
+<script src="veredicto.js" defer></script>
+</head>
+<body>
+<div class="display">
+  <header class="band">
+    <div class="band__main" id="band"></div>
+    <div class="band__status">
+      <span class="lamp lamp--open"><span class="lamp__dot"></span><span class="lamp__text">En directo</span></span>
+    </div>
+  </header>
+  <div class="display__body" id="body" data-view="accusation">
+    <main class="display__main">
+      <div class="vnav-wrap" id="nav">
+        <div class="vnav">
+          <span class="vnav__tab" aria-selected="false">Corcho <kbd class="vnav__key">1</kbd></span>
+          <span class="vnav__tab" aria-selected="false">Pruebas <kbd class="vnav__key">2</kbd></span>
+          <span class="vnav__tab" aria-selected="true">Acusación <kbd class="vnav__key">4</kbd></span>
+        </div>
+      </div>
+      <section class="display__panel">
+        <div class="acc" id="before">
+          <div class="acc__tape acc__tape--top"><div class="tape"><div class="tape__track" data-tape="Escena del crimen · No pasar"></div></div></div>
+          <div class="acc__head"><span class="pips"><span class="pips__row"><i class="pips__pip is-used"></i><i class="pips__pip is-used"></i><i class="pips__pip"></i></span><span class="pips__text">Queda 1 intento</span></span></div>
+          <ul class="acc-grid acc-grid--wall acc-grid--fit" id="grid"></ul>
+          <div class="acc__tape acc__tape--bottom"><div class="tape"><div class="tape__track" data-tape="Escena del crimen · No pasar"></div></div></div>
+        </div>
+        <div class="acc is-final is-solved" id="after">
+          <div class="fboard">
+            <div class="fboard__who">
+              <figure class="polaroid finale-print finale-print--solved" id="print"></figure>
+              <p class="fboard__line">Acertasteis al tercer intento</p>
+              <p class="fboard__tried">Antes: Bob Harlow · Desmond Hale</p>
+            </div>
+            <article class="report" id="report">
+              <header class="report__head"><h2 class="report__title">Así fue</h2></header>
+              <div class="report__body" id="walk"></div>
+            </article>
+          </div>
+        </div>
+        <!-- 1 · Sello: one board-coloured sheet that hides the swap -->
+        <div class="v-sheet" id="sheet"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- 2 · Rótulo -->
+<div class="v-black" id="black"><p class="v-title"><span id="fue">Fue</span><span id="who">Clara Finch</span></p></div>
+
+<!-- 3 · Titular -->
+<div class="v-tape" id="tape">
+  <div class="v-tape__row" data-tape="Culpable"></div>
+  <p class="v-tape__name">Clara Finch</p>
+  <div class="v-tape__row" data-tape="Culpable"></div>
+</div>
+
+<!-- 4 · Carpetazo -->
+<div class="v-folder" id="folder">
+  <div class="v-folder__label"><p>Expediente</p><p class="v-folder__name">Clara Finch</p></div>
+  <span class="v-folder__stamp" id="fstamp">Caso cerrado</span>
+</div>
+
+<p class="sr-only" role="status" id="say"></p>
+
+<div class="v-bar" role="toolbar" aria-label="Opciones del mockup">
+  <div class="v-bar__row">
+    <button type="button" data-play="sello">1 Sello</button>
+    <button type="button" data-play="rotulo">2 Rótulo</button>
+    <button type="button" data-play="titular">3 Titular</button>
+    <button type="button" data-play="carpetazo">4 Carpetazo</button>
+    <button type="button" id="slow" aria-pressed="false">TV lenta</button>
+    <button type="button" id="reduced" aria-pressed="false">Mov. reducido</button>
+    <button type="button" id="mute" aria-pressed="false">Mudo</button>
+    <button type="button" id="reset">Volver</button>
+  </div>
+  <p id="note">Elige una animación, o pulsa 1 a 4. «TV lenta» la reproduce a unos 10 fotogramas por segundo. H oculta esta barra.</p>
+</div>
+</body>
+</html>

@@ -672,6 +672,41 @@ describe('PhoneDevice: remote and keyboard', () => {
     })
   })
 
+  it('a view key puts the phone away, but only the key of a view the wall has', async () => {
+    serve([])
+    const { container } = renderRoute(<Harness />)
+    await screen.findByRole('button', { name: 'Desbloquear' })
+    const region = container.querySelector('section.phone')
+    await userEvent.keyboard('3')
+    await userEvent.keyboard('4')
+    expect(region).toHaveClass('is-raised')
+    await userEvent.keyboard('2')
+    expect(region).not.toHaveClass('is-raised')
+  })
+
+  it('a view key leaves a call on the phone', async () => {
+    await liveArrival([], [call(1)])
+    await userEvent.keyboard('2')
+    expect(screen.getByText('Llamada entrante')).toBeInTheDocument()
+  })
+
+  it('on the wall, one Back from the home screen puts the phone away', async () => {
+    serve([])
+    const { container } = renderRoute(
+      <>
+        <button role="tab" aria-selected="true">
+          Corcho
+        </button>
+        <Harness />
+      </>,
+    )
+    await screen.findByRole('button', { name: 'Desbloquear' })
+    await userEvent.keyboard('3')
+    await userEvent.keyboard('{Escape}')
+    expect(container.querySelector('section.phone')).not.toHaveClass('is-raised')
+    expect(screen.getByRole('tab')).toHaveFocus()
+  })
+
   it('3 does nothing while something else has the wall', async () => {
     serve([])
     renderRoute(<Harness />)
@@ -786,6 +821,14 @@ describe('PhoneDevice: compact layout', () => {
     act(() => bump('phone.callReceived'))
     deliver(view, [text(1, 'viejo'), call(2)])
     expect(await screen.findByText('Llamada entrante')).toBeInTheDocument()
+  })
+
+  it('a view key closes it', async () => {
+    serve([])
+    renderRoute(<Harness compact />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Abrir el teléfono' }))
+    await userEvent.keyboard('2')
+    expect(screen.getByRole('button', { name: 'Abrir el teléfono' })).toBeInTheDocument()
   })
 
   it('Escape on the lock screen closes it, and P opens it', async () => {
