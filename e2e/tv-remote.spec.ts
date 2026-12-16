@@ -298,4 +298,24 @@ test.describe('display with a TV remote', () => {
     await expect(walk).toBeHidden()
     await expect(app.getByRole('tab', { selected: true })).toBeFocused()
   })
+
+  test('solved case: something keeps the focus while only the cell is lit, then the arrows reach the report', async ({ app, backend }) => {
+    test.setTimeout(60_000)
+    await app.emulateMedia({ reducedMotion: 'no-preference' })
+    backend.stage = 2
+    backend.accusationStartedAt = '2026-12-06T19:00:00Z'
+    await joinDisplay(app)
+    backend.status = 'FINISHED'
+    await backend.emit('accusation.succeeded', { characterId: 'c3' })
+    await backend.emit('investigation.ended', {})
+    const light = app.locator('.cell-light')
+    await expect(light).toHaveAttribute('data-step', 'lamp', { timeout: 30_000 })
+    const sound = app.locator('.sound__button')
+    await expect(sound).toBeFocused()
+    await expect(light).toHaveCount(0, { timeout: 5_000 })
+    await app.keyboard.press('ArrowDown')
+    await expect(app.locator('.report__body')).toBeFocused()
+    await app.keyboard.press('ArrowUp')
+    await expect(sound).toBeFocused()
+  })
 })

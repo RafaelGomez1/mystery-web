@@ -6,15 +6,15 @@ import { forgetRecordings, loadRecordings, playRecording } from './recordings'
  * `marker` and `pencil` write a note on the board or in the notebook, `rub` is the eraser, `crumple` and `toss` belong to a
  * removed note, `message` is the phone's text tone. The `tape*` cues voice the barrier tape of the stage, solution and
  * accusation moments: pulled taut, torn, peeled off, slapped on, and the wide strip landing. The finale has its own: the
- * cut to and from its title card, a red string snapping taut, the sting of an unsolved case, and the typewriter keys of
- * the report. The arrival has the teleprinter's hammering and its paper torn off.
+ * cut to its title card, a red string snapping taut, the sting of an unsolved case, the cell door rolling shut, and the
+ * typewriter keys of the report. The arrival has the teleprinter's hammering and its paper torn off.
  * The call ringtone is a loop: see `sound.startRing`.
  */
 export type Cue =
   | 'paper'
   | 'stamp'
   | 'wrong'
-  | 'solved'
+  | 'cellDoor'
   | 'message'
   | 'marker'
   | 'pencil'
@@ -168,7 +168,7 @@ function glide(c: AudioContext, out: AudioNode, from: number, to: number, at: nu
 }
 
 /**
- * The synthesized cues. `wrong`, `solved`, `sting` and `message` also have a recording and are its stand-in while it is
+ * The synthesized cues. `wrong`, `cellDoor`, `sting` and `message` also have a recording and are its stand-in while it is
  * not loaded: a verdict or a message is never silent. The other recorded cues just stay quiet.
  */
 const RECIPES: Partial<Record<Cue, { length: number; make: Recipe }>> = {
@@ -182,22 +182,22 @@ const RECIPES: Partial<Record<Cue, { length: number; make: Recipe }>> = {
       tone(c, o, 147, t + 0.42, 0.5, 0.45, 'triangle')
     },
   },
-  // The case is solved: a short rising brass-like figure that ends on a held chord. Under two seconds.
-  solved: {
-    length: 1.9,
+  // The cell door: it rattles along its rail and the latch slams at 1.28 s, where the finale's lamp comes on.
+  cellDoor: {
+    length: 2.4,
     make: (c, o, t) => {
-      for (const [i, f] of [523, 659, 784].entries()) {
-        tone(c, o, f, t + i * 0.14, 0.3, 0.4, 'sawtooth')
-        tone(c, o, f / 2, t + i * 0.14, 0.3, 0.3, 'triangle')
+      for (const at of [0.1, 0.29, 0.43, 0.6, 0.79, 0.98, 1.12]) {
+        burst(c, o, t + at, 0.09, 0.2, 1900, 3)
+        tone(c, o, 310, t + at, 0.08, 0.08, 'square')
       }
-      for (const f of [1047, 784, 659]) tone(c, o, f, t + 0.46, 1.3, 0.35, 'sawtooth')
-      tone(c, o, 262, t + 0.46, 1.3, 0.5, 'triangle')
-      tone(c, o, 90, t, 0.25, 0.7, 'sine')
+      burst(c, o, t + 1.28, 0.16, 0.8, 1100, 1.2)
+      glide(c, o, 120, 52, t + 1.28, 0.4, 0.8)
+      for (const f of [287, 431, 688, 1130]) tone(c, o, f, t + 1.28, 0.95, 0.14, 'triangle')
     },
   },
   // Two soft rising notes, clearly a text tone and not an alarm.
   message: { length: 0.6, make: (c, o, t) => { tone(c, o, 880, t, 0.18, 0.5); tone(c, o, 1320, t + 0.14, 0.3, 0.5) } },
-  // The wall cutting to the finale's title card and back: a soft rising whoosh.
+  // The wall cutting to the finale's title card: a soft rising whoosh.
   lift: {
     length: 0.5,
     make: (c, o, t) => {
@@ -328,7 +328,7 @@ export function cueFor(type: string): Cue | undefined {
     case 'accusation.failed':
     case 'accusation.attemptsExhausted':
       return 'wrong'
-    // A solved case is voiced by its finale, when the stamp lands.
+    // A solved case is voiced by its finale: the cell door.
     default:
       return undefined
   }

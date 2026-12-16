@@ -442,8 +442,10 @@ test.describe('display phone', () => {
 })
 
 test.describe('display ending', () => {
-  /** The live finale waits out the input grace after the sound gate (4 s), lands the print, then types the report. */
+  /** The live finale waits out the input grace after the sound gate (4 s), lights the cell, then types the report. */
   const FINALE_TIMEOUT = 30_000
+  /** The report once told: while it types, its text is also on the page whole, for screen readers. */
+  const TOLD = '.report__body:not([aria-hidden]) > p'
   test.describe.configure({ timeout: 90_000 })
   test('a solved case lights the culprit on the suspects board and tells the walkthrough', async ({ app, backend }) => {
     backend.stage = 2
@@ -454,13 +456,13 @@ test.describe('display ending', () => {
     await backend.emit('accusation.succeeded', { characterId: 'c3' })
     await backend.emit('investigation.ended', {})
 
-    // The finale moment stamps the culprit's print, then types the report out: generous waits.
+    // The finale moment lights the culprit's cell, then types the report out: generous waits.
     const end = app.getByRole('region', { name: 'Caso cerrado' })
     await expect(end).toBeVisible({ timeout: FINALE_TIMEOUT })
-    await expect(end.getByText('Culpable', { exact: true })).toBeVisible({ timeout: FINALE_TIMEOUT })
+    await expect(end.getByAltText('Culpable', { exact: true })).toBeVisible({ timeout: FINALE_TIMEOUT })
     await expect(end.getByText('Acertasteis al primer intento')).toBeVisible()
     await expect(app.getByRole('heading', { name: 'Así fue' })).toBeVisible()
-    await expect(app.getByText('Fue Elvira.', { exact: true })).toBeVisible({ timeout: FINALE_TIMEOUT })
+    await expect(app.locator(TOLD)).toHaveText(['Fue Elvira.'], { timeout: FINALE_TIMEOUT })
     await expect(app.getByText('Habéis resuelto el caso.')).toBeVisible()
     await expect(app.getByRole('tablist', { name: 'Vistas del tablero' })).toHaveCount(0)
     await expect(app.getByText('Sin conexión')).toBeVisible()
@@ -481,8 +483,8 @@ test.describe('display ending', () => {
     const end = app.getByRole('region', { name: 'Caso sin resolver' })
     await expect(end).toBeVisible({ timeout: FINALE_TIMEOUT })
     await expect(end.getByText(/^Acusasteis a Elvira Montes/)).toBeVisible({ timeout: FINALE_TIMEOUT })
-    await expect(app.getByText('Fue Elvira.', { exact: true })).toBeVisible({ timeout: FINALE_TIMEOUT })
-    await expect(app.getByText('El culpable sigue suelto.', { exact: true })).toBeVisible()
+    await expect(app.locator(TOLD)).toHaveText(['Fue Elvira.'], { timeout: FINALE_TIMEOUT })
+    await expect(app.getByText('Cayó, pero no gracias a vosotros.', { exact: true })).toBeVisible()
   })
 
   test('a case that ended before the wall opened keeps the closing stamp when nobody can say who did it', async ({ app, backend }) => {

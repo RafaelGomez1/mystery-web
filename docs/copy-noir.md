@@ -247,11 +247,11 @@ Today it is a manual. Proposed: an operations briefing, one line per job.
 | abandon.text | Se perderá todo el progreso y los detectives y la pantalla se quedarán sin caso. No se puede deshacer, pero podrás abrir el mismo caso desde cero. | **Se pierde todo el progreso y la patrulla se queda sin caso. No se puede deshacer; podrás reabrirlo desde cero.** |
 | abandon.confirm / working | Abandonar / Abandonando… | **Dar carpetazo / Archivando…** |
 | end.solvedText | Habéis señalado al culpable. | *(keep)* |
-| end.exhaustedText | Se han gastado los 3 intentos. | **El culpable sigue suelto.** |
+| end.exhaustedText | Se han gastado los 3 intentos. | **Cayó, pero no gracias a vosotros.** |
 | end.canceledTitle | Investigación abandonada | **Carpetazo** |
 | end.canceledText | Has cerrado este expediente. Puedes abrir el caso otra vez desde tus casos. | **Expediente archivado. Puedes reabrirlo desde tus casos.** |
 | display.end.solvedText | Habéis resuelto el caso. | *(keep)* |
-| display.end.exhaustedText | Se han gastado todos los intentos. | **El culpable sigue suelto.** |
+| display.end.exhaustedText | Se han gastado todos los intentos. | **Cayó, pero no gracias a vosotros.** |
 
 ## Detective (phone)
 

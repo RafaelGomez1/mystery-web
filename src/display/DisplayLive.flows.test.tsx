@@ -231,7 +231,7 @@ describe('DisplayLive flows', () => {
     await ready()
     emit('investigation.ended')
     expect(await screen.findByText('Caso sin resolver')).toBeInTheDocument()
-    expect(screen.getByText('El culpable sigue suelto.')).toBeInTheDocument()
+    expect(screen.getByText('Cayó, pero no gracias a vosotros.')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Caso sin resolver' })).toBeInTheDocument()
   })
 

@@ -448,7 +448,7 @@ export const es = {
     solvedTitle: '¡Caso resuelto!',
     solvedText: 'Habéis señalado al culpable.',
     exhaustedTitle: 'Caso sin resolver',
-    exhaustedText: 'El culpable sigue suelto.',
+    exhaustedText: 'Cayó, pero no gracias a vosotros.',
     canceledTitle: 'Archivado',
     canceledText: 'Expediente archivado. Puedes reabrirlo desde tus casos.',
   },
@@ -693,7 +693,7 @@ export const es = {
       solvedTitle: 'Caso cerrado',
       solvedText: 'Habéis resuelto el caso.',
       exhaustedTitle: 'Caso sin resolver',
-      exhaustedText: 'El culpable sigue suelto.',
+      exhaustedText: 'Cayó, pero no gracias a vosotros.',
     },
     gone: {
       title: 'Caso cerrado',

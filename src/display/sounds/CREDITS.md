@@ -9,7 +9,7 @@ Only add CC0 files, and never a brand's ringtone or alert, whatever licence the 
 | File | Original | Author | Source |
 |---|---|---|---|
 | `wrong.mp3` | Timpani C2 | Terry93D | https://freesound.org/s/369394/ |
-| `solved.mp3` | Prison Cell Door sound effect | endritprenku | https://freesound.org/s/613498/ |
+| `cell-door.mp3` | Prison Cell Door sound effect | endritprenku | https://freesound.org/s/613498/ |
 | `sting.mp3` | Spooky Sting | nomiqbomi | https://freesound.org/s/578370/ |
 | `message.mp3` | Marimba Notification | Qvantor | https://freesound.org/s/879785/ |
 | `stamp.mp3` | traditional stamp | I.fekry | https://freesound.org/s/470710/ |

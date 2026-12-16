@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { FinaleKind } from '../accusation/finaleModel'
 import type { Character } from '../api/client'
+import { cellReady, strikeLamp, type CellLight } from '../components/cellDoor'
 import { cue, useChoreography } from './choreography'
 import { sleep } from './motion'
 
@@ -10,25 +11,30 @@ type Props = {
   culprit: Pick<Character, 'name'>
   /** The grid gives way to the end board, behind the black. */
   onSwap: () => void
+  /** The room comes up: the board's words and the report may start. */
+  onLit: () => void
   onDone: () => void
 }
 
+/** When the latch hits, from the start of the `cellDoor` recording: the lamp comes on with it. */
+const SLAM_MS = 1280
+
 /**
- * The end of the case on the wall, played once, live, before the end board where the report is read: a film title card.
- * The wall cuts to black, "Fue", the name, and it cuts back to the end board, where the stamp lands on the print
- * (finale.css). Only cuts, for TVs with weak graphics: nothing moves, nothing is measured, and the end board is built
- * behind the black. Solved and unsolved share it; the unsolved one has the sting for the fanfare and a name without
- * brass. Reduced motion: no moment, only the sound and the board.
+ * The end of the case on the wall, played once, live, before the end board where the report is read: a film title card,
+ * then a cell. The wall cuts to black, "Fue", the name; the name goes out and in the dark a cell door rolls and slams.
+ * On the slam a lamp shows the culprit already behind bars, and the rest of the board comes up. Only cuts until that
+ * last fade, for TVs with weak graphics: nothing moves, nothing is measured, and the end board is built behind the
+ * black. Solved and unsolved share it; the unsolved one has a sting under the name, and the name without brass.
+ * Reduced motion: no moment, only the sound and the board.
  */
-export function FinaleMoment({ kind, culprit, onSwap, onDone }: Props) {
+export function FinaleMoment({ kind, culprit, onSwap, onLit, onDone }: Props) {
   const { t } = useTranslation()
-  const [step, setStep] = useState<'dark' | 'it' | 'name'>('dark')
+  const [step, setStep] = useState<'it' | 'name' | CellLight>('dark')
   const solved = kind === 'solved'
 
   useChoreography(async (signal, reduced) => {
-    const verdict = solved ? 'solved' : 'sting'
     if (reduced) {
-      cue(verdict, signal)
+      cue(solved ? 'cellDoor' : 'sting', signal)
       onSwap()
       return
     }
@@ -45,18 +51,28 @@ export function FinaleMoment({ kind, culprit, onSwap, onDone }: Props) {
     if (signal.aborted) return
     setStep('name')
     cue('stamp', signal)
-    cue(verdict, signal, 560)
-    // The tape coming off the scene: only a solved case is released.
-    if (solved) cue('tapePeel', signal, 1060)
-    await sleep(2280, signal)
-    cue('lift', signal)
-    await sleep(40, signal)
+    if (!solved) cue('sting', signal, 200)
+    await sleep(1600, signal)
+    await cellReady(1000, signal)
+    if (signal.aborted) return
+    setStep('dark')
+    await sleep(200, signal)
+    cue('cellDoor', signal)
+    await sleep(SLAM_MS, signal)
+    await strikeLamp(
+      (light) => {
+        setStep(light)
+        if (light === 'room') onLit()
+      },
+      'wall',
+      signal,
+    )
   }, onDone)
 
   // The longest word always fits the width; a long full name wraps and steps down to fit the height.
   const word = Math.max(...culprit.name.split(/\s+/).map((w) => w.length), 1)
   return (
-    <div className={`finale-title finale-title--${kind}`} data-step={step} data-size={culprit.name.length > 22 ? 'sm' : undefined} style={{ '--word': word } as CSSProperties}>
+    <div className={`finale-title cell-light finale-title--${kind}`} data-step={step} data-size={culprit.name.length > 22 ? 'sm' : undefined} style={{ '--word': word } as CSSProperties}>
       <p className="finale-title__card" aria-hidden="true">
         <span className="finale-title__it">{t('finale.it')}</span>
         <span className="finale-title__name">{culprit.name}</span>

@@ -1,3 +1,4 @@
+import cellDoor from './sounds/cell-door.mp3'
 import crumple from './sounds/crumple.mp3'
 import eraser from './sounds/eraser.mp3'
 import key from './sounds/key.mp3'
@@ -5,7 +6,6 @@ import marker from './sounds/marker.mp3'
 import message from './sounds/message.mp3'
 import paper from './sounds/paper.mp3'
 import pencil from './sounds/pencil.mp3'
-import solved from './sounds/solved.mp3'
 import stamp from './sounds/stamp.mp3'
 import sting from './sounds/sting.mp3'
 import tapePeel from './sounds/tape-peel.mp3'
@@ -40,7 +40,7 @@ export type Recording = {
 /** Sources and licences: `sounds/CREDITS.md`. */
 export const RECORDINGS: Partial<Record<Cue, Recording>> = {
   wrong: { url: wrong, level: 'main', start: 0.025, length: 1.5, peak: 0.52, fade: 0.7 },
-  solved: { url: solved, level: 'main', start: 0.087, length: 2.85, peak: 0.107 },
+  cellDoor: { url: cellDoor, level: 'main', start: 0.087, length: 2.85, peak: 0.107 },
   sting: { url: sting, level: 'main', start: 0.091, length: 1.63, peak: 0.36, fade: 1.4 },
   message: { url: message, level: 'main', start: 0.023, length: 0.84, peak: 0.175, trim: -2 },
   stamp: { url: stamp, level: 'mid', start: 0.097, length: 0.55, peak: 0.404, fade: 0.3 },

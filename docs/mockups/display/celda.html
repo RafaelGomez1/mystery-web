@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- Static review artifact, not shipped code. The culprit's print behind a cell door, in place of the "Culpable" stamp. -->
+<html lang="es" class="is-wall">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final · La celda (mockup)</title>
+<link rel="stylesheet" href="../../../node_modules/@fontsource/league-gothic/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/atkinson-hyperlegible/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/700.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/base.css">
+<link rel="stylesheet" href="../../../src/styles/pages.css">
+<link rel="stylesheet" href="../../../src/styles/components.css">
+<link rel="stylesheet" href="../../../src/styles/polaroid.css">
+<link rel="stylesheet" href="../../../src/styles/accusation.css">
+<link rel="stylesheet" href="../../../src/styles/display.css">
+<link rel="stylesheet" href="../../../src/styles/finale.css">
+<link rel="stylesheet" href="celda.css">
+<script src="../shared/cast.js"></script>
+<script src="celda.js" defer></script>
+</head>
+<body>
+<!-- the wall -->
+<div class="display" id="wall">
+  <header class="band">
+    <div class="band__main"><p class="band__prompt band__prompt--closing" id="band"></p></div>
+    <div class="band__status"><span class="lamp lamp--open"><span class="lamp__dot"></span><span class="lamp__text">En directo</span></span></div>
+  </header>
+  <div class="display__body" data-view="end">
+    <main class="display__main">
+      <section class="display__panel">
+        <div class="acc is-final" id="acc">
+          <div class="fboard">
+            <div class="fboard__who">
+              <figure class="polaroid finale-print" data-print></figure>
+              <p class="fboard__line" data-line></p>
+              <p class="fboard__tried" data-tried></p>
+            </div>
+            <article class="report">
+              <span class="tack"></span>
+              <header class="report__head"><h2 class="report__title">Así fue</h2></header>
+              <div class="report__body" id="walk"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="v-dark" id="dark" data-light="on"></div>
+<div class="finale-title" id="title" data-step="dark" hidden><p class="finale-title__card" style="--word:5"><span class="finale-title__it">Fue</span><span class="finale-title__name">Clara Finch</span></p></div>
+
+<!-- the Lead's and the detectives' phones -->
+<div class="fsheet" id="sheet">
+  <div class="fsheet__scroll">
+    <div class="fsheet__hero">
+      <figure class="polaroid finale-print" data-print></figure>
+      <p class="fsheet__line" data-line></p>
+      <p class="fsheet__tried" data-tried></p>
+      <div class="v-dark" id="sheet-dark" data-light="on"></div>
+    </div>
+    <section class="fsheet__walk"><h2>Así fue</h2><span class="rule-red"></span><div id="read"></div></section>
+  </div>
+  <div class="fsheet__foot"><button type="button" class="btn btn--primary">Cerrar</button></div>
+</div>
+
+<div class="v-bar" role="toolbar" aria-label="Opciones del mockup">
+  <button type="button" id="play">Reproducir</button>
+  <button type="button" data-kind="solved">Resuelto</button>
+  <button type="button" data-kind="exhausted">Sin resolver</button>
+  <button type="button" data-view="wall">Pantalla</button>
+  <button type="button" data-view="phone">Móvil</button>
+  <button type="button" id="slow" aria-pressed="false">TV lenta</button>
+  <button type="button" id="mute" aria-pressed="false">Mudo</button>
+</div>
+</body>
+</html>

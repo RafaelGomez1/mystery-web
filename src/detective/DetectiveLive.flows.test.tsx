@@ -270,7 +270,8 @@ describe('DetectiveLive flows', () => {
       act(() => FakeEventSource.last.open())
       emit('accusation.succeeded', { payload: { characterId: 'c2' } })
       expect(await within(await screen.findByRole('dialog', { name: 'Caso resuelto' })).findByText('Fue Bruno Gil.')).toBeInTheDocument()
-      expect(buzz).toHaveBeenCalledWith([120, 60, 120, 60, 320])
+      // The buzz waits for the lamp.
+      await waitFor(() => expect(buzz).toHaveBeenCalledWith([120, 60, 120, 60, 320]), { timeout: 3000 })
       Object.defineProperty(navigator, 'vibrate', { value: undefined, configurable: true })
     })
 

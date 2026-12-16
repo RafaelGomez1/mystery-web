@@ -1,8 +1,10 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccusationGrid, type GridOutcome } from '../accusation/AccusationGrid'
 import { AttemptPips } from '../accusation/AttemptPips'
 import { characterById } from '../accusation/accusationModel'
 import type { Character } from '../api/client'
+import { loadCell } from '../components/cellDoor'
 import { Tape } from '../components/Tape'
 import '../styles/finale.css'
 import { FinaleBoard } from './FinaleBoard'
@@ -22,7 +24,7 @@ type Props = {
   culpritLoading?: boolean
   /** The culprit could not be read. */
   culpritFailed?: boolean
-  /** The finale's title card still covers the end board. */
+  /** The finale still covers the end board, or lights only the print. */
   arriving?: boolean
   /** The end was seen live: the report reads itself out. */
   live?: boolean
@@ -70,6 +72,8 @@ export function AccusationView(props: Props) {
 function AccusationLive({ characters, status, accused, freshId, attemptsLeft, tape, onRetry }: Props) {
   const { t } = useTranslation()
   const taped = Boolean(tape)
+  // The end board's cell door, ready before the last accusation lands.
+  useEffect(() => void loadCell(), [])
   const edge = (side: 'top' | 'bottom') => (
     <div className={`acc__tape acc__tape--${side}${tape === 'fresh' ? ' is-fresh' : ''}`}>
       <Tape text={t('display.moment.tapeScene')} />

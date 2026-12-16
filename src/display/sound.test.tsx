@@ -92,7 +92,7 @@ describe('sound.play', () => {
     expect(started).toBe(0)
   })
 
-  it.each(['wrong', 'solved', 'message', 'lift', 'string', 'sting', 'teletype'] as const)('synthesizes %s once unlocked', (cue) => {
+  it.each(['wrong', 'cellDoor', 'message', 'lift', 'string', 'sting', 'teletype'] as const)('synthesizes %s once unlocked', (cue) => {
     sound.unlock()
     sound.play(cue)
     expect(started).toBeGreaterThan(0)
@@ -143,7 +143,7 @@ describe('the recordings', () => {
     const get = serveRecordings()
     sound.preload()
     sound.preload()
-    expect(get.mock.calls.map(([url]) => url)).toEqual(['wrong', 'solved', 'sting', 'message'].map((cue) => RECORDINGS[cue as Cue]?.url))
+    expect(get.mock.calls.map(([url]) => url)).toEqual(['wrong', 'cellDoor', 'sting', 'message'].map((cue) => RECORDINGS[cue as Cue]?.url))
     await settle()
     const urls = get.mock.calls.map(([url]) => url)
     expect(new Set(urls).size).toBe(urls.length)
@@ -271,14 +271,14 @@ describe('muting', () => {
   it('cuts what is already sounding, and the next cue is heard again', () => {
     vi.useFakeTimers()
     sound.unlock()
-    sound.play('solved')
+    sound.play('cellDoor')
     expect(faded).toBe(0)
     sound.set({ muted: true })
     expect(faded).toBe(1)
     vi.runAllTimers()
     sound.set({ muted: false })
     started = 0
-    sound.play('solved')
+    sound.play('cellDoor')
     expect(started).toBeGreaterThan(0)
   })
 })

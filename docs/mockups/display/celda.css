@@ -1,0 +1,48 @@
+/* The cell door. Units are cqi of the print (1 = 1% of its width), so it keeps its shape at every size.
+   It never moves; its light, wear and shadow are baked into one image (no filter, blur or blend mode). */
+.polaroid > .tack, .report > .tack { border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fff4cc 0, #f0d27e 22%, #c99a3c 55%, #7d5c1c 85%, #4d3810); box-shadow: 0.06rem 0.12rem 0.2rem rgb(0 0 0 / 0.45); }
+.report > .tack { aspect-ratio: 1; }
+.finale-print { transition: none; filter: none; box-shadow: 0 1px 1px rgb(0 0 0 / 0.55), 0.15rem 0.5rem 0.55rem rgb(0 0 0 / 0.5); }
+
+/* Covers the whole print and overhangs it on every side; the bars cross the print's name, so the door carries it on a card. It hangs plumb over the tilted print. */
+.cell { position: absolute; z-index: 3; left: -6cqi; top: -9.5cqi; width: 112cqi; height: 137.5cqi; rotate: calc(var(--rot) * -1); pointer-events: none; }
+.cell__door { position: absolute; inset: 0; }
+/* the images carry a margin for their own soft shadow */
+.cell__door > img { position: absolute; left: -12cqi; top: -12cqi; width: 136cqi; max-width: none; height: auto; }
+.cell__door > .cell__plate { left: 22cqi; top: 69.5cqi; width: 68cqi; }
+.finale-print--solved .cell__plate--exhausted, .finale-print--exhausted .cell__plate--solved { display: none; }
+
+/* the inmate's card, over the print's own name (the app fits long names with PolaroidName) */
+.cell__name { position: absolute; left: 10cqi; top: 106cqi; width: 92cqi; height: 25cqi; display: grid; place-items: center; padding: 0.06em 6cqi 0; font: 400 12.2cqi/1 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; color: var(--c-manila-ink); background: url(celda/ficha-nombre.webp) 0 0 / 100% 100% no-repeat; }
+
+/* room for the door's overhang under the print */
+.fboard__line, .fsheet__line { margin-top: var(--s-6); }
+.fboard__line[hidden] + .fboard__tried { margin-top: var(--s-6); }
+
+/* the wall, as in the app */
+.display__panel { overflow: hidden; }
+.display__body { grid-template-columns: minmax(0, 1fr); }
+.finale-title[hidden] { display: none; }
+#sheet { display: none; }
+[data-show='phone'] #sheet { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; }
+[data-show='phone'] #wall { visibility: hidden; }
+
+/* The dark: one opaque layer over the board, then a lamp's pool on the print, then nothing. The pool sits where the
+   print always is (nothing is measured); it changes by cuts, and only its last fade is animated. */
+.v-dark { --at: 26% 47%; --r: 1vh; position: fixed; inset: 0; z-index: 58; pointer-events: none; background: #050505; }
+.v-dark[data-light='on'] { visibility: hidden; }
+.v-dark[data-light='lamp'] { background: radial-gradient(circle at var(--at), rgb(255 226 160 / 0.16) 0, rgb(255 226 160 / 0.06) calc(var(--r) * 20), rgb(5 5 5 / 0.3) calc(var(--r) * 32), rgb(5 5 5 / 0.94) calc(var(--r) * 56), #050505 calc(var(--r) * 74)); }
+.v-dark[data-light='dip'] { background: radial-gradient(circle at var(--at), rgb(5 5 5 / 0.6) 0, rgb(5 5 5 / 0.8) calc(var(--r) * 28), #050505 calc(var(--r) * 50)); }
+.fsheet .v-dark { --at: 50% 45%; --r: 1.5vw; position: absolute; z-index: 5; }
+@media (min-width: 768px) { .fsheet .v-dark { --r: 0.42rem; } }
+@media (max-width: 899px) { #dark { --at: 50% 33%; --r: 1.3vw; } }
+
+/* review bar */
+.v-bar { position: fixed; z-index: 100; left: 50%; bottom: 0.75rem; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 6px; width: max-content; max-width: calc(100vw - 1rem); padding: 8px; background: var(--c-raised); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.v-bar button { min-height: 44px; padding: 0 12px; background: transparent; border: 1px solid var(--c-line); border-radius: var(--r-md); cursor: pointer; font: 400 14px/1 var(--font-sans); }
+.v-bar button[aria-pressed='true'] { background: var(--c-brass); border-color: var(--c-brass); color: var(--c-on-brass); }
+.is-playing .v-bar, .no-bar .v-bar { visibility: hidden; }
+@media (max-width: 899px) { .display { height: auto; min-height: 100dvh; padding-bottom: 10rem; } }
+/* Only the cell is lit at first; the words and the report come up with the room. */
+.is-dark :is(.band, .report, .fboard__line, .fboard__tried, .fsheet__line, .fsheet__tried) { visibility: hidden; }
+[data-show='phone'] #dark { display: none; }

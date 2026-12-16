@@ -156,7 +156,7 @@ describe('Display accusation', () => {
     })
     const board = () => screen.getByRole('region', { name: /Caso/ })
 
-    it('solved: stamps the culprit, plays the fanfare and reads out the walkthrough', async () => {
+    it('solved: shuts the culprit in the cell, plays the door and reads out the walkthrough', async () => {
       serve(started)
       await ready()
       FakeEventSource.last.open()
@@ -168,10 +168,10 @@ describe('Display accusation', () => {
       expect(await screen.findByRole('heading', { name: 'Así fue' })).toBeInTheDocument()
       expect(await screen.findByText('Así fue: la llave.', { selector: '.report__body p' })).toBeInTheDocument()
       expect(board()).toHaveAccessibleName('Caso cerrado')
-      expect(within(board()).getByText('Culpable')).toBeInTheDocument()
+      expect(within(board()).getByAltText('Culpable')).toBeInTheDocument()
       expect(within(board()).getByText('Acertasteis al primer intento')).toBeInTheDocument()
       expect(screen.getByText('Caso resuelto. Fue Aurelio.')).toBeInTheDocument()
-      expect(play).toHaveBeenCalledWith('solved')
+      expect(play).toHaveBeenCalledWith('cellDoor')
       expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
       expect(screen.queryByRole('list', { name: 'Sospechosos' })).not.toBeInTheDocument()
       expect(screen.getByText('Habéis resuelto el caso.')).toBeInTheDocument()
@@ -192,7 +192,7 @@ describe('Display accusation', () => {
       expect(screen.getByText('Caso sin resolver. Fue Aurelio.')).toBeInTheDocument()
       expect(play).toHaveBeenCalledWith('wrong')
       expect(play).toHaveBeenCalledWith('sting')
-      expect(play).not.toHaveBeenCalledWith('solved')
+      expect(play).not.toHaveBeenCalledWith('cellDoor')
     })
 
     it('goes on without the moment when the culprit cannot be read, and offers a retry', async () => {

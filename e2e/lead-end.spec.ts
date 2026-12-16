@@ -99,7 +99,7 @@ test.describe('accusation', () => {
     await expectHealthyLayout(app)
     await sheet.getByRole('button', { name: 'Cerrar' }).click()
     await expect(sheet).toBeHidden()
-    await expect(app.getByText('El culpable sigue suelto.')).toBeVisible()
+    await expect(app.getByText('Cayó, pero no gracias a vosotros.')).toBeVisible()
     await expect(app.getByRole('link', { name: 'Ir a tus casos' })).toBeVisible()
   })
 

@@ -1,26 +1,35 @@
-/* The case finale: the culprit's print stamped "Culpable", the end of the accusation board on the wall (the print
+/* The case finale: the culprit's print behind a cell door, the end of the accusation board on the wall (the print
    pinned beside the "Así fue" report), the moment that leads there, and the sheet on the phones.
-   Object colours (stamp ink, paper) as in docs/noir-theme.md; no new tokens. */
+   Object colours (steel, brass, paper) as in docs/noir-theme.md; no new tokens. */
 
 /* ---------- the print ---------- */
 .finale-print { --tilt: -2.5deg; }
 .finale-print--exhausted { --tilt: 1.5deg; }
 .finale-print .polaroid__photo:empty { background: #3a3a38; }
-.finale-stamp {
-  position: absolute; z-index: 3; left: 50%; top: 40%; translate: -50% -50%; rotate: -9deg; white-space: nowrap; pointer-events: none;
-  padding: 0.08em 0.36em 0.04em; font: 400 clamp(1rem, 19cqi, 4rem)/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--c-on-brass); background: var(--c-brass); border: 0.12em solid var(--c-on-brass); border-radius: 3px;
-  box-shadow: 0 0.3em 0.6em rgb(0 0 0 / 0.35);
+/* plain shadows (no filters): the cheapest thing for a TV to paint, and the door brings its own */
+.finale-print { transition: none; filter: none; box-shadow: 0 1px 1px rgb(0 0 0 / 0.55), 0.15rem 0.5rem 0.55rem rgb(0 0 0 / 0.5); }
+
+/* The cell door, hung plumb over the tilted print and overhanging it on every side. Sizes are in cqi of the print
+   (1 = 1% of its width). Its light, wear and shadow are baked into the images, which carry a margin for the shadow. */
+.cell { position: absolute; z-index: 3; left: -6cqi; top: -9.5cqi; width: 112cqi; height: 137.5cqi; rotate: calc(var(--rot) * -1); pointer-events: none; }
+.cell > img { position: absolute; max-width: none; height: auto; }
+.cell__door { left: -12cqi; top: -12cqi; width: 136cqi; }
+.cell__plate { left: 22cqi; top: 69.5cqi; width: 68cqi; }
+.cell__card { left: 10cqi; top: 106cqi; width: 92cqi; }
+/* on the card's paper, inside its steel frame */
+.cell__name { position: absolute; left: 17cqi; top: 110cqi; width: 78cqi; height: 17cqi; margin: 0; padding: 0; color: var(--c-manila-ink); }
+/* two lines: clear of the frame, accents included (the fit itself is PolaroidName's) */
+.cell__name.is-two { scale: 0.88; }
+
+/* ---------- the reveal: dark, a lamp on the cell, the room ---------- */
+/* One layer over the board that changes by cuts; only `room` fades, and only in opacity. The lamp's pool sits where
+   the print always is, so nothing is measured. */
+.cell-light { --lamp-at: 50% 45%; --lamp-r: 1.5vw; --room: 600ms; background: #050505; pointer-events: none; }
+.cell-light:is([data-step='lamp'], [data-step='room']) {
+  background: radial-gradient(circle at var(--lamp-at), rgb(255 226 160 / 0.16) 0, rgb(255 226 160 / 0.06) calc(var(--lamp-r) * 20), rgb(5 5 5 / 0.3) calc(var(--lamp-r) * 32), rgb(5 5 5 / 0.92) calc(var(--lamp-r) * 48), #050505 calc(var(--lamp-r) * 62));
 }
-/* the attempts ran out: worn stamp ink, pressed into the photo */
-.finale-print--exhausted .finale-stamp {
-  rotate: 7deg; color: var(--c-stamp-ink); background: rgb(216 216 213 / 0.78); border-color: var(--c-stamp-ink); box-shadow: none;
-  -webkit-mask: var(--finale-wear) 0 0 / 9em auto;
-  mask: var(--finale-wear) 0 0 / 9em auto;
-}
-:root {
-  --finale-wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 1.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
+.cell-light[data-step='dip'] { background: radial-gradient(circle at var(--lamp-at), rgb(5 5 5 / 0.6) 0, rgb(5 5 5 / 0.8) calc(var(--lamp-r) * 28), #050505 calc(var(--lamp-r) * 50)); }
+.cell-light[data-step='room'] { opacity: 0; transition: opacity var(--room) ease-out; }
 
 /* ---------- the wall: the end of the accusation board ---------- */
 .acc.is-final { align-items: stretch; justify-content: center; }
@@ -30,16 +39,15 @@
 .fboard__who { display: grid; justify-items: center; gap: var(--s-3); text-align: center; }
 /* the print, its line and the names below always fit the board's height */
 .fboard__who .finale-print { width: min(100%, 19rem, 62cqh * 88 / 107); }
-.fboard.is-arriving .finale-print { visibility: hidden; }
 .fboard.is-arriving :is(.fboard__line, .fboard__tried, .report) { opacity: 0; }
-.fboard__line { margin-top: var(--s-3); font: 400 min(var(--fs-2xl), 6cqh)/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--c-brass); text-wrap: balance; transition: opacity var(--t-slow) var(--ease-out); }
+/* the margin clears the door's overhang under the print */
+.fboard__line, .fboard__tried:nth-child(2) { margin-top: var(--s-6); }
+.fboard__line { font: 400 min(var(--fs-2xl), 6cqh)/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--c-brass); text-wrap: balance; transition: opacity var(--t-slow) var(--ease-out); }
 .fboard__tried { max-width: 26rem; font: 400 var(--fs-sm)/1.45 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); text-wrap: balance; transition: opacity var(--t-slow) var(--ease-out) 150ms; }
 
 /* the report: a typed sheet pinned to the felt, beside the print */
 .report { position: relative; align-self: center; min-height: 62%; max-height: 100%; display: flex; flex-direction: column;
-  background: var(--c-paper); color: var(--c-ink); rotate: 0.7deg; box-shadow: 0 1px 1px rgb(0 0 0 / 0.4), 0.4rem 1.4rem 2.4rem rgb(0 0 0 / 0.55);
-  transition: opacity var(--t-slow) var(--ease-out), translate var(--t-slow) var(--ease-out); }
-.fboard.is-arriving .report { translate: 4rem 1rem; }
+  background: var(--c-paper); color: var(--c-ink); rotate: 0.7deg; box-shadow: 0 1px 1px rgb(0 0 0 / 0.4), 0.4rem 1.4rem 2.4rem rgb(0 0 0 / 0.55); }
 .report > .tack { position: absolute; z-index: 2; left: 50%; top: -0.55rem; width: 1.4rem; height: auto; translate: -50% 0; }
 .report__head { margin: var(--s-6) var(--s-7) 0; padding-bottom: var(--s-3); border-bottom: 2px solid var(--c-ink); }
 .report__title { font: 400 calc(var(--fs-2xl) * 1.35)/0.9 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; color: var(--c-ink-red); }
@@ -68,29 +76,28 @@
 }
 
 /* ---------- the wall: a title card that cuts to the end board ---------- */
-/* Cuts only, for TVs with weak graphics: one opaque layer, no filters, nothing that moves. */
-.finale-title { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: #050505; pointer-events: none; }
+/* Cuts only, for TVs with weak graphics: one opaque layer, no filters, nothing that moves. After the name it turns
+   into the dark of the reveal (.cell-light) over the end board. */
+.finale-title { --lamp-at: 26% 47%; --lamp-r: 1vh; position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; }
 .finale-title__card { --size: min(15vw, 30vh); display: grid; justify-items: center; gap: 0.12em; max-width: 92vw; text-align: center; text-transform: uppercase;
   font: 400 min(var(--size), 210vw / var(--word))/0.92 var(--font-display); letter-spacing: 0.02em; color: var(--c-brass); }
 .finale-title[data-size='sm'] .finale-title__card { --size: min(11vw, 22vh); }
 .finale-title--exhausted .finale-title__card { color: var(--c-text); }
 .finale-title__it { font-size: 0.36em; line-height: 1; color: var(--c-text-muted); }
 .finale-title__name { text-wrap: balance; }
-.finale-title[data-step='dark'] .finale-title__it, .finale-title:not([data-step='name']) .finale-title__name { visibility: hidden; }
+.finale-title:not([data-step='it'], [data-step='name']) .finale-title__it, .finale-title:not([data-step='name']) .finale-title__name { visibility: hidden; }
 @media (orientation: portrait) {
   .finale-title__card { --size: min(23vw, 30vh); }
   .finale-title[data-size='sm'] .finale-title__card { --size: min(18vw, 22vh); }
 }
-/* The card cuts away and the stamp lands on the print. Plain shadows here (no filters), so that is all the TV repaints. */
-.fboard .finale-print { filter: none; box-shadow: 0 1px 1px rgb(0 0 0 / 0.55), 0.15rem 0.5rem 0.55rem rgb(0 0 0 / 0.5); }
+@media (max-width: 899px) { .finale-title { --lamp-at: 50% 33%; --lamp-r: 1.3vw; } }
+/* Only the cell is lit. Transparent rather than hidden: the band may hold the remote's focus. */
+.display.is-finale .band { opacity: 0; }
+/* No filters on the tack either, so the end board is cheap to repaint. */
 .fboard .tack ellipse { filter: none; }
 .fboard .tack ellipse:nth-of-type(1) { opacity: 0; }
 .fboard .tack ellipse:nth-of-type(2) { opacity: 0.4; }
 .fboard .tack ellipse:nth-of-type(3) { opacity: 0.7; }
-@media (prefers-reduced-motion: no-preference) {
-  .fboard.is-stamping .finale-stamp { animation: finale-stamp 200ms cubic-bezier(0.5, 0, 0.75, 0) 220ms both; }
-}
-@keyframes finale-stamp { from { opacity: 0; transform: scale(1.7); } }
 
 /* ---------- phones: the finale sheet ---------- */
 .fsheet { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; background: var(--c-desk); color: var(--c-text); }
@@ -102,7 +109,7 @@
   background: radial-gradient(85% 70% at 50% 38%, #2a2b28, var(--c-board) 60%, #141513); border-bottom: 1px solid var(--c-board-edge); }
 .fsheet--exhausted .fsheet__hero { background: radial-gradient(52% 48% at 50% 40%, #3a352d 0, #1b1b19 60%, #0b0b0a); }
 .fsheet__hero .finale-print { width: min(58vw, 14rem); }
-.fsheet__line { margin-top: var(--s-4); font: 400 2rem/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; text-wrap: balance; }
+.fsheet__line { margin-top: var(--s-6); font: 400 2rem/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; text-wrap: balance; }
 .fsheet--solved .fsheet__line { color: var(--c-brass); }
 .fsheet__tried { max-width: 22rem; font: 400 var(--fs-xs)/1.5 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); text-wrap: balance; }
 .fsheet__walk { max-width: 40rem; margin: 0 auto; padding: var(--s-6) var(--s-5) var(--s-7); }
@@ -114,27 +121,15 @@
 .fsheet__foot { padding: var(--s-3) var(--s-4) calc(var(--s-3) + var(--safe-bottom)); border-top: 1px solid var(--c-rule); background: var(--c-desk); }
 .fsheet__foot .btn { width: 100%; }
 
-/* the live moment, in the hand: about 1.5 s, then the text */
-@media (prefers-reduced-motion: no-preference) {
-  .fsheet.is-live.fsheet--solved .finale-print { animation: fs-drop 560ms cubic-bezier(0.25, 1.45, 0.45, 1) 120ms both; }
-  .fsheet.is-live.fsheet--solved .finale-stamp { animation: fs-stamp 320ms cubic-bezier(0.2, 0.9, 0.3, 1.15) 760ms both; }
-  .fsheet.is-live.fsheet--exhausted .fsheet__hero { animation: fs-lamp 900ms steps(1, end) both; }
-  .fsheet.is-live.fsheet--exhausted .finale-print { animation: fs-rise 420ms var(--ease-out) 540ms both; }
-  .fsheet.is-live.fsheet--exhausted .finale-stamp { animation: fs-stamp 340ms cubic-bezier(0.2, 0.9, 0.3, 1.15) 1050ms both; }
-  .fsheet.is-live :is(.fsheet__line, .fsheet__tried, .fsheet__walk) { animation: fs-up 420ms var(--ease-out) both; }
-  .fsheet.is-live .fsheet__line { animation-delay: 1250ms; }
-  .fsheet.is-live .fsheet__tried { animation-delay: 1370ms; }
-  .fsheet.is-live .fsheet__walk { animation-delay: 1490ms; }
-}
+/* the live moment, in the hand: a short dark, the lamp on the cell, then the words */
+.fsheet__light { position: absolute; inset: 0; z-index: 4; }
+.fsheet :is(.fsheet__line, .fsheet__tried, .fsheet__walk) { transition: opacity 420ms var(--ease-out); }
+.fsheet.is-dark :is(.fsheet__line, .fsheet__tried, .fsheet__walk) { opacity: 0; }
+@media (min-width: 768px) { .fsheet__light { --lamp-r: 0.42rem; } }
 @media (prefers-reduced-motion: reduce) {
   .fsheet.is-live { animation: finale-fade 300ms ease-out both; }
   .report__body p.is-fading { animation: none; }
 }
-@keyframes fs-drop { from { translate: 0 -60vh; rotate: -14deg; scale: 1.1; } }
-@keyframes fs-stamp { from { opacity: 0; scale: 2.3; } }
-@keyframes fs-rise { from { opacity: 0; scale: 0.94; } }
-@keyframes fs-up { from { opacity: 0; translate: 0 0.75rem; } }
-@keyframes fs-lamp { 0% { filter: brightness(0.15); } 20% { filter: brightness(0.6); } 35% { filter: brightness(0.1); } 100% { filter: brightness(1); } }
 
 /* tablet and laptop (the Lead's desk): a sheet over the desk, not the whole screen */
 @media (min-width: 768px) {
