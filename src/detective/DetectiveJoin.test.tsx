@@ -48,13 +48,15 @@ describe('DetectiveJoin', () => {
     expect(await screen.findByText('Acceso concedido')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: /Lince Astuto/ })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Tu nombre en clave: Lince Astuto.')
-    await userEvent.keyboard('{Escape}')
-    expect(document.querySelector('.teletype')).toBeNull()
+    // Nothing opens the case early, not even a key on the button it covers.
+    await userEvent.keyboard('{Escape}{Tab}{Enter}')
+    expect(document.querySelector('.teletype')).toBeInTheDocument()
+    await waitFor(() => expect(document.querySelector('.teletype')).toBeNull(), { timeout: 8000 })
     expect(screen.getByRole('button', { name: 'Abrir el expediente' })).toHaveFocus()
     expect(seatStore.get('inv-1', 'DETECTIVE')).toMatchObject({ role: 'DETECTIVE', name: 'Lince Astuto', memberId: 'm1' })
     await userEvent.click(screen.getByRole('button', { name: 'Abrir el expediente' }))
     expect(await screen.findByText('cuaderno')).toBeInTheDocument()
-  })
+  }, 12_000)
 
   it('joins from the link, removes the code from the address bar and sends it once', async () => {
     vi.mocked(fetch).mockResolvedValue(json(201, member))

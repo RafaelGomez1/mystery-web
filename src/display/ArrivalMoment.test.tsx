@@ -88,21 +88,30 @@ describe('ArrivalMoment', () => {
     expect(onDone).toHaveBeenCalledOnce()
   })
 
-  it('a key or a click skips straight to the wall', async () => {
+  it('plays to the end whatever is pressed', async () => {
     const onDone = vi.fn()
     render(<ArrivalMoment held={false} stage={stage} detectives={3} onDone={onDone} />)
-    await act(() => vi.advanceTimersByTimeAsync(200))
-    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })))
+    for (const key of ['Enter', 'ArrowRight', '2', 'Escape']) {
+      act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key })))
+      act(() => void window.dispatchEvent(new MouseEvent('click')))
+      await act(() => vi.advanceTimersByTimeAsync(200))
+    }
+    expect(onDone).not.toHaveBeenCalled()
+    await act(() => vi.advanceTimersByTimeAsync(8000))
     expect(onDone).toHaveBeenCalledOnce()
   })
 
-  it('does not take the key that answers the sound question as a skip', async () => {
-    const onDone = vi.fn()
-    const { rerender } = render(<ArrivalMoment held stage={stage} detectives={3} onDone={onDone} />)
-    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' })))
-    rerender(<ArrivalMoment held={false} stage={stage} detectives={3} onDone={onDone} />)
-    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' })))
-    expect(onDone).not.toHaveBeenCalled()
+  it('leaves input alone while the sound question is up, and takes it once answered', () => {
+    const heard = vi.fn()
+    document.body.addEventListener('keydown', heard)
+    const press = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true }))
+    const { rerender } = render(<ArrivalMoment held stage={stage} detectives={3} onDone={vi.fn()} />)
+    press()
+    expect(heard).toHaveBeenCalledOnce()
+    rerender(<ArrivalMoment held={false} stage={stage} detectives={3} onDone={vi.fn()} />)
+    press()
+    expect(heard).toHaveBeenCalledOnce()
+    document.body.removeEventListener('keydown', heard)
   })
 
   it('under reduced motion shows the whole printed sheet, silently, then fades to the wall', async () => {

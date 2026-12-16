@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { DISPLAY_CODE, INVESTIGATION_ID, WALKTHROUGH } from './support/backend'
-import { expectHealthyLayout } from './support/checks'
+import { expectHealthyLayout, viewportKind } from './support/checks'
 import { expect, test } from './support/fixtures'
 import { dropStream, joinDisplay, QUERY_RETRY_TIMEOUT, stateReads, TAKEOVER_TIMEOUT } from './support/seats'
 
@@ -396,7 +396,8 @@ test.describe('display takeovers', () => {
 test.describe('display phone', () => {
   test('lies on the desk on its lock screen until something happens', async ({ app }) => {
     await joinDisplay(app)
-    await openPhone(app)
+    // On the wall it lies there locked, and picking it up unlocks it. A narrow screen only shows it once opened.
+    if (['phone', 'tablet'].includes(viewportKind())) await openPhone(app)
     await expect(app.getByLabel('Pantalla de bloqueo').first()).toBeVisible()
     await expect(app.getByRole('button', { name: 'Responder' })).toHaveCount(0)
   })

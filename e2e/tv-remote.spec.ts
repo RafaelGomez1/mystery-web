@@ -53,6 +53,21 @@ test.describe('display with a TV remote', () => {
     expect(await remoteGaps(app)).toEqual(NONE)
   })
 
+  test('arrival: the remote cannot cut it short or move the wall under it', async ({ app }) => {
+    await app.emulateMedia({ reducedMotion: 'no-preference' })
+    await joinDisplay(app, 'keep')
+    await app.keyboard.press('Enter')
+    const teletype = app.locator('.teletype')
+    for (const key of ['ArrowRight', 'Enter', '2', 'Escape']) await app.keyboard.press(key)
+    await expect(teletype).toBeVisible()
+    await expect(teletype).toHaveCount(0, { timeout: 15_000 })
+    const board = app.getByRole('tab', { name: 'Corcho' })
+    await expect(board).toHaveAttribute('aria-selected', 'true')
+    await expect(board).toBeFocused()
+    await app.keyboard.press('ArrowRight')
+    await expect(app.getByRole('tab', { name: 'Pruebas' })).toBeFocused()
+  })
+
   test('board: the arrows reach cards, sound and phone, and come back', async ({ app }) => {
     await openBoard(app)
     expect(await remoteGaps(app)).toEqual(NONE)
@@ -125,7 +140,7 @@ test.describe('display with a TV remote', () => {
   test('phone: the arrows walk to it, OK opens it and Back leaves', async ({ app }) => {
     await openBoard(app)
     await app.keyboard.press('ArrowDown')
-    const unlock = app.getByRole('button', { name: 'Abrir el teléfono (tecla 3)' })
+    const unlock = app.getByRole('button', { name: 'Abrir el teléfono, tecla 3' })
     const focused = () => app.evaluate(() => document.activeElement?.outerHTML)
     // Right across the cards; where a row ends, Down and carry on.
     for (let i = 0; i < 10 && !(await unlock.evaluate((el) => el === document.activeElement)); i++) {
@@ -249,7 +264,7 @@ test.describe('display with a TV remote', () => {
     await app.keyboard.press('3')
     await expect(phone).not.toHaveClass(/is-raised/)
     await expect(app.getByRole('button', { name: 'Desbloquear' })).toBeVisible()
-    await expect(app.getByRole('button', { name: 'Abrir el teléfono (tecla 3)' })).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Abrir el teléfono, tecla 3' })).toBeVisible()
     await app.keyboard.press('3')
     await expect(phone).toHaveClass(/is-raised/)
   })

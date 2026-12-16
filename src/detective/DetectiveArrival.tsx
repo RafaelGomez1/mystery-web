@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Teletype, type TeletypeLine } from '../components/Teletype'
-import { flyValues, pad, printLines, showPrinted, tearOff, teletypeParts, useSkip } from '../components/teletypeMotion'
+import { flyValues, pad, printLines, showPrinted, tearOff, teletypeParts, useInputBlock } from '../components/teletypeMotion'
 import { play, sleep, useChoreography } from '../display/motion'
 
 /** The posting order, top to bottom. The codename comes last, keyed out slowly. */
@@ -22,13 +22,13 @@ type Props = {
  * The way in for a Detective, right after the invite is accepted: the Display's teletype, sent to one agent. Central
  * prints the posting order (accepted, the time, the orders) and keys the codename out last; the sheet is torn off and
  * the name flies into the welcome card underneath, which comes up around it. Silent: the phone has no sound question.
- * Any key or tap skips it; reduced motion shows the printed sheet, then fades.
+ * It always plays to the end: keys and taps do nothing meanwhile. Reduced motion shows the printed sheet, then fades.
  */
 export function DetectiveArrival({ name, target, reveal, onDone }: Props) {
   const { t } = useTranslation()
   const root = useRef<HTMLDivElement>(null)
   const [time] = useState(() => new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(new Date()))
-  useSkip(true, onDone)
+  useInputBlock(true)
 
   const lines: TeletypeLine[] = [
     { id: 'head', kind: 'head', label: t('display.arrival.head') },

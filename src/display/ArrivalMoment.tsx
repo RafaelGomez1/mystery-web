@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CurrentStage } from '../api/client'
 import { Teletype, type TeletypeLine } from '../components/Teletype'
-import { flyValues, pad, printLines, showPrinted, tearOff, teletypeParts, useSkip, until, type TeletypeCue } from '../components/teletypeMotion'
+import { flyValues, pad, printLines, showPrinted, tearOff, teletypeParts, useInputBlock, until, type TeletypeCue } from '../components/teletypeMotion'
 import { cue, useChoreography } from './choreography'
 import { play, sleep } from './motion'
 
@@ -28,7 +28,8 @@ type Props = {
  * The way in to the wall, right after the display code is accepted. Central sends the case down the line: a teleprinter
  * types the stage, its title, the patrol on duty and the time, the message is torn off, and the values the stage band
  * shows lift off the paper and fly to their places in it, so the wall opens on exactly what the message announced. It
- * covers the wall's first reads. Any key or click skips it; reduced motion shows the printed sheet, then fades.
+ * covers the wall's first reads. It always plays to the end: keys and clicks do nothing meanwhile. Reduced motion
+ * shows the printed sheet, then fades.
  */
 export function ArrivalMoment({ held, stage, detectives, onDone }: Props) {
   const { t } = useTranslation()
@@ -55,16 +56,12 @@ export function ArrivalMoment({ held, stage, detectives, onDone }: Props) {
     { id: 'end', label: t('display.arrival.end') },
   ]
 
-  // Any key or click once the printer runs takes the wall straight to the board.
-  const [running, setRunning] = useState(false)
-  useSkip(running, onDone)
+  // Not while the sound question is up: it takes a key or a tap.
+  useInputBlock(!held)
 
   useChoreography(async (signal, reduced) => {
     await until(() => !latest.current.held, signal)
     if (signal.aborted) return
-    // Let the key that answered the sound question go by before listening for a skip.
-    await sleep(80, signal)
-    setRunning(true)
     const parts = teletypeParts(root)
     const voice: TeletypeCue = (name, seconds) => cue(name, signal, 0, seconds)
 

@@ -67,13 +67,40 @@ describe('DetectiveArrival', () => {
     expect(onDone).toHaveBeenCalledOnce()
   })
 
-  it('a tap or a key skips straight to the welcome', async () => {
-    const { target, reveal } = welcome()
+  it('plays to the end whatever is pressed, and the page underneath never hears it', async () => {
+    const { target, reveal, card } = welcome()
+    const heard = vi.fn()
+    const types = ['keydown', 'pointerdown', 'click']
+    for (const type of types) card.addEventListener(type, heard)
+    const press = () => {
+      card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      card.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }))
+      card.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    }
     const onDone = vi.fn()
-    render(<DetectiveArrival name="Lince Astuto" target={target} reveal={reveal} onDone={onDone} />)
-    await act(() => vi.advanceTimersByTimeAsync(200))
-    act(() => void window.dispatchEvent(new MouseEvent('click')))
-    expect(onDone).toHaveBeenCalled()
+    const { unmount } = render(<DetectiveArrival name="Lince Astuto" target={target} reveal={reveal} onDone={onDone} />)
+    for (let i = 0; i < 10; i++) {
+      act(press)
+      await act(() => vi.advanceTimersByTimeAsync(200))
+    }
+    expect(onDone).not.toHaveBeenCalled()
+    expect(heard).not.toHaveBeenCalled()
+    await act(() => vi.advanceTimersByTimeAsync(8000))
+    expect(onDone).toHaveBeenCalledOnce()
+    // Once it is gone the page takes input again.
+    unmount()
+    press()
+    expect(heard).toHaveBeenCalledTimes(types.length)
+  })
+
+  it('leaves the browser its own shortcuts', () => {
+    const { target, reveal } = welcome()
+    render(<DetectiveArrival name="Lince Astuto" target={target} reveal={reveal} onDone={vi.fn()} />)
+    // `dispatchEvent` is false when the key was taken from the browser.
+    const free = (init: KeyboardEventInit) => document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }))
+    expect(free({ key: 'r', metaKey: true })).toBe(true)
+    expect(free({ key: 'F5' })).toBe(true)
+    expect(free({ key: 'Tab' })).toBe(false)
   })
 
   it('under reduced motion shows the whole printed sheet, then fades to the welcome', async () => {

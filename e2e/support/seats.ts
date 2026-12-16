@@ -25,7 +25,8 @@ export async function joinDetective(page: Page) {
 /**
  * Display journey up to the live wall. `sound`: 'skip' answers "Seguir sin sonido", 'on' answers
  * "Activar el sonido", 'keep' leaves the gate up. Any answer is controller input, which holds takeovers
- * back for 4 s (INPUT_GRACE_MS): specs that wait for a takeover use `TAKEOVER_TIMEOUT`.
+ * back for 4 s (INPUT_GRACE_MS): specs that wait for a takeover use `TAKEOVER_TIMEOUT`. An answered gate also plays
+ * the teletype arrival, which drops all input until it ends, so this waits for it.
  */
 export async function joinDisplay(page: Page, sound: 'skip' | 'on' | 'keep' = 'skip') {
   await page.goto('/display/join')
@@ -38,6 +39,7 @@ export async function joinDisplay(page: Page, sound: 'skip' | 'on' | 'keep' = 's
   if (sound === 'keep') return
   await page.getByRole('button', { name: sound === 'on' ? 'Activar el sonido' : 'Seguir sin sonido' }).click()
   await expect(gate).toBeHidden()
+  await expect(page.locator('.teletype')).toHaveCount(0, { timeout: 15_000 })
 }
 
 /** 4 s input grace + the takeover itself: generous so a queued takeover is always seen. */

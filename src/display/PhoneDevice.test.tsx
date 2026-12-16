@@ -605,7 +605,7 @@ describe('PhoneDevice: remote and keyboard', () => {
 
   it.each([
     ['the 3 key', () => userEvent.keyboard('3')],
-    ['OK on the 3 circle', () => userEvent.click(screen.getByRole('button', { name: 'Abrir el teléfono (tecla 3)' }))],
+    ['OK on the 3 circle', () => userEvent.click(screen.getByRole('button', { name: 'Abrir el teléfono, tecla 3' }))],
   ])('on the wall, %s unlocks the phone and puts focus on it', async (_name, open) => {
     serve([])
     renderRoute(<Harness />)
@@ -613,10 +613,10 @@ describe('PhoneDevice: remote and keyboard', () => {
     await open()
     expect(screen.getByRole('button', { name: 'Llamadas' })).toHaveFocus()
     // Up already: the circle is gone, and 3 puts the phone away again.
-    expect(screen.queryByRole('button', { name: 'Abrir el teléfono (tecla 3)' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Abrir el teléfono, tecla 3' })).not.toBeInTheDocument()
     await userEvent.keyboard('3')
     expect(screen.getByRole('button', { name: 'Desbloquear' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Abrir el teléfono (tecla 3)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Abrir el teléfono, tecla 3' })).toBeInTheDocument()
   })
 
   describe('lowering on the wall', () => {

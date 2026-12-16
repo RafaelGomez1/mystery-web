@@ -152,7 +152,16 @@ describe('DisplayLive', () => {
     act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' })))
     expect(screen.getByText('Tablero conectado.')).toBeInTheDocument()
     expect(await screen.findByText('La llamada', { selector: '.teletype__value' })).toBeInTheDocument()
-  })
+    // Keys do nothing under it: the wall opens where it would have, with focus ready for the remote.
+    await userEvent.keyboard('2{ArrowRight}{Escape}')
+    expect(document.querySelector('.teletype')).toBeInTheDocument()
+    await waitFor(() => expect(document.querySelector('.teletype')).toBeNull(), { timeout: 8000 })
+    const board = screen.getByRole('tab', { name: /Corcho/ })
+    expect(board).toHaveAttribute('aria-selected', 'true')
+    expect(board).toHaveFocus()
+    await userEvent.keyboard('2')
+    expect(screen.getByRole('tab', { name: /Pruebas/ })).toHaveFocus()
+  }, 12_000)
 
   it('opens straight on the wall on a refresh (no arrival)', async () => {
     routes()

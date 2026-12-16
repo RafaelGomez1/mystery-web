@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, type RefObject } from 'react'
 import { EASE, frames, play, settle, sleep } from '../display/motion'
 
 /**
@@ -28,25 +28,27 @@ export function teletypeParts(root: RefObject<HTMLElement | null>): TeletypePart
   return { desk: part('desk'), machine: part('machine'), sheet: part('sheet'), layer: part('layer') }
 }
 
+/** Keys the browser keeps for itself: shortcuts (reload, close the tab) still work over the teletype. */
+const isBrowserKey = (e: KeyboardEvent) => e.metaKey || e.ctrlKey || e.altKey || /^F\d+$/.test(e.key)
+
 /**
- * Any key or tap, once `listening`, skips the message. A tap skips on `click`, not `pointerdown`: the teletype is gone
- * by the time a pointerdown's click lands, and the click would hit whatever lies underneath (the welcome's button).
+ * While the teletype is up the message plays to its end: keys, taps and clicks are dropped before they reach the page
+ * it covers, where a key would act unseen. Presses do not take focus from where it rests either.
  */
-export function useSkip(listening: boolean, skip: () => void) {
-  const latest = useRef(skip)
+export function useInputBlock(active: boolean) {
   useEffect(() => {
-    latest.current = skip
-  })
-  useEffect(() => {
-    if (!listening) return
-    const onInput = () => latest.current()
-    window.addEventListener('keydown', onInput)
-    window.addEventListener('click', onInput)
-    return () => {
-      window.removeEventListener('keydown', onInput)
-      window.removeEventListener('click', onInput)
+    if (!active) return
+    const drop = (event: Event) => {
+      if (event instanceof KeyboardEvent && isBrowserKey(event)) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
     }
-  }, [listening])
+    const types = ['keydown', 'pointerdown', 'mousedown', 'click']
+    for (const type of types) window.addEventListener(type, drop, true)
+    return () => {
+      for (const type of types) window.removeEventListener(type, drop, true)
+    }
+  }, [active])
 }
 
 /** A cue the page voices, or not (the Detective's phone is silent). `seconds` is how long the printer hammers. */
