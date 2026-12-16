@@ -70,8 +70,8 @@ export default function DisplayLive() {
   const [tapedLive, setTapedLive] = useState(false)
   // The stage the wall keeps showing from the unlock event until its tape moment tears open on the new one.
   const [heldStage, setHeldStage] = useState<CurrentStage | undefined>(undefined)
-  // The end of the case seen live: `wait` for who did it, `play` the moment over the grid, `land` the print on the end
-  // board. Null once it is over, or after a refresh (the end board is simply there).
+  // The end of the case seen live: `wait` for who did it, `play` the title card over the grid, `land` with the end
+  // board behind it. Null once it is over, or after a refresh (the end board is simply there).
   const [finale, setFinale] = useState<{ kind: FinaleKind; phase: 'wait' | 'play' | 'land'; at: number } | null>(null)
   const [finaleLive, setFinaleLive] = useState(false)
   const compact = useMediaQuery('(max-width: 899px)')
@@ -267,7 +267,7 @@ export default function DisplayLive() {
   const culpritId = culprit.data?.culprit.id ?? (verdict?.kind === 'solved' ? verdict.characterId : undefined)
   // The ending is told on the accusation board once the accusation was on; a case closed before it keeps the closing stamp.
   const accusationEnd = Boolean(finished && (started || verdict))
-  // While the moment plays over it, the board still shows the grid it lifts the print from.
+  // The board shows the grid until the title card has covered it.
   const ending = finale && finale.phase !== 'land' ? null : outcome
   const activeView: ViewId = views.includes(view) ? view : 'board'
   const accusationShown = accusationEnd || (!finished && activeView === 'accusation')
@@ -364,7 +364,7 @@ export default function DisplayLive() {
       {finale && finale.phase !== 'wait' && culprit.data && (
         <FinaleMoment
           kind={finale.kind}
-          culprit={characterById(characters.data ?? [], culprit.data.culprit.id) ?? { ...culprit.data.culprit, imageUrl: '' }}
+          culprit={characterById(characters.data ?? [], culprit.data.culprit.id) ?? culprit.data.culprit}
           onSwap={() => setFinale((f) => (f ? { ...f, phase: 'land' } : f))}
           onDone={() => setFinale(null)}
         />

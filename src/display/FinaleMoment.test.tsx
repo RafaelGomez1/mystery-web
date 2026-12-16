@@ -7,16 +7,6 @@ import { sound } from './sound'
 
 const culprit = { id: 'c3', name: 'Aurelio', imageUrl: 'a.png' }
 
-/** A grid cell and an end-board print the moment can measure (jsdom lays nothing out). */
-function wall() {
-  document.body.insertAdjacentHTML(
-    'beforeend',
-    `<div id="wall"><ul class="acc-grid"><li data-character-id="c1"></li><li data-character-id="c3"></li></ul>
-     <div class="acc__tape"></div><div class="acc__tape"></div><div class="fboard"><figure class="finale-print"></figure></div></div>`,
-  )
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 10, top: 20, width: 100, height: 121, right: 110, bottom: 141, x: 10, y: 20, toJSON: () => ({}) })
-}
-
 function motion(reduced: boolean) {
   const original = window.matchMedia
   window.matchMedia = ((q: string) => ({ ...original(q), matches: /reduced-motion/.test(q) ? reduced : original(q).matches })) as typeof window.matchMedia
@@ -32,18 +22,20 @@ describe('FinaleMoment', () => {
   })
   afterEach(() => {
     restore()
-    document.getElementById('wall')?.remove()
     vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
-  it('solved: cuts to black, builds the end board behind it, then names the culprit to the same sounds', async () => {
+  it.each([
+    ['solved', 'Caso resuelto. Fue Aurelio.', ['solved', 'tapePeel']],
+    ['exhausted', 'Caso sin resolver. Fue Aurelio.', ['sting']],
+  ] as const)('%s: cuts to black, builds the end board behind it, then names the culprit', async (kind, announced, verdict) => {
     const play = vi.spyOn(sound, 'play')
     const onSwap = vi.fn()
     const onDone = vi.fn()
-    render(<FinaleMoment kind="solved" culprit={culprit} onSwap={onSwap} onDone={onDone} />)
+    render(<FinaleMoment kind={kind} culprit={culprit} onSwap={onSwap} onDone={onDone} />)
     const step = () => document.querySelector<HTMLElement>('.finale-title')?.dataset.step
-    expect(screen.getByRole('status')).toHaveTextContent('Caso resuelto. Fue Aurelio.')
+    expect(screen.getByRole('status')).toHaveTextContent(announced)
     expect(step()).toBe('dark')
     expect(onSwap).not.toHaveBeenCalled()
     await act(() => vi.advanceTimersByTimeAsync(200))
@@ -56,10 +48,10 @@ describe('FinaleMoment', () => {
     await act(() => vi.advanceTimersByTimeAsync(5000))
     expect(onSwap).toHaveBeenCalledOnce()
     expect(onDone).toHaveBeenCalledOnce()
-    expect(play.mock.calls.map((c) => c[0])).toEqual(['lift', ...Array<string>(6).fill('string'), 'stamp', 'solved', 'tapePeel', 'lift'])
+    expect(play.mock.calls.map((c) => c[0])).toEqual(['lift', ...Array<string>(6).fill('string'), 'stamp', ...verdict, 'lift'])
   })
 
-  it('solved: stops without touching the wall when it is taken away', async () => {
+  it('stops without touching the wall when it is taken away', async () => {
     const onSwap = vi.fn()
     const onDone = vi.fn()
     const { unmount } = render(<FinaleMoment kind="solved" culprit={culprit} onSwap={onSwap} onDone={onDone} />)
@@ -69,29 +61,12 @@ describe('FinaleMoment', () => {
     expect(onDone).not.toHaveBeenCalled()
   })
 
-  it('unsolved: lifts the print off the grid, stamps it and flies it onto the end board', async () => {
-    wall()
-    const play = vi.spyOn(sound, 'play')
-    const onSwap = vi.fn()
-    const onDone = vi.fn()
-    render(<FinaleMoment kind="exhausted" culprit={culprit} onSwap={onSwap} onDone={onDone} />)
-    expect(screen.getByRole('status')).toHaveTextContent('Caso sin resolver. Fue Aurelio.')
-    expect(document.querySelector<HTMLElement>('[data-character-id="c3"]')?.style.visibility).toBe('hidden')
-    await act(() => vi.advanceTimersByTimeAsync(3000))
-    expect(onSwap).not.toHaveBeenCalled()
-    await act(() => vi.advanceTimersByTimeAsync(10_000))
-    expect(onSwap).toHaveBeenCalledOnce()
-    expect(onDone).toHaveBeenCalledOnce()
-    for (const cue of ['lampOut', 'spotlight', 'sting', 'stamp', 'lift']) expect(play.mock.calls.map((c) => c[0])).toContain(cue)
-  })
-
   it.each([
     ['solved', 'solved'],
     ['exhausted', 'sting'],
   ] as const)('%s, under reduced motion: only sounds and goes straight to the end board', async (kind, cue) => {
     restore()
     restore = motion(true)
-    wall()
     const play = vi.spyOn(sound, 'play')
     const onSwap = vi.fn()
     const onDone = vi.fn()
@@ -130,7 +105,7 @@ describe('FinaleBoard', () => {
     expect(document.querySelector('.sr-only')).not.toBeInTheDocument()
   })
 
-  it('stamps the print only when a solved end was seen live, once it is on the board', () => {
+  it('stamps the print only when the end was seen live, once it is on the board', () => {
     const stamping = () => document.querySelector('.fboard')?.classList.contains('is-stamping')
     const { rerender } = render(<FinaleBoard {...props} arriving live />)
     expect(stamping()).toBe(false)
@@ -139,7 +114,7 @@ describe('FinaleBoard', () => {
     rerender(<FinaleBoard {...props} live={false} />)
     expect(stamping()).toBe(false)
     rerender(<FinaleBoard {...props} kind="exhausted" live />)
-    expect(stamping()).toBe(false)
+    expect(stamping()).toBe(true)
   })
 
   it('stands the print alone when there is no story to tell, and says how many tries it took', () => {

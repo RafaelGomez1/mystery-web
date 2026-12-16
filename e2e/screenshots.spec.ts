@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { DISPLAY_CODE, INVESTIGATION_ID, INVITE_CODE } from './support/backend'
+import { INVESTIGATION_ID, INVITE_CODE } from './support/backend'
 import { expect, test } from './support/fixtures'
 import { openCase, signInAsLead } from './support/lead'
 import { dropStream, joinDetective, joinDisplay } from './support/seats'
@@ -70,6 +70,16 @@ const dirOf = (v: (typeof VIEWPORTS)[number]) => `${v.device}-${v.width}x${v.hei
 const fileOf = (screen: string, scheme: string) => `${screen}-${scheme}.png`
 
 test.describe.configure({ mode: 'serial' })
+
+/**
+ * Joins the Display and waits until the teletype arrival is gone. It covers a wall that is already in the DOM, so a
+ * visible card or tab does not mean it can be seen. Reduced motion shortens the moments; the resting screen is the same.
+ */
+async function openWall(page: import('@playwright/test').Page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await joinDisplay(page)
+  await expect(page.locator('.teletype')).toHaveCount(0, { timeout: 15_000 })
+}
 
 for (const scheme of SCHEMES) {
   test.describe(`screenshots (${scheme})`, () => {
@@ -148,9 +158,7 @@ for (const scheme of SCHEMES) {
           backend.accusationStartedAt = '2026-12-06T19:00:00Z'
           backend.accused = ['c2']
           backend.attemptsLeft = 2
-          await app.goto('/display/join')
-          await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
-          await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
+          await openWall(app)
           await expect(app.getByRole('listitem', { name: 'Ramón el revisor, inocente' })).toBeVisible()
           await app.waitForTimeout(800)
           await shoot(app, 'display-accusation')
@@ -162,16 +170,16 @@ for (const scheme of SCHEMES) {
           backend.accusationStartedAt = '2026-12-06T19:00:00Z'
           backend.accused = ['c2']
           backend.attemptsLeft = 2
-          await app.goto('/display/join')
-          await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
-          await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
+          await openWall(app)
           await expect(app.getByRole('listitem', { name: 'Ramón el revisor, inocente' })).toBeVisible()
           await expect(app.getByText('En directo')).toBeVisible()
           backend.status = 'FINISHED'
           await backend.emit('accusation.succeeded', { characterId: 'c3' })
           await backend.emit('investigation.ended', {})
-          // The finale moment plays, then the end board with the culprit and «Así fue» replaces the grid.
+          // The end board is built behind the finale's title card: wait for the card to go and the report to be told.
           await expect(app.getByRole('heading', { name: 'Así fue' })).toBeVisible({ timeout: 15_000 })
+          await expect(app.locator('.finale-title')).toHaveCount(0)
+          await expect(app.locator('.report__body:not([aria-hidden]) > p')).toHaveText(['Fue Elvira.'])
           await app.waitForTimeout(1200)
           await shoot(app, 'display-solved')
         })
@@ -253,9 +261,7 @@ for (const scheme of SCHEMES) {
             { id: 'n3', text: 'No estaba de servicio esa noche.', characterId: 'c2' },
             { id: 'n4', text: 'La llamada se hizo a las 3:12, justo antes de que llegara el tren.' },
           )
-          await app.goto('/display/join')
-          await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
-          await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
+          await openWall(app)
           await expect(app.getByRole('tab', { name: 'Corcho' })).toBeVisible()
           await expect(app.getByText('Nadie la vio subir al tren.').first()).toBeVisible()
           await app.waitForTimeout(500) // the desk fades in once

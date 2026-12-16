@@ -92,7 +92,7 @@ describe('sound.play', () => {
     expect(started).toBe(0)
   })
 
-  it.each(['wrong', 'solved', 'message', 'lift', 'string', 'lampOut', 'spotlight', 'sting', 'teletype'] as const)('synthesizes %s once unlocked', (cue) => {
+  it.each(['wrong', 'solved', 'message', 'lift', 'string', 'sting', 'teletype'] as const)('synthesizes %s once unlocked', (cue) => {
     sound.unlock()
     sound.play(cue)
     expect(started).toBeGreaterThan(0)

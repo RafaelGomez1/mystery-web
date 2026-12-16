@@ -6,8 +6,8 @@ import { forgetRecordings, loadRecordings, playRecording } from './recordings'
  * `marker` and `pencil` write a note on the board or in the notebook, `rub` is the eraser, `crumple` and `toss` belong to a
  * removed note, `message` is the phone's text tone. The `tape*` cues voice the barrier tape of the stage, solution and
  * accusation moments: pulled taut, torn, peeled off, slapped on, and the wide strip landing. The finale has its own: the
- * print lifted off the board, a red string snapping taut, the lamp failing, a spotlight coming on, the sting of an unsolved
- * case, and the typewriter keys of the report. The arrival has the teleprinter's hammering and its paper torn off.
+ * cut to and from its title card, a red string snapping taut, the sting of an unsolved case, and the typewriter keys of
+ * the report. The arrival has the teleprinter's hammering and its paper torn off.
  * The call ringtone is a loop: see `sound.startRing`.
  */
 export type Cue =
@@ -28,8 +28,6 @@ export type Cue =
   | 'tapeThud'
   | 'lift'
   | 'string'
-  | 'lampOut'
-  | 'spotlight'
   | 'sting'
   | 'key'
   | 'teletype'
@@ -199,7 +197,7 @@ const RECIPES: Partial<Record<Cue, { length: number; make: Recipe }>> = {
   },
   // Two soft rising notes, clearly a text tone and not an alarm.
   message: { length: 0.6, make: (c, o, t) => { tone(c, o, 880, t, 0.18, 0.5); tone(c, o, 1320, t + 0.14, 0.3, 0.5) } },
-  // The culprit's print pulled off the felt: a soft rising whoosh.
+  // The wall cutting to the finale's title card and back: a soft rising whoosh.
   lift: {
     length: 0.5,
     make: (c, o, t) => {
@@ -207,12 +205,8 @@ const RECIPES: Partial<Record<Cue, { length: number; make: Recipe }>> = {
       glide(c, o, 180, 320, t, 0.4, 0.04, 'triangle')
     },
   },
-  // A string snapping taut: a short plucked twang, under the "Fue" of a solved case.
+  // A string snapping taut: a short plucked twang, under the "Fue" of the finale.
   string: { length: 0.45, make: (c, o, t) => { glide(c, o, 210, 196, t, 0.42, 0.09, 'triangle'); burst(c, o, t, 0.03, 0.15, 2400, 1.4) } },
-  // Under the recorded flicker: the dark settling in low.
-  lampOut: { length: 2.4, make: (c, o, t) => { glide(c, o, 70, 38, t + 0.72, 1.6, 0.35) } },
-  // A theatre light thrown on: a low clunk and its hum.
-  spotlight: { length: 1.4, make: (c, o, t) => { burst(c, o, t, 0.08, 0.6, 300, 0.6, 'lowpass'); tone(c, o, 60, t, 1.3, 0.05, 'sawtooth') } },
   // An unsolved case: two low notes a semitone apart, held. No fanfare.
   sting: {
     length: 1.9,
@@ -272,8 +266,7 @@ export const sound = {
       const at = c.currentTime + 0.01
       const recorded = playRecording(cue, c, output(c), at, seconds)
       const recipe = RECIPES[cue]
-      // The lamp is the one cue made of both.
-      if (recipe && (!recorded || cue === 'lampOut')) recipe.make(c, voice(c), at, seconds ?? recipe.length)
+      if (recipe && !recorded) recipe.make(c, voice(c), at, seconds ?? recipe.length)
     } catch {
       /* a failing synth never breaks the wall */
     }

@@ -18,7 +18,7 @@ type Props = {
   /** The culprit read failed: the report says so and offers a retry. */
   failed: boolean
   onRetry: () => void
-  /** The finale is bringing the print in: it and the report are not there yet. */
+  /** The finale's title card still covers the board: the print and the report are not there yet. */
   arriving: boolean
   /** Seen live: the report types itself out. After a refresh it is simply there. */
   live: boolean
@@ -33,7 +33,7 @@ export function FinaleBoard({ kind, culprit, accused, walkthrough, loading, fail
   const tried = accused.length === 0 ? '' : kind === 'solved' ? t('finale.before', { names: accused.join(' · ') }) : t('finale.accused', { names: nameList(accused) })
 
   return (
-    <div className={`fboard${report ? '' : ' is-solo'}${arriving ? ' is-arriving' : kind === 'solved' && live ? ' is-stamping' : ''}`}>
+    <div className={`fboard${report ? '' : ' is-solo'}${arriving ? ' is-arriving' : live ? ' is-stamping' : ''}`}>
       <div className="fboard__who">
         <CulpritPrint kind={kind} name={culprit?.name} imageUrl={culprit?.imageUrl} />
         {line && <p className="fboard__line">{line}</p>}
@@ -59,7 +59,7 @@ export function FinaleBoard({ kind, culprit, accused, walkthrough, loading, fail
               {t('finale.loading')}
             </p>
           ) : arriving ? (
-            // The report starts telling once the print has landed beside it.
+            // The report starts telling once the title card has cut away.
             <div className="report__body" />
           ) : (
             <ReportBody walk={walk} live={live} />

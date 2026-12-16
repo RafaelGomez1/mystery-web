@@ -90,7 +90,7 @@ export function AccusationGrid({ characters, accused, freshId, culpritId, outcom
         </label>
       </li>
     ) : (
-      <li key={c.id} className={classes} aria-label={name} data-character-id={c.id}>
+      <li key={c.id} className={classes} aria-label={name}>
         {face}
       </li>
     )

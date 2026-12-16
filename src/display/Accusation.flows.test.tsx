@@ -219,7 +219,7 @@ describe('Display accusation', () => {
       expect(screen.getByText('Primero.')).toBeInTheDocument()
       expect(screen.getByText('Acertasteis al segundo intento')).toBeInTheDocument()
       expect(screen.getByText('Antes: Elvira')).toBeInTheDocument()
-      expect(document.querySelector('.finale-moment')).not.toBeInTheDocument()
+      expect(document.querySelector('.finale-title')).not.toBeInTheDocument()
       expect(play).not.toHaveBeenCalled()
     })
 

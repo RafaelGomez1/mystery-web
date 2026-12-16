@@ -25,4 +25,3 @@ Only add CC0 files, and never a brand's ringtone or alert, whatever licence the 
 | `toss.mp3` | 014_throw_paper | Lau7 | https://freesound.org/s/153341/ |
 | `tear.mp3` | tearing paper4 | keweldog | https://freesound.org/s/181773/ |
 | `key.mp3` | Typewriter - single key - type 2 | yottasounds | https://freesound.org/s/380137/ |
-| `lamp.mp3` | fluorescent light flickering 1 | TemperMode | https://freesound.org/s/484157/ |

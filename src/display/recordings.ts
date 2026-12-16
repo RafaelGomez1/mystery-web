@@ -1,7 +1,6 @@
 import crumple from './sounds/crumple.mp3'
 import eraser from './sounds/eraser.mp3'
 import key from './sounds/key.mp3'
-import lamp from './sounds/lamp.mp3'
 import marker from './sounds/marker.mp3'
 import message from './sounds/message.mp3'
 import paper from './sounds/paper.mp3'
@@ -52,7 +51,6 @@ export const RECORDINGS: Partial<Record<Cue, Recording>> = {
   tapeSlap: { url: thump, level: 'mid', start: 0.077, length: 0.25, peak: 0.631, fade: 0.12, rate: 1.35, trim: -4 },
   tapeThud: { url: thump, level: 'mid', start: 0.077, length: 0.68, peak: 0.631, rate: 0.75, trim: 3 },
   tear: { url: tear, level: 'mid', start: 0.083, length: 0.69, peak: 0.2, fade: 0.2 },
-  lampOut: { url: lamp, level: 'mid', start: 0.053, length: 0.95, peak: 0.04, fade: 0.04 },
   marker: { url: marker, level: 'low', start: 0.033, length: 5.9, peak: 0.0138, fade: 0.08, fill: 'slice' },
   pencil: { url: pencil, level: 'low', start: 0.025, length: 1.14, peak: 0.0183, fade: 0.04, fill: 'repeat' },
   rub: { url: eraser, level: 'low', start: 0.085, length: 3.85, peak: 0.231, fade: 0.08, fill: 'slice' },

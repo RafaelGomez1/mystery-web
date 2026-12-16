@@ -22,7 +22,7 @@ type Props = {
   culpritLoading?: boolean
   /** The culprit could not be read. */
   culpritFailed?: boolean
-  /** The finale moment is flying the print onto the end board. */
+  /** The finale's title card still covers the end board. */
   arriving?: boolean
   /** The end was seen live: the report reads itself out. */
   live?: boolean
