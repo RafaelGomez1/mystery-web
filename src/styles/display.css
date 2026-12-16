@@ -282,10 +282,6 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
 .djoin__slot.is-next { background: rgb(29 22 12 / 0.12); border-color: var(--c-stamp-ink); }
 .djoin__digit { animation: djoin-strike var(--t-fast) var(--ease-out); }
 @keyframes djoin-strike { from { scale: 1.35; opacity: 0.3; } }
-/* The input covers the slots: it takes the clicks and the focus, and its own text and caret stay invisible. */
-.djoin__input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 2rem; cursor: text; }
-/* The ring goes around the ticket, on the dark desk: brass cannot be seen on the paper. */
-.djoin__ticket:focus-within { outline: 0.22rem solid var(--c-focus); outline-offset: 0.35rem; }
 .djoin__ticket.is-failed .djoin__slot { color: var(--c-stamp-ink); border-color: currentColor; }
 
 /* Accepted: the ticket is stamped over its top edge, clear of the digits. */
@@ -363,7 +359,7 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
 
 /* Guidelines review: contained scrolling in the dock, panels and overlays; steady digits */
 .dk-focus, .takeover, .dk-book__body { overscroll-behavior: contain; }
-.band__badge, .takeover__timer, .djoin__input { font-variant-numeric: tabular-nums; }
+.band__badge, .takeover__timer { font-variant-numeric: tabular-nums; }
 .pad__key, .vnav__tab, .sound__button { touch-action: manipulation; }
 /* 44px floor for touch, whatever the root scale */
 .vnav__tab, .sound__button { min-height: max(44px, 2.2rem); }
@@ -439,7 +435,8 @@ button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { -
   .dk-book__body { --ruled: 2rem; font-size: 1.5rem; }
 }
 @media (min-width: 900px) and (prefers-reduced-motion: reduce) {
-  .display__dock .ph-device, .display__dock::before { transition: none; }
+  /* Its contents too: base.css gives everything a 1ms transition, so the buttons of a phone coming out of hiding would still be hidden when `3` focuses them. */
+  .display__dock .ph-device, .display__dock .ph-device *, .display__dock::before { transition: none; }
 }
 @media (min-width: 900px) {
   /* A small wall (1024 wide) docks a narrow phone: its smallest labels (0.8em) must still reach 12px. */

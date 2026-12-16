@@ -1,9 +1,9 @@
 import { AUTH0 } from '../playwright.config'
-import { DISPLAY_CODE, INVESTIGATION_ID, INVITE_CODE } from './support/backend'
+import { INVESTIGATION_ID, INVITE_CODE } from './support/backend'
 import { expectHealthyLayout } from './support/checks'
 import { expect, test } from './support/fixtures'
 import { CASE_TITLE, openCase, signInAsLead, skipBriefing } from './support/lead'
-import { joinDisplay } from './support/seats'
+import { joinDisplay, typeDisplayCode } from './support/seats'
 
 const NETWORK = 'Se ha cortado la línea. Comprueba tu conexión.'
 const SLOW = { timeout: 20_000 } // the case list retries three times with backoff before it shows the error
@@ -156,16 +156,14 @@ test.describe('join codes', () => {
 
   test('an invalid display code is refused; a short code cannot be submitted', async ({ app, backend }) => {
     await app.goto('/display/join')
-    const code = app.getByLabel('Código del tablero')
-    await code.fill('1234')
+    await typeDisplayCode(app, '1234')
     await expect(app.getByRole('button', { name: 'Entrar' })).toBeDisabled()
     expect(backend.calls.filter((c) => c.path.endsWith('/members/display'))).toHaveLength(0)
 
-    await code.fill('99999999') // eight digits submit by themselves
+    await app.keyboard.type('5678') // eight digits submit by themselves
     await expect(
       app.getByRole('alert').getByText('Código sin caso abierto. Compruébalo.'),
     ).toBeVisible()
-    await expect(code).toHaveAttribute('aria-invalid', 'true')
     await expect(app).toHaveURL(/\/display\/join$/)
     await expectHealthyLayout(app)
   })
@@ -173,7 +171,7 @@ test.describe('join codes', () => {
   test('a network failure while opening the display says so', async ({ app }) => {
     await app.route('**/v1/api/investigations/members/display', (route) => route.abort('failed'))
     await app.goto('/display/join')
-    await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
+    await typeDisplayCode(app)
     await expect(app.getByRole('alert').getByText('Se ha cortado la línea. Prueba otra vez.')).toBeVisible()
   })
 })
@@ -181,7 +179,7 @@ test.describe('join codes', () => {
 test.describe('replayed events', () => {
   test('on the wall a replayed event refreshes the state without a takeover', async ({ app, backend }) => {
     await app.goto('/display/join')
-    await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
+    await typeDisplayCode(app)
     await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
     await expect(app.getByText('Etapa 1 de 3')).toBeVisible()

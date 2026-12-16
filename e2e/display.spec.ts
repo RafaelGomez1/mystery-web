@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { DISPLAY_CODE, INVESTIGATION_ID, WALKTHROUGH } from './support/backend'
 import { expectHealthyLayout, viewportKind } from './support/checks'
 import { expect, test } from './support/fixtures'
-import { dropStream, joinDisplay, QUERY_RETRY_TIMEOUT, stateReads, TAKEOVER_TIMEOUT } from './support/seats'
+import { dropStream, joinDisplay, QUERY_RETRY_TIMEOUT, stateReads, TAKEOVER_TIMEOUT, ticketDigits, typeDisplayCode } from './support/seats'
 
 
 const PHONE_URL = /\/v1\/api\/investigations\/[^/]+\/phone\?/
@@ -42,10 +42,10 @@ test.describe('display join', () => {
   test('a valid 8-digit code opens the wall', async ({ app, backend }) => {
     await app.goto('/display/join')
     await expect(app.getByRole('heading', { name: 'Conectar el tablero' })).toBeVisible()
-    await expect(app.getByLabel('Código del tablero')).toBeFocused()
+    await expect(app.getByRole('button', { name: '1', exact: true })).toBeFocused()
     await expectHealthyLayout(app)
 
-    await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
+    await typeDisplayCode(app)
     await app.waitForURL(`**/display/${INVESTIGATION_ID}`)
     await expect(app.getByRole('dialog', { name: '¿Con sonido?' })).toBeVisible()
     expect(backend.seats.has('DISPLAY')).toBe(true)
@@ -55,11 +55,11 @@ test.describe('display join', () => {
   test('the on-screen pad types the code, and Borrar removes the last digit', async ({ app }) => {
     await app.goto('/display/join')
     const pad = app.getByRole('group', { name: 'Teclado numérico' })
-    const input = app.getByLabel('Código del tablero')
+    const digits = ticketDigits(app)
     for (const d of '048') await pad.getByRole('button', { name: d, exact: true }).click()
-    await expect(input).toHaveValue('048')
+    await expect(digits).toHaveText('048')
     await pad.getByRole('button', { name: 'Borrar' }).click()
-    await expect(input).toHaveValue('04')
+    await expect(digits).toHaveText('04')
     await expect(pad.getByRole('button', { name: 'Entrar' })).toBeDisabled()
 
     for (const d of '817352') await pad.getByRole('button', { name: d, exact: true }).click()
@@ -68,9 +68,9 @@ test.describe('display join', () => {
 
   test('typing keeps digits only and caps the code at 8', async ({ app }) => {
     await app.goto('/display/join')
-    const input = app.getByLabel('Código del tablero')
-    await input.pressSequentially('04-81')
-    await expect(input).toHaveValue('0481')
+    const digits = ticketDigits(app)
+    await typeDisplayCode(app, '04-81')
+    await expect(digits).toHaveText('0481')
   })
 
   test('the link from the lead joins on arrival and the code leaves the address bar', async ({ app }) => {
@@ -81,22 +81,22 @@ test.describe('display join', () => {
 
   test('a wrong code shows the failure, keeps the page and clears when edited', async ({ app, backend }) => {
     await app.goto('/display/join')
-    const input = app.getByLabel('Código del tablero')
-    await input.fill('12345678')
+    const digits = ticketDigits(app)
+    await typeDisplayCode(app, '12345678')
 
     await expect(app.getByRole('alert')).toHaveText('Código sin caso abierto. Compruébalo.')
-    await expect(input).toHaveAttribute('aria-invalid', 'true')
+    await expect(digits).toHaveText('12345678')
     expect(app.url()).toMatch(/\/display\/join$/)
     expect(backend.seats.has('DISPLAY')).toBe(false)
 
-    await input.press('Backspace')
+    await app.keyboard.press('Backspace')
     await expect(app.getByRole('alert')).toHaveText('')
   })
 
   test('a dead network has its own message', async ({ app }) => {
     await app.route('**/v1/api/investigations/members/display', (route) => route.abort())
     await app.goto('/display/join')
-    await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
+    await typeDisplayCode(app)
     await expect(app.getByRole('alert')).toHaveText('Se ha cortado la línea. Prueba otra vez.')
   })
 
@@ -181,7 +181,7 @@ test.describe('display wall', () => {
   test('a failed state read shows the error panel', async ({ app }) => {
     await app.goto('/display/join')
     await app.route(/\/v1\/api\/investigations\/[^/?]+\?seat=display$/, (route) => route.fulfill({ status: 500, json: { code: 'BOOM' } }))
-    await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
+    await typeDisplayCode(app)
     await expect(app.getByRole('alert')).toContainText('Tu mesa no responde')
     await expect(app.getByRole('button', { name: 'Volver a intentarlo' })).toBeVisible()
   })

@@ -3,7 +3,7 @@ import { DISPLAY_CODE, INVESTIGATION_ID } from './support/backend'
 import { viewportKind } from './support/checks'
 import { expect, test } from './support/fixtures'
 import { remoteGaps } from './support/remote'
-import { dropStream, joinDisplay } from './support/seats'
+import { dropStream, joinDisplay, ticketDigits, typeDisplayCode } from './support/seats'
 
 // Rules: docs/tv-remote.md. Remote inputs only here: no Tab, no click() on the screen under test.
 const NONE = { unreachable: [], trapped: [] }
@@ -88,19 +88,31 @@ test.describe('display with a TV remote', () => {
     expect(await remoteGaps(app)).toEqual(NONE)
   })
 
-  test('join: the code can be typed with arrows and OK', async ({ app }) => {
+  test('join: the ticket never takes the focus, by arrows or by pointer', async ({ app }) => {
     await app.goto('/display/join')
-    await expect(app.getByLabel('Código del tablero')).toBeFocused()
-    await app.keyboard.press('ArrowDown')
-    await expect(app.getByRole('group', { name: /Teclado/ }).locator(':focus')).toBeVisible()
-    await app.keyboard.press('Enter')
-    await expect(app.getByLabel('Código del tablero')).toHaveValue(/^\d$/)
+    await expect(app.getByRole('button', { name: '1', exact: true })).toBeFocused()
+    // A text field here would hand the remote to the TV's own keyboard, which Chromium cannot show.
+    await expect(app.locator('.djoin').locator('input, textarea, [contenteditable]')).toHaveCount(0)
+    for (const key of ['ArrowUp', 'ArrowLeft']) await app.keyboard.press(key)
+    await expect(app.getByRole('button', { name: '1', exact: true })).toBeFocused()
+    await app.locator('.djoin__ticket').click() // a remote with a pointer
+    for (const key of ['ArrowRight', 'ArrowRight', 'Enter', '7']) await app.keyboard.press(key)
+    await expect(ticketDigits(app)).toHaveText(/^\d7$/)
+  })
+
+  test('join: after a wrong code OK corrects it, and a digit starts a new one', async ({ app }) => {
+    await app.goto('/display/join')
+    await typeDisplayCode(app, '12345678')
+    await expect(app.getByRole('alert')).toContainText('Código sin caso abierto')
+    await expect(app.getByRole('button', { name: 'Borrar' })).toBeFocused()
+    expect(await remoteGaps(app)).toEqual(NONE)
+    await app.keyboard.press('9')
+    await expect(ticketDigits(app)).toHaveText('9')
   })
 
   test('join: a whole code typed with arrows and OK opens the wall', async ({ app }) => {
     await app.goto('/display/join')
-    await expect(app.getByLabel('Código del tablero')).toBeFocused()
-    await app.keyboard.press('ArrowDown')
+    await expect(app.getByRole('button', { name: '1', exact: true })).toBeFocused()
     const focusedKey = () => app.evaluate(() => document.activeElement?.textContent ?? '')
     // The pad as it is drawn: two rows of five.
     const at = (digit: string) => ({ row: Math.floor(((Number(digit) + 9) % 10) / 5), column: ((Number(digit) + 9) % 10) % 5 })
@@ -123,7 +135,7 @@ test.describe('display with a TV remote', () => {
     await expect(again).toBeFocused()
     expect(await remoteGaps(app)).toEqual(NONE)
     await app.keyboard.press('Enter')
-    await expect(app.getByLabel('Código del tablero')).toBeFocused()
+    await expect(app.getByRole('button', { name: '1', exact: true })).toBeFocused()
   })
 
   test('replaced board: the way back to the join is focused, and OK takes it', async ({ app, backend }) => {
@@ -134,7 +146,7 @@ test.describe('display with a TV remote', () => {
     await expect(app.getByRole('link', { name: 'Meter otro código' })).toBeFocused()
     expect(await remoteGaps(app)).toEqual(NONE)
     await app.keyboard.press('Enter')
-    await expect(app.getByLabel('Código del tablero')).toBeFocused()
+    await expect(app.getByRole('button', { name: '1', exact: true })).toBeFocused()
   })
 
   test('phone: the arrows walk to it, OK opens it and Back leaves', async ({ app }) => {
@@ -220,14 +232,14 @@ test.describe('display with a TV remote', () => {
 
   test('a TV that names its keys its own way: arrows and number keys still work', async ({ app }) => {
     await app.goto('/display/join?keys')
-    await expect(app.getByRole('heading', { name: 'Conectar el tablero' })).toBeVisible()
+    await expect(app.getByRole('button', { name: '1', exact: true })).toBeFocused()
     const press = (keyCode: number) =>
       app.evaluate((code) => void document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Unidentified', keyCode: code, bubbles: true, cancelable: true })), keyCode)
     await press(53)
     await press(55)
-    await expect(app.getByRole('textbox')).toHaveValue('57')
+    await expect(ticketDigits(app)).toHaveText('57')
     await press(40)
-    await expect(app.getByRole('textbox')).not.toBeFocused()
+    await expect(app.getByRole('button', { name: '6', exact: true })).toBeFocused()
     await expect(app.getByText(/keyCode=40/)).toBeVisible()
   })
 
@@ -249,8 +261,10 @@ test.describe('display with a TV remote', () => {
   test('phone: the 3 key opens it from the evidences, and Back leaves', async ({ app, backend }) => {
     backend.evidences = DOCUMENTS
     await openEvidences(app)
+    // Fully put away first: a phone still on its way out takes the focus either way.
+    await expect(app.locator('.ph-device')).toBeHidden()
     await app.keyboard.press('3')
-    await expect(app.getByRole('button', { name: 'Mensajes' })).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Llamadas', exact: true })).toBeFocused()
     await pressTvBack(app)
     await expect(app.getByRole('tab', { name: 'Pruebas' })).toBeFocused()
   })

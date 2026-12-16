@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { expectHealthyLayout } from './support/checks'
+import { typeDisplayCode } from './support/seats'
 
 // Runs against the VITE_PREVIEW_MOCK bundle (project "preview-smoke"): no API faking, the app uses its fixtures.
 const INVITE_CODE = 'preview-invite-code-not-a-real-secret'
@@ -45,7 +46,7 @@ test('display: join with the code and see the wall', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Conectar el tablero' })).toBeVisible()
   await expectHealthyLayout(page)
 
-  await page.getByLabel('Código del tablero').fill(DISPLAY_CODE) // eight digits submit by themselves
+  await typeDisplayCode(page, DISPLAY_CODE) // eight digits submit by themselves
   await expect(page).toHaveURL(/\/display\/[^/]+$/)
   await page.getByRole('button', { name: 'Seguir sin sonido' }).click()
   await expect(page.getByRole('heading', { name: 'El andén vacío' })).toBeVisible()

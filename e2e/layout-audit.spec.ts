@@ -1,7 +1,7 @@
 import { expectContentWidthCap, expectReadableText } from './support/audit'
 import { expectNoHorizontalOverflow, expectTapTargets } from './support/checks'
 import { expect, test } from './support/fixtures'
-import { DISPLAY_CODE } from './support/backend'
+import { typeDisplayCode } from './support/seats'
 
 // Port of scripts/viewport-check.mjs and scripts/detective-check.mjs: every main screen (noir, dark only).
 for (const scheme of ['dark'] as const) {
@@ -55,7 +55,7 @@ for (const scheme of ['dark'] as const) {
 
     test('display wall', async ({ app }) => {
       await app.goto('/display/join')
-      await app.getByLabel('Código del tablero').fill(DISPLAY_CODE)
+      await typeDisplayCode(app)
       await app.getByRole('button', { name: 'Seguir sin sonido' }).click()
       await expect(app.getByRole('tab', { name: 'Corcho' })).toBeVisible()
       await expectNoHorizontalOverflow(app)

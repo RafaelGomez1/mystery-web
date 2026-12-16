@@ -20,16 +20,19 @@ const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']
 export const GRANTED_MS = 700
 
 /**
- * Join step of the Display: the blank copy of the Lead's ticket. The 8-digit display code is typed on a
- * keyboard, with a remote (digit keys or the on-screen pad), or opened from the Lead's link (`#code=`). The code
- * is a secret: it is never logged, never stored, and removed from the address bar as soon as it is read.
+ * Join step of the Display: the blank copy of the Lead's ticket. The 8-digit display code is typed or pasted from a
+ * keyboard, entered with a remote (digit keys or the on-screen pad), or opened from the Lead's link (`#code=`). The
+ * ticket only shows it: there is no text field, because a TV keeps the remote's keys to itself while one has focus
+ * (docs/tv-remote.md, R7). The code is a secret: it is never logged, never stored, and removed from the address bar
+ * as soon as it is read.
  */
 export default function DisplayJoin() {
   const { t } = useTranslation()
   useWallRoot()
   useRemote()
   const navigate = useNavigate()
-  const input = useRef<HTMLInputElement>(null)
+  const deleteKey = useRef<HTMLButtonElement>(null)
+  const enterKey = useRef<HTMLButtonElement>(null)
   const [code, setCode] = useState('')
   const autoSubmitted = useRef(false)
   // The investigation the accepted code opened: the ticket is stamped, then the wall opens on it.
@@ -82,31 +85,48 @@ export default function DisplayJoin() {
     if (digits.length === CODE_LENGTH) submit(digits)
   }
 
-  // The remote's number keys type wherever the focus is: a TV may send them without putting text in the input.
-  const typeDigit = useEffectEvent((event: KeyboardEvent) => {
-    if (!/^\d$/.test(event.key) || event.metaKey || event.ctrlKey || event.altKey) return
+  const networkFailed = join.error instanceof ApiError && join.error.code === 'NETWORK'
+  const refused = join.isError && !networkFailed
+
+  // A refused code stays on the ticket to be compared; the next digit starts a new one.
+  const addDigit = (digit: string) => change(refused && code.length === CODE_LENGTH ? digit : code + digit)
+  const removeDigit = () => change(code.slice(0, -1))
+
+  // Number keys, Backspace and paste work wherever the focus is.
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    if (/^\d$/.test(event.key)) addDigit(event.key)
+    // On an empty code Backspace is left alone: it is Back on some remotes.
+    else if (event.key === 'Backspace' && code) removeDigit()
+    else return
     event.preventDefault()
-    const field = input.current
-    const selected = event.target === field && field ? field.selectionStart !== field.selectionEnd : false
-    change(selected ? code.slice(0, field!.selectionStart!) + event.key + code.slice(field!.selectionEnd!) : code + event.key)
+  })
+  const onPaste = useEffectEvent((event: ClipboardEvent) => {
+    const digits = event.clipboardData?.getData('text').replace(/\D/g, '')
+    if (digits) change(digits)
   })
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => typeDigit(event)
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const key = (event: KeyboardEvent) => onKey(event)
+    const paste = (event: ClipboardEvent) => onPaste(event)
+    window.addEventListener('keydown', key)
+    window.addEventListener('paste', paste)
+    return () => {
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('paste', paste)
+    }
   }, [])
+
+  // After a failure, OK is already on the way out of it: try again, or correct the code.
+  useEffect(() => {
+    if (join.error) (networkFailed ? enterKey : deleteKey).current?.focus()
+  }, [join.error, networkFailed])
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
     submit(code)
   }
 
-  const failure =
-    join.error instanceof ApiError && join.error.code === 'NETWORK'
-      ? t('display.join.networkFailed')
-      : join.isError
-        ? t('display.join.failed')
-        : ''
+  const failure = networkFailed ? t('display.join.networkFailed') : refused ? t('display.join.failed') : ''
 
   return (
     <main className="djoin" id="main">
@@ -126,13 +146,16 @@ export default function DisplayJoin() {
             </p>
             <div className="djoin__body">
               <div className="djoin__row">
-                <label className="djoin__label" htmlFor="display-code">
+                <span className="djoin__label" id="display-code-label">
                   {t('display.join.codeLabel')}
-                </label>
+                </span>
                 <span className="djoin__one">{t('briefing.display.validOne')}</span>
               </div>
-              {/* One real input (paste, keyboard, fragment and keypad all use it) lies over two groups of four slots, like the Lead's code. */}
-              <div className="djoin__field">
+              {/* Two groups of four slots, like the Lead's code. Read out digit by digit as it fills. */}
+              <div className="djoin__field" role="group" aria-labelledby="display-code-label" aria-describedby={failure ? 'display-code-error' : undefined}>
+                <span className="sr-only" aria-live="polite">
+                  {code.split('').join(' ')}
+                </span>
                 <div className="djoin__slots" aria-hidden="true">
                   {[0, GROUP].map((from) => (
                     <span className="djoin__group" key={from}>
@@ -147,22 +170,6 @@ export default function DisplayJoin() {
                     </span>
                   ))}
                 </div>
-                <input
-                  ref={input}
-                  id="display-code"
-                  name="displayCode"
-                  className="djoin__input"
-                  // The pad below is the on-screen keyboard: a TV's own would cover it and take the arrows.
-                  inputMode="none"
-                  autoComplete="off"
-                  autoFocus
-                  spellCheck={false}
-                  maxLength={CODE_LENGTH}
-                  value={code}
-                  aria-invalid={failure ? true : undefined}
-                  aria-describedby={failure ? 'display-code-error' : undefined}
-                  onChange={(e) => change(e.target.value)}
-                />
               </div>
             </div>
             {granted && (
@@ -184,15 +191,15 @@ export default function DisplayJoin() {
           )}
 
           <div className="pad" role="group" aria-label={t('display.join.pad')}>
-            {DIGITS.map((d) => (
-              <button key={d} type="button" className="pad__key" onClick={() => change(code + d)}>
+            {DIGITS.map((d, i) => (
+              <button key={d} type="button" className="pad__key" autoFocus={i === 0} onClick={() => addDigit(d)}>
                 {d}
               </button>
             ))}
-            <button type="button" className="pad__key pad__key--delete" onClick={() => change(code.slice(0, -1))}>
+            <button ref={deleteKey} type="button" className="pad__key pad__key--delete" onClick={removeDigit}>
               {t('display.join.delete')}
             </button>
-            <button type="submit" className="pad__key pad__key--go" disabled={code.length !== CODE_LENGTH || join.isPending || Boolean(granted)}>
+            <button ref={enterKey} type="submit" className="pad__key pad__key--go" disabled={code.length !== CODE_LENGTH || join.isPending || Boolean(granted)}>
               {join.isPending || granted ? t('display.join.entering') : t('display.join.enter')}
             </button>
           </div>

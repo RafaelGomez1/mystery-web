@@ -22,6 +22,15 @@ export async function joinDetective(page: Page) {
   await expect(page.getByText('En directo')).toBeVisible()
 }
 
+/** The digits on the Display's ticket. It has no text field: it only shows them. */
+export const ticketDigits = (page: Page) => page.locator('.djoin__slots')
+
+/** Types a code on the Display's join, which takes the number keys from any focus. Eight digits submit by themselves. */
+export async function typeDisplayCode(page: Page, code = DISPLAY_CODE) {
+  await expect(page.getByRole('group', { name: 'Teclado numérico' }).locator(':focus')).toBeVisible()
+  await page.keyboard.type(code)
+}
+
 /**
  * Display journey up to the live wall. `sound`: 'skip' answers "Seguir sin sonido", 'on' answers
  * "Activar el sonido", 'keep' leaves the gate up. Any answer is controller input, which holds takeovers
@@ -30,7 +39,7 @@ export async function joinDetective(page: Page) {
  */
 export async function joinDisplay(page: Page, sound: 'skip' | 'on' | 'keep' = 'skip') {
   await page.goto('/display/join')
-  await page.getByLabel('Código del tablero').fill(DISPLAY_CODE)
+  await typeDisplayCode(page)
   await page.waitForURL(`**/display/${INVESTIGATION_ID}`)
   const gate = page.getByRole('dialog', { name: '¿Con sonido?' })
   await expect(gate).toBeVisible()

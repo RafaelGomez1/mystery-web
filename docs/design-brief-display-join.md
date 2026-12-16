@@ -18,7 +18,7 @@ Replaces the grey form panel on `/display/join`. Direction A, chosen on 2026-12-
 - **In:** `DisplayJoin.tsx` markup, the `.djoin` and `.pad` rules in `display.css`, `GRANTED_MS`, the entries in `noir-theme.md`, tests and screenshots.
 - **Unchanged:**
   - All copy. "Válido para una pantalla" is the briefing's existing line, reused.
-  - The single real input over the slots, paste, `inputMode="none"`, digit keys from any focus, auto-submit at 8 digits, the `#code=` link, and one request at a time.
+  - Paste, digit keys from any focus, auto-submit at 8 digits, the `#code=` link, and one request at a time.
   - The code is never logged or stored, and leaves the address bar as soon as it is read.
   - `useRemote` and `remoteKeys`: no new arrow handling.
   - The Detective's join, the sound question and the arrival.
@@ -31,9 +31,10 @@ Replaces the grey form panel on `/display/join`. Direction A, chosen on 2026-12-
 - **Keypad:** rows 1–5 and 6–0, then Borrar and Entrar. Keys are `--c-raised`, 1px `--c-line`, bold mono. Two rows cost about the same remote travel as a 3×4 grid (2.1 presses between digits on average, against 1.9) and leave the height to the ticket.
 
 ## 5. Remote and focus
-- Focus starts on the code. Down goes to the keypad, Up comes back, and every enabled key is reachable.
-- Focused code: 0.22rem brass ring (rem, so it grows on a 4K TV) around the whole ticket, offset so it sits on the dark desk and never on the paper (brass on cream is not visible).
-- Focused key: the key turns to paper with ink text, inside the brass ring. Entrar stays brass.
+- **Changed on 2026-12-16:** the ticket is display only. It was one real input under the slots, and on a TV that input kept the remote's arrows and digits for the TV's own keyboard.
+- Focus starts on the `1` key, and every enabled key is reachable. Nothing on the ticket takes focus or clicks.
+- Wrong code: focus goes to Borrar, the code stays to be compared, and the next digit starts a new one. No network: focus goes to Entrar, so OK tries again.
+- Focused key: the key turns to paper with ink text, inside a 0.22rem brass ring (rem, so it grows on a 4K TV). Entrar stays brass.
 
 ## 6. States
 | State | Ticket | Message line | Entrar |
@@ -49,7 +50,7 @@ Replaces the grey form panel on `/display/join`. Direction A, chosen on 2026-12-
 
 ## 7. Constraints for the build
 - TVs have weak graphics: no CSS filters, masks or blend modes on this screen. The Lead's `.stub` uses a mask and a drop-shadow filter, so draw the notches and shadow the mockup's way instead of reusing it.
-- The ticket and stamp are decorative (`aria-hidden`); the input keeps its "Código del tablero" label and the title its accessible name.
+- The slots and stamp are decorative (`aria-hidden`); a group labelled "Código del tablero" reads the digits out as they are typed, and the title its accessible name.
 - Use tokens for every colour that has one.
 - Tests to update:
   - `DisplayJoin.test.tsx`: read `.djoin__group` with `·` for empty slots, and `.is-granted` on `.djoin__field`. Empty slots now hold no text, and the stamp marks an accepted code.

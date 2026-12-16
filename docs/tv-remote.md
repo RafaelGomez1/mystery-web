@@ -23,7 +23,7 @@ and let it do the rest. To see what a TV really sends, open any Display address 
 | R4 | A shortcut (`P`, `1`-`3`) is an extra. The same action has an on-screen control under R1. | P0 |
 | R5 | Something is always focused: on load, after a dialog or overlay closes, and when the focused element goes away. | P1 |
 | R6 | Back goes up one level. Every Back name above is handled in one shared place, not per component. On the wall it never leaves the page. | P1 |
-| R7 | A text field never keeps the arrows: Up and Down leave it. What a remote must type has an on-screen pad. | P1 |
+| R7 | No text fields on the Display: many TVs keep every remote key for their own keyboard while one has focus, whatever `inputMode` says. What a remote must type has an on-screen pad, and number keys are read from the page. | P0 |
 | R8 | The focused control is visibly marked from across a room. | P1 |
 | R9 | An arrow moves toward what is on screen in that direction, not to the next item in the DOM. | P2 |
 
@@ -50,4 +50,4 @@ the phone away (not during a call), and when the wall changes view by itself whi
 - A change that adds or moves a Display control, screen, overlay or dialog adds or updates a case there.
 - Test with remote inputs only. `Tab`, `click()` and hover prove nothing about a TV.
 - Never add `fixme` or `skip` to get a run green.
-- The test runs in desktop Chromium. It does not replace a try on a real TV, and it does not check R3, R6, R8 or R9.
+- The test runs in desktop Chromium, where a focused text field works normally: it cannot show the R7 trap, only that no field is there. It does not replace a try on a real TV, and it does not check R3, R6, R8 or R9.

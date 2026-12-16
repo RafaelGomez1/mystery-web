@@ -22,6 +22,9 @@ function mount() {
   )
 }
 
+/** The digits on the ticket, as it shows them. */
+const shown = () => document.querySelector('.djoin__slots')?.textContent
+
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 
 describe('DisplayJoin', () => {
@@ -41,7 +44,7 @@ describe('DisplayJoin', () => {
   it('says one generic thing for every failed code and never echoes it', async () => {
     vi.mocked(fetch).mockResolvedValue(json(404, { code: 'INVESTIGATION_NOT_JOINABLE' }))
     mount()
-    await userEvent.type(screen.getByLabelText('Código del tablero'), '12345678')
+    await userEvent.keyboard('12345678')
     expect(await screen.findByRole('alert')).toHaveTextContent('Código sin caso abierto')
     expect(screen.getByRole('alert').textContent).not.toContain('12345678')
   })
@@ -52,7 +55,7 @@ describe('DisplayJoin', () => {
     const next = () => [...document.querySelectorAll('.djoin__slot')].findIndex((s) => s.classList.contains('is-next'))
     expect(groups()).toEqual(['', ''])
     expect(next()).toBe(0)
-    await userEvent.type(screen.getByLabelText('Código del tablero'), '04817')
+    await userEvent.keyboard('04817')
     expect(groups()).toEqual(['0481', '7'])
     expect(next()).toBe(5)
   })
@@ -63,7 +66,7 @@ describe('DisplayJoin', () => {
     )
     arrival.clear()
     mount()
-    await userEvent.type(screen.getByLabelText('Código del tablero'), '04817352')
+    await userEvent.keyboard('04817352')
     // The ticket is stamped and holds for a moment, then the wall opens and plays its arrival.
     expect(await screen.findByRole('status')).toHaveTextContent('Acceso concedido')
     expect(document.querySelector('.djoin__stamp')).toHaveAttribute('aria-hidden', 'true')
@@ -77,14 +80,44 @@ describe('DisplayJoin', () => {
     expect(seatStore.get('inv-1', 'DISPLAY')).toMatchObject({ role: 'DISPLAY', memberId: 'm1' })
   })
 
+  it('starts on the keypad: nothing on the ticket can take the focus', () => {
+    mount()
+    expect(screen.getByRole('button', { name: '1' })).toHaveFocus()
+    expect(document.querySelector('.djoin__ticket')!.querySelectorAll('input, button, a, [tabindex], [contenteditable]')).toHaveLength(0)
+  })
+
+  it('reads the code out as it fills', async () => {
+    mount()
+    await userEvent.keyboard('048')
+    expect(screen.getByRole('group', { name: 'Código del tablero' }).querySelector('[aria-live]')).toHaveTextContent('0 4 8')
+  })
+
+  it('takes a pasted code, whatever separates its digits', async () => {
+    mount()
+    await userEvent.paste('sin cifras')
+    expect(shown()).toBe('')
+    await userEvent.paste('0481 73')
+    expect(shown()).toBe('048173')
+  })
+
+  it('Backspace removes the last digit, and is left to the TV once the code is empty', async () => {
+    mount()
+    await userEvent.keyboard('04{Backspace}')
+    expect(shown()).toBe('0')
+    await userEvent.keyboard('{Backspace}')
+    expect(shown()).toBe('')
+    const back = new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true })
+    document.activeElement!.dispatchEvent(back)
+    expect(back.defaultPrevented).toBe(false)
+  })
+
   it('accepts digits from the on-screen pad', async () => {
     mount()
-    const input = screen.getByLabelText('Código del tablero') as HTMLInputElement
     await userEvent.click(screen.getByRole('button', { name: '4' }))
     await userEvent.click(screen.getByRole('button', { name: '2' }))
-    expect(input.value).toBe('42')
+    expect(shown()).toBe('42')
     await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
-    expect(input.value).toBe('4')
+    expect(shown()).toBe('4')
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeDisabled()
   })
 
