@@ -11,6 +11,7 @@ Only add CC0 files, and never a brand's ringtone or alert, whatever licence the 
 | `wrong.mp3` | Timpani C2 | Terry93D | https://freesound.org/s/369394/ |
 | `cell-door.mp3` | Prison Cell Door sound effect | endritprenku | https://freesound.org/s/613498/ |
 | `sting.mp3` | Spooky Sting | nomiqbomi | https://freesound.org/s/578370/ |
+| `ring.mp3` | Phone call vibration (Galaxy A55) | TheKingler | https://freesound.org/s/824754/ |
 | `message.mp3` | Marimba Notification | Qvantor | https://freesound.org/s/879785/ |
 | `stamp.mp3` | traditional stamp | I.fekry | https://freesound.org/s/470710/ |
 | `tape-rip.mp3` | Duct Tape 1 | _natiKatz | https://freesound.org/s/223375/ |

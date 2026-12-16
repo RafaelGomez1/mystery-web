@@ -216,17 +216,18 @@
 
 /* ---------- motion ---------- */
 .ph-device.is-shake .ph-frame { animation: ph-shake 700ms linear 1; }
-.ph-device.is-ringing .ph-frame { animation: ph-ring 2.4s linear infinite; }
+.ph-device.is-ringing .ph-frame { animation: ph-ring 3.5s linear infinite; }
 @keyframes ph-banner-in { from { transform: translateY(-1.2em); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes ph-shake {
   0%, 100% { transform: translateX(0) rotate(0); }
   12%, 36%, 60%, 84% { transform: translateX(-1.1cqw) rotate(-0.8deg); }
   24%, 48%, 72%, 96% { transform: translateX(1.1cqw) rotate(0.8deg); }
 }
+/* Shakes for the 1.5 s the phone is heard buzzing, on the same cycle (RING_EVERY_MS in sound.ts). */
 @keyframes ph-ring {
-  0%, 38%, 100% { transform: translateX(0) rotate(0); }
-  4%, 12%, 20%, 28%, 36% { transform: translateX(-1.1cqw) rotate(-0.8deg); }
-  8%, 16%, 24%, 32% { transform: translateX(1.1cqw) rotate(0.8deg); }
+  0%, 44%, 100% { transform: translateX(0) rotate(0); }
+  2.75%, 8.25%, 13.75%, 19.25%, 24.75%, 30.25%, 35.75%, 41.25% { transform: translateX(-1.1cqw) rotate(-0.8deg); }
+  5.5%, 11%, 16.5%, 22%, 27.5%, 33%, 38.5% { transform: translateX(1.1cqw) rotate(0.8deg); }
 }
 @keyframes ph-pulse { 50% { transform: scale(1.07); } }
 @keyframes ph-fab-ring { 0%, 100% { transform: rotate(0); } 15%, 45% { transform: rotate(-10deg); } 30%, 60% { transform: rotate(10deg); } 75% { transform: rotate(0); } }

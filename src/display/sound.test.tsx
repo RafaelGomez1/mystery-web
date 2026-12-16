@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RECORDINGS, RETRY_MS } from './recordings'
-import { cueFor, sound, useSound, type Cue } from './sound'
+import { cueFor, RING_EVERY_MS, sound, useSound, type Cue } from './sound'
 import { SoundControl } from './SoundControl'
 import { SoundGate } from './SoundGate'
 
@@ -31,7 +31,7 @@ function installAudio() {
       resume = vi.fn(() => Promise.resolve())
       createGain() { return node({ gain: param() }) }
       createOscillator() { return node({ frequency: param(), start: () => started++, stop: vi.fn() }) }
-      createBiquadFilter() { return node({ frequency: param(), Q: param() }) }
+      createBiquadFilter() { return node({ frequency: param(), Q: param(), gain: param() }) }
       createBuffer(_c: number, length: number) { return { getChannelData: () => new Float32Array(length) } }
       createDynamicsCompressor() { return node({ threshold: param(), ratio: param(), attack: param() }) }
       createBufferSource() {
@@ -143,7 +143,7 @@ describe('the recordings', () => {
     const get = serveRecordings()
     sound.preload()
     sound.preload()
-    expect(get.mock.calls.map(([url]) => url)).toEqual(['wrong', 'cellDoor', 'sting', 'message'].map((cue) => RECORDINGS[cue as Cue]?.url))
+    expect(get.mock.calls.map(([url]) => url)).toEqual(['wrong', 'cellDoor', 'sting', 'ring', 'message'].map((cue) => RECORDINGS[cue as Cue]?.url))
     await settle()
     const urls = get.mock.calls.map(([url]) => url)
     expect(new Set(urls).size).toBe(urls.length)
@@ -284,7 +284,7 @@ describe('muting', () => {
 })
 
 describe('sound.startRing', () => {
-  it('cuts the burst that is sounding when the call is answered', () => {
+  it('cuts the buzz that is sounding when the call is answered', () => {
     sound.unlock()
     const stop = sound.startRing()
     expect(faded).toBe(0)
@@ -298,12 +298,34 @@ describe('sound.startRing', () => {
     const stop = sound.startRing()
     const first = started
     expect(first).toBeGreaterThan(0)
-    vi.advanceTimersByTime(2400)
+    vi.advanceTimersByTime(RING_EVERY_MS)
     expect(started).toBeGreaterThan(first)
     stop()
     const after = started
     vi.advanceTimersByTime(10_000)
     expect(started).toBe(after)
+  })
+
+  it('buzzes from the recording, also when it arrives mid-call, and again after muting and unmuting', async () => {
+    const get = serveRecordings()
+    const cycles = vi.spyOn(window, 'setInterval')
+    sound.unlock()
+    const stop = sound.startRing()
+    const cycle = cycles.mock.calls[0][0] as () => void
+    expect(takes).toHaveLength(0)
+    expect(started).toBeGreaterThan(0)
+    expect(get).toHaveBeenCalledTimes(1)
+    await settle()
+    cycle()
+    expect(takes).toHaveLength(1)
+    sound.set({ muted: true })
+    cycle()
+    expect(takes).toHaveLength(1)
+    sound.set({ muted: false })
+    cycle()
+    expect(takes).toHaveLength(2)
+    stop()
+    cycles.mockRestore()
   })
 
   it('stays silent while muted, and while locked', () => {

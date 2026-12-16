@@ -36,12 +36,11 @@ import {
   type RingAction,
   type Screen,
 } from './phoneModel'
-import { sound } from './sound'
+import { RING_EVERY_MS, sound } from './sound'
 import { phoneAudioPlaying } from './usePhoneAudio'
 
 const PAGE = 100
 const RING_TICK_MS = 500
-const RING_VIBRATE_EVERY_MS = 2_400
 
 type Props = {
   investigationId: string
@@ -314,7 +313,7 @@ export function PhoneDevice({ investigationId, characters, signal, hints, hintSi
     if (!ringingNow || suspended) return
     const stop = sound.startRing()
     vibrate([300, 150, 300])
-    const id = window.setInterval(() => vibrate([300, 150, 300]), RING_VIBRATE_EVERY_MS)
+    const id = window.setInterval(() => vibrate([300, 150, 300]), RING_EVERY_MS)
     return () => {
       stop()
       window.clearInterval(id)

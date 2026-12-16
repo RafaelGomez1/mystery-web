@@ -7,6 +7,7 @@ import message from './sounds/message.mp3'
 import paper from './sounds/paper.mp3'
 import pencil from './sounds/pencil.mp3'
 import stamp from './sounds/stamp.mp3'
+import ring from './sounds/ring.mp3'
 import sting from './sounds/sting.mp3'
 import tapePeel from './sounds/tape-peel.mp3'
 import tapeRip from './sounds/tape-rip.mp3'
@@ -17,7 +18,7 @@ import toss from './sounds/toss.mp3'
 import wrong from './sounds/wrong.mp3'
 import type { Cue } from './sound'
 
-/** How loud a cue is in the room, as the RMS in dB of its loudest moment: verdicts and messages, then tape and stamps, then pens and paper. */
+/** How loud a cue is in the room, as the RMS in dB of its loudest moment: verdicts, calls and messages, then tape and stamps, then pens and paper. */
 const LEVEL = { main: -13, mid: -18, low: -26 }
 
 export type Recording = {
@@ -32,6 +33,8 @@ export type Recording = {
   fade?: number
   /** Correction over the level, in dB. */
   trim?: number
+  /** Boost above 900 Hz, in dB, for a sound too low for a TV's speakers. */
+  shelf?: number
   rate?: number
   /** Writing lasts as long as its animation. `slice` starts anywhere in a long take; `repeat` plays a short one again and again. */
   fill?: 'slice' | 'repeat'
@@ -42,6 +45,8 @@ export const RECORDINGS: Partial<Record<Cue, Recording>> = {
   wrong: { url: wrong, level: 'main', start: 0.025, length: 1.5, peak: 0.52, fade: 0.7 },
   cellDoor: { url: cellDoor, level: 'main', start: 0.087, length: 2.85, peak: 0.107 },
   sting: { url: sting, level: 'main', start: 0.091, length: 1.63, peak: 0.36, fade: 1.4 },
+  // One buzz of a phone on a table; `sound.startRing` repeats it.
+  ring: { url: ring, level: 'main', start: 0.13, length: 1.62, peak: 0.0606, shelf: 9 },
   message: { url: message, level: 'main', start: 0.023, length: 0.84, peak: 0.175, trim: -2 },
   stamp: { url: stamp, level: 'mid', start: 0.097, length: 0.55, peak: 0.404, fade: 0.3 },
   tapeRip: { url: tapeRip, level: 'mid', start: 0.055, length: 0.45, peak: 0.21 },
@@ -121,7 +126,13 @@ function take(c: BaseAudioContext, out: AudioNode, buffer: AudioBuffer, r: Recor
   gain.gain.linearRampToValueAtTime(level, at + 0.005)
   gain.gain.setValueAtTime(level, Math.max(at + 0.006, at + seconds - (r.fade ?? 0.02)))
   gain.gain.linearRampToValueAtTime(0, at + seconds)
-  src.connect(gain).connect(out)
+  if (r.shelf) {
+    const shelf = c.createBiquadFilter()
+    shelf.type = 'highshelf'
+    shelf.frequency.value = 900
+    shelf.gain.value = r.shelf
+    src.connect(shelf).connect(gain).connect(out)
+  } else src.connect(gain).connect(out)
   src.start(at, from)
   src.stop(at + seconds + 0.02)
 }

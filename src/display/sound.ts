@@ -8,7 +8,7 @@ import { forgetRecordings, loadRecordings, playRecording } from './recordings'
  * accusation moments: pulled taut, torn, peeled off, slapped on, and the wide strip landing. The finale has its own: the
  * cut to its title card, a red string snapping taut, the sting of an unsolved case, the cell door rolling shut, and the
  * typewriter keys of the report. The arrival has the teleprinter's hammering and its paper torn off.
- * The call ringtone is a loop: see `sound.startRing`.
+ * `ring` is one buzz of the call: `sound.startRing` repeats it.
  */
 export type Cue =
   | 'paper'
@@ -16,6 +16,7 @@ export type Cue =
   | 'wrong'
   | 'cellDoor'
   | 'message'
+  | 'ring'
   | 'marker'
   | 'pencil'
   | 'rub'
@@ -105,10 +106,10 @@ function silence() {
 }
 
 /** A gain for one synthesized sound. */
-function voice(c: AudioContext): GainNode {
+function voice(c: AudioContext, out: AudioNode): GainNode {
   const gain = c.createGain()
   gain.gain.value = CUES_GAIN
-  gain.connect(output(c))
+  gain.connect(out)
   return gain
 }
 
@@ -168,8 +169,8 @@ function glide(c: AudioContext, out: AudioNode, from: number, to: number, at: nu
 }
 
 /**
- * The synthesized cues. `wrong`, `cellDoor`, `sting` and `message` also have a recording and are its stand-in while it is
- * not loaded: a verdict or a message is never silent. The other recorded cues just stay quiet.
+ * The synthesized cues. `wrong`, `cellDoor`, `sting`, `message` and `ring` also have a recording and are its stand-in while it is
+ * not loaded: a verdict, a message or a call is never silent. The other recorded cues just stay quiet.
  */
 const RECIPES: Partial<Record<Cue, { length: number; make: Recipe }>> = {
   // A wrong accusation: the rubber stamp lands, then two dull notes fall. Heavy, not a buzzer.
@@ -197,6 +198,16 @@ const RECIPES: Partial<Record<Cue, { length: number; make: Recipe }>> = {
   },
   // Two soft rising notes, clearly a text tone and not an alarm.
   message: { length: 0.6, make: (c, o, t) => { tone(c, o, 880, t, 0.18, 0.5); tone(c, o, 1320, t + 0.14, 0.3, 0.5) } },
+  // The call: a two-burst electronic ring.
+  ring: {
+    length: 0.8,
+    make: (c, o, t) => {
+      for (const offset of [0, 0.22, 0.44, 0.66]) {
+        tone(c, o, 1046, t + offset, 0.14, 0.45, 'square')
+        tone(c, o, 784, t + offset, 0.14, 0.3, 'square')
+      }
+    },
+  },
   // The wall cutting to the finale's title card: a soft rising whoosh.
   lift: {
     length: 0.5,
@@ -227,14 +238,16 @@ const RECIPES: Partial<Record<Cue, { length: number; make: Recipe }>> = {
   },
 }
 
-/** The call: a two-burst electronic ring, once per cycle. */
-function ringCycle(c: AudioContext, out: AudioNode, at: number) {
-  for (const offset of [0, 0.22, 0.44, 0.66]) {
-    tone(c, out, 1046, at + offset, 0.14, 0.45, 'square')
-    tone(c, out, 784, at + offset, 0.14, 0.3, 'square')
-  }
+/** Sounds a cue into `out`: its recording, or the synthesized version while that is not here. */
+function perform(cue: Cue, c: AudioContext, out: AudioNode, seconds?: number) {
+  const at = c.currentTime + 0.01
+  const recorded = playRecording(cue, c, out, at, seconds)
+  const recipe = RECIPES[cue]
+  if (recipe && !recorded) recipe.make(c, voice(c, out), at, seconds ?? recipe.length)
 }
-const RING_EVERY_MS = 2400
+
+/** A phone on vibrate: 1.5 s of buzz, then quiet. The device on screen shakes to the same beat (`ph-ring` in phone.css). */
+export const RING_EVERY_MS = 3500
 
 export const sound = {
   /** Gets the recordings ready in the background, before sound is even on. Nothing waits for them. */
@@ -263,15 +276,12 @@ export const sound = {
     const c = context()
     if (!c) return
     try {
-      const at = c.currentTime + 0.01
-      const recorded = playRecording(cue, c, output(c), at, seconds)
-      const recipe = RECIPES[cue]
-      if (recipe && !recorded) recipe.make(c, voice(c), at, seconds ?? recipe.length)
+      perform(cue, c, output(c), seconds)
     } catch {
       /* a failing synth never breaks the wall */
     }
   },
-  /** Rings until the returned function is called, which also cuts the burst that is sounding. Silent while muted. */
+  /** Rings until the returned function is called, which also cuts the buzz that is sounding. Silent while muted. */
   startRing(): () => void {
     let ringing: GainNode | null = null
     const cycle = () => {
@@ -279,8 +289,9 @@ export const sound = {
       const c = context()
       if (!c) return
       try {
-        ringing = voice(c)
-        ringCycle(c, ringing, c.currentTime + 0.01)
+        ringing = c.createGain()
+        ringing.connect(output(c))
+        perform('ring', c, ringing)
       } catch {
         /* see play */
       }

@@ -578,7 +578,7 @@ describe('PhoneDevice: a live call', () => {
   it('keeps vibrating while it rings', async () => {
     await liveArrival([], [call(1)])
     const before = vibrate.mock.calls.length
-    tick(2_500)
+    tick(3_600)
     expect(vibrate.mock.calls.length).toBeGreaterThan(before)
   })
 
