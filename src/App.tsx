@@ -37,7 +37,9 @@ const DetectiveLive = lazy(() => import('./detective/DetectiveLive'))
 const AdminCatalogue = import.meta.env.DEV ? lazy(() => import('./admin/AdminCatalogue')) : null
 // `?keys` on any address shows what a TV's remote sends. Read once, so it survives the way into the wall.
 const KeyProbe = lazy(() => import('./display/KeyProbe'))
-const probing = () => new URLSearchParams(window.location.search).has('keys')
+// `?perf` shows how well it moves (docs/plan-display-tv-performance.md), read once too.
+const PerfProbe = lazy(() => import('./display/PerfProbe'))
+const asked = (name: string) => new URLSearchParams(window.location.search).has(name)
 
 /** What a route is opening, for its loading title. */
 function opening(pathname: string) {
@@ -62,11 +64,17 @@ const queryClient = new QueryClient({
 })
 
 export default function App() {
-  const [probe] = useState(probing)
+  const [keys] = useState(() => asked('keys'))
+  const [perf] = useState(() => asked('perf'))
   return (
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
-        {probe ? (
+        {perf ? (
+          <Suspense fallback={null}>
+            <PerfProbe />
+          </Suspense>
+        ) : null}
+        {keys ? (
           <Suspense fallback={null}>
             <KeyProbe />
           </Suspense>

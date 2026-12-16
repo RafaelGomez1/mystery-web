@@ -1,4 +1,5 @@
 import { useEffectEvent, useLayoutEffect } from 'react'
+import { beginSpan, type SpanName } from './perf'
 
 /**
  * The desk's hand-made motion, without hands: a tool's tip riding the handwriting, an eraser rubbing a paragraph
@@ -14,16 +15,22 @@ export const canAnimate = (el: Element | null | undefined): el is Element => !!e
 
 export const reducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Runs one choreography from the first layout (no flash of its end state), cancelled on unmount. */
-export function useChoreography(run: (signal: AbortSignal, reduced: boolean) => Promise<void>, onDone: () => void) {
+/** Runs one choreography from the first layout (no flash of its end state), cancelled on unmount. `name`: how `?perf` lists it. */
+export function useChoreography(run: (signal: AbortSignal, reduced: boolean) => Promise<void>, onDone: () => void, name?: SpanName) {
   const start = useEffectEvent((signal: AbortSignal) => run(signal, reducedMotion()))
   const finish = useEffectEvent(onDone)
+  const measure = useEffectEvent(() => (name ? beginSpan(name) : undefined))
   useLayoutEffect(() => {
     const job = new AbortController()
+    const end = measure()
     void start(job.signal).then(() => {
+      end?.()
       if (!job.signal.aborted) finish()
     })
-    return () => job.abort()
+    return () => {
+      job.abort()
+      end?.()
+    }
   }, [])
 }
 

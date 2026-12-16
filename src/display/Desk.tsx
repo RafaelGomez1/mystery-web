@@ -11,6 +11,7 @@ import { DeskTools, Wastebasket } from './DeskTools'
 import { Ink, type InkMode } from './Ink'
 import { cleanUp, cues, rewritePostIt, stickPostIt, throwPostIt } from './noteMotion'
 import { Notebook } from './Notebook'
+import { beginSpan } from './perf'
 import { GENERAL, toMap, type Job, type Phase, type Timing } from './noteStage'
 import { sound } from './sound'
 import { useMediaQuery } from './useMediaQuery'
@@ -312,6 +313,8 @@ export function Desk({
   )
 }
 
+const POSTIT_SPAN = { add: 'postitAdd', edit: 'postitEdit', remove: 'postitRemove' } as const
+
 function PostIt({
   note,
   phase,
@@ -340,12 +343,14 @@ function PostIt({
     if (!active || !el) return
     const ctrl = new AbortController()
     const tools = fxNow(fx)
+    const end = beginSpan(POSTIT_SPAN[active.kind])
     if (active.kind === 'add') void stickPostIt(el, active, tools, ctrl.signal)
     else if (active.kind === 'edit') void rewritePostIt(el, active, tools, () => setRewritten(active), ctrl.signal)
     else void throwPostIt(el, active, tools, seedOf(note.id), ctrl.signal)
     return () => {
       ctrl.abort()
       cleanUp(el, tools)
+      end()
     }
   }, [active, fx, note.id])
 

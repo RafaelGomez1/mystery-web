@@ -95,7 +95,7 @@ function UnlockMoment({ stage, onReveal, onDone }: { stage: CurrentStage; onReve
       await sleep(1900, signal)
     }
     await play(root.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 }, signal)
-  }, onDone)
+  }, onDone, 'unlock')
 
   return (
     <div ref={root} className="moment moment--unlock" role="status" aria-live="polite">
@@ -170,7 +170,7 @@ function SolutionMoment({ stage, onDone }: { stage: CurrentStage; onDone: () => 
     }
     await sleep(ends - Date.now(), signal)
     await play(root.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 260 }, signal)
-  }, onDone)
+  }, onDone, 'solution')
 
   // The moment owns focus while it is up (OK on a remote closes it) and hands it back after.
   useEffect(() => {
@@ -363,7 +363,7 @@ function AccusationMoment({ attemptsLeft, onDone }: { attemptsLeft: number; onDo
       await sleep(160, signal)
     }
     await play(root.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 380 }, signal)
-  }, onDone)
+  }, onDone, 'accusation')
 
   return (
     <div ref={root} className="moment moment--accusation" role="status" aria-live="polite">

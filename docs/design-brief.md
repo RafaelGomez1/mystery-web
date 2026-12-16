@@ -1,10 +1,10 @@
-# Design brief: the wall phone closes on `3` the way it opens
+# Design brief: `?perf`, a performance readout for the Display
 
-Source: `docs/plan.md`. Mode: Operate (shared TV, remote only). Established noir world; no new visuals.
+Source: `docs/plan.md`. Mode: Operate (a diagnostic, read once from a photo of a TV). Established noir world; a sibling of `?keys`.
 
-- **Job:** one key for the phone in both directions. Today `3` only picks it up; putting it away takes Back or the put-away circle.
-- **Behaviour:** `3` toggles (key and circle). Ignored during a live call, a takeover, an open dialog, a text field. Compact layout untouched.
-- **Motion:** the descent is the rise reversed: same curve and duration, the dim scrim fades with it, the tilt returns to the docked angle. The screen (and banner) stay until the phone is down, then reset to lock. The `3` circle rides on the phone's corner and is back when it settles.
-- **States:** `3` mid-motion reverses without a jump; an arriving event cancels the lowering; reduced motion resets at once; the idle return uses the same path; focus goes back to the view tabs when it lies down.
-- **Anti-goals:** no new control, no new history entry, no change to stages, sound or the other views.
-- **Proof:** unit tests, a case in `e2e/tv-remote.spec.ts` with remote inputs only, `docs/tv-remote.md` updated.
+- **Job:** the owner plays a minute on their own TV, photographs the corner of the screen, and the photo alone says which browser it was and what was slow.
+- **Layout:** one opaque panel, bottom left, over everything. A line with browser, commit and size; then two small tables, keys and animations, one row per thing that has happened. Numbers right-aligned, tabular, with units in the heading.
+- **Reading it:** targets are written in the headings ("meta 100 ms"); a figure past its target is bold and in the alarm colour, and the target beside it says so without colour.
+- **States:** nothing measured yet (one line saying what to do), a few rows, every row (11) at 1080p and at phone size, a browser without the Event Timing API, reduced motion on (said in the panel, since animations are then different).
+- **Behaviour:** redrawn only when nothing is moving. No focus, no pointer, no live region, hidden from assistive technology like any instrument over the page.
+- **Anti-goals:** no graphs, no buttons, no reset key, no storage, no change to any animation.

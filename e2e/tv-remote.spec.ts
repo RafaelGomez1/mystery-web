@@ -243,6 +243,24 @@ test.describe('display with a TV remote', () => {
     await expect(app.getByText(/keyCode=40/)).toBeVisible()
   })
 
+  test('the performance readout follows onto the wall, takes no focus and measures the remote', async ({ app }) => {
+    await app.goto('/display/join?perf')
+    const readout = app.locator('.perfprobe')
+    await expect(readout).toContainText('aquí saldrán las medidas')
+    await typeDisplayCode(app)
+    await app.waitForURL(/\/display\/(?!join)/)
+    await expect(app.getByRole('dialog', { name: '¿Con sonido?' })).toBeVisible()
+    await app.keyboard.press('ArrowRight')
+    await app.keyboard.press('Enter')
+    await expect(app.locator('.teletype')).toHaveCount(0, { timeout: 15_000 })
+    await expect(readout).toContainText('Mensaje: impresión')
+    await app.keyboard.press('ArrowDown')
+    await expect(app.locator('.dk-polaroid:focus')).toBeVisible()
+    await expect(readout).toContainText('Cambiar de retrato')
+    await expect(readout.locator('button, a, [tabindex]')).toHaveCount(0)
+    expect(await remoteGaps(app)).toEqual(NONE)
+  })
+
   test('the browser going back closes what is open and never leaves the wall', async ({ app }) => {
     await openBoard(app)
     const wall = app.url()
