@@ -36,9 +36,9 @@
 .acc.is-final.is-exhausted { background: radial-gradient(44% 62% at 24% 52%, #34302a 0, #1a1a18 55%, #0d0d0c 100%); }
 .fboard { container-type: size; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr); align-items: center; gap: var(--s-7); padding: var(--s-5) var(--s-6) var(--s-5) var(--s-7); }
 .fboard.is-solo { grid-template-columns: minmax(0, 1fr); justify-items: center; }
-.fboard__who { display: grid; justify-items: center; gap: var(--s-3); text-align: center; }
+.fboard__who { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--s-3); text-align: center; }
 /* the print, its line and the names below always fit the board's height */
-.fboard__who .finale-print { width: min(100%, 19rem, 62cqh * 88 / 107); }
+.fboard__who .finale-print { width: min(89%, 19rem, 62cqh * 88 / 107); } /* 89%: the door is 112% of the print and stays in its column */
 .fboard.is-arriving :is(.fboard__line, .fboard__tried, .report) { opacity: 0; }
 /* the margin clears the door's overhang under the print */
 .fboard__line, .fboard__tried:nth-child(2) { margin-top: var(--s-6); }
