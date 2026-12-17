@@ -25,7 +25,7 @@ import { sound } from '../../../../../src/display/sound'
 import { StageBand } from '../../../../../src/display/StageBand'
 import { useMediaQuery } from '../../../../../src/display/useMediaQuery'
 import { ViewNav } from '../../../../../src/display/ViewNav'
-import { LIGHT, TODAY, now } from './look'
+import { BEFORE, LIGHT, TODAY, now } from './look'
 
 /* ---------- An invented case ---------- */
 const NAMES = ['Aurora Lis', 'Elías Corvo', 'Maximiliano Fernández de Valcárcel', 'Inés Valcárcel', 'Don Aurelio', 'Mercedes Ortiz']
@@ -52,38 +52,48 @@ const ACTIONS = {
 const FLAT = { ...LIGHT, tirar: 'plano' }
 
 /* ---------- Measuring ---------- */
-const LAPS = 3
-/** Everything, as today and light; and the light one with a single part put back, to see what each part is worth. */
+const LAPS = { todo: 3, capas: 5 }
+/** Putting the note back among the others comes right after its animation: watched too, apart. */
+const AFTER_MS = 600
 const PLANS = {
   todo: Object.keys(ACTIONS).flatMap((action) => [
     { action, name: 'Hoy', look: TODAY },
     ...(action === 'postitRemove' ? [{ action, name: 'Bola ligera', look: LIGHT }, { action, name: 'Hoja plana', look: FLAT }] : [{ action, name: 'Ligero', look: LIGHT }]),
   ]),
-  piezas: ['postitAdd', 'bookEdit'].flatMap((action) => [
-    { action, name: 'Ligero', look: LIGHT },
-    { action, name: 'con letras de hoy', look: { ...LIGHT, texto: 'hoy' } },
-    { action, name: 'con sombra de hoy', look: { ...LIGHT, sombra: 'hoy' } },
-    ...(action === 'postitAdd' ? [{ action, name: 'con papel de hoy', look: { ...LIGHT, papel: 'hoy' } }] : []),
-  ]),
+  // The post-its again, with every one drawn on its own: is that what the first moments cost?
+  capas: [
+    { action: 'postitAdd', name: 'Ligero v2', look: BEFORE },
+    { action: 'postitAdd', name: 'Capas propias', look: LIGHT },
+    { action: 'postitEdit', name: 'Ligero v2', look: BEFORE },
+    { action: 'postitEdit', name: 'Capas propias', look: LIGHT },
+    { action: 'postitRemove', name: 'Bola v2', look: BEFORE },
+    { action: 'postitRemove', name: 'Bola, capas propias', look: LIGHT },
+    { action: 'postitRemove', name: 'Hoja, capas propias', look: FLAT },
+  ],
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+/** Counts the times the page was hidden: a browser draws nothing then, and slows its timers to one a second. */
+let hides = 0
+document.addEventListener('visibilitychange', () => { if (document.hidden) hides++ })
+const unseen = () => document.hidden
+/** A page that says it is seen but draws no frame (a covered window) counts as hidden too. */
+const draws = () => Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))), wait(1500).then(() => false)])
 
 /** The app's own recorder for the next note, plus how far into it the longest freeze came. */
 function record() {
   return new Promise((resolve) => {
     listen((name) => {
       const recorder = new PerfRecorder(), start = performance.now(), end = recorder.begin(name, start)
-      let on = true, last = start, worst = 0, at = 0
-      const step = (t) => { if (t - last > worst) { worst = t - last; at = last - start } last = t }
-      const tick = () => { if (!on) return; const t = performance.now(); recorder.frame(t); step(t); requestAnimationFrame(tick) }
+      let on = true, last = start, worst = 0, at = 0, ended = false, after = 0
+      const step = (t) => { if (ended) after = Math.max(after, t - last); else if (t - last > worst) { worst = t - last; at = last - start } last = t }
+      const tick = () => { if (!on) return; const t = performance.now(); if (!ended) recorder.frame(t); step(t); requestAnimationFrame(tick) }
       requestAnimationFrame(tick)
       return () => {
-        if (!on) return
-        on = false
+        if (ended) return
         const t = performance.now()
-        step(t); end(t); listen(null)
+        step(t); end(t); listen(null); ended = true
         const { freeze, lost } = recorder.figures().spans[name]
-        resolve({ freeze, lost, at: at / (t - start) })
+        setTimeout(() => { on = false; resolve({ freeze, lost, at: at / (t - start), after }) }, AFTER_MS)
       }
     })
   })
@@ -124,9 +134,13 @@ function App() {
     const cases = PLANS[plan], mine = { canceled: false }
     run.current = mine
     // The first two only warm up (letters and sounds still being read) and are not counted.
-    const order = [cases[0], cases[1], ...Array.from({ length: LAPS }, (_, lap) => cases.map((_, i) => cases[(i + lap * 2) % cases.length])).flat()]
+    const order = [cases[0], cases[1], ...Array.from({ length: LAPS[plan] }, (_, lap) => cases.map((_, i) => cases[(i + lap * 2) % cases.length])).flat()]
     const runs = []
-    for (const [i, c] of order.entries()) {
+    for (let i = 0; i < order.length; i++) {
+      const c = order[i]
+      while (!mine.canceled && (unseen() || !(await draws()))) { setProgress('En pausa: esta página tiene que estar a la vista · Atrás: cancelar'); await wait(500) }
+      if (mine.canceled) break
+      const before = hides
       setProgress(`Midiendo ${i + 1} de ${order.length} · Atrás: cancelar`)
       wear(c.look)
       reset()
@@ -137,6 +151,8 @@ function App() {
       const figures = await Promise.race([done, wait(12000).then(() => null)])
       await wait(250)
       if (mine.canceled) break
+      // Hidden half way through, or not drawn at all: the figures mean nothing, so this one is played again.
+      if (hides !== before || unseen() || figures?.lost >= 0.999) { i--; continue }
       if (figures && i > 1) runs.push({ ...c, ...figures })
     }
     listen(null)
@@ -167,10 +183,10 @@ function App() {
           <button type="button" disabled={look === TODAY} onClick={() => setToss(toss === 'bola' ? 'plano' : 'bola')}>Tirar: {toss === 'bola' ? 'bola' : 'hoja'}</button>
         </div>
         <div className="mk__set">
-          <button ref={measureButton} type="button" onClick={() => void measure('todo')}>Medir</button>
-          <button type="button" onClick={() => void measure('piezas')}>Piezas</button>
+          <button ref={measureButton} type="button" onClick={() => void measure('capas')}>Medir</button>
+          <button type="button" onClick={() => void measure('todo')}>Todo</button>
         </div>
-        <span className="mk-version" title="Versión 1">v1</span>
+        <span className="mk-version" title="Versión 3">v3</span>
       </div>
       <div className="display">
         <StageBand stage={STAGE} stageFailed={false} stream="open" detectives={4} />
@@ -203,14 +219,14 @@ function Results({ cases, runs, onClose }) {
   return (
     <div className="mk-results" role="dialog" aria-modal="true" aria-labelledby="mk-title" data-remote-scope onKeyDown={(e) => { if (isBack(e)) { e.preventDefault(); onClose() } }}>
       <h2 id="mk-title">Resultado</h2>
-      <p>Versión 1 · Chrome {navigator.userAgent.match(/Chrome\/(\d+)/)?.[1] ?? '?'} · {innerWidth}×{innerHeight} a {devicePixelRatio}x. Parón más largo en ms (meta: 100). «Cuándo»: en qué momento de la animación llegó el peor, de 0% a 100%.</p>
+      <p>Versión 3 · Chrome {navigator.userAgent.match(/Chrome\/(\d+)/)?.[1] ?? '?'} · {innerWidth}×{innerHeight} a {devicePixelRatio}x. Parón más largo en ms (meta: 100). «Cuándo»: en qué momento de la animación llegó el peor, de 0% a 100%. «Después»: peor parón justo al acabar, con todo quieto.</p>
       <table>
-        <thead><tr><th>Acción</th><th>Versión</th><th>Veces</th><th>Típico</th><th>Peor</th><th>Cuándo</th><th>Perdido</th></tr></thead>
+        <thead><tr><th>Acción</th><th>Versión</th><th>Veces</th><th>Típico</th><th>Peor</th><th>Cuándo</th><th>Perdido</th><th>Después</th></tr></thead>
         <tbody>
           {cases.map((c, i) => {
             const mine = runs.filter((r) => r.action === c.action && r.name === c.name)
             const first = cases[i - 1]?.action !== c.action, worst = mine.reduce((a, b) => (b.freeze > (a?.freeze ?? -1) ? b : a), null)
-            return <tr key={c.action + c.name} className={first ? 'is-first' : undefined}><td>{first && `${ACTIONS[c.action].set}: ${ACTIONS[c.action].name.toLowerCase()}`}</td><td>{c.name}</td><td>{mine.length}</td><Ms n={mid(mine.map((r) => r.freeze))} /><Ms n={worst?.freeze ?? 0} /><td>{Math.round((worst?.at ?? 0) * 100)}%</td><td>{Math.round(mid(mine.map((r) => r.lost)) * 100)}%</td></tr>
+            return <tr key={c.action + c.name} className={first ? 'is-first' : undefined}><td>{first && `${ACTIONS[c.action].set}: ${ACTIONS[c.action].name.toLowerCase()}`}</td><td>{c.name}</td><td>{mine.length}</td><Ms n={mid(mine.map((r) => r.freeze))} /><Ms n={worst?.freeze ?? 0} /><td>{Math.round((worst?.at ?? 0) * 100)}%</td><td>{Math.round(mid(mine.map((r) => r.lost)) * 100)}%</td><td>{Math.round(Math.max(0, ...mine.map((r) => r.after)))}</td></tr>
           })}
         </tbody>
       </table>

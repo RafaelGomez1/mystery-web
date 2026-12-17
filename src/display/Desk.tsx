@@ -10,7 +10,8 @@ import { DeskFxContext, fxNow, useDeskFx, type DeskFx } from './deskFx'
 import { DeskTools, Wastebasket } from './DeskTools'
 import { FocusRing } from './FocusRing'
 import { Ink, type InkMode } from './Ink'
-import { cleanUp, cues, rewritePostIt, stickPostIt, throwPostIt } from './noteMotion'
+import { cues, loadBall, rewritePostIt, stickPostIt, throwPostIt } from './noteMotion'
+import { settle } from './motion'
 import { Notebook } from './Notebook'
 import { beginSpan } from './perf'
 import { GENERAL, toMap, type Job, type Phase, type Timing } from './noteStage'
@@ -125,13 +126,6 @@ function playJob(job: Job, timing: Timing, pending: Set<number>) {
   }
 }
 
-/** Seeds a note's creases from its id: the same note always crumples the same way. */
-function seedOf(id: string): number {
-  let h = 0
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 9973
-  return h + 1
-}
-
 /**
  * The desk: a charcoal board with every character pinned to it in a loose scatter and one post-it per note,
  * the notebook of general notes beside it, a wastebasket in the corner. Notes are written, rewritten and
@@ -170,12 +164,13 @@ export function Desk({
 
   const source = useMemo(() => toMap(columns, general), [columns, general])
   const layer = useRef<HTMLDivElement>(null)
-  const canvas = useRef<HTMLCanvasElement>(null)
+  const air = useRef<HTMLDivElement>(null)
   const bin = useRef<HTMLDivElement>(null)
   const marker = useRef<HTMLDivElement>(null)
   const pencil = useRef<HTMLDivElement>(null)
   const eraser = useRef<HTMLDivElement>(null)
-  const fx = useMemo<DeskFx>(() => ({ layer, canvas, bin, marker, pencil, eraser }), [])
+  const fx = useMemo<DeskFx>(() => ({ layer, air, bin, marker, pencil, eraser }), [])
+  useEffect(loadBall, [])
   const [sounds] = useState(() => new Set<number>())
   useEffect(
     () => () => {
@@ -301,8 +296,8 @@ export function Desk({
           )}
         </div>
         <FocusRing board={board} spots={layout.islands} />
-        <canvas className="dk-paperfx" ref={canvas} aria-hidden="true" />
         <div className="dk-fx" ref={layer} aria-hidden="true" />
+        <div className="dk-air" ref={air} aria-hidden="true" />
         <Wastebasket binRef={bin} label={t('display.desk.bin')} />
         {focused && <Focused column={focused} finished={finished} onBack={closeFocus} />}
       </div>
@@ -349,29 +344,28 @@ function PostIt({
     const end = beginSpan(POSTIT_SPAN[active.kind])
     if (active.kind === 'add') void stickPostIt(el, active, tools, ctrl.signal)
     else if (active.kind === 'edit') void rewritePostIt(el, active, tools, () => setRewritten(active), ctrl.signal)
-    else void throwPostIt(el, active, tools, seedOf(note.id), ctrl.signal)
+    else void throwPostIt(el, active, tools, ctrl.signal)
     return () => {
       ctrl.abort()
-      cleanUp(el, tools)
+      settle(el)
       end()
     }
-  }, [active, fx, note.id])
+  }, [active, fx])
 
   const newWords = active?.kind === 'edit' && rewritten === active
-  const mode: InkMode = !active ? 'plain' : active.kind === 'add' || newWords ? 'unwritten' : active.kind === 'edit' ? 'struck' : 'letters'
+  const mode: InkMode = !active ? 'plain' : active.kind === 'add' || newWords ? 'unwritten' : 'words'
   const words = active?.kind === 'edit' && !newWords ? (active.oldText ?? note.text) : note.text
   return (
     <li
       ref={root}
       className={`dk-note${phase ? ` is-${phase.kind}` : ''}`}
-      style={{ ...style, '--ms': `${phase?.ms ?? 0}ms`, '--scribble': `${phase?.eraseMs ?? 0}ms` } as CSSProperties}
+      style={style as CSSProperties}
     >
       <span className="dk-note__shadow" aria-hidden="true" />
       <div className="dk-note__paper">
         <div className="dk-note__text" ref={text}>
           <Ink text={words} spoken={note.text} mode={mode} />
         </div>
-        <span className="dk-note__smooth" aria-hidden="true" />
       </div>
     </li>
   )

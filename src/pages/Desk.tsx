@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -27,6 +27,7 @@ import { MembersList } from '../components/MembersList'
 import { StatusPanel } from '../components/StatusPanel'
 import { FinaleSheet } from '../components/FinaleSheet'
 import { useCulprit } from '../accusation/useCulprit'
+import { holdEnding } from '../accusation/endingGate'
 import { useInvestigationStream, type StreamEvent } from '../live/useInvestigationStream'
 import { seatStore } from '../seat/seatStore'
 
@@ -50,11 +51,12 @@ export default function Desk() {
   const seat = seatStore.get(investigationId, 'LEAD')
   const displayCode = seatStore.displayCode(investigationId)
 
+  const queryClient = useQueryClient()
   const state = useQuery({
     queryKey: ['investigation', investigationId],
     enabled: Boolean(seat),
     retry: false,
-    queryFn: () => api.findInvestigation('LEAD', investigationId),
+    queryFn: async () => holdEnding(queryClient, investigationId, await api.findInvestigation('LEAD', investigationId)),
   })
 
   // A 401 is ambiguous: the cookie is missing, or the investigation is over. The lead can tell which by taking

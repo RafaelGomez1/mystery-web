@@ -1,10 +1,9 @@
 /**
  * A post-it being thrown away, as a mesh of points: peeled from the bottom-right corner, lifted off the felt,
- * crumpled into a ball, tossed in an arc and dropped into the basket. Pure: it only says where every point is at a
- * given time, so the drawing (paperCanvas) stays simple and this part is unit-tested.
+ * crumpled into a ball, tossed in an arc and dropped into the basket. It only says where every point is at a given
+ * time. The Display used to draw it live; now scripts/postit.mjs draws a few of its crumpled steps once, as a picture.
  *
- * Coordinates are board pixels, y down, z toward the viewer. Points come out already in perspective, scaled around
- * the paper's own centre, so the ball lands where the basket is drawn wherever it sits on the board.
+ * Coordinates are board pixels, y down, z toward the viewer, already in perspective around the paper's own centre.
  */
 
 /** Grid cells per side: (N + 1)² points. */
