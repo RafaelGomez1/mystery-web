@@ -465,7 +465,7 @@ test.describe('display ending', () => {
     await expect(app.locator(TOLD)).toHaveText(['Fue Elvira.'], { timeout: FINALE_TIMEOUT })
     await expect(app.getByText('Habéis resuelto el caso.')).toBeVisible()
     await expect(app.getByRole('tablist', { name: 'Vistas del tablero' })).toHaveCount(0)
-    await expect(app.getByText('Sin conexión')).toBeVisible()
+    await expect(app.getByText('Sin conexión')).toHaveCount(0)
   })
 
   test('running out of attempts reveals the culprit with no celebration', async ({ app, backend }) => {

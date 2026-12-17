@@ -233,6 +233,7 @@ describe('DisplayLive', () => {
     expect(screen.getByText('Habéis resuelto el caso.')).toBeInTheDocument()
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Corcho de la investigación' })).toBeInTheDocument()
+    expect(screen.queryByText('Sin conexión')).not.toBeInTheDocument()
   })
 
   describe('leaving a finished case', () => {
@@ -298,12 +299,16 @@ describe('DisplayLive', () => {
       await screen.findByText('Fue Ana, con el candelabro.')
       act(() => stream().onopen?.())
       vi.mocked(fetch).mockImplementation(async () => unauthorized())
-      act(() => {
+      vi.mocked(fetch).mockClear()
+      await act(async () => {
         stream().readyState = 2
         stream().onerror?.()
       })
-      expect(await screen.findByText('Sin conexión')).toBeInTheDocument()
+      await waitFor(() => expect(fetch).toHaveBeenCalled())
       expect(screen.getByText('Fue Ana, con el candelabro.')).toBeInTheDocument()
+      // nothing is left to receive: the lost stream is not reported
+      expect(screen.queryByText('Reconectando…')).not.toBeInTheDocument()
+      expect(screen.queryByText('Sin conexión')).not.toBeInTheDocument()
     })
 
     it('keeps the board of a case closed before any accusation', async () => {

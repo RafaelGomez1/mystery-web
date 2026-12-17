@@ -138,7 +138,7 @@ Display only, objects on the desk: board felt `#1d1e1c` (edge `#2b2c2a`), post-i
 
 **Docked phone (Display, from 900px).** Board two thirds, notebook one third; the phone lies in the notebook column with only its top showing (the notebook keeps that strip clear) and a red count of unread messages and missed calls. It rises, centred over a dimmed column, while it rings, shows a banner or is in use, and goes back after 30s idle. In the evidences and accusation views it is put away entirely until something happens.
 
-**Lamp (connection).** Mono `--fs-xs`, a 0.625rem brass dot; hollow while connecting, hollow red when closed. It never wraps. In the Lead's phone top bar (under 480px) a live lamp is the dot alone, its text kept for screen readers; any other state shows its words and the room count steps aside.
+**Lamp (connection).** Mono `--fs-xs`, a 0.625rem brass dot; hollow while connecting, hollow red when closed. It never wraps. In the Lead's phone top bar (under 480px) a live lamp is the dot alone, its text kept for screen readers; any other state shows its words and the room count steps aside. The Display drops it once a case is finished: nothing more is coming, so a closed stream is not a fault.
 
 **Red rule.** A 3rem by 3px `--c-string-solid` bar under mastheads (`.rule-red`).
 
