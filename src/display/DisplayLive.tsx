@@ -20,7 +20,7 @@ import { Desk } from './Desk'
 import { buildColumns, homeView, viewForKey, viewsFor, type ViewId } from './displayModel'
 import { FinaleMoment } from './FinaleMoment'
 import { PhoneDevice } from './PhoneDevice'
-import { useRemote } from './remote'
+import { focusView, useRemote } from './remote'
 import { SoundGate } from './SoundGate'
 import { cueFor, sound } from './sound'
 import { StageBand } from './StageBand'
@@ -58,7 +58,7 @@ export default function DisplayLive() {
   const [phoneSignal, setPhoneSignal] = useState<{ count: number; type: string | null; numbers: number[] }>({ count: 0, type: null, numbers: [] })
   const [boardSignal, setBoardSignal] = useState(0)
   const [touched, setTouched] = useState(false)
-  // Bumped for each view picked with a number key: focus goes to its tab, wherever it was.
+  // Bumped for each view picked with a number key: focus goes into it, wherever it was.
   const [picked, setPicked] = useState(0)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [startedSignal, setStartedSignal] = useState(false)
@@ -204,7 +204,7 @@ export default function DisplayLive() {
 
   // Whatever still covers the wall (a character at full size, the sound question) keeps focus.
   useEffect(() => {
-    if (picked > 0 && !document.querySelector('dialog[open], [aria-modal="true"]')) document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
+    if (picked > 0 && !document.querySelector('dialog[open], [aria-modal="true"]')) return focusView()
   }, [picked])
 
   // With the sound question answered, focus rests on the view switcher so the d-pad works straight away.

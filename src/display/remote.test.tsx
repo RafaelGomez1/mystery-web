@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nearest, remoteControls, useRemote } from './remote'
+import { focusView, nearest, remoteControls, useRemote } from './remote'
 
 const box = (left: number, top: number, width = 100, height = 50) => ({ left, top, right: left + width, bottom: top + height })
 
@@ -120,22 +120,82 @@ describe('useRemote', () => {
     expect(scroller).toHaveFocus()
   })
 
-  it('ends on the tab going Up out of a view, past anything closer in the header', () => {
-    place({ tab: box(0, 0), sonido: box(600, 0), carta: box(600, 200) })
-    render(
-      <Wired>
+  const sectioned = (
+    <Wired>
+      <header className="band">
+        <button>sonido</button>
+      </header>
+      <div role="tablist">
         <button role="tab" aria-selected="true">
           tab
         </button>
-        <button>sonido</button>
-        <div className="display__panel">
-          <button>carta</button>
+      </div>
+      <section className="display__panel" id="view-panel-board">
+        <button>carta</button>
+        <button>otra</button>
+        <div className="dk-book">
+          <button>hoja</button>
         </div>
-      </Wired>,
-    )
+      </section>
+      <aside className="display__dock">
+        <button>llave</button>
+      </aside>
+    </Wired>
+  )
+  // As on the wall: the tab sits above and right of the first card, the mute button right of the last one.
+  const wall = { sonido: box(900, 0), tab: box(200, 100), carta: box(0, 200), otra: box(400, 200), hoja: box(800, 500), llave: box(800, 700) }
+  const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key })
+
+  it('keeps sideways arrows inside the view, whatever sits closer outside it', () => {
+    place(wall)
+    render(sectioned)
     screen.getByText('carta').focus()
-    fireEvent.keyDown(screen.getByText('carta'), { key: 'ArrowUp' })
+    press('ArrowRight')
+    expect(screen.getByText('otra')).toHaveFocus()
+    press('ArrowRight')
+    expect(screen.getByText('otra')).toHaveFocus()
+    press('ArrowDown')
+    expect(screen.getByText('otra')).toHaveFocus()
+    press('ArrowLeft')
+    press('ArrowLeft')
+    expect(screen.getByText('carta')).toHaveFocus()
+  })
+
+  it('leads from section to section by the one route', () => {
+    place(wall)
+    render(sectioned)
+    screen.getByText('carta').focus()
+    const route = [
+      ['ArrowUp', 'tab'],
+      ['ArrowUp', 'sonido'],
+      ['ArrowRight', 'sonido'],
+      ['ArrowDown', 'hoja'],
+      ['ArrowDown', 'llave'],
+      ['ArrowUp', 'hoja'],
+      ['ArrowUp', 'sonido'],
+      ['ArrowLeft', 'tab'],
+      ['ArrowDown', 'carta'],
+    ]
+    for (const [key, at] of route) {
+      press(key)
+      expect(screen.getByText(at), `${key} to ${at}`).toHaveFocus()
+    }
+  })
+
+  it('goes back into a view on what was last focused there, or waits on the tab', async () => {
+    place(wall)
+    const { container } = render(sectioned)
+    screen.getByText('otra').focus()
+    screen.getByRole('tab').focus()
+    focusView()
+    expect(screen.getByText('otra')).toHaveFocus()
+    const panel = container.querySelector('.display__panel')!
+    panel.id = 'view-panel-evidences'
+    panel.replaceChildren()
+    focusView()
     expect(screen.getByRole('tab')).toHaveFocus()
+    panel.appendChild(document.createElement('button'))
+    await vi.waitFor(() => expect(panel.querySelector('button')).toHaveFocus())
   })
 
   it('skips the screen of the phone lying docked, and stops on the key on its corner', () => {

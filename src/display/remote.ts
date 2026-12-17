@@ -3,7 +3,7 @@ import { standardKey } from './remoteKeys'
 
 /**
  * The TV remote, for the whole Display (docs/tv-remote.md): arrows move focus to what is on screen in that
- * direction, and keys a TV names its own way (Back, arrows, digits) count as the standard ones. A component handles an arrow itself only when it does
+ * direction, staying within its section of the wall, and keys a TV names its own way (Back, arrows, digits) count as the standard ones. A component handles an arrow itself only when it does
  * something else than move (the view tabs), and says so with `preventDefault`.
  */
 export type Direction = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'
@@ -40,6 +40,67 @@ export function nearest(from: Box, boxes: readonly Box[], direction: Direction):
     }
   })
   return best
+}
+
+/** The wall's sections. An arrow moves within one; `exits` is the whole list of ways out. */
+type Section = 'mute' | 'tabs' | 'view' | 'side'
+
+/** Null off the wall (join and status screens): there the arrows go by position alone. */
+function sectionOf(el: Element): Section | null {
+  if (el.closest('.band')) return 'mute'
+  if (el.closest('[role="tablist"]')) return 'tabs'
+  // The notebook sits inside the view's box, but beside the board on screen.
+  if (el.closest('.display__dock, .dk-book')) return 'side'
+  return el.closest('.display__panel') ? 'view' : null
+}
+
+/** Where an arrow goes when its own section has nothing that way, first choice first. A closed case has no tabs. */
+function exits(from: Section, direction: Direction, tabbed: boolean): Section[] {
+  const up = direction === 'ArrowUp'
+  const down = direction === 'ArrowDown'
+  const left = direction === 'ArrowLeft'
+  if (from === 'mute') {
+    if (down) return tabbed ? ['side', 'tabs'] : ['view', 'side']
+    if (left) return tabbed ? ['tabs'] : ['side', 'view']
+    return []
+  }
+  if (from === 'tabs') return up ? ['mute'] : down ? ['view'] : []
+  if (up) return from === 'view' ? ['tabs', 'mute'] : ['mute']
+  return from === 'side' && left ? ['tabs', 'view'] : []
+}
+
+const selectedTab = () => document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+
+/** What was last focused in each view, by its place among the view's controls: the elements go away with the view. */
+const lastInView = new Map<string, number>()
+
+/**
+ * A number key lands inside the view it opened: on what was last focused there, else its first control. A view still
+ * loading (or empty) holds focus on its tab until something appears or a key is pressed. Returns the way to stop waiting.
+ */
+export function focusView(): () => void {
+  const panel = document.querySelector<HTMLElement>('.display__panel')
+  const land = () => {
+    const inside = remoteControls().filter((el) => sectionOf(el) === 'view' && el.matches('button, a[href]'))
+    const last = panel && [...panel.querySelectorAll<HTMLElement>(CONTROLS)][lastInView.get(panel.id) ?? -1]
+    const target = last && inside.includes(last) ? last : inside[0]
+    target?.focus()
+    return Boolean(target)
+  }
+  if (land() || !panel) return () => {}
+  selectedTab()?.focus()
+  const view = panel.id
+  const wait = new MutationObserver(() => {
+    // Focus moved on, or the wall changed view by itself: nobody asked to be taken into that one.
+    if (panel.id !== view || document.activeElement !== selectedTab() || land()) stop()
+  })
+  const stop = () => {
+    wait.disconnect()
+    window.removeEventListener('keydown', stop)
+  }
+  wait.observe(panel, { childList: true, subtree: true, attributeFilter: ['id'] })
+  window.addEventListener('keydown', stop)
+  return stop
 }
 
 /**
@@ -91,9 +152,11 @@ function canScroll(el: Element, direction: Direction): boolean {
  * The focused control was removed, or switched itself off (last page, full zoom): hand focus to the closest one left.
  * The docked phone is not offered to someone who was elsewhere: focusing it would raise it unasked.
  */
-function recoverFocus(lost: HTMLElement, from: DOMRect, inPhone: boolean) {
+function recoverFocus(lost: HTMLElement, from: DOMRect, inPhone: boolean, view: string | undefined) {
   const active = document.activeElement
   if (active && active !== document.body && active !== lost) return
+  // The wall left the view focus was in: its tab, not whatever now stands where the control was.
+  if (view && !document.getElementById(view) && selectedTab()) return selectedTab()?.focus()
   const away = (el: HTMLElement) => {
     const to = el.getBoundingClientRect()
     return Math.hypot(to.left + to.right - from.left - from.right, to.top + to.bottom - from.top - from.bottom)
@@ -111,7 +174,7 @@ function move(event: KeyboardEvent) {
   const controls = remoteControls()
   // Nothing focused (the focused control went away): the first arrow brings focus back.
   if (!active || active === document.body) {
-    const home = controls.find((el) => el.matches('[role="tab"][aria-selected="true"]')) ?? controls[0]
+    const home = controls.find((el) => el === selectedTab()) ?? controls[0]
     if (!home) return
     event.preventDefault()
     home.focus()
@@ -120,18 +183,26 @@ function move(event: KeyboardEvent) {
   if (canScroll(active, direction)) return
   const phone = active.closest(PHONE_UP)
   const from = active.getBoundingClientRect()
-  const others = controls.filter((el) => el !== active && (!phone || phone.contains(el))).map((el) => ({ el, box: el.getBoundingClientRect() }))
-  let next: HTMLElement | undefined
+  const section = sectionOf(active)
+  const boxed = (list: HTMLElement[]) => list.filter((el) => el !== active && (!phone || phone.contains(el))).map((el) => ({ el, box: el.getBoundingClientRect() }))
   // Asking what lies on top is the slow part on a TV: only the control it would land on is checked, then the next best.
-  while (!next) {
-    const at = nearest(from, others.map((o) => o.box), direction)
-    if (at < 0) break
-    const [best] = others.splice(at, 1)
-    if (!covered(best.el, best.box)) next = best.el
+  const first = (list: ReturnType<typeof boxed>, pick: (boxes: Box[]) => number) => {
+    for (;;) {
+      const at = pick(list.map((o) => o.box))
+      if (at < 0) return undefined
+      const [best] = list.splice(at, 1)
+      if (!covered(best.el, best.box)) return best.el
+    }
   }
-  // Up out of a view always ends on its tab, wherever in the header something else sits closer.
-  if (direction === 'ArrowUp' && active.closest('.display__panel') && !next?.closest('.display__panel')) {
-    next = controls.find((el) => el.matches('[role="tab"][aria-selected="true"]')) ?? next
+  let next = first(boxed(section ? controls.filter((el) => sectionOf(el) === section) : controls), (boxes) => nearest(from, boxes, direction))
+  if (!next && section) {
+    // A way out is a fixed route, so it takes the closest control of that section, wherever it sits.
+    const away = (b: Box) => Math.hypot(b.left + b.right - from.left - from.right, b.top + b.bottom - from.top - from.bottom)
+    const closest = (boxes: Box[]) => boxes.reduce((best, b, i) => (best < 0 || away(b) < away(boxes[best]) ? i : best), -1)
+    for (const to of exits(section, direction, selectedTab() !== null)) {
+      next = first(boxed(controls.filter((el) => sectionOf(el) === to)), closest)
+      if (next) break
+    }
   }
   if (!next) return
   event.preventDefault()
@@ -166,16 +237,21 @@ export function useRemote() {
       if (DIRECTIONS.has(event.key)) move(event)
     }
     // Where focus last was: a removed element can no longer say.
-    let last: { el: HTMLElement; box: DOMRect; inPhone: boolean } | null = null
+    let last: { el: HTMLElement; box: DOMRect; inPhone: boolean; view?: string } | null = null
     const onFocus = (event: FocusEvent) => {
-      if (event.target instanceof HTMLElement) last = { el: event.target, box: event.target.getBoundingClientRect(), inPhone: event.target.closest('.phone') !== null }
+      const el = event.target
+      if (!(el instanceof HTMLElement)) return
+      const panel = sectionOf(el) === 'view' ? el.closest<HTMLElement>('.display__panel') : null
+      last = { el, box: el.getBoundingClientRect(), inPhone: el.closest('.phone') !== null, view: panel?.id }
+      // A card at full size is a layer over the view, not a place in it.
+      if (panel?.id && !el.closest(SCOPES)) lastInView.set(panel.id, [...panel.querySelectorAll(CONTROLS)].indexOf(el))
     }
     const watch = new MutationObserver(() => {
       if (!last || (last.el.isConnected && !last.el.matches(':disabled'))) return
-      const { el, box, inPhone } = last
+      const { el, box, inPhone, view } = last
       last = null
       // After the component has had its chance to place focus itself.
-      setTimeout(() => recoverFocus(el, box, inPhone), 0)
+      setTimeout(() => recoverFocus(el, box, inPhone, view), 0)
     })
     watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] })
     window.addEventListener('focusin', onFocus)
@@ -183,6 +259,7 @@ export function useRemote() {
     window.addEventListener('keydown', onArrow)
     return () => {
       watch.disconnect()
+      lastInView.clear()
       window.removeEventListener('focusin', onFocus)
       window.removeEventListener('keydown', translate, true)
       window.removeEventListener('keydown', onArrow)

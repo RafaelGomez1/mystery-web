@@ -151,15 +151,11 @@ test.describe('display with a TV remote', () => {
 
   test('phone: the arrows walk to it, OK opens it and Back leaves', async ({ app }) => {
     await openBoard(app)
-    await app.keyboard.press('ArrowDown')
     const unlock = app.getByRole('button', { name: 'Abrir el teléfono, tecla 3' })
-    const focused = () => app.evaluate(() => document.activeElement?.outerHTML)
-    // Right across the cards; where a row ends, Down and carry on.
-    for (let i = 0; i < 10 && !(await unlock.evaluate((el) => el === document.activeElement)); i++) {
-      const before = await focused()
-      await app.keyboard.press('ArrowRight')
-      if ((await focused()) === before) await app.keyboard.press('ArrowDown')
-    }
+    // Up to the tabs, up to the mute button, and down the column beside the board.
+    await app.keyboard.press('ArrowUp')
+    await expect(app.locator('.sound__button')).toBeFocused()
+    for (let i = 0; i < 4 && !(await unlock.evaluate((el) => el === document.activeElement)); i++) await app.keyboard.press('ArrowDown')
     await expect(unlock).toBeFocused()
     await app.keyboard.press('Enter')
     await expect(app.getByRole('button', { name: 'Mensajes' })).toBeVisible()
@@ -208,26 +204,43 @@ test.describe('display with a TV remote', () => {
     await expect(card).toBeFocused()
   })
 
-  test('view keys: the focus ring lands on the tab they open, from a tab, a card and the phone', async ({ app, backend }) => {
+  test('view keys: focus lands inside the view they open, from a tab, a card and the phone', async ({ app, backend }) => {
     backend.evidences = DOCUMENTS
     await openBoard(app)
     const proofs = app.getByRole('tab', { name: 'Pruebas' })
     const cork = app.getByRole('tab', { name: 'Corcho' })
+    const paper = app.getByRole('button', { name: /Billete validado/ })
     await expect(cork).toBeFocused()
     await app.keyboard.press('2')
-    await expect(proofs).toBeFocused()
     await expect(proofs).toHaveAttribute('aria-selected', 'true')
+    await expect(paper).toBeFocused()
     await app.keyboard.press('1')
-    await expect(cork).toBeFocused()
+    await expect(app.locator('.dk-polaroid:focus')).toBeVisible()
     await app.keyboard.press('ArrowDown')
-    await expect(cork).not.toBeFocused()
+    const card = await app.locator('.dk-polaroid:focus').getAttribute('aria-label')
     await app.keyboard.press('2')
-    await expect(proofs).toBeFocused()
+    await expect(paper).toBeFocused()
     await app.keyboard.press('3')
     await expect(app.getByRole('button', { name: 'Llamadas', exact: true })).toBeFocused()
     await app.keyboard.press('1')
-    await expect(cork).toBeFocused()
+    await expect(cork).toHaveAttribute('aria-selected', 'true')
+    // Back on the card it was left on.
+    await expect(app.getByRole('button', { name: card! })).toBeFocused()
     await expect(app.locator('section.phone')).not.toHaveClass(/is-raised/)
+  })
+
+  test('board: sideways arrows never leave the portraits, and Up from the top goes to the tab', async ({ app }) => {
+    await openBoard(app)
+    await app.keyboard.press('1')
+    const onCard = () => app.evaluate(() => document.activeElement?.classList.contains('dk-polaroid'))
+    for (const key of ['ArrowLeft', 'ArrowRight']) {
+      for (let i = 0; i < 5; i++) {
+        await app.keyboard.press(key)
+        expect(await onCard(), key).toBe(true)
+      }
+    }
+    for (let i = 0; i < 3 && (await onCard()); i++) await app.keyboard.press('ArrowUp')
+    await expect(app.getByRole('tab', { name: 'Corcho' })).toBeFocused()
   })
 
   test('a TV that names its keys its own way: arrows and number keys still work', async ({ app }) => {

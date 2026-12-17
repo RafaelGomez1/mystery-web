@@ -27,6 +27,21 @@ To see how well it moves, open it with `?perf`.
 | R7 | No text fields on the Display: many TVs keep every remote key for their own keyboard while one has focus, whatever `inputMode` says. What a remote must type has an on-screen pad, and number keys are read from the page. | P0 |
 | R8 | The focused control is visibly marked from across a room. | P1 |
 | R9 | An arrow moves toward what is on screen in that direction, not to the next item in the DOM. | P2 |
+| R10 | On the wall, an arrow stays in its section; only the steps under Sections lead out. | P1 |
+
+## Sections of the wall
+
+Arrows move within a section and stop at its edges. These are the only ways out:
+
+| From | Left / Right | Up | Down |
+|---|---|---|---|
+| View (board, evidences, accusation) | stop | the selected tab | stop |
+| Tabs | switch view | mute | into the view |
+| Mute | Left: the selected tab | stop | the column beside the board |
+| Column (notebook arrows, phone) | Left: the selected tab | mute | stop |
+
+A closed case has no tabs: from mute, Down goes into the view and Left to the column; Up from the view goes to mute.
+A new control on the wall belongs to one of these sections (`sectionOf` in `remote.ts`), or it breaks R10.
 
 ## How it works
 
@@ -39,11 +54,12 @@ Many TV browsers take Back for themselves and go back in history instead of send
 wall only) keeps a spare history entry and hands that Back to the page, so a stray press cannot disconnect the
 screen. Do not add history entries elsewhere on the wall without checking it.
 
-The phone on the wall is opened with its `3` circle (or the `3` key), and `3` puts it away again: it goes down the way it came up, keeping its screen until it lies docked. A call keeps it up. While focus is in the raised phone the arrows stay in it (`PHONE_UP` in `remote.ts`): the ways out are its X, Back and `3`. A phone that rises by itself does not take focus; the arrows can walk into it. While it lies docked, the arrows skip the
+The phone on the wall is opened with its `3` circle (or the `3` key), and `3` puts it away again: it goes down the way it came up, keeping its screen until it lies docked. A call keeps it up. While focus is in the raised phone the arrows stay in it (`PHONE_UP` in `remote.ts`): the ways out are its X, Back and `3`. A phone that rises by itself does not take focus; the arrows reach it as part of the column. While it lies docked, the arrows skip the
 buttons on its screen: they are below the edge.
 
-The focus ring and the selected tab always agree: a number key (`1`, `2`, `4`) moves focus to the tab it opens and puts
-the phone away (not during a call), and when the wall changes view by itself while a tab has focus, focus follows.
+A number key (`1`, `2`, `4`) moves focus inside the view it opens, onto what was last focused there or its first
+control, and puts the phone away (not during a call). A view with nothing to land on yet keeps focus on its tab until
+something appears or a key is pressed. When the wall changes view by itself, focus goes to (or stays on) the new tab.
 
 ## How to prove it
 
