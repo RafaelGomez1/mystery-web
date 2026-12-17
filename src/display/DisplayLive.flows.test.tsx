@@ -148,12 +148,19 @@ describe('DisplayLive flows', () => {
     expect(screen.queryByText('Etapa 2 de 3 desbloqueada: Nueva etapa')).not.toBeInTheDocument()
   })
 
-  it('a new stage moves to the evidences view', async () => {
+  it('a new stage moves to the evidences view once its tape is across the wall, not before', async () => {
     serve()
     await ready()
     vi.useFakeTimers({ now: Date.now() + 60_000, shouldAdvanceTime: true })
+    server.use(http.get(api('/v1/api/investigations/inv-1'), () => HttpResponse.json({ ...investigation, currentStage: { ...stage, id: 's2', number: 2, title: 'Nueva etapa' } })))
     emit('stage.unlocked')
-    expect(screen.getByRole('tab', { name: /Pruebas/ })).toHaveAttribute('aria-selected', 'true')
+    await screen.findByText('Etapa 2 de 3 desbloqueada: Nueva etapa')
+    const tab = screen.getByRole('tab', { name: /Pruebas/ })
+    expect(tab).toHaveAttribute('aria-selected', 'false')
+    expect(document.querySelector('.band__title')).toHaveTextContent('La llamada')
+    await waitFor(() => expect(tab).toHaveAttribute('aria-selected', 'true'), { timeout: 3000 })
+    expect(document.querySelector('.band__title')).toHaveTextContent('Nueva etapa')
+    expect(document.querySelector('.moment--unlock')).toBeInTheDocument()
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'view-tab-evidences')
   })
 

@@ -513,8 +513,8 @@ button.polaroid.dk-polaroid:focus-visible { outline: none; outline-offset: 0; }
 .moment__curl[data-dir="rtl"] { transform: scaleX(-1); }
 
 .moment__seal-all { position: absolute; inset: 0; }
-/* The suspects go up behind this dark: nothing may show through. Each strip is drawn once and then only slides. */
-.moment--accusation .moment__dim { background: rgb(10 10 10); }
+/* The wall changes behind this dark: nothing may show through. Each strip is drawn once and then only slides. */
+:is(.moment--accusation, .moment--unlock) .moment__dim { background: rgb(10 10 10); }
 .moment__strip { will-change: translate; }
 .moment__hero { will-change: scale, rotate; }
 .moment__hero { --h: 7rem; left: -10vw; width: 120vw; top: 50%; margin-top: -3.5rem; justify-content: center; opacity: 0; }

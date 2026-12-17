@@ -169,12 +169,37 @@ Order agreed on 2026-12-17: accusation, post-its, notebook. One mockup and one L
 
   Everything that moves is under 100 ms. What is over it happens while the strip stands still and nothing can be seen to
   stop. The board in steps and the lighter way out did not help and cost more code: **approved on 2026-12-17: the
-  first light version, without the shake**, accepting that one hidden freeze. Built on `display-light-accusation`;
-  **not yet measured on the LG**.
+  first light version, without the shake**, accepting that one hidden freeze. Live since pull request 25.
+
+  In the app on the LG (2026-12-17, commit `636e082`, one full case). Freeze in ms, typical / worst, then frames lost in
+  the worst run. Runs in brackets. The user sees it as much better overall.
+
+  | | Before (`58cb34c`) | After |
+  |---|---|---|
+  | Accusation | 967, 51% (1) | 150, 22% (1) |
+  | Solution | 117, 36% (2) | 100 / 100, 35% (2) |
+  | New stage | 200, 40% (2) | 233 / 233, 33% (2) |
+  | Finale | 233, 12% (1) | 367, 10% (1) |
+  | Ticket: print / flight | 74, 5% / 50, 21% (1) | 133, 14% / 67, 26% (1) |
+  | Phone | 50 / 83, 48% (6) | 50 / 133, 51% (12) |
+  | Key to screen, other: median / worst | 21 / 705 | 34 / 2036 (21) |
+
+  - The accusation is close to its mockup (118 to 148 ms, all of it while the strip stands still). `?perf` does not say
+    in which part of a moment a freeze falls, so that it is the hidden one here too is *(suspected)*.
+  - Solution now meets the target. New stage did not improve with the lighter tape.
+  - Finale, ticket and phone came out worse than before, with one run each for the first two: not known whether it is
+    noise. The finale builds its end board behind a black screen, where a freeze cannot be seen *(suspected)*.
+  - New stage: the wall changes to the evidences as the tape flies in, and to the new stage as it tears *(suspected
+    cause, the same fault the accusation had)*. Built on `display-light-new-stage`: both changes are made while the
+    strip is held taut, 350 ms longer than before, over a fully opaque dark. **Not yet measured on the LG.**
+  - Not exercised, so still unmeasured: portrait moves with the ring of delivery 2b, post-its and notebook.
 - Post-it and notebook: pen and eraser sweep whole lines, and words appear or fade line by line. Flat tool shadow, no
   crumbs. Sounds still match (`cues`).
 - Post-its lose the real 3D tilt and keep a drawn curl and shadow *(suspected cost)*. Needs a before/after mockup.
 - The post-it crumple is simplified.
+- One mockup covers post-its and the notebook, because they share the pen and the eraser
+  (`docs/mockups/display/notas-ligeras/`, agreed on 2026-12-17). It shows two ways to throw a post-it away: a paper ball in
+  six ready-made drawings, or the flat sheet flying to the basket. *To choose on the LG.* Not measured yet.
 - From the "numbers first" list, what missed the target, worst first: accusation, finale, new stage, solution.
 
 ## Delivery 4: 2022 TVs

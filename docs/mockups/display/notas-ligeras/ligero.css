@@ -1,0 +1,76 @@
+/* ---------- What changes. Each part has its own switch on <body>, so "Medir piezas" can prove it alone ---------- */
+
+/* 1. Words: whole lines in windows that slide open. Nothing is drawn again while the pen goes by. */
+[data-texto='ligero'] .dk-w { display: inline; }
+[data-texto='ligero'] .dk-ink--struck { text-decoration: none; animation: none; }
+[data-texto='ligero'] .dk-ink--unwritten { visibility: hidden; }
+.li-ink { position: absolute; left: 0; top: 0; pointer-events: none; }
+.li-line { position: absolute; white-space: nowrap; }
+.li-win { position: absolute; inset: -0.3em 0; overflow: hidden; will-change: translate; }
+.li-txt { position: absolute; left: 0; top: 0.3em; padding-left: var(--pad); will-change: translate; }
+.li-ghost { position: absolute; left: 0; top: 0; padding-left: var(--pad); opacity: 0.09; }
+.li-end { position: absolute; left: 0; top: 62%; width: 0; height: 0; }
+.li-end--right { left: 100%; }
+.li-strike { position: absolute; left: 0; right: 0; top: 52%; height: 0.12em; border-radius: 0.06em; background: var(--c-ink); scale: 0 1; will-change: scale; }
+
+/* 2. Tools: a flat shadow, its own shape, instead of a blurred filter. */
+[data-sombra='ligera'] .dk-tool { will-change: translate, opacity; }
+[data-sombra='ligera'] .dk-tool svg { filter: none; }
+[data-sombra='ligera'] .dk-tool::before { content: ''; position: absolute; left: 0.35rem; transform-origin: 0 50%; background: rgb(0 0 0 / 0.34); }
+[data-sombra='ligera'] .dk-tool--marker::before { width: 8.8rem; height: 1.2rem; top: -0.1rem; rotate: -38deg; border-radius: 0.2rem; clip-path: polygon(0 50%, 12% 8%, 100% 0, 100% 100%, 12% 92%); }
+[data-sombra='ligera'] .dk-tool--pencil::before { width: 8.8rem; height: 0.8rem; top: 0.1rem; rotate: -36deg; clip-path: polygon(0 50%, 14% 0, 100% 0, 100% 100%, 14% 100%); }
+[data-sombra='ligera'] .dk-tool--eraser::before { width: 5.1rem; height: 2rem; top: -1.45rem; left: -0.05rem; rotate: -14deg; border-radius: 0.3rem; transform-origin: 0.35rem 1.6rem; }
+
+/* 3. Paper: flat, with the curl drawn on; the grain is a picture. */
+[data-papel='ligero'] { --grain: url(img/papel.png); }
+[data-papel='ligero'] .dk-note__paper { transform: none; transform-origin: 50% 0; }
+[data-papel='ligero'] :is(.dk-note__paper, .dk-pad i)::before { opacity: 1; background-image: url(img/papel.png); background-size: 60px 60px; }
+[data-papel='ligero'] .dk-note__paper::after { background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.12) 58%, rgb(255 255 255 / 0.05) 72%, rgb(90 60 0 / 0.2)); }
+[data-papel='ligero'] .dk-note.is-add { will-change: translate, rotate, scale; }
+[data-papel='ligero'] :is(.dk-note.is-edit, .dk-note.is-remove) { will-change: translate, scale; }
+[data-papel='ligero'] :is(.is-add, .is-edit, .is-remove) .dk-note__shadow { will-change: translate, opacity; }
+[data-papel='ligero'] :is(.is-add, .is-remove) .dk-note__paper { will-change: scale; }
+[data-papel='ligero'] .dk-pad { will-change: translate; }
+[data-papel='ligero'] .dk-pad i:nth-child(1) { box-shadow: 0 0.5rem 0.8rem rgb(0 0 0 / 0.5); }
+
+/* 4. Thrown away: ready-made drawings instead of a board-sized canvas. */
+:is([data-tirar='bola'], [data-tirar='plano']) .dk-paperfx { display: none; }
+:is([data-tirar='bola'], [data-tirar='plano']) .dk-bin { will-change: translate, rotate; }
+:is([data-tirar='bola'], [data-tirar='plano']) .dk-bin__in { filter: none; border-radius: 50%; box-shadow: 0.25rem 0.45rem 0.5rem rgb(0 0 0 / 0.6); }
+.li-fly { position: absolute; left: 0; top: 0; z-index: 92; width: 0; height: 0; opacity: 0.01; pointer-events: none; will-change: translate, scale, opacity; }
+.li-spin { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: rotate, opacity; }
+.li-cell { position: absolute; overflow: hidden; }
+.li-roll { position: absolute; left: 0; top: 0; background: url(img/bola.png) 0 0 / 100% 100% no-repeat; will-change: translate; }
+.li-shade { position: absolute; border-radius: 50%; background: rgb(0 0 0 / 0.5); box-shadow: 0 0 0.8rem 0.5rem rgb(0 0 0 / 0.5); opacity: 0; will-change: translate, opacity; }
+.dk-note.li-copy { list-style: none; translate: none; rotate: none; }
+.li-copy .dk-note__shadow { display: none; }
+
+/* ---------- The mockup's own controls ---------- */
+.mk { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.4rem var(--display-safe-x); background: #000; border-bottom: 1px solid var(--c-rule); }
+.mk button, .mk-results button { min-height: max(44px, 2.4rem); padding: 0 0.6rem; background: transparent; color: var(--c-text); border: 1px solid var(--c-line); border-radius: var(--r-md); font: 400 var(--fs-sm)/1 var(--font-sans); white-space: nowrap; cursor: pointer; }
+.mk button:hover, .mk-results button:hover { border-color: var(--c-brass); }
+.mk button:focus-visible, .mk-results button:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.mk button[aria-pressed='true'] { background: var(--c-paper); border-color: var(--c-paper); color: var(--c-ink); }
+.mk__set { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.mk__set + .mk__set { margin-left: 0.4rem; }
+.mk__set > span, .mk-version { color: var(--c-text-muted); font: 400 var(--fs-sm)/1 var(--font-mono); }
+.mk-version { margin-left: auto; }
+@media (min-width: 900px) {
+  /* Over the wall's header, so that the board keeps the size it has in the app. */
+  .mk { position: fixed; z-index: 100; inset: 0 0 auto; min-height: 4.5rem; }
+  .band { visibility: hidden; }
+}
+@media (max-width: 899px) { .mk__set + .mk__set { margin-left: 0; } }
+.mk-note { position: fixed; z-index: 310; left: 1rem; bottom: 1rem; padding: 0.5rem 0.8rem; background: #000; border: 1px solid var(--c-line); border-radius: var(--r-md); font: 400 var(--fs-sm)/1.3 var(--font-mono); }
+.mk-results { position: fixed; inset: 0; z-index: 300; display: grid; align-content: safe center; justify-content: safe center; justify-items: start; gap: var(--s-3); padding: var(--s-4); overflow: auto; background: var(--c-desk); }
+.mk-results h2 { font: 400 2rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; }
+.mk-results p { max-width: 46rem; color: var(--c-text-muted); font-size: var(--fs-sm); }
+.mk-results table { border-collapse: collapse; font: 400 var(--fs-sm)/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
+.mk-results th { font-weight: 400; color: var(--c-text-muted); text-align: right; border-bottom: 1px solid var(--c-line); }
+.mk-results td { text-align: right; }
+.mk-results :is(th, td) { padding: 0.25rem 0 0.25rem 1.4rem; }
+.mk-results :is(th, td):nth-child(-n + 2) { text-align: left; }
+.mk-results :is(th, td):first-child { padding-left: 0; }
+.mk-results .is-first td { border-top: 1px solid var(--c-rule); }
+.mk-results .is-over { color: var(--c-string); font-weight: 700; }
+@media (max-width: 599px) { .mk-results :is(th, td) { padding-left: 0.5rem; } .mk-results table { font-size: 0.75rem; } }

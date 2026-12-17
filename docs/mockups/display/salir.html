@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es" class="is-wall">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla · Salir del caso terminado (mockup)</title>
+
+<!-- The app's own styles, so the screen is the real one. Served from the repo root (launch config "mockups"). -->
+<link rel="stylesheet" href="/node_modules/@fontsource/caveat/600.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/atkinson-hyperlegible/400.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/atkinson-hyperlegible/700.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/league-gothic/400.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/jetbrains-mono/700.css">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/base.css">
+<link rel="stylesheet" href="/src/styles/components.css">
+<link rel="stylesheet" href="/src/styles/pages.css">
+<link rel="stylesheet" href="/src/styles/polaroid.css">
+<link rel="stylesheet" href="/src/styles/display.css">
+<link rel="stylesheet" href="/src/styles/accusation.css">
+<link rel="stylesheet" href="/src/styles/finale.css">
+<style>
+  /* Proposed additions */
+  .band__leave { min-height: 2.75rem; white-space: nowrap; }
+  .band__closing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-6); }
+  .band__leave:focus, .confirm .btn:focus { outline: 3px solid var(--c-brass); outline-offset: 3px; }
+
+  .band__leave.is-armed { color: var(--c-brass); border-color: var(--c-brass); }
+
+  /* Mockup controls, not part of the design */
+  .mock-bar { position: fixed; z-index: 99; left: 50%; bottom: 4px; translate: -50% 0; display: flex; gap: 4px; padding: 4px; background: #000c; border: 1px dashed #777; border-radius: 6px; font: 11px/1 system-ui; white-space: nowrap; }
+  .mock-bar a { padding: 5px 7px; color: #ccc; text-decoration: none; border-radius: 4px; }
+  .mock-bar a[aria-current] { background: #ccc; color: #000; }
+</style>
+</head>
+<body>
+<div class="display">
+  <header class="band">
+    <div class="band__main">
+      <div class="band__closing">
+        <p class="band__prompt band__prompt--closing" role="status" id="closing"></p>
+        <span id="slot-a"></span>
+      </div>
+    </div>
+    <div class="band__status">
+      <span class="lamp lamp--open" role="status"><span class="lamp__dot" aria-hidden="true"></span><span class="lamp__text">En directo</span></span>
+      <p class="band__badge" role="img" aria-label="3 de servicio"><span>👥 3</span></p>
+      <button type="button" class="sound__button" aria-label="Sonido">🔇</button>
+    </div>
+  </header>
+
+  <div class="display__body" data-view="end">
+    <main class="display__main" id="main">
+      <section class="display__panel" role="region" aria-label="Caso cerrado" id="panel"></section>
+    </main>
+    <aside class="display__dock"></aside>
+  </div>
+</div>
+
+<template id="t-board">
+  <div class="acc is-end is-final">
+    <div class="fboard">
+      <div class="fboard__who">
+        <figure class="polaroid finale-print finale-print--solved" aria-hidden="true">
+          <span class="polaroid__photo"><img alt="" width="200" height="200" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 260'><rect width='200' height='260' fill='%23396b39'/><circle cx='100' cy='100' r='44' fill='%237fc07f'/><path d='M30 260c6-62 38-84 70-84s64 22 70 84z' fill='%237fc07f'/></svg>"></span>
+          <span class="cell">
+            <img class="cell__door" alt="" src="/src/components/cell/door.webp">
+            <img class="cell__plate" alt="Culpable" src="/src/components/cell/plate-brass.webp">
+            <img class="cell__card" alt="" src="/src/components/cell/card.webp">
+            <span class="polaroid__name cell__name">Don Aurelio</span>
+          </span>
+        </figure>
+        <p class="fboard__line" id="line">Acertasteis al segundo intento</p>
+        <p class="fboard__tried" id="tried">Antes: Elvira Montes</p>
+      </div>
+      <article class="report" aria-labelledby="report-title">
+        <header class="report__head"><h2 class="report__title" id="report-title">Así fue</h2></header>
+        <div class="report__body" data-size="md" tabindex="0">
+          <p>La llamada de las 3:12 salió de la cabina del andén 4, a diez pasos del cuarto del jefe de estación. Don Aurelio dijo que dormía en casa; la llave de ese cuarto estaba en su abrigo.</p>
+          <p>Esa noche el revisor no estaba de servicio, así que nadie más podía tocar la validadora. El billete de Elvira se validó a las 2:58 con el abono que Don Aurelio guardaba en su cuarto.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</template>
+
+<dialog class="confirm" aria-labelledby="dlg-title" id="dlg">
+  <h2 class="confirm__title" id="dlg-title">¿Salir de este caso?</h2>
+  <div class="confirm__body"><p>No podrás volver a ver la solución en esta pantalla.</p></div>
+  <div class="confirm__actions">
+    <button type="button" class="btn btn--secondary" id="cancel">Cancelar</button>
+    <button type="button" class="btn btn--primary">Salir</button>
+  </div>
+</dialog>
+
+<nav class="mock-bar" aria-label="Estados del mockup" id="bar"></nav>
+
+<script>
+  const q = new URLSearchParams(location.search)
+  const end = q.get('end') || 'solved'
+  const twice = q.get('confirm') === 'twice'
+  const dlg = q.get('dlg') === '1'
+  const $ = (id) => document.getElementById(id)
+
+  $('closing').textContent = end === 'solved' ? 'Habéis resuelto el caso.' : end === 'unsolved' ? 'Cayó, pero no gracias a vosotros.' : 'Caso archivado.'
+  if (end === 'closed') {
+    // Closed before the accusation: the app shows the pinned board behind this stamp (left blank here).
+    $('panel').innerHTML = '<div class="display__end" role="status"><p class="stamp">Caso cerrado</p></div>'
+  } else {
+    $('panel').append($('t-board').content.cloneNode(true))
+    document.querySelector('.acc').classList.add(end === 'solved' ? 'is-solved' : 'is-exhausted')
+    if (end === 'unsolved') {
+      $('line').remove()
+      $('tried').textContent = 'Acusasteis a Elvira Montes, Tomás Ruiz y Sor Inés'
+    }
+  }
+
+  const LABEL = 'Volver al inicio'
+  const leave = document.createElement('button')
+  leave.type = 'button'
+  leave.className = 'btn btn--secondary band__leave'
+  leave.textContent = LABEL
+  $('slot-a').replaceWith(leave)
+  if (twice) {
+    // No box: the first OK asks on the button itself, the second leaves; moving away cancels.
+    const arm = (on) => {
+      leave.classList.toggle('is-armed', on)
+      leave.textContent = on ? 'Pulsa OK otra vez para salir' : LABEL
+    }
+    leave.onclick = () => (leave.classList.contains('is-armed') ? (location.search = '') : arm(true))
+    leave.onblur = () => arm(false)
+  } else {
+    leave.onclick = () => { $('dlg').showModal(); $('cancel').focus() }
+    $('cancel').onclick = () => { $('dlg').close(); leave.focus() }
+  }
+
+  const link = (label, key, value, now) => {
+    const a = document.createElement('a')
+    const next = new URLSearchParams(q)
+    next.set(key, value)
+    a.href = '?' + next
+    a.textContent = label
+    if (now) a.setAttribute('aria-current', 'true')
+    $('bar').append(a)
+  }
+  link('Resuelto', 'end', 'solved', end === 'solved')
+  link('Sin resolver', 'end', 'unsolved', end === 'unsolved')
+  link('Cerrado', 'end', 'closed', end === 'closed')
+  link('Con cuadro', 'confirm', 'box', !twice)
+  link('Pulsar dos veces', 'confirm', 'twice', twice)
+
+  leave.focus({ preventScroll: true })
+  // ?dlg=1 shows the second step
+  if (dlg) leave.click()
+</script>
+</body>
+</html>

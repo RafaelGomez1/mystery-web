@@ -54,11 +54,32 @@ describe('TapeMoment', () => {
       expect(screen.getByText('de 3 · nuevas pruebas')).toBeInTheDocument()
       await run(1)
       expect(play).toHaveBeenCalledWith('tapeStretch')
-      await run(900)
+      await run(1250)
       expect(play).toHaveBeenCalledWith('tapeRip')
       expect(onDone).not.toHaveBeenCalled()
       await run(UNLOCK_MS)
       expect(onDone).toHaveBeenCalledTimes(1)
+    })
+
+    it('lets the wall change behind the strip while it is held taut, once, and before it tears', async () => {
+      const onReveal = vi.fn()
+      render(<TapeMoment kind="unlock" stage={stage()} fromStageId="s2" attemptsLeft={3} onReveal={onReveal} onDone={() => undefined} />)
+      await run(500)
+      expect(onReveal).not.toHaveBeenCalled()
+      await run(100)
+      expect(onReveal).toHaveBeenCalledTimes(1)
+      expect(play).not.toHaveBeenCalledWith('tapeRip')
+      await run(UNLOCK_MS)
+      expect(onReveal).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not change the wall once it is taken off it', async () => {
+      const onReveal = vi.fn()
+      const { unmount } = render(<TapeMoment kind="unlock" stage={stage()} fromStageId="s2" attemptsLeft={3} onReveal={onReveal} onDone={() => undefined} />)
+      await run(200)
+      unmount()
+      await run(UNLOCK_MS)
+      expect(onReveal).not.toHaveBeenCalled()
     })
 
     it('is skipped and logged when the new stage is never read', async () => {
@@ -74,10 +95,12 @@ describe('TapeMoment', () => {
     it('under reduced motion shows the torn tape and fades the stage in, with no tape sound', async () => {
       reducedMotion(true)
       const onDone = vi.fn()
-      const { container } = render(<TapeMoment kind="unlock" stage={stage()} fromStageId="s2" attemptsLeft={3} onDone={onDone} />)
+      const onReveal = vi.fn()
+      const { container } = render(<TapeMoment kind="unlock" stage={stage()} fromStageId="s2" attemptsLeft={3} onReveal={onReveal} onDone={onDone} />)
       expect(container.querySelector<HTMLElement>('.moment__half--left')?.style.transform).toContain('rotate(9deg)')
       expect(play).not.toHaveBeenCalled()
       await run(UNLOCK_MS)
+      expect(onReveal).toHaveBeenCalledTimes(1)
       expect(onDone).toHaveBeenCalledTimes(1)
     })
   })
