@@ -3,11 +3,14 @@ import { IDLE_RETURN_MS, INPUT_GRACE_MS, PEEK_MS, reactionFor, type MomentKind, 
 
 /**
  * The wall's view state: which view is showing, a tape moment (stage unlocked, solution revealed,
- * accusation begins) and the idle return to the board. Local input (remote, keyboard, touch) is the only way to switch by hand.
+ * accusation begins) and the idle return to the board. `view` is where the wall is going, `shown` what it shows.
+ * Local input (remote, keyboard, touch) is the only way to switch by hand.
  * A reaction waits while someone has used the controller in the last 4 s, and then still shows.
  */
 export function useDisplayView(home: ViewId = 'board') {
   const [view, setView] = useState<ViewId>(home)
+  // The view a moment found on the wall, kept on screen until its tape covers it: the next one is put up behind.
+  const [held, setHeld] = useState<ViewId | null>(null)
   // `id` tells two moments of the same kind apart, so a second unlock replays instead of being ignored.
   const [moment, setMoment] = useState<{ kind: MomentKind; id: number } | null>(null)
   const momentId = useRef(0)
@@ -49,7 +52,11 @@ export function useDisplayView(home: ViewId = 'board') {
     momentLine.current = []
     momentUp.current = false
     setMoment(null)
+    setHeld(null)
   }, [])
+
+  /** The moment covers the wall: the view it brings may go up. */
+  const uncover = useCallback(() => setHeld(null), [])
 
   /** Runs `run` now if no moment is up, in line or about to start; otherwise right after the last one ends. */
   const whenCalm = useCallback((run: () => void) => {
@@ -107,6 +114,8 @@ export function useDisplayView(home: ViewId = 'board') {
       if (!reaction.view) return
       const before = viewRef.current
       const mine = ++token.current
+      // An open evidence lies over everything, the tape too: then the wall changes at once, which closes it.
+      if (reaction.moment && !document.querySelector('dialog[open]')) setHeld((kept) => kept ?? before)
       // The accusation outranks anything still waiting for the controller to rest.
       if (reaction.stay) {
         if (!reaction.moment) clearMoments()
@@ -174,6 +183,7 @@ export function useDisplayView(home: ViewId = 'board') {
     }
     momentUp.current = false
     setMoment(null)
+    setHeld(null)
     sync()
   }, [startMoment, sync])
 
@@ -186,5 +196,5 @@ export function useDisplayView(home: ViewId = 'board') {
     }
   }, [])
 
-  return { view, moment, momentPending: backlog > 0, whenCalm, select, touch, react, setEvidenceOpen, endMoment }
+  return { view, shown: held ?? view, uncover, moment, momentPending: backlog > 0, whenCalm, select, touch, react, setEvidenceOpen, endMoment }
 }

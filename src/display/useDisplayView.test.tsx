@@ -105,6 +105,49 @@ describe('useDisplayView', () => {
     expect(result.current.view).toBe('evidences')
   })
 
+  describe('the view found by a moment', () => {
+    const unlocked = { type: 'stage.unlocked', replayed: false }
+
+    it('stays on the wall until the moment covers it', () => {
+      const { result } = renderHook(() => useDisplayView())
+      act(() => result.current.react(unlocked))
+      expect(result.current).toMatchObject({ view: 'evidences', shown: 'board' })
+      act(() => result.current.uncover())
+      expect(result.current.shown).toBe('evidences')
+    })
+
+    it('stays through a moment it has to wait behind', () => {
+      const { result } = renderHook(() => useDisplayView())
+      act(() => result.current.react({ type: 'stage.solutionRevealed', replayed: false }))
+      act(() => result.current.react(unlocked))
+      act(() => result.current.endMoment())
+      expect(result.current.moment?.kind).toBe('unlock')
+      expect(result.current.shown).toBe('board')
+    })
+
+    it('gives way when the moment ends without covering it, and to a view picked by hand', () => {
+      const { result } = renderHook(() => useDisplayView())
+      act(() => result.current.react(unlocked))
+      act(() => result.current.endMoment())
+      expect(result.current.shown).toBe('evidences')
+      act(() => result.current.react({ type: 'accusation.started', replayed: false }))
+      expect(result.current.shown).toBe('evidences')
+      act(() => result.current.select('board'))
+      expect(result.current.shown).toBe('board')
+    })
+
+    it('is the one on the wall when a moment held back by the controller starts, not when it arrived', () => {
+      const { result } = renderHook(() => useDisplayView('accusation'))
+      act(() => result.current.touch())
+      act(() => result.current.react(unlocked))
+      act(() => result.current.select('board'))
+      expect(result.current.shown).toBe('board')
+      act(() => void vi.advanceTimersByTime(INPUT_GRACE_MS))
+      expect(result.current.moment?.kind).toBe('unlock')
+      expect(result.current.shown).toBe('board')
+    })
+  })
+
   it('ignores replayed events', () => {
     const { result } = renderHook(() => useDisplayView())
     act(() => result.current.react({ type: 'stage.unlocked', replayed: true }))

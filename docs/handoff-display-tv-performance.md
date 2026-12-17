@@ -11,35 +11,37 @@ learned on the way.
 | 1. `?perf` readout | Live |
 | 2. Ticket, flat board, earlier loading | Live (`58cb34c`), measured on the LG. The ticket passes |
 | 2b. Portrait ring on its own layer (`FocusRing`) | Merged into `main` (pull request 24, `8d92669`). Deployed. **Not measured on the LG** |
-| 3. Notes, accusation and the other moments | Accusation: brief agreed and approved (`docs/mockups/display/acusacion-ligera/`), built, **not measured on the LG**. Post-its and notebook: not started |
+| 3. Notes, accusation and the other moments | Accusation: brief agreed and approved (`docs/mockups/display/acusacion-ligera/`), live (pull request 25) and measured on the LG: 967 to 150 ms. Post-its and notebook: not started |
 | 4. TVs from 2022 | Not started |
 
 Delivery 2b passed lint, build and 980 unit tests. `npm run test:e2e` has not been run on it.
 
 ## Next work, in order
 
-1. The light accusation is approved and built on `display-light-accusation`: the mockup's first light version, no shake.
-2. Once deployed, measure it on the LG with `?perf`, with about 15 portrait moves for the ring of delivery 2b.
+1. Measure about 15 portrait moves on the LG with `?perf`, for the ring of delivery 2b: the run of `636e082` had none.
+2. New stage (233 ms): the accusation's fix is built on `display-light-new-stage`. Measure it on the LG.
 3. Then post-its, then the notebook, each with its own mockup and LG test (order agreed on 2026-12-17).
 
 The target on the LG: no freeze over 100 ms. Latest figures, worst first:
 
 | Animation | Freeze (ms) | Frames lost | Runs |
 |---|---|---|---|
-| Accusation | 967 | 51% | 1 |
 | Post-it: throw away | 467 | 87% | not noted |
+| Finale | 367 | 10% | 1 |
 | Post-it: edit | 300 | 64% | not noted |
 | Notebook: edit | 250 | 66% | not noted |
-| Finale | 233 | 12% | 1 |
+| New stage | 233 | 33% | 2 |
 | Notebook: delete | 200 | 63% | not noted |
-| New stage | 200 | 40% | 2 |
 | Post-it: write | 183 | 55% | not noted |
 | Portrait change, before 2b | 133 typical, 183 worst | 82% | 15 |
+| Accusation | 150 | 22% | 1 |
+| Phone | 133 (50 typical) | 51% | 12 |
+| Ticket: print | 133 (74 the time before) | 14% | 1 |
 | Notebook: write | 117 | 53% | not noted |
-| Solution | 117 | 36% | 2 |
+| Solution (meets it) | 100 | 35% | 2 |
 
-Few runs each, so this ranks them but does not prove small differences. The phone (83 ms) and the ticket (74 ms)
-pass: leave them alone.
+Few runs each, so this ranks them but does not prove small differences. The phone and the ticket
+passed the time before (83 and 74 ms): measure them again before touching them.
 
 ## Already agreed, do not ask again
 

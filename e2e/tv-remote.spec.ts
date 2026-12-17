@@ -304,6 +304,19 @@ test.describe('display with a TV remote', () => {
     await expect(phone).toHaveClass(/is-raised/)
   })
 
+  test('new stage: the evidences go up behind the tape, and focus rests on their tab', async ({ app, backend }) => {
+    await app.emulateMedia({ reducedMotion: 'no-preference' })
+    await openBoard(app)
+    backend.stage = 1
+    await backend.emit('stage.unlocked', { stageId: 's2' })
+    const evidences = app.getByRole('tab', { name: /Pruebas/ })
+    await expect(app.locator('.moment--unlock')).toBeVisible({ timeout: 10_000 })
+    await expect(evidences).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 })
+    await expect(app.locator('.moment')).toHaveCount(0, { timeout: 10_000 })
+    await expect(evidences).toBeFocused()
+    expect(await remoteGaps(app)).toEqual(NONE)
+  })
+
   test('accusation: the suspects go up behind the tape, and focus rests on their tab', async ({ app, backend }) => {
     await app.emulateMedia({ reducedMotion: 'no-preference' })
     await openBoard(app)

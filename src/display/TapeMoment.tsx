@@ -31,8 +31,8 @@ type Props = {
   /** Shown on the accusation strip. */
   attemptsLeft: number
   /**
-   * The wall may change behind the moment from here on: for an unlock the new stage is about to be seen, for the
-   * accusation the wide strip has landed and the dark lets nothing through.
+   * The wall may change behind the moment from here on: the tape is across it, still, and the dark lets nothing
+   * through. Not called for the solution, which changes nothing.
    */
   onReveal?: () => void
   onDone: () => void
@@ -65,6 +65,11 @@ export function TapeMoment({ kind, stage, fromStageId, attemptsLeft, onReveal, o
 
 /* ---------- stage unlocked: a barrier pulled taut, then torn open on the new stage ---------- */
 
+/** How long the strip is held taut before it hums. The new stage and its evidences go up behind it meanwhile. */
+const TAUT_MS = 350
+/** A TV that is late drawing the strip is waited for, up to this. */
+const LATE_MS = 1300
+
 function UnlockMoment({ stage, onReveal, onDone }: { stage: CurrentStage; onReveal?: () => void; onDone: () => void }) {
   const { t } = useTranslation()
   const root = useRef<HTMLDivElement>(null)
@@ -76,21 +81,29 @@ function UnlockMoment({ stage, onReveal, onDone }: { stage: CurrentStage; onReve
   const tape = t('display.moment.tapeUnlock')
 
   useChoreography(async (signal, reduced) => {
+    const uncover = () => {
+      if (!signal.aborted) onReveal?.()
+    }
     if (reduced) {
-      onReveal?.()
       // Already torn and hanging at the sides; the new stage fades in.
       left.current?.style.setProperty('transform', 'translateX(-15%) rotate(9deg)')
       right.current?.style.setProperty('transform', 'translateX(15%) rotate(-9deg)')
-      for (const el of [dim.current, reveal.current, barrier.current]) void play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 }, signal)
-      await sleep(2400, signal)
+      for (const el of [reveal.current, barrier.current]) void play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 }, signal)
+      await play(dim.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 }, signal)
+      await landed([dim.current], LATE_MS, signal)
+      uncover()
+      await sleep(2100, signal)
     } else {
       void play(dim.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 260 }, signal)
       cue('tapeStretch', signal)
       await play(barrier.current, [{ translate: '-120% 0' }, { translate: '0 0' }], { duration: 520, easing: SNAP }, signal)
+      // Changing the wall is the heaviest work of the moment: it is done while nothing moves.
+      await landed([dim.current, barrier.current], LATE_MS, signal)
+      uncover()
+      await sleep(TAUT_MS, signal)
       // It hums under tension, then tears at the middle: both halves recoil and fall from their anchors.
       await play(barrier.current, [{ translate: '0 0' }, { translate: '0 -0.18rem' }, { translate: '0 0.14rem' }, { translate: '0 -0.06rem' }, { translate: '0 0' }], { duration: 300, easing: 'linear' }, signal)
       cue('tapeRip', signal)
-      onReveal?.()
       const fall = { duration: 760, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }
       void play(left.current, [{ transform: 'none' }, { transform: 'translateX(-16%) rotate(11deg)', offset: 0.55 }, { transform: 'translateX(-15%) rotate(9deg)' }], fall, signal)
       void play(right.current, [{ transform: 'none' }, { transform: 'translateX(16%) rotate(-11deg)', offset: 0.55 }, { transform: 'translateX(15%) rotate(-9deg)' }], fall, signal)

@@ -69,10 +69,8 @@ export default function DisplayLive() {
   const [unlockFrom, setUnlockFrom] = useState<string | undefined>(undefined)
   // The accusation was taped off live (not found on a refresh): the edge tape slides in instead of just being there.
   const [tapedLive, setTapedLive] = useState(false)
-  // The stage the wall keeps showing from the unlock event until its tape moment tears open on the new one.
+  // The stage the wall keeps showing from the unlock event until the tape of its moment is across it.
   const [heldStage, setHeldStage] = useState<CurrentStage | undefined>(undefined)
-  // The view the wall keeps from the start of the accusation until its wide strip has landed: the suspects go up behind it.
-  const [heldView, setHeldView] = useState<ViewId | undefined>(undefined)
   // The end of the case seen live: `wait` for who did it, `play` the title card over the grid, `land` with the end
   // board behind it and only the cell lit, `lit` once the room comes up. Null once it is over, or after a refresh (the end board is simply there).
   const [finale, setFinale] = useState<{ kind: FinaleKind; phase: 'wait' | 'play' | 'land' | 'lit'; at: number } | null>(null)
@@ -93,7 +91,7 @@ export default function DisplayLive() {
   const caseId = state.data?.caseId
   const started = Boolean(state.data?.accusationStartedAt) || startedSignal
   const views = viewsFor(started)
-  const { view, moment, momentPending, whenCalm, select, touch, react, setEvidenceOpen, endMoment } = useDisplayView(homeView(started))
+  const { shown, uncover, moment, momentPending, whenCalm, select, touch, react, setEvidenceOpen, endMoment } = useDisplayView(homeView(started))
   const hints = useHintLog(state.data?.currentStage)
   const characters = useQuery({
     ...charactersQuery(caseId ?? '', investigationId),
@@ -139,11 +137,7 @@ export default function DisplayLive() {
         setUnlockFrom(before?.id)
         setHeldStage(before)
       }
-      if (event.type === 'accusation.started') {
-        setTapedLive(true)
-        // An open evidence lies over everything, the tape too: then the wall changes at once, which closes it.
-        if (!document.querySelector('dialog[open]')) setHeldView(view)
-      }
+      if (event.type === 'accusation.started') setTapedLive(true)
       if (event.type === 'accusation.succeeded' || event.type === 'accusation.attemptsExhausted') {
         setFinale({ kind: event.type === 'accusation.succeeded' ? 'solved' : 'exhausted', phase: 'wait', at: Date.now() })
         setFinaleLive(true)
@@ -174,12 +168,12 @@ export default function DisplayLive() {
       } else if (cue) sound.play(cue)
       if (event.type.startsWith('board.')) setBoardSignal((n) => n + 1)
     },
-    [react, view, whenCalm, queryClient, investigationId],
+    [react, whenCalm, queryClient, investigationId],
   )
   const reveal = useCallback(() => {
     setHeldStage(undefined)
-    setHeldView(undefined)
-  }, [])
+    uncover()
+  }, [uncover])
   const stream = useInvestigationStream(investigationId, 'DISPLAY', hasSeat, onEvent)
   if (stream === 'open' && !wasOpen) setWasOpen(true)
 
@@ -273,9 +267,8 @@ export default function DisplayLive() {
     )
   }
 
-  // Nothing else to wait for (the moment was skipped, or taken over by a hand-picked view): let go of the old stage or view.
+  // Nothing else to wait for (the moment was skipped, or taken over by a hand-picked view): let go of the old stage.
   if (heldStage && !moment && !momentPending) setHeldStage(undefined)
-  if (heldView && !moment) setHeldView(undefined)
   const liveStage = data?.currentStage
   const stage = heldStage ?? liveStage
   const exhausted = verdict?.kind === 'exhausted' || data?.accusationAttemptsLeft === 0
@@ -287,8 +280,7 @@ export default function DisplayLive() {
   const accusationEnd = Boolean(finished && (started || verdict))
   // The board shows the grid until the title card has covered it.
   const ending = finale?.phase === 'wait' || finale?.phase === 'play' ? null : outcome
-  const shownView = heldView ?? view
-  const activeView: ViewId = views.includes(shownView) ? shownView : 'board'
+  const activeView: ViewId = views.includes(shown) ? shown : 'board'
   const accusationShown = accusationEnd || (!finished && activeView === 'accusation')
   const endTitle = t(exhausted ? 'display.end.exhaustedTitle' : 'display.end.solvedTitle')
   const closing = finished ? { text: t(exhausted ? 'display.end.exhaustedText' : 'display.end.solvedText') } : undefined
