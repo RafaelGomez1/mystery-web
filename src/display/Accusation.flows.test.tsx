@@ -78,7 +78,10 @@ describe('Display accusation', () => {
     serve(started)
     emit('accusation.started')
     const tab = await screen.findByRole('tab', { name: /Acusación/ })
-    expect(tab).toHaveAttribute('aria-selected', 'true')
+    // The corkboard stays until the wide strip has landed: the suspects are not given away while the tape flies in.
+    expect(tab).toHaveAttribute('aria-selected', 'false')
+    expect(screen.queryByRole('list', { name: 'Sospechosos' })).not.toBeInTheDocument()
+    await waitFor(() => expect(tab).toHaveAttribute('aria-selected', 'true'), { timeout: 3000 })
     expect(await within(grid()).findAllByRole('listitem')).toHaveLength(4)
     expect(screen.getAllByText('Quedan 3 intentos').length).toBeGreaterThan(0)
     // The scene is taped off, and two strips stay on the board's edges, sliding in because it happened live.
@@ -86,6 +89,36 @@ describe('Display accusation', () => {
     const edges = document.querySelectorAll('.acc__tape')
     expect(edges).toHaveLength(2)
     expect(edges[0]).toHaveClass('is-fresh')
+  })
+
+  it('shows the suspects at once when someone picks their tab before the tape is up', async () => {
+    serve()
+    await ready()
+    serve(started)
+    emit('accusation.started')
+    fireEvent.click(await screen.findByRole('tab', { name: /Acusación/ }))
+    expect(grid()).toBeInTheDocument()
+    expect(screen.queryByText('¿Quién fue?', { selector: 'strong' })).not.toBeInTheDocument()
+  })
+
+  it('shows the suspects at once when a verdict lands before the tape is up', async () => {
+    serve()
+    await ready()
+    serve(started)
+    emit('accusation.started')
+    await screen.findByText('¿Quién fue?', { selector: 'strong' })
+    emit('accusation.failed', { characterId: 'c2', attemptsLeft: 2 })
+    expect(grid()).toBeInTheDocument()
+  })
+
+  it('does not keep the old view behind an evidence left open, which would cover the tape', async () => {
+    serve()
+    await ready()
+    const viewer = document.body.appendChild(document.createElement('dialog'))
+    viewer.setAttribute('open', '')
+    emit('accusation.started')
+    expect(grid()).toBeInTheDocument()
+    viewer.remove()
   })
 
   it('opens straight on the suspects after a refresh when the accusation already started', async () => {

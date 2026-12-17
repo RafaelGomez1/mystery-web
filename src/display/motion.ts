@@ -76,6 +76,15 @@ export function play(el: Element | null | undefined, keyframes: Keyframe[], opti
   return sleep(options.duration + Number(options.delay ?? 0), signal)
 }
 
+/**
+ * Resolves once what is playing on these elements has really finished on screen: a busy TV draws it later than the
+ * clock says. `maxMs` at most, and at once where animations are not supported.
+ */
+export async function landed(els: readonly (Element | null)[], maxMs: number, signal: AbortSignal): Promise<void> {
+  const playing = els.flatMap((el) => el?.getAnimations?.() ?? [])
+  await Promise.race([Promise.allSettled(playing.map((a) => a.finished)), sleep(maxMs, signal)])
+}
+
 /** Calls `frame` with the progress (0 → 1) on every animation frame for `ms`, then once more at 1. */
 export function frames(ms: number, signal: AbortSignal, frame: (t: number, elapsed: number) => void): Promise<void> {
   const start = Date.now()

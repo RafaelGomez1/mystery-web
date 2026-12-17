@@ -304,6 +304,19 @@ test.describe('display with a TV remote', () => {
     await expect(phone).toHaveClass(/is-raised/)
   })
 
+  test('accusation: the suspects go up behind the tape, and focus rests on their tab', async ({ app, backend }) => {
+    await app.emulateMedia({ reducedMotion: 'no-preference' })
+    await openBoard(app)
+    backend.stage = 2
+    backend.accusationStartedAt = '2026-12-06T19:00:00Z'
+    await backend.emit('accusation.started', {})
+    await expect(app.locator('.moment__hero')).toBeVisible()
+    await expect(app.locator('.acc')).toHaveCount(1, { timeout: 10_000 })
+    await expect(app.locator('.moment')).toHaveCount(0, { timeout: 10_000 })
+    await expect(app.getByRole('tab', { name: /Acusación/ })).toBeFocused()
+    expect(await remoteGaps(app)).toEqual(NONE)
+  })
+
   test('solution: a long walkthrough is read back with Up and Down, and OK closes it', async ({ app, backend }) => {
     // Every paragraph of a text that scrolls waits to be read: many short ones, on a clock that can be wound on.
     await app.clock.install()
