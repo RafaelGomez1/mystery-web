@@ -5,7 +5,7 @@ import type { CurrentStage } from '../api/client'
 import { Tape } from '../components/Tape'
 import { ANSWER_MS, paragraphs, solutionPace, type MomentKind } from './displayModel'
 import { cue, useChoreography } from './choreography'
-import { frames, play, sleep } from './motion'
+import { frames, landed, play, sleep } from './motion'
 import { sound } from './sound'
 
 /** The event arrives before the refetch brings the new stage or the solution; past this the moment is skipped. */
@@ -30,7 +30,10 @@ type Props = {
   fromStageId?: string
   /** Shown on the accusation strip. */
   attemptsLeft: number
-  /** For an unlock: the new stage is about to be seen, so the wall may show it behind the moment from here on. */
+  /**
+   * The wall may change behind the moment from here on: for an unlock the new stage is about to be seen, for the
+   * accusation the wide strip has landed and the dark lets nothing through.
+   */
   onReveal?: () => void
   onDone: () => void
 }
@@ -53,7 +56,7 @@ export function TapeMoment({ kind, stage, fromStageId, attemptsLeft, onReveal, o
   }, [ready, kind, onDone])
 
   if (!ready) return null
-  if (kind === 'accusation') return <AccusationMoment attemptsLeft={attemptsLeft} onDone={onDone} />
+  if (kind === 'accusation') return <AccusationMoment attemptsLeft={attemptsLeft} onReveal={onReveal} onDone={onDone} />
   // `ready` guarantees the stage for the other two.
   const current = stage as CurrentStage
   return kind === 'unlock' ? <UnlockMoment stage={current} onReveal={onReveal} onDone={onDone} /> : <SolutionMoment stage={current} onDone={onDone} />
@@ -329,7 +332,10 @@ const STRIPS = [
   { y: 92, r: -4, from: -1 },
 ] as const
 
-function AccusationMoment({ attemptsLeft, onDone }: { attemptsLeft: number; onDone: () => void }) {
+/** How long the wide strip stands still, to be read. The suspects go up behind it meanwhile. */
+const STILL_MS = 1500
+
+function AccusationMoment({ attemptsLeft, onReveal, onDone }: { attemptsLeft: number; onReveal?: () => void; onDone: () => void }) {
   const { t } = useTranslation()
   const root = useRef<HTMLDivElement>(null)
   const dim = useRef<HTMLDivElement>(null)
@@ -338,12 +344,15 @@ function AccusationMoment({ attemptsLeft, onDone }: { attemptsLeft: number; onDo
   const tape = t('display.moment.tapeScene')
 
   useChoreography(async (signal, reduced) => {
+    const reveal = () => {
+      if (!signal.aborted) onReveal?.()
+    }
     const strips = [...(seal.current?.querySelectorAll<HTMLElement>('.moment__strip') ?? [])]
     if (reduced) {
       hero.current?.style.setProperty('opacity', '1')
       void play(dim.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 }, signal)
       await play(seal.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 }, signal)
-      await sleep(2400, signal)
+      await Promise.all([landed([dim.current], STILL_MS, signal).then(reveal), sleep(2400, signal)])
     } else {
       void play(dim.current, [{ opacity: 0 }, { opacity: 0.85 }], { duration: 300 }, signal)
       // Six strips slap across, alternating sides, a beat apart.
@@ -352,12 +361,12 @@ function AccusationMoment({ attemptsLeft, onDone }: { attemptsLeft: number; onDo
         cue('tapeSlap', signal, i * 150 + 120)
       })
       await sleep(STRIPS.length * 150 + 160, signal)
-      // The wide strip lands last and hard; the tape shakes once.
+      // The wide strip lands last and hard.
       void play(dim.current, [{ opacity: 0.85 }, { opacity: 1 }], { duration: 200 }, signal)
       cue('tapeThud', signal)
-      void play(seal.current, [{ translate: '0 0' }, { translate: '0.35rem 0.2rem' }, { translate: '-0.3rem -0.15rem' }, { translate: '0.15rem 0.1rem' }, { translate: '0 0' }], { duration: 260, delay: 220, easing: 'linear' }, signal)
       await play(hero.current, [{ opacity: 1, scale: '1.35', rotate: '-2deg' }, { opacity: 1, scale: '1', rotate: '-1.2deg' }], { duration: 300, easing: 'cubic-bezier(0.55, 0, 0.6, 1.3)' }, signal)
-      await sleep(1500, signal)
+      // Changing the board is the heaviest work of the moment: it is done while nothing moves.
+      await Promise.all([landed([dim.current, hero.current], STILL_MS - 200, signal).then(reveal), sleep(STILL_MS, signal)])
       // The strips come down the way they went up; the suspects are behind them.
       strips.forEach((el, i) => void play(el, [{ translate: '0 0' }, { translate: `${STRIPS[i].from * 120}% 0` }], { duration: 260, delay: i * 40, easing: THROW }, signal))
       await sleep(160, signal)

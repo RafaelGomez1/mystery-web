@@ -216,14 +216,36 @@ describe('TapeMoment', () => {
       expect(onDone).toHaveBeenCalledTimes(1)
     })
 
+    it('lets the wall change behind it only once the wide strip has landed, and once', async () => {
+      const onReveal = vi.fn()
+      render(<TapeMoment kind="accusation" attemptsLeft={3} onReveal={onReveal} onDone={() => undefined} />)
+      await run(1300)
+      expect(onReveal).not.toHaveBeenCalled()
+      await run(100)
+      expect(onReveal).toHaveBeenCalledTimes(1)
+      await run(ACCUSATION_MS)
+      expect(onReveal).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not change the wall once it is taken off it', async () => {
+      const onReveal = vi.fn()
+      const { unmount } = render(<TapeMoment kind="accusation" attemptsLeft={3} onReveal={onReveal} onDone={() => undefined} />)
+      await run(200)
+      unmount()
+      await run(ACCUSATION_MS)
+      expect(onReveal).not.toHaveBeenCalled()
+    })
+
     it('says one attempt in the singular, and under reduced motion shows the tape still', async () => {
       reducedMotion(true)
       const onDone = vi.fn()
-      const { container } = render(<TapeMoment kind="accusation" attemptsLeft={1} onDone={onDone} />)
+      const onReveal = vi.fn()
+      const { container } = render(<TapeMoment kind="accusation" attemptsLeft={1} onReveal={onReveal} onDone={onDone} />)
       expect(screen.getByText('Empieza la acusación · 1 intento')).toBeInTheDocument()
       expect(container.querySelector<HTMLElement>('.moment__hero')?.style.opacity).toBe('1')
       expect(play).not.toHaveBeenCalled()
       await run(ACCUSATION_MS)
+      expect(onReveal).toHaveBeenCalledTimes(1)
       expect(onDone).toHaveBeenCalledTimes(1)
     })
 

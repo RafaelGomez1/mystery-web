@@ -9,6 +9,9 @@ import { Tape } from '../components/Tape'
 import '../styles/finale.css'
 import { FinaleBoard } from './FinaleBoard'
 
+/** The end board's cell door is loaded once the suspects are up and the tape is gone. */
+const CELL_AFTER_MS = 4000
+
 type Props = {
   characters: readonly Character[]
   status: 'loading' | 'ready' | 'error'
@@ -72,8 +75,11 @@ export function AccusationView(props: Props) {
 function AccusationLive({ characters, status, accused, freshId, attemptsLeft, tape, onRetry }: Props) {
   const { t } = useTranslation()
   const taped = Boolean(tape)
-  // The end board's cell door, ready before the last accusation lands.
-  useEffect(() => void loadCell(), [])
+  // The end board's cell door, ready before the last accusation lands (the finale waits for it if not).
+  useEffect(() => {
+    const timer = setTimeout(() => void loadCell(), CELL_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [])
   const edge = (side: 'top' | 'bottom') => (
     <div className={`acc__tape acc__tape--${side}${tape === 'fresh' ? ' is-fresh' : ''}`}>
       <Tape text={t('display.moment.tapeScene')} />

@@ -135,8 +135,42 @@ Freeze in ms, typical and worst, then frames lost in the worst run. Runs in brac
   still has the inset blur the cork board lost, and everything is first drawn while the tapes land.
 - What the 705 ms key was is unknown: `?perf` does not say which key.
 
-## Delivery 3: notes and the resting board
+## Delivery 3: accusation, notes and the resting board
 
+Order agreed on 2026-12-17: accusation, post-its, notebook. One mockup and one LG test each.
+
+- Accusation: same scene, cheaper. Tape without a filter; the suspects' board with box shadows and no inset blur, mounted
+  behind a fully opaque dark while "¿Quién fue?" holds still, with its images loaded before *(suspected: today it is
+  mounted as the first strip flies in)*. The shake is compared on and off. Mockup: `docs/mockups/display/acusacion-ligera/`,
+  first LG figures below.
+
+  First version on the LG (2026-12-17, 3 cold runs each, 6 suspects). Typical / worst freeze in ms, frames lost:
+
+  | | With the shake | Without it |
+  |---|---|---|
+  | As today | 364 / 420, 21% | 352 / 421, 21% |
+  | Light tape only | 355 / 404, 16% | 385 / 409, 14% |
+  | Light board only | 275 / 333, 22% | 325 / 338, 21% |
+  | Late change only | 356 / 373, 28% | 207 / 225, 26% |
+  | All light | 136 / 193, 20% | 116 / 133, 13% |
+
+  No part is enough alone, and all together still miss 100 ms. What is left is the change of board itself (1.6 s in, with
+  the strip still). The app is slower than its mockups (967 ms, 1 run), so the mockup has to land well under the target.
+  Second version on the LG (same day, no shake, 3 cold runs each; with sounds, a new reading of the game's state and
+  1200 px photos). "In", "still" and "out" are the worst freeze in each part of the moment, in ms:
+
+  | | Typical / worst | In | Still | Out | Lost |
+  |---|---|---|---|---|---|
+  | As today | 353 / 398 | 398 | 67 | 47 | 24% |
+  | First light version | 112 / 118 | 66 | 118 | 28 | 14% |
+  | + board in steps | 132 / 138 | 54 | 138 | 26 | 22% |
+  | + lighter way out | 118 / 142 | 59 | 142 | 18 | 14% |
+  | Both | 113 / 148 | 59 | 148 | 23 | 19% |
+
+  Everything that moves is under 100 ms. What is over it happens while the strip stands still and nothing can be seen to
+  stop. The board in steps and the lighter way out did not help and cost more code: **approved on 2026-12-17: the
+  first light version, without the shake**, accepting that one hidden freeze. Built on `display-light-accusation`;
+  **not yet measured on the LG**.
 - Post-it and notebook: pen and eraser sweep whole lines, and words appear or fade line by line. Flat tool shadow, no
   crumbs. Sounds still match (`cues`).
 - Post-its lose the real 3D tilt and keep a drawn curl and shadow *(suspected cost)*. Needs a before/after mockup.

@@ -71,6 +71,8 @@ export default function DisplayLive() {
   const [tapedLive, setTapedLive] = useState(false)
   // The stage the wall keeps showing from the unlock event until its tape moment tears open on the new one.
   const [heldStage, setHeldStage] = useState<CurrentStage | undefined>(undefined)
+  // The view the wall keeps from the start of the accusation until its wide strip has landed: the suspects go up behind it.
+  const [heldView, setHeldView] = useState<ViewId | undefined>(undefined)
   // The end of the case seen live: `wait` for who did it, `play` the title card over the grid, `land` with the end
   // board behind it and only the cell lit, `lit` once the room comes up. Null once it is over, or after a refresh (the end board is simply there).
   const [finale, setFinale] = useState<{ kind: FinaleKind; phase: 'wait' | 'play' | 'land' | 'lit'; at: number } | null>(null)
@@ -137,7 +139,11 @@ export default function DisplayLive() {
         setUnlockFrom(before?.id)
         setHeldStage(before)
       }
-      if (event.type === 'accusation.started') setTapedLive(true)
+      if (event.type === 'accusation.started') {
+        setTapedLive(true)
+        // An open evidence lies over everything, the tape too: then the wall changes at once, which closes it.
+        if (!document.querySelector('dialog[open]')) setHeldView(view)
+      }
       if (event.type === 'accusation.succeeded' || event.type === 'accusation.attemptsExhausted') {
         setFinale({ kind: event.type === 'accusation.succeeded' ? 'solved' : 'exhausted', phase: 'wait', at: Date.now() })
         setFinaleLive(true)
@@ -168,9 +174,12 @@ export default function DisplayLive() {
       } else if (cue) sound.play(cue)
       if (event.type.startsWith('board.')) setBoardSignal((n) => n + 1)
     },
-    [react, whenCalm, queryClient, investigationId],
+    [react, view, whenCalm, queryClient, investigationId],
   )
-  const revealStage = useCallback(() => setHeldStage(undefined), [])
+  const reveal = useCallback(() => {
+    setHeldStage(undefined)
+    setHeldView(undefined)
+  }, [])
   const stream = useInvestigationStream(investigationId, 'DISPLAY', hasSeat, onEvent)
   if (stream === 'open' && !wasOpen) setWasOpen(true)
 
@@ -264,8 +273,9 @@ export default function DisplayLive() {
     )
   }
 
-  // Nothing else to wait for (the moment was skipped, or taken over by a hand-picked view): let go of the old stage.
+  // Nothing else to wait for (the moment was skipped, or taken over by a hand-picked view): let go of the old stage or view.
   if (heldStage && !moment && !momentPending) setHeldStage(undefined)
+  if (heldView && !moment) setHeldView(undefined)
   const liveStage = data?.currentStage
   const stage = heldStage ?? liveStage
   const exhausted = verdict?.kind === 'exhausted' || data?.accusationAttemptsLeft === 0
@@ -277,7 +287,8 @@ export default function DisplayLive() {
   const accusationEnd = Boolean(finished && (started || verdict))
   // The board shows the grid until the title card has covered it.
   const ending = finale?.phase === 'wait' || finale?.phase === 'play' ? null : outcome
-  const activeView: ViewId = views.includes(view) ? view : 'board'
+  const shownView = heldView ?? view
+  const activeView: ViewId = views.includes(shownView) ? shownView : 'board'
   const accusationShown = accusationEnd || (!finished && activeView === 'accusation')
   const endTitle = t(exhausted ? 'display.end.exhaustedTitle' : 'display.end.solvedTitle')
   const closing = finished ? { text: t(exhausted ? 'display.end.exhaustedText' : 'display.end.solvedText') } : undefined
@@ -388,7 +399,7 @@ export default function DisplayLive() {
           stage={moment.kind === 'unlock' ? liveStage : stage}
           fromStageId={unlockFrom}
           attemptsLeft={attemptsLeft}
-          onReveal={revealStage}
+          onReveal={reveal}
           onDone={endMoment}
         />
       )}
