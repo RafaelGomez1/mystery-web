@@ -62,6 +62,27 @@ describe('Desk', () => {
     expect(screen.getByText('Sin novedad.')).toBeInTheDocument()
   })
 
+  it('moves one ring to the focused character, and the polaroid itself stays as it is', async () => {
+    render(<Desk {...props()} />)
+    const ring = document.querySelector<HTMLElement>('.dk-ring')!
+    expect(ring).not.toHaveClass('is-on')
+    const [first, second] = ['Elvira', 'Ramón'].map((name) => screen.getByRole('button', { name: `Ver las notas de ${name}` }))
+    const before = second.getAttribute('style')
+    // Focus with the keyboard, as a remote does.
+    await userEvent.tab()
+    act(() => first.focus())
+    expect(ring).toHaveClass('is-on')
+    const at = ring.style.transform
+    expect(at).toContain(`translate(${first.style.left}, ${first.style.top})`)
+    act(() => second.focus())
+    expect(ring.style.transform).toContain(`translate(${second.style.left}, ${second.style.top})`)
+    expect(ring.style.transform).not.toBe(at)
+    expect(ring.style.width).toBe(second.style.width)
+    expect(second.getAttribute('style')).toBe(before)
+    act(() => second.blur())
+    expect(ring).not.toHaveClass('is-on')
+  })
+
   it('marks the compact layout', () => {
     const { container } = render(<Desk {...props({ compact: true })} />)
     expect(container.firstElementChild).toHaveClass('dk-desk--compact')

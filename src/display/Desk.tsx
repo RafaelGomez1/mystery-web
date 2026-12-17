@@ -8,6 +8,7 @@ import { IconBack } from '../components/Icons'
 import { PolaroidName, Tack } from '../components/Polaroid'
 import { DeskFxContext, fxNow, useDeskFx, type DeskFx } from './deskFx'
 import { DeskTools, Wastebasket } from './DeskTools'
+import { FocusRing } from './FocusRing'
 import { Ink, type InkMode } from './Ink'
 import { cleanUp, cues, rewritePostIt, stickPostIt, throwPostIt } from './noteMotion'
 import { Notebook } from './Notebook'
@@ -254,6 +255,7 @@ export function Desk({
                     <button
                       type="button"
                       className="polaroid dk-polaroid"
+                      data-id={c.id}
                       aria-label={t('display.board.open', { name: c.name })}
                       style={
                         {
@@ -298,6 +300,7 @@ export function Desk({
             </ul>
           )}
         </div>
+        <FocusRing board={board} spots={layout.islands} />
         <canvas className="dk-paperfx" ref={canvas} aria-hidden="true" />
         <div className="dk-fx" ref={layer} aria-hidden="true" />
         <Wastebasket binRef={bin} label={t('display.desk.bin')} />
