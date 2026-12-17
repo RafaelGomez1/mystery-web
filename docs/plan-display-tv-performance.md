@@ -1,7 +1,8 @@
 # Plan: Display performance and older TVs
 
 Status: agreed in `/grill-me` on 2026-12-16. Delivery 1 is live and the LG was measured on 2026-12-17.
-Delivery 2 is built and waits for a new measurement on the LG. Causes marked *(suspected)* come from reading the code and
+Delivery 2 is live and was measured on the LG:
+the ticket passes, portraits do not yet. Causes marked *(suspected)* come from reading the code and
 have not been measured on a TV.
 
 ## Problem
@@ -108,13 +109,39 @@ focus. Cut the work per arrow press in `remote.ts`, which re-measures every cont
 
 **Then:** measure again on the LG.
 
+### "After" numbers (same LG, 2026-12-17, commit `58cb34c`, one full case)
+
+Freeze in ms, typical and worst, then frames lost in the worst run. Runs in brackets.
+
+| | Before (worst) | After |
+|---|---|---|
+| Ticket: print / flight | 683, 75% / 100, 26% | 74, 5% / 50, 21% |
+| Portrait change | 620, 96% | 133 / 183, 82% (15) |
+| Key to screen, portrait: median / worst | 44 / 372 | 15 / 42 |
+| Key to screen, other: median / worst | 26 / 1939 | 21 / 705 |
+| Post-it: write / edit / throw away | 817 / 550 / 683 | 183, 55% / 300, 64% / 467, 87% |
+| Notebook: write / edit / delete | 500 / 422 / 362 | 117, 53% / 250, 66% / 200, 63% |
+| Phone | 250, 41% | 50 / 83, 48% (6) |
+| New stage | - | 200, 40% (2) |
+| Solution | - | 117, 36% (2) |
+| Accusation | - | 967, 51% (1) |
+| Finale | - | 233, 12% (1) |
+
+- The ticket meets the target, in the app as in the mockup.
+- Portraits miss it (the mockup's typical freeze was 25 ms). The key is answered at once, so what is slow is redrawing
+  the board *(suspected)*: the ring was the polaroid's outline. It is now a layer of its own (`FocusRing`) that moves
+  over an untouched board. To be measured.
+- Accusation is the worst of all. Suspects, from reading the code: every card has two `drop-shadow` filters, the board
+  still has the inset blur the cork board lost, and everything is first drawn while the tapes land.
+- What the 705 ms key was is unknown: `?perf` does not say which key.
+
 ## Delivery 3: notes and the resting board
 
 - Post-it and notebook: pen and eraser sweep whole lines, and words appear or fade line by line. Flat tool shadow, no
   crumbs. Sounds still match (`cues`).
 - Post-its lose the real 3D tilt and keep a drawn curl and shadow *(suspected cost)*. Needs a before/after mockup.
 - The post-it crumple is simplified.
-- Anything from the "numbers first" list that missed the target.
+- From the "numbers first" list, what missed the target, worst first: accusation, finale, new stage, solution.
 
 ## Delivery 4: 2022 TVs
 

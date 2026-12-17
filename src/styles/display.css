@@ -115,11 +115,13 @@
 /* The wall runs on TVs with weak graphics: its board uses box shadows only, no filters or blend modes, which are
    repainted on every frame that moves. */
 
-/* Polaroids (the print, its photo window, name strip and tack are in polaroid.css). The print hangs still: focus only
-   puts the ring around it, in one frame, so a remote never waits for it. */
+/* Polaroids (the print, its photo window, name strip and tack are in polaroid.css). The print never changes: focus
+   only moves the ring (FocusRing), a layer of its own, so a TV does not redraw the board for each arrow. */
 .polaroid.dk-polaroid { transition: none; touch-action: manipulation; position: absolute; z-index: 30; translate: -50% -50%; padding: 0; border: 0; cursor: pointer; filter: none; box-shadow: 0 1px 1px rgb(0 0 0 / 0.55), 0.15rem 0.5rem 0.55rem rgb(0 0 0 / 0.5); }
-button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus-visible { z-index: 60; }
-button.polaroid.dk-polaroid:focus-visible { outline: max(4px, 0.24rem) solid var(--c-brass); outline-offset: max(3px, 0.18rem); }
+button.polaroid.dk-polaroid:focus-visible { outline: none; outline-offset: 0; }
+/* 1px in: the polaroids are placed inside the board's border. */
+.dk-ring { position: absolute; left: 1px; top: 1px; z-index: 60; aspect-ratio: 88 / 107; border-radius: 1.5px; transform-origin: 50% 6.2%; will-change: transform, opacity; opacity: 0; pointer-events: none; outline: max(4px, 0.24rem) solid var(--c-brass); outline-offset: max(3px, 0.18rem); }
+.dk-ring.is-on { opacity: 1; }
 /* The tack's blurred ellipses: the wider shadow goes, the closer one and the highlight are drawn flat and fainter. */
 .dk-polaroid .tack ellipse { filter: none; }
 .dk-polaroid .tack ellipse:nth-of-type(1) { opacity: 0; }
