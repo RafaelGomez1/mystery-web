@@ -25,22 +25,7 @@
   .band__closing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-6); }
   .band__leave:focus, .confirm .btn:focus { outline: 3px solid var(--c-brass); outline-offset: 3px; }
 
-  /* C: a blank ticket, the same paper as the join screen's; D: the last line of the report */
-  .next { cursor: pointer; font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; line-height: 1.05; border: 0; color: var(--c-ink); }
-  .next.next:focus { outline: 3px solid var(--c-brass); outline-offset: 4px; }
-  .next--ticket { display: grid; grid-template-columns: auto 1fr; align-items: stretch; margin-top: var(--s-4); padding: 0; background: var(--c-file-paper); rotate: -1.2deg; box-shadow: 0 0.5rem 1.2rem rgb(0 0 0 / 0.55); text-align: left; }
-  .next--ticket .next__side { display: grid; place-items: center; padding: var(--s-2); border-right: 2px dashed var(--c-ink-line); font: 700 var(--fs-xs)/1 var(--font-mono); color: var(--c-ink-red); writing-mode: vertical-rl; rotate: 180deg; border-right: 0; border-left: 2px dashed var(--c-ink-line); }
-  .next--ticket .next__label { padding: var(--s-3) var(--s-4); font-size: var(--fs-lg); max-width: 15rem; }
-  .next--report { align-self: flex-end; flex: none; margin: 0 var(--s-7) var(--s-5); padding: var(--s-3) var(--s-1) var(--s-1); background: none; border-bottom: 3px solid var(--c-ink); font-size: var(--fs-lg); }
-  .next--report:focus { outline-color: var(--c-ink); }
-  .next.is-armed, .next.is-armed .next__label { color: var(--c-ink-red); border-color: var(--c-ink-red); }
-  .display__panel > .next { position: absolute; z-index: 7; left: 50%; bottom: var(--s-6); translate: -50% 0; }
-
-  /* C makes room for the ticket: a smaller print, less air above the line */
-  @media (min-width: 900px) {
-    .fboard__who:has(.next) .finale-print { width: min(89%, 19rem, 46cqh * 88 / 107); }
-    .fboard__who:has(.next) .fboard__line, .fboard__who:has(.next) .fboard__tried:nth-child(2) { margin-top: var(--s-4); }
-  }
+  .band__leave.is-armed { color: var(--c-brass); border-color: var(--c-brass); }
 
   /* Mockup controls, not part of the design */
   .mock-bar { position: fixed; z-index: 99; left: 50%; bottom: 4px; translate: -50% 0; display: flex; gap: 4px; padding: 4px; background: #000c; border: 1px dashed #777; border-radius: 6px; font: 11px/1 system-ui; white-space: nowrap; }
@@ -58,7 +43,6 @@
       </div>
     </div>
     <div class="band__status">
-      <span id="slot-b"></span>
       <span class="lamp lamp--open" role="status"><span class="lamp__dot" aria-hidden="true"></span><span class="lamp__text">En directo</span></span>
       <p class="band__badge" role="img" aria-label="3 de servicio"><span>👥 3</span></p>
       <button type="button" class="sound__button" aria-label="Sonido">🔇</button>
@@ -114,7 +98,7 @@
 <script>
   const q = new URLSearchParams(location.search)
   const end = q.get('end') || 'solved'
-  const pos = q.get('pos') || 'c'
+  const twice = q.get('confirm') === 'twice'
   const dlg = q.get('dlg') === '1'
   const $ = (id) => document.getElementById(id)
 
@@ -131,31 +115,23 @@
     }
   }
 
-  const LABEL = 'Unirse a otra investigación'
+  const LABEL = 'Volver al inicio'
   const leave = document.createElement('button')
   leave.type = 'button'
-  if (pos === 'a') {
-    // A: outlined button in the top band, then a confirm box
-    leave.className = 'btn btn--secondary band__leave'
-    leave.textContent = LABEL
-    $('slot-a').replaceWith(leave)
-    leave.onclick = () => { $('dlg').showModal(); $('cancel').focus() }
-    $('cancel').onclick = () => { $('dlg').close(); leave.focus() }
-  } else {
-    // C and D: no box. The first OK asks on the control itself, the second leaves; moving away cancels.
-    leave.className = 'next next--' + (pos === 'c' ? 'ticket' : 'report')
-    leave.innerHTML = pos === 'c' ? '<span class="next__side">Nuevo pase</span><span class="next__label"></span>' : '<span class="next__label"></span> →'
-    const label = leave.querySelector('.next__label')
+  leave.className = 'btn btn--secondary band__leave'
+  leave.textContent = LABEL
+  $('slot-a').replaceWith(leave)
+  if (twice) {
+    // No box: the first OK asks on the button itself, the second leaves; moving away cancels.
     const arm = (on) => {
       leave.classList.toggle('is-armed', on)
-      label.textContent = on ? 'Pulsa OK otra vez para salir' : LABEL
+      leave.textContent = on ? 'Pulsa OK otra vez para salir' : LABEL
     }
-    arm(false)
     leave.onclick = () => (leave.classList.contains('is-armed') ? (location.search = '') : arm(true))
     leave.onblur = () => arm(false)
-    const home = document.querySelector(pos === 'c' ? '.fboard__who' : '.report')
-    ;(home || $('panel')).append(leave)
-    if (!home && pos === 'd') leave.className = 'next next--ticket', leave.innerHTML = '<span class="next__side">Nuevo pase</span><span class="next__label">' + LABEL + '</span>'
+  } else {
+    leave.onclick = () => { $('dlg').showModal(); $('cancel').focus() }
+    $('cancel').onclick = () => { $('dlg').close(); leave.focus() }
   }
 
   const link = (label, key, value, now) => {
@@ -170,9 +146,8 @@
   link('Resuelto', 'end', 'solved', end === 'solved')
   link('Sin resolver', 'end', 'unsolved', end === 'unsolved')
   link('Cerrado', 'end', 'closed', end === 'closed')
-  link('A botón', 'pos', 'a', pos === 'a')
-  link('C entrada', 'pos', 'c', pos === 'c')
-  link('D informe', 'pos', 'd', pos === 'd')
+  link('Con cuadro', 'confirm', 'box', !twice)
+  link('Pulsar dos veces', 'confirm', 'twice', twice)
 
   leave.focus({ preventScroll: true })
   // ?dlg=1 shows the second step
