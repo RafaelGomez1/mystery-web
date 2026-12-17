@@ -37,8 +37,9 @@ export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, 
         if (busy) event.preventDefault()
         else onCancel()
       }}
-      onClose={() => {
-        if (!busy) onCancel()
+      onClose={(event) => {
+        // The browser reports a close late: by then the dialog may be open again, and that one stays.
+        if (!busy && !event.currentTarget.open) onCancel()
       }}
     >
       <h2 className="confirm__title" id={titleId}>
