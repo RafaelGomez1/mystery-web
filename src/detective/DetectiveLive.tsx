@@ -32,6 +32,8 @@ export default function DetectiveLive() {
   const [evidenceIsNew, setEvidenceIsNew] = useState(false)
   // A hint revealed while the detectives are looking: the newest card is marked until the stage changes or they leave.
   const [hintIsFresh, setHintIsFresh] = useState(false)
+  // The same mark for a solution revealed while they are looking.
+  const [solutionIsFresh, setSolutionIsFresh] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [announcement, setAnnouncement] = useState('')
   // Who the room has ruled out. Built from live events only: the API does not tell a detective (yet).
@@ -67,7 +69,11 @@ export default function DetectiveLive() {
       if (event.replayed) return
       if (marksEvidenceAsNew(event, tab)) setEvidenceIsNew(true)
       if (event.type === 'stage.hintRevealed') setHintIsFresh(true)
-      if (event.type === 'stage.unlocked') setHintIsFresh(false)
+      if (event.type === 'stage.solutionRevealed') setSolutionIsFresh(true)
+      if (event.type === 'stage.unlocked') {
+        setHintIsFresh(false)
+        setSolutionIsFresh(false)
+      }
       if (event.type === 'stage.unlocked' || event.type === 'stage.solutionRevealed') {
         const from = queryClient.getQueryData<InvestigationState>(['investigation', investigationId])?.currentStage?.id
         setStrip((s) => ({ kind: event.type === 'stage.unlocked' ? 'unlock' : 'solution', from, id: (s?.id ?? 0) + 1 }))
@@ -134,7 +140,10 @@ export default function DetectiveLive() {
   const select = (next: DetectiveTab) => {
     setTab(next)
     if (next === 'evidence') setEvidenceIsNew(false)
-    else setHintIsFresh(false)
+    else {
+      setHintIsFresh(false)
+      setSolutionIsFresh(false)
+    }
   }
   const hints = state.data?.currentStage?.hints ?? []
   const freshHint = hintIsFresh && hints.length > 0 ? Math.max(...hints.map((h) => h.number)) : undefined
@@ -231,7 +240,7 @@ export default function DetectiveLive() {
         }
       >
         <DeskPanel id="evidence" active={tab === 'evidence'}>
-          <EvidenceView investigationId={investigationId} state={state.data} failed={state.isError} onRetry={() => void state.refetch()} freshHint={freshHint} />
+          <EvidenceView investigationId={investigationId} state={state.data} failed={state.isError} onRetry={() => void state.refetch()} freshHint={freshHint} freshSolution={solutionIsFresh} />
         </DeskPanel>
         <DeskPanel id="suspects" active={tab === 'suspects'}>
           <CharactersView characters={characters.data ?? []} ruledOut={[...new Set([...(state.data?.accusedCharacters ?? []), ...ruledOut])]} status={charStatus} onRetry={() => void characters.refetch()} />

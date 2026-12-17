@@ -91,9 +91,8 @@ test.describe('detective join', () => {
 })
 
 test.describe('detective case view', () => {
-  test('shows the stage, its question and only revealed hints, never the solution', async ({ app, backend }) => {
+  test('shows the stage, its question and only revealed hints, and no solution before it is revealed', async ({ app, backend }) => {
     backend.revealedHints = 1
-    backend.solutionRevealed = true // the detective API must strip it
     await joinDetective(app)
 
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
@@ -105,6 +104,21 @@ test.describe('detective case view', () => {
     await expect(app.getByText('Desde la cabina del andén 4.')).toHaveCount(0)
     await expect(app.getByText('Solución')).toHaveCount(0)
     await expect(app.getByText('Pistas: ')).toHaveCount(0)
+    await expectHealthyLayout(app)
+  })
+
+  test('a revealed solution reaches the case file, marked as new', async ({ app, backend }) => {
+    await joinDetective(app)
+    await showCharacters(app)
+
+    backend.solutionRevealed = true
+    await backend.emit('stage.solutionRevealed', { stageId: 's1' })
+    await expect(app.getByText('Solución revelada. Está en el expediente.')).toHaveCount(1)
+    await expect(app.getByText('Pruebas nuevas')).toHaveCount(1)
+
+    await app.getByRole('tablist', { name: 'Secciones' }).getByRole('tab', { name: /Pruebas/ }).click()
+    await expect(app.getByRole('heading', { name: /Solución · Nueva/ })).toBeVisible()
+    await expect(app.getByText('Desde la cabina del andén 4.')).toBeVisible()
     await expectHealthyLayout(app)
   })
 

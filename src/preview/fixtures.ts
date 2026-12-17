@@ -114,18 +114,17 @@ export const previewDetectiveMember = (inviteCode: string): MemberResponse => {
   return { id: `m-detective-${detectiveCount}`, investigationId: INVESTIGATION_ID, role: 'DETECTIVE', name, registeredAt: new Date().toISOString() }
 }
 
-/** What a detective's seat gets from the real API: revealed hints only, no solution, no total. */
+/** What a detective's seat gets from the real API: revealed hints only, no total, no solution on the last stage. */
 export function forDetective(state: InvestigationState): InvestigationState {
   const stage = state.currentStage
   if (!stage) return state
-  const { solution: _solution, solutionRevealed: _revealed, ...rest } = stage as typeof stage & { solution?: string; solutionRevealed?: boolean }
-  void _solution
-  void _revealed
+  const { solution, walkthrough, solutionRevealed, ...rest } = stage
+  const revealed = stage.isLastStage ? {} : { solution, walkthrough, solutionRevealed }
   // Detectives get neither the accusation phase nor who was already ruled out (see docs/plan.md).
   const { accusationStartedAt: _started, accusedCharacters: _accused, ...visible } = state
   void _started
   void _accused
-  return { ...visible, currentStage: { ...rest, hints: (stage.hints ?? []).filter((h) => h.revealed) } } as InvestigationState
+  return { ...visible, currentStage: { ...rest, ...revealed, hints: (stage.hints ?? []).filter((h) => h.revealed) } } as InvestigationState
 }
 
 /** Preview only: simulated server-sent events (see src/preview/console.ts). */

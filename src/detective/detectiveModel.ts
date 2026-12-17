@@ -4,12 +4,12 @@ export const TABS: readonly DetectiveTab[] = ['evidence', 'suspects']
 export type Outcome = { kind: 'wrong' | 'solved'; characterId?: string }
 
 /**
- * A "new" dot on the Evidencias tab: a stage or hint changed while Sospechosos is in front. A replayed event only
+ * A "new" dot on the Evidencias tab: a stage, hint or solution changed while Sospechosos is in front. A replayed event only
  * refreshes state.
  */
 export function marksEvidenceAsNew(event: { type: string; replayed: boolean }, tab: DetectiveTab): boolean {
   if (event.replayed || tab === 'evidence') return false
-  return event.type === 'stage.unlocked' || event.type === 'stage.hintRevealed'
+  return event.type === 'stage.unlocked' || event.type === 'stage.hintRevealed' || event.type === 'stage.solutionRevealed'
 }
 
 /** The screen-reader phrase for an event, or null when nothing should be announced (replayed events are silent). */

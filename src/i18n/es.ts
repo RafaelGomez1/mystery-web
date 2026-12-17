@@ -501,7 +501,7 @@ export const es = {
     announce: {
       stage: 'Nueva etapa del caso.',
       hint: 'Nueva pista revelada.',
-      solution: 'Solución revelada. Mira el tablero.',
+      solution: 'Solución revelada. Está en el expediente.',
       wrong: 'Acusación fallida.',
       solved: 'Caso resuelto.',
     },
@@ -509,7 +509,7 @@ export const es = {
       unlock: 'Etapa {{number}} desbloqueada',
       unlockGeneric: 'Nueva etapa desbloqueada',
       solution: 'Solución revelada',
-      lookUp: 'Mira el tablero',
+      inFile: 'Está en el expediente',
     },
     outcome: {
       wrong: 'Falso',

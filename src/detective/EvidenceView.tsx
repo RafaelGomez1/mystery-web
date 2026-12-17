@@ -3,10 +3,11 @@ import type { InvestigationState } from '../api/client'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StageMasthead } from '../components/StageMasthead'
 import { HintCards } from './HintCards'
+import { SolutionCard } from './SolutionCard'
 
 /**
- * The Evidencias section, where a detective lands: the stage (title, question, the hints revealed so far) and the
- * documents. No solution and no board, and never a total of hints.
+ * The Evidencias section, where a detective lands: the stage (title, question, its solution once revealed, the hints
+ * revealed so far) and the documents. No board, and never a total of hints.
  */
 export function EvidenceView({
   investigationId,
@@ -14,6 +15,7 @@ export function EvidenceView({
   failed,
   onRetry,
   freshHint,
+  freshSolution = false,
 }: {
   investigationId: string
   state?: InvestigationState
@@ -21,6 +23,8 @@ export function EvidenceView({
   onRetry: () => void
   /** The number of the hint that has just been revealed, if any. */
   freshHint?: number
+  /** Whether the solution has just been revealed. */
+  freshSolution?: boolean
 }) {
   const { t } = useTranslation()
   const stage = state?.currentStage
@@ -43,6 +47,7 @@ export function EvidenceView({
   return (
     <>
       <StageMasthead label={t('desk.title')} title={stage.title} dateline={t('desk.stage', { number: stage.number, total: stage.totalStages })} prompt={text ?? t('stage.finalPrompt')} />
+      {stage.solution && <SolutionCard solution={stage.solution} walkthrough={stage.walkthrough} fresh={freshSolution} />}
       <HintCards hints={stage.hints ?? []} freshNumber={freshHint} />
       <section className="section" aria-labelledby="evidence-title">
         <span className="rule-red" aria-hidden="true" />

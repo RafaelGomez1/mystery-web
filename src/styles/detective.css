@@ -83,6 +83,10 @@
 .detective .file.is-new .file__tab { background: var(--c-brass); color: var(--c-on-brass); }
 .detective .file.is-new .file__state { color: var(--c-on-brass); }
 .detective .files-wrap { border-top: 1px solid var(--c-rule); margin-top: var(--s-5); }
+/* the solution: one wide card, capped so the walkthrough stays readable */
+.detective .solution .files { grid-template-columns: minmax(0, 44rem); }
+.detective .solution .file__body { min-height: 0; }
+.detective .solution .file__text { max-width: 65ch; white-space: pre-line; }
 .detective .panel .section > .display { margin-bottom: var(--s-3); margin-top: var(--s-3); }
 
 /* the finished screen: the shell's top bar and masthead, no rail */

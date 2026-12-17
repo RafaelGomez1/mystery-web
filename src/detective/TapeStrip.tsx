@@ -21,8 +21,8 @@ type Props = {
 
 /**
  * The phone's echo of a moment on the shared screen: one strip of barrier tape across the top for about 3 s. A tap
- * pulls it off sooner. It never says the solution (a detective does not receive it), only where to look. The
- * stream's status region announces the event; the strip is decorative.
+ * pulls it off sooner. It never says the solution, only where to read it (the case file). The stream's status region
+ * announces the event; the strip is decorative.
  */
 export function TapeStrip({ kind, stage, fromStageId, onDone }: Props) {
   const { t } = useTranslation()
@@ -52,7 +52,7 @@ export function TapeStrip({ kind, stage, fromStageId, onDone }: Props) {
   if (!ready) return null
   const title =
     kind === 'solution' ? t('detective.strip.solution') : arrived && stage ? t('detective.strip.unlock', { number: stage.number }) : t('detective.strip.unlockGeneric')
-  const line = kind === 'solution' ? t('detective.strip.lookUp') : arrived ? stage?.title : undefined
+  const line = kind === 'solution' ? t('detective.strip.inFile') : arrived ? stage?.title : undefined
 
   return (
     <div className={`dstrip${leaving ? ' is-out' : ''}`} aria-hidden="true" onClick={() => setLeaving(true)}>
