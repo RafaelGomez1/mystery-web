@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../i18n'
 import type { CurrentStage } from '../api/client'
 import { arrival } from './arrival'
-import { ArrivalMoment } from './ArrivalMoment'
+import { ARRIVAL_READY_MS, ArrivalMoment } from './ArrivalMoment'
 import { sound } from './sound'
 
 const stage = {
@@ -52,7 +52,7 @@ describe('ArrivalMoment', () => {
     band()
     const play = vi.spyOn(sound, 'play')
     const onDone = vi.fn()
-    const { rerender } = render(<ArrivalMoment held stage={stage} detectives={3} onDone={onDone} />)
+    const { rerender } = render(<ArrivalMoment held ready stage={stage} detectives={3} onDone={onDone} />)
     // Everything is on the paper already, but nothing is printed while the question is up.
     expect(screen.getByText('El andén vacío', { selector: '.teletype__value' })).toBeInTheDocument()
     expect(screen.getByText('2 de 3')).toBeInTheDocument()
@@ -62,7 +62,7 @@ describe('ArrivalMoment', () => {
     expect(play).not.toHaveBeenCalled()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
 
-    rerender(<ArrivalMoment held={false} stage={stage} detectives={3} onDone={onDone} />)
+    rerender(<ArrivalMoment held={false} ready stage={stage} detectives={3} onDone={onDone} />)
     expect(screen.getByRole('status')).toHaveTextContent('Tablero conectado.')
     await act(() => vi.advanceTimersByTimeAsync(600))
     expect(shown('head')).toBe(true)
@@ -80,17 +80,55 @@ describe('ArrivalMoment', () => {
 
   it('leaves out the lines whose data never comes, and still opens the wall', async () => {
     const onDone = vi.fn()
-    render(<ArrivalMoment held={false} onDone={onDone} />)
-    await act(() => vi.advanceTimersByTimeAsync(15_000))
+    render(<ArrivalMoment held={false} ready={false} onDone={onDone} />)
+    // The printer idles while the wall is read, but not for ever.
+    await act(() => vi.advanceTimersByTimeAsync(ARRIVAL_READY_MS - 100))
+    expect(shown('head')).toBe(false)
+    await act(() => vi.advanceTimersByTimeAsync(12_000))
     expect(document.querySelector('[data-line="stage"]')).toBeNull()
     expect(document.querySelector('[data-line="patrol"]')).toBeNull()
     expect(shown('end')).toBe(true)
     expect(onDone).toHaveBeenCalledOnce()
   })
 
+  it('feeds the finished sheet up a line at a time, in one animation', async () => {
+    const heights: Record<string, number> = { head: 20, route: 40, rule: 60, stage: 80, title: 100, patrol: 120, time: 140, status: 160, end: 180 }
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return (heights[this.dataset.line ?? ''] ?? 0) - 20
+    })
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      if (this.dataset.line) return 20
+      return this.querySelector('[data-line="end"]') && shown('end') ? 200 : 10
+    })
+    const runs: { el: Element; frames: Keyframe[] }[] = []
+    const animate = vi.fn(function (this: Element, frames: Keyframe[]) {
+      runs.push({ el: this, frames })
+      return { finished: Promise.resolve(), cancel: vi.fn() } as unknown as Animation
+    })
+    Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: animate })
+    try {
+      render(<ArrivalMoment held={false} ready stage={stage} detectives={3} onDone={vi.fn()} />)
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      const feed = runs[0]
+      expect(feed.el).toHaveClass('teletype__sheet')
+      const ys = feed.frames.map((f) => Number(/-?[\d.]+/.exec(String(f.transform))![0]))
+      expect(ys[0]).toBe(190)
+      expect(ys.at(-1)).toBe(0)
+      expect([...ys].sort((a, b) => b - a)).toEqual(ys)
+      expect(new Set(ys).size).toBe(10)
+      const offsets = feed.frames.map((f) => f.offset as number)
+      expect([...offsets].sort((a, b) => a - b)).toEqual(offsets)
+      expect([offsets[0], offsets.at(-1)]).toEqual([0, 1])
+      // No line is animated on its own.
+      expect(runs.some((r) => (r.el as HTMLElement).dataset.line)).toBe(false)
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'animate')
+    }
+  })
+
   it('plays to the end whatever is pressed', async () => {
     const onDone = vi.fn()
-    render(<ArrivalMoment held={false} stage={stage} detectives={3} onDone={onDone} />)
+    render(<ArrivalMoment held={false} ready stage={stage} detectives={3} onDone={onDone} />)
     for (const key of ['Enter', 'ArrowRight', '2', 'Escape']) {
       act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key })))
       act(() => void window.dispatchEvent(new MouseEvent('click')))
@@ -105,10 +143,10 @@ describe('ArrivalMoment', () => {
     const heard = vi.fn()
     document.body.addEventListener('keydown', heard)
     const press = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true }))
-    const { rerender } = render(<ArrivalMoment held stage={stage} detectives={3} onDone={vi.fn()} />)
+    const { rerender } = render(<ArrivalMoment held ready stage={stage} detectives={3} onDone={vi.fn()} />)
     press()
     expect(heard).toHaveBeenCalledOnce()
-    rerender(<ArrivalMoment held={false} stage={stage} detectives={3} onDone={vi.fn()} />)
+    rerender(<ArrivalMoment held={false} ready stage={stage} detectives={3} onDone={vi.fn()} />)
     press()
     expect(heard).toHaveBeenCalledOnce()
     document.body.removeEventListener('keydown', heard)
@@ -119,7 +157,7 @@ describe('ArrivalMoment', () => {
     restore = motion(true)
     const play = vi.spyOn(sound, 'play')
     const onDone = vi.fn()
-    render(<ArrivalMoment held={false} stage={stage} detectives={3} onDone={onDone} />)
+    render(<ArrivalMoment held={false} ready stage={stage} detectives={3} onDone={onDone} />)
     await act(() => vi.advanceTimersByTimeAsync(200))
     for (const id of ['head', 'stage', 'title', 'patrol', 'end']) expect(shown(id)).toBe(true)
     expect(document.querySelector('.teletype__sheet')).toHaveAttribute('data-torn')

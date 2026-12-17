@@ -244,6 +244,8 @@ test.describe('display with a TV remote', () => {
   })
 
   test('the performance readout follows onto the wall, takes no focus and measures the remote', async ({ app }) => {
+    // With motion on: under reduced motion the ticket does not print, so there is nothing to measure.
+    await app.emulateMedia({ reducedMotion: 'no-preference' })
     await app.goto('/display/join?perf')
     const readout = app.locator('.perfprobe')
     await expect(readout).toContainText('aquí saldrán las medidas')
@@ -254,6 +256,7 @@ test.describe('display with a TV remote', () => {
     await app.keyboard.press('Enter')
     await expect(app.locator('.teletype')).toHaveCount(0, { timeout: 15_000 })
     await expect(readout).toContainText('Mensaje: impresión')
+    await app.emulateMedia({ reducedMotion: 'reduce' })
     await app.keyboard.press('ArrowDown')
     await expect(app.locator('.dk-polaroid:focus')).toBeVisible()
     await expect(readout).toContainText('Cambiar de retrato')

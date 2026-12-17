@@ -60,8 +60,10 @@ export function usePerfRecorder(): Figures {
       // Some TV browsers stamp events with another clock.
       const at = event.timeStamp > 0 && event.timeStamp <= now && now - event.timeStamp < 10_000 ? event.timeStamp : now
       const from = document.activeElement
+      // Closing a character's card hands focus back to its portrait: no one moved along the board.
+      const closing = from?.closest('.dk-focus') != null
       requestAnimationFrame(() => {
-        const moved = document.activeElement !== from && onPortrait()
+        const moved = !closing && document.activeElement !== from && onPortrait()
         if (moved) {
           clearTimeout(portrait)
           endPortrait?.()

@@ -1,0 +1,1075 @@
+/* ===== tokens.css ===== */
+/* Kulprits design tokens. Source of truth: docs/noir-theme.md.
+   One theme for every surface (Lead, Display, Detective): dark "noir editorial", never a light scheme. Surfaces
+   differ in component rules (lead.css, display.css, detective.css), not in colour or type. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --c-desk: #0f0f0f;
+  --c-surface: #171717;
+  --c-raised: #202020;
+  --c-line: #6b6b6b;          /* meaningful borders, 3:1 on desk and surface */
+  --c-line-lit: #8a8a8a;      /* the same borders under a lamp glow (.lead-room, the Display join), where --c-line drops under 3:1 */
+  --c-rule: #333333;          /* decorative dividers only */
+  --c-paper: #d4d4d4;
+  --c-ink: #0f0f0f;
+  --c-redact: #000;
+
+  /* Text */
+  --c-text: #d4d4d4;
+  --c-text-muted: #a3a3a3;
+
+  /* Accents: yellow is the one action, red is the alarm */
+  --c-brass: #e8c547;
+  --c-on-brass: #0f0f0f;
+  --c-string: #ff6a6a;        /* alarm text on dark */
+  --c-string-solid: #ff2d2d;  /* alarm fills and borders */
+  --c-on-string: #0f0f0f;
+  --c-wine: #5c0a0a;
+  --c-wine-bg: #1d0b0b;
+  --c-ok: #e8c547;
+  --c-focus: #e8c547;
+
+  /* Type */
+  --font-display: 'League Gothic', 'Arial Narrow', sans-serif;
+  --font-typewriter: var(--font-display);
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-hand: 'Caveat', 'Segoe Print', cursive;  /* post-its and the notebook on the Display only */
+  --font-sans: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --fs-xs: 0.8125rem;  /* 13px, smallest allowed */
+  --fs-sm: 0.9375rem;  /* 15px */
+  --fs-md: 1rem;       /* 16px body minimum */
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.625rem;
+  --fs-2xl: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+  --lh-body: 1.55;
+  --lh-tight: 1.15;
+
+  /* Space (4px base) */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4.5rem;
+
+  /* Shape: flat, square-ish. Shadow only on dialogs and lifted objects. */
+  --r-sm: 2px;
+  --r-md: 4px;
+  --r-lg: 4px;
+  --shadow-paper: none;
+  --shadow-lift: 0 16px 40px rgb(0 0 0 / 0.6);
+
+  /* Touch and layout */
+  --tap: 2.75rem; /* 44px */
+  --content-max: 72rem;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 140ms;
+  --t-base: 260ms;
+  --t-slow: 640ms;
+  --t-takeover: 6000ms;
+  --t-outcome: 6000ms;
+
+  /* Objects on the desk (Display board, accusation polaroids, Detective photos) */
+  --c-board: #1d1e1c;            /* charcoal felt */
+  --c-board-edge: #2b2c2a;
+  --c-board-grain: rgb(255 255 255 / 0.035);
+  --c-postit: #f1d964;
+  --c-postit-ink: #0f0f0f;
+  --c-polaroid: #d8d8d5;
+  --c-pin: #e8c547;
+  --c-pin-shadow: #7a6112;
+  --c-sheet: #d4d4d4;
+  --c-sheet-rule: rgb(15 15 15 / 0.16);
+  --c-ink-red: #8f1414;
+  --c-ink-muted: #3d3d3d;
+  --c-ink-line: #8a8a8a;
+  --c-metal: #2a2b2d;
+  --c-metal-edge: #4a4b4e;
+  --c-lamp: rgb(255 244 214 / 0.07);
+  --c-string-board: #d6453a;
+
+  /* Typed paper (the Display's arrival sheet, the finale stamp): its ink, the sheet and the stamp ink. */
+  --c-manila-ink: #1d160c;
+  --c-file-paper: #ece6d6;
+  --c-stamp-ink: #a3221b;
+
+  --board-scale: 1;
+  --fs-note: calc(var(--fs-lg) * var(--board-scale));
+  --fs-name: calc(var(--fs-md) * 1.05 * var(--board-scale));
+
+  /* Display safe margin: 5% of the screen on TV, a small margin on laptops. */
+  --display-safe-x: 1.25rem;
+  --display-safe-y: 1rem;
+
+  /* Detective */
+}
+@media (min-width: 1800px) {
+  :root { --display-safe-x: 5vw; --display-safe-y: 5vh; }
+}
+
+/* Ten-foot UI. Only the shared wall (Display) scales; Lead and Detective stay at 16px on any screen. */
+@media (min-width: 1800px) {
+  :root.is-wall { font-size: 175%; --content-max: 60rem; } /* 28px body at 1080p */
+}
+@media (min-width: 3000px) {
+  :root.is-wall { font-size: 350%; } /* 56px body at 4K */
+}
+/* Between laptop and TV the wall root grows smoothly, so notes are readable from the sofa on a projected laptop
+   too (20px at 1280 wide, 28px at 1800, where the TV rule takes over). */
+@media (min-width: 900px) and (max-width: 1799px) {
+  :root.is-wall { font-size: clamp(16px, 1.5625vw, 28px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 1ms; --t-base: 1ms; --t-slow: 1ms; }
+}
+
+/* ===== base.css ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 6rem; -webkit-tap-highlight-color: rgb(232 197 71 / 0.25); }
+button, a, [role='tab'] { touch-action: manipulation; }
+h1, h2 { text-wrap: balance; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--c-desk);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  overflow-x: hidden;
+}
+#root { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+h1, h2, h3, p { margin: 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+img { display: block; max-width: 100%; }
+a { color: var(--c-text); }
+::selection { background: var(--c-brass); color: var(--c-on-brass); }
+* { scrollbar-color: var(--c-line) var(--c-desk); }
+html { accent-color: var(--c-brass); }
+button { font: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 3px;
+  border-radius: var(--r-sm);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--s-3);
+  top: -4rem;
+  z-index: 50;
+  padding: var(--s-2) var(--s-4);
+  background: var(--c-brass);
+  color: var(--c-on-brass);
+  border-radius: var(--r-sm);
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  transition: top var(--t-fast) var(--ease-out);
+}
+.skip-link:focus { top: var(--s-3); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; }
+}
+
+/* Shared by the Display and Detective overlays */
+@keyframes takeover-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ===== components.css ===== */
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  min-height: var(--tap);
+  padding: var(--s-2) var(--s-5);
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: var(--fs-md);
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease-out), background-color var(--t-fast), opacity var(--t-fast);
+}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { cursor: not-allowed; background: transparent; color: var(--c-text-muted); border-color: var(--c-line); border-style: dashed; }
+.btn--primary:disabled { background: var(--c-raised); }
+.btn--primary { background: var(--c-brass); color: var(--c-on-brass); border-color: var(--c-brass); }
+.btn--primary:hover:not(:disabled) { filter: brightness(1.08); }
+.btn--secondary { background: transparent; color: var(--c-text); border-color: var(--c-line); }
+.btn--secondary:hover:not(:disabled) { border-color: var(--c-brass); }
+.btn--ghost { background: transparent; color: var(--c-text-muted); padding-inline: var(--s-3); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--c-line); }
+.btn--ghost:hover:not(:disabled) { color: var(--c-text); }
+/* Surfaces: two recipes, one per kind of container. A card holds a group (padding s-4, radius md); a compact
+   card is one row or item inside a group (padding s-3, radius sm). Components add layout only, never their own
+   background, border, radius or padding. */
+.card, .invite, .hint-row, .code-card, .case-card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); padding: var(--s-4); }
+.card--compact, .member, .note { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-sm); padding: var(--s-3); }
+
+/* Status panels: loading, error, empty. In the voice of a case clerk. */
+.status-screen { flex: 1; display: grid; place-items: center; padding: var(--s-5); }
+.status-panel {
+  width: min(100%, 30rem);
+  padding: var(--s-6) var(--s-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+}
+.status-panel__icon { color: var(--c-brass); display: inline-flex; }
+.status-panel--error .status-panel__icon { color: var(--c-string); }
+.status-panel__title { font: 400 2rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.status-panel__text { color: var(--c-text-muted); max-width: 36ch; }
+.status-panel__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3); margin-top: var(--s-2); }
+
+
+/* App header */
+.shell { flex: 1; display: flex; flex-direction: column; min-height: 100dvh; }
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: calc(var(--s-3) + var(--safe-top)) var(--s-4) var(--s-3);
+  border-bottom: 1px solid var(--c-line);
+  background: var(--c-surface);
+}
+.brand { display: inline-flex; align-items: center; gap: var(--s-2); text-decoration: none; color: var(--c-text); min-height: var(--tap); }
+.brand__mark { color: var(--c-brass); display: inline-flex; }
+.brand__name { font-family: var(--font-typewriter); font-size: var(--fs-lg); }
+@media (min-width: 768px) { .app-header { padding-inline: var(--s-6); } }
+/* Header content aligns with the page column on wide screens */
+@media (min-width: 1280px) { .app-header { padding-inline: max(var(--s-6), calc((100% - var(--content-max)) / 2 + var(--s-6))); } }
+
+/* Icon buttons: 44px target, tooltip on hover/focus and on long-press (touch), never text under 13px. */
+.icon-btn-wrap { position: relative; display: inline-flex; }
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--c-text-muted);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  transition: color var(--t-fast), background-color var(--t-fast), border-color var(--t-fast);
+}
+.icon-btn--text { padding-inline: var(--s-3); }
+.icon-btn:hover:not(:disabled) { color: var(--c-text); border-color: var(--c-line); }
+.icon-btn:disabled { cursor: not-allowed; opacity: 0.45; }
+.icon-btn--secondary { border-color: var(--c-line); color: var(--c-text); }
+.icon-btn--secondary:hover:not(:disabled) { border-color: var(--c-brass); }
+/* Cerrar sesión, wherever it appears: brass text and icon, no fill, so it never competes with a panel's yellow button. */
+.signout, .signout:hover:not(:disabled) { color: var(--c-brass); }
+.signout:hover:not(:disabled) { border-color: var(--c-brass); }
+.icon-btn--primary { background: var(--c-brass); border-color: var(--c-brass); color: var(--c-on-brass); }
+.icon-btn--primary:hover:not(:disabled) { color: var(--c-on-brass); filter: brightness(1.08); }
+.icon-btn--danger { border-color: var(--c-string-solid); color: var(--c-string); }
+.icon-btn--danger:hover:not(:disabled) { background: var(--c-string-solid); border-color: var(--c-string-solid); color: var(--c-on-brass); }
+.icon-btn__tip {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--s-1));
+  max-width: 16rem;
+  width: max-content;
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: var(--c-raised, #1a1a1a);
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity var(--t-fast), transform var(--t-fast);
+}
+.icon-btn__tip--end { right: 0; }
+.icon-btn__tip--start { left: 0; }
+.icon-btn-wrap:hover .icon-btn__tip,
+.icon-btn-wrap:has(.icon-btn:focus-visible) .icon-btn__tip,
+.icon-btn__tip.is-shown { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .icon-btn__tip { transition: none; } }
+
+/* Help popover */
+.helptip { position: relative; display: inline-flex; vertical-align: middle; }
+.helptip__pop {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--s-1));
+  /* Right edge on the button, growing leftwards: never overflows the viewport sideways (which would widen the
+     layout and push the fixed tab bar off screen on a phone). Slid right in HelpTip if it passes the left edge. */
+  right: 0;
+  width: min(20rem, calc(100vw - 2 * var(--s-3)));
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-raised, #1a1a1a);
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.helptip__pop p + p { margin-top: var(--s-2); }
+
+/* ---------- Noir controls (shared by every surface) ---------- */
+.btn { border-radius: var(--r-md); border-width: 2px; }
+.btn--secondary:hover:not(:disabled), .btn--secondary:focus-visible { border-color: var(--c-brass); }
+.btn--primary { background: var(--c-brass); border-color: var(--c-brass); color: var(--c-on-brass); }
+.btn--primary:hover:not(:disabled) { filter: none; background: #f3d467; border-color: #f3d467; }
+.btn--ink { background: var(--c-on-brass); border-color: var(--c-on-brass); color: var(--c-brass); }
+.btn--ink:hover:not(:disabled) { background: #000; border-color: #000; }
+.btn--ink:disabled { background: transparent; border-color: #3a3000; color: #3a3000; border-style: dashed; }
+.btn--danger { background: transparent; border-color: var(--c-string-solid); color: var(--c-string); }
+.btn--danger:hover:not(:disabled) { background: var(--c-string-solid); color: var(--c-on-brass); }
+.btn--google { background: #ffffff; color: #1f1f1f; border-color: #ffffff; box-shadow: none; border-radius: var(--r-md); min-height: 3rem; width: auto; }
+.btn--google:hover:not(:disabled) { background: #ececec; }
+.btn--google:active:not(:disabled) { box-shadow: none; transform: translateY(1px); }
+.btn--google:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn--google[aria-busy='true']:disabled { cursor: progress; }
+
+.notice { border: 1px solid var(--c-line); border-left-width: 1px; border-radius: var(--r-md); background: var(--c-surface); padding: var(--s-3) var(--s-4); }
+.notice[role='alert'] { border-color: var(--c-string-solid); }
+
+.status-panel { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: none; }
+/* Loading: the fingerprint lightbox (PrintBox), on every surface. It replaces the old redaction bars. */
+.status-panel--loading .printbox { max-width: 14rem; margin-block: var(--s-2); }
+
+/* ---------- fingerprint lightbox (PrintBox): every full-screen loader and the sign-in identity check ----------
+   Static and complete under reduced motion. The scan is the one loop, and only when motion is allowed. */
+.printbox { position: relative; width: 100%; aspect-ratio: 5 / 6; overflow: hidden; background: var(--c-desk); border: 1px solid var(--c-rule); }
+.printbox__print { position: absolute; inset: 0; width: 100%; height: 100%; }
+.printbox__ridge { fill: none; stroke: var(--c-text); stroke-width: 1.5; stroke-linecap: round; opacity: 0.82; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke 260ms var(--ease-out), opacity 260ms var(--ease-out); }
+.printbox__mark { fill: none; stroke: var(--c-brass); stroke-width: 1.6; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.printbox__ticks { position: absolute; inset: 10px; pointer-events: none; opacity: 0.8;
+  --tick: linear-gradient(var(--c-brass), var(--c-brass));
+  background: var(--tick) top left / 14px 2px, var(--tick) top left / 2px 14px, var(--tick) top right / 14px 2px, var(--tick) top right / 2px 14px,
+    var(--tick) bottom left / 14px 2px, var(--tick) bottom left / 2px 14px, var(--tick) bottom right / 14px 2px, var(--tick) bottom right / 2px 14px;
+  background-repeat: no-repeat; }
+.printbox__ref { position: absolute; left: 32px; right: 32px; bottom: 12px; display: flex; justify-content: space-between; gap: var(--s-2); font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); white-space: nowrap; }
+.printbox__scan { position: absolute; inset: 0; background: linear-gradient(180deg, var(--c-brass) 0 2px, transparent 2px); opacity: 0; pointer-events: none; }
+.printbox__stamp { position: absolute; left: 50%; top: 46%; translate: -50% -50%; rotate: -8deg; padding: 0.1em 0.4em; font: 400 2.1rem/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; color: var(--c-brass); background: color-mix(in srgb, var(--c-desk) 88%, transparent); border: 3px solid var(--c-brass); }
+/* identified: the print goes brass, every mark locks, the stamp is on */
+.printbox[data-mode='identified'] .printbox__ridge { stroke: var(--c-brass); opacity: 1; }
+.printbox[data-mode='identified'] .printbox__mark { opacity: 1; }
+/* frozen: the wait ran past its limit */
+.printbox[data-mode='frozen'] .printbox__ridge { opacity: 0.3; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* --elapsed carries the time already spent by the previous loader, so the print continues instead of redrawing */
+  .printbox:not([data-mode='frozen'], [data-mode='identified']) .printbox__ridge { animation: printbox-ridge 700ms var(--ease-out) calc(var(--d, 0ms) - var(--elapsed, 0ms)) backwards; }
+  /* the default loader scans once the print is down; the sign-in match scans from the start */
+  .printbox[data-mode='scan'] .printbox__scan { animation: printbox-scan 2.2s var(--ease-out) calc(1400ms - var(--elapsed, 0ms)) infinite; }
+  .printbox[data-mode='match'] .printbox__scan { animation: printbox-scan 2.2s var(--ease-out) infinite; }
+  .printbox[data-mode='match'] .printbox__mark { animation: printbox-mark 2.2s var(--ease-out) var(--d, 0ms) infinite; }
+  .printbox[data-mode='identified'] .printbox__mark { animation: printbox-lock 260ms var(--ease-out) both; }
+  .printbox[data-mode='identified'] .printbox__stamp { animation: printbox-stamp 260ms var(--ease-out) 160ms backwards; }
+  /* a fast sign-in can finish mid-draw: the print completes under a short flash instead of stamping half a print */
+  .printbox[data-mode='identified'] .printbox__print { animation: printbox-flash 320ms var(--ease-out); }
+}
+@keyframes printbox-flash { from { opacity: 0.35; } }
+@keyframes printbox-ridge { from { stroke-dashoffset: 1; } }
+@keyframes printbox-scan { 0% { transform: translateY(0); opacity: 0; } 10%, 85% { opacity: 1; } 100% { transform: translateY(100%); opacity: 0; } }
+@keyframes printbox-mark { 0%, 30% { opacity: 0; transform: scale(1.6); } 42%, 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@keyframes printbox-lock { from { opacity: 0; transform: scale(1.8); } }
+@keyframes printbox-stamp { from { opacity: 0; scale: 1.35; } }
+
+.confirm__title { font: 400 2rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+dialog::backdrop { background: rgb(5 5 5 / 0.8); }
+
+.lamp { margin-left: 0; order: 0; font: 400 var(--fs-xs)/1 var(--font-mono); color: var(--c-text); gap: var(--s-2); }
+.lamp__dot { width: 0.625rem; height: 0.625rem; background: var(--c-brass); box-shadow: none; }
+.lamp--connecting .lamp__dot { animation: none; background: transparent; border: 2px solid var(--c-brass); }
+.lamp--closed .lamp__dot { background: transparent; border: 2px solid var(--c-string-solid); }
+
+.field { display: flex; flex-direction: column; gap: var(--s-2); }
+.field__label { font-weight: 700; }
+.field__hint { color: var(--c-text-muted); font-size: var(--fs-xs); }
+.field__input { width: 100%; min-height: var(--tap); padding: var(--s-2) var(--s-3); font: inherit; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.lead textarea.field__input { resize: vertical; line-height: 1.5; }
+.field__input:hover { border-color: var(--c-brass); }
+.btn--ghost { color: var(--c-text-muted); text-decoration-color: var(--c-line); }
+.btn--ghost:hover:not(:disabled) { color: var(--c-text); }
+
+/* ---------- barrier tape (Tape): the stage, solution and accusation moments on the Display, the Detective strip ----------
+   A desk object with its own object colours, like the post-it: not the brass action token. Solid yellow under the
+   print (text never sits on a texture), thin black edge bands, a soft plastic sheen. */
+.tape {
+  --tape: #f2c230;
+  --tape-under: #b98e14;
+  --h: 2.6rem;
+  position: absolute; left: -20vw; width: 140vw; height: var(--h);
+  display: flex; align-items: center; overflow: hidden;
+  color: var(--c-ink);
+  background:
+    linear-gradient(var(--c-ink) 0 0) top / 100% calc(var(--h) * 0.07) no-repeat,
+    linear-gradient(var(--c-ink) 0 0) bottom / 100% calc(var(--h) * 0.07) no-repeat,
+    linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 38%, rgb(0 0 0 / 0.06)),
+    var(--tape);
+  filter: drop-shadow(0 0.35rem 0.6rem rgb(0 0 0 / 0.55));
+  pointer-events: none;
+}
+.tape__track { display: flex; gap: 1.1em; padding-left: 0.6em; white-space: nowrap; font: 400 calc(var(--h) * 0.56)/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+.tape__track span { display: inline-flex; align-items: center; gap: 1.1em; }
+/* the separator is a small black diamond, drawn */
+.tape__track span::after { content: ""; width: 0.22em; height: 0.22em; background: currentColor; transform: rotate(45deg); }
+
+/* ===== polaroid.css ===== */
+/* The polaroid: a Polaroid 600 print (88 x 107 mm card, 79 mm square photo) held by a brass thumbtack. Shared by
+   the Display board, the focused character and the accusation grid. The card is a size container so the frame is
+   measured in its own width (cqi): thin even sides and top, a fixed bottom strip, the same shape at every size.
+   Tilt and hover turn the print around the tack (6.2% down = 7.5% of the width); the tack turns back by the same
+   amount, so its highlight and shadow stay lit from the room's top-left. */
+.polaroid {
+  --tilt: 0deg;
+  --rot: var(--tilt);
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 88 / 107;
+  color: var(--c-ink);
+  text-align: center;
+  background:
+    radial-gradient(rgb(0 0 0 / 0.035) 0.5px, transparent 0.9px) 0 0 / 3px 3px,
+    linear-gradient(170deg, #e1e1de, var(--c-polaroid) 40%, #cfcfcb);
+  border-radius: 1.5px;
+  rotate: var(--rot);
+  transform-origin: 50% 6.2%;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.55)) drop-shadow(0.15rem 0.5rem 0.55rem rgb(0 0 0 / 0.5));
+  transition: rotate 420ms var(--ease-out), filter var(--t-base) var(--ease-out), scale var(--t-base) var(--ease-out);
+}
+
+/* The photo window sits a hair below the frame and keeps a faint gloss. */
+.polaroid__photo { position: relative; flex: none; display: block; aspect-ratio: 1; margin: 7.4cqi 5.1cqi 0; overflow: hidden; background: #8f8f8c; }
+.polaroid__photo::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.28), inset 0 2px 3px rgb(0 0 0 / 0.35);
+  background: linear-gradient(125deg, rgb(255 255 255 / 0.16), transparent 32%, transparent 70%, rgb(0 0 0 / 0.12)); }
+.polaroid__photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+
+/* The strip under the photo. PolaroidName sets the size; this is the first paint and the no-layout fallback. */
+.polaroid__name {
+  flex: 1 1 0; min-height: 0; display: grid; align-content: center; margin: 0 5.1cqi; padding-bottom: 1.5cqi; overflow: hidden;
+  font: 400 clamp(0.75rem, 11cqi, 2.6rem)/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.05em;
+  white-space: nowrap; overflow-wrap: normal; hyphens: none;
+}
+.polaroid__name.is-two { white-space: normal; text-wrap: balance; }
+.polaroid__name.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+.polaroid > .tack { position: absolute; z-index: 2; left: 50%; top: 7.5cqi; width: max(0.7rem, 17cqi); height: auto; aspect-ratio: 1; translate: -50% -50%; rotate: calc(var(--rot) * -1); overflow: visible; pointer-events: none; transition: rotate 420ms var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  .polaroid, .polaroid > .tack { transition: none; }
+}
+
+/* ===== display.css ===== */
+/* Display "the desk": a noir desk seen from above. Tokens come from `:root.is-wall` in tokens.css; rules in
+   DESIGN.md (Surface Details, Display). Classes: `band*` question strip, `dk-*` desk objects, `vnav*`. */
+
+.display {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--display-safe-y) var(--display-safe-x);
+  /* One lamp, top left: a soft pool of light on the desk. */
+  background:
+    radial-gradient(ellipse 55% 60% at 18% -5%, rgb(255 244 214 / 0.09), transparent 70%),
+    radial-gradient(ellipse 120% 100% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.5)),
+    var(--c-desk);
+  overflow: hidden;
+}
+.display .skip-link { z-index: 150; }
+.display ::selection { background: var(--c-brass); color: var(--c-on-brass); }
+.display * { scrollbar-color: var(--c-line) var(--c-desk); }
+
+/* ---------- Question strip ---------- */
+.band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-2) var(--s-5);
+  align-items: start;
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--c-rule);
+}
+.band__main { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.band__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
+.band__chip { display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 var(--s-3); border: 1px solid var(--c-line); border-radius: 999px; font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); font-variant-numeric: tabular-nums; }
+.band__chip--stage { color: var(--c-brass); border-color: var(--c-brass); }
+.band__title { font: 400 var(--fs-lg)/var(--lh-tight) var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; text-wrap: balance; }
+.band__prompt { font-family: var(--font-sans); line-height: 1.25; text-wrap: pretty; color: var(--c-text); }
+.band__prompt[data-size='xl'] { font-size: 1.6rem; }
+.band__prompt[data-size='lg'] { font-size: 1.3rem; }
+.band__prompt[data-size='md'] { font-size: 1.1rem; }
+.band__prompt[data-size='sm'] { font-size: 1rem; }
+.band__prompt--closing { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--c-brass); font-size: 1.6rem; }
+.band__status { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s-1) var(--s-3); max-width: 26rem; }
+.band__status .vnav-wrap { flex-basis: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-1); }
+.band__badge { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 2rem; margin: 0; padding: 0 var(--s-3); border: 1px solid var(--c-line); border-radius: 999px; font: 600 var(--fs-xs)/1 var(--font-mono); color: var(--c-text-muted); }
+.band__badge svg { width: 1.25rem; height: 1.25rem; flex: none; }
+
+/* ---------- Sound ---------- */
+.sound { position: relative; }
+.sound__button { display: inline-flex; align-items: center; gap: var(--s-2); min-height: calc(var(--tap) * 0.85); padding: 0 var(--s-3); background: transparent; border: 1px solid var(--c-line); border-radius: var(--r-md); color: var(--c-text); cursor: pointer; font-size: var(--fs-sm); }
+.sound__button:hover { border-color: var(--c-brass); }
+
+.gate { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: var(--s-5); background: rgb(15 15 15 / 0.96); }
+.gate__card { width: min(100%, 40rem); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); padding: var(--s-6); background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: var(--shadow-lift); }
+.gate__label { font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }
+.gate__title { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; }
+.gate__text { color: var(--c-text-muted); font-size: var(--fs-md); text-wrap: pretty; }
+.gate__actions { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: center; }
+@media (prefers-reduced-motion: no-preference) { .sound__button.is-locked { animation: sound-wait 2.4s ease-in-out infinite; } }
+@keyframes sound-wait { 50% { box-shadow: 0 0 0 0.35rem rgb(232 197 71 / 0.35); } }
+
+/* ---------- Body: the desk and the phone ---------- */
+.display__body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(12rem, 20vw, 14.5rem); gap: var(--s-4); }
+.display__main { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.display__panel { position: relative; flex: 1; min-height: 0; }
+.display__dock { min-height: 0; display: flex; align-items: stretch; justify-content: center; }
+.display__evidences { height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--c-brass) transparent; padding: var(--s-4); border: 1px solid var(--c-board-edge); border-radius: var(--r-md); background: var(--c-board); box-shadow: inset 0 0 4rem rgb(0 0 0 / 0.5), 0 18px 40px rgb(0 0 0 / 0.6); }
+.display__evidences .evidences { gap: var(--s-4); }
+.display__evidences .section-title { color: var(--c-text); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; font-weight: 400; }
+.display__evidences .evidence { background: var(--c-polaroid); color: var(--c-ink); border: 0; border-radius: 1px; padding: 0.4rem 0.4rem 0; box-shadow: 0 6px 14px rgb(0 0 0 / 0.55); }
+.display__evidences li:nth-child(odd) .evidence { rotate: -1.5deg; }
+.display__evidences li:nth-child(even) .evidence { rotate: 1.2deg; }
+.display__evidences .evidence:hover { rotate: 0deg; scale: 1.03; }
+.display__evidences .evidence__thumb { border-radius: 0; background: #9a9a97; }
+.display__evidences .evidence__name { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 400; padding: 0.3em 0.1em 0.5em; font-size: var(--fs-lg); }
+.display__evidences .evidence-group__title { color: var(--c-text); }
+.display__evidences .evidence-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
+.display__end { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: rgb(15 15 15 / 0.6); border-radius: var(--r-md); pointer-events: none; }
+
+/* ---------- View nav ---------- */
+.vnav__legend { font-size: var(--fs-xs); color: var(--c-text-muted); text-align: right; max-width: 24rem; }
+.vnav { max-width: 100%; display: inline-flex; gap: var(--s-1); padding: var(--s-1); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.vnav__tab { display: inline-flex; align-items: center; gap: var(--s-2); min-height: max(44px, 2.2rem); padding: 0 var(--s-4); background: transparent; border: 0; border-radius: var(--r-sm); color: var(--c-text-muted); font: 400 var(--fs-sm)/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; transition: background var(--t-base) var(--ease-out), color var(--t-base) var(--ease-out); }
+.vnav__tab:hover { color: var(--c-text); }
+.vnav__tab[aria-selected='true'] { background: var(--c-brass); color: var(--c-on-brass); }
+/* One number key everywhere (1 board, 2 evidence, 3 phone, 4 accusation): a brass circle. 24px compact, 28px on the wall. */
+.vnav__key, .phone-key { --key: 1.5rem; display: inline-grid; place-items: center; flex: none; width: var(--key); height: var(--key); padding: 0; border-radius: 50%; background: var(--c-brass); color: var(--c-ink); font: 700 0.875rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+/* On the brass selected tab the circle inverts so it does not vanish. */
+.vnav__tab[aria-selected='true'] .vnav__key { background: var(--c-ink); color: var(--c-brass); }
+/* Only the open view has a filled number: it shows where the wall is even when the focus ring is elsewhere. */
+.vnav__tab[aria-selected='false'] .vnav__key { background: transparent; color: var(--c-text-muted); box-shadow: inset 0 0 0 2px var(--c-line); }
+
+/* ---------- The desk: board, notebook, bin ---------- */
+.dk-desk { height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(10rem, 14vw, 12rem); gap: var(--s-5); animation: dk-appear var(--t-base) var(--ease-out) both; }
+.dk-boardwrap { position: relative; min-width: 0; min-height: 0; }
+.dk-board {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--c-board-edge);
+  border-radius: var(--r-md);
+  background-color: var(--c-board);
+  /* Felt: a fine two-scale grain, lit from the top left. */
+  background-image:
+    radial-gradient(var(--c-board-grain) 1px, transparent 1.4px),
+    radial-gradient(rgb(0 0 0 / 0.25) 1px, transparent 1.6px),
+    radial-gradient(ellipse 80% 70% at 25% 0%, rgb(255 255 255 / 0.05), transparent 70%);
+  background-size: 5px 5px, 9px 9px, 100% 100%;
+  background-position: 0 0, 2px 3px, 0 0;
+  box-shadow: inset 0 0 4rem rgb(0 0 0 / 0.55), 0 18px 40px rgb(0 0 0 / 0.6);
+}
+.dk-board__msg { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; max-width: 28rem; padding: var(--s-4); background: var(--c-paper); color: var(--c-ink); }
+.dk-islands, .dk-island, .dk-notes { margin: 0; padding: 0; list-style: none; }
+
+/* The wall runs on TVs with weak graphics: its board uses box shadows only, no filters or blend modes, which are
+   repainted on every frame that moves. */
+
+/* Polaroids (the print, its photo window, name strip and tack are in polaroid.css). Hover and focus straighten
+   the print a little around its tack and let it come away from the felt; it does not grow. */
+.polaroid.dk-polaroid { touch-action: manipulation; position: absolute; z-index: 30; translate: -50% -50%; padding: 0; border: 0; cursor: pointer; filter: none; box-shadow: 0 1px 1px rgb(0 0 0 / 0.55), 0.15rem 0.5rem 0.55rem rgb(0 0 0 / 0.5); }
+button.polaroid.dk-polaroid:hover, button.polaroid.dk-polaroid:focus { --rot: calc(var(--tilt) * 0.25); z-index: 60; box-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 0.3rem 0.9rem 1rem rgb(0 0 0 / 0.5); }
+.dk-polaroid:focus, .dk-note__paper:focus-visible { outline: 3px solid var(--c-brass); outline-offset: 5px; box-shadow: 0 0 0 8px #0f0f0f, 0 6px 14px rgb(0 0 0 / 0.6); }
+/* The tack's blurred ellipses: the wider shadow goes, the closer one and the highlight are drawn flat and fainter. */
+.dk-polaroid .tack ellipse { filter: none; }
+.dk-polaroid .tack ellipse:nth-of-type(1) { opacity: 0; }
+.dk-polaroid .tack ellipse:nth-of-type(2) { opacity: 0.4; }
+.dk-polaroid .tack ellipse:nth-of-type(3) { opacity: 0.7; }
+.polaroid.dk-polaroid--static { --tilt: -1deg; position: relative; translate: none; cursor: default; width: min(15rem, calc((100dvh - 16rem) * 0.82)); max-width: 100%; }
+.dk-photo--missing { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--c-ink); }
+.dk-photo--missing::after { content: attr(data-label); }
+
+/* Post-it: held by its glue strip, not pinned. The strip lies flat on the felt; the free edge curls toward the room
+   and throws the shadow. --curl is the curl (animated while a note is stuck down). */
+@property --curl { syntax: '<angle>'; inherits: true; initial-value: 4deg; }
+.dk-note { position: absolute; translate: -50% -50%; rotate: var(--rot, 0deg); }
+.dk-note__shadow { position: absolute; left: 4%; right: 4%; top: 1.1rem; bottom: -0.1rem; background: rgb(0 0 0 / 0.35); box-shadow: 0 0 0.55rem 0.2rem rgb(0 0 0 / 0.42); border-radius: 6% 6% 22% 22% / 4% 4% 14% 14%; translate: 0 0.22rem; pointer-events: none; }
+.dk-note__paper {
+  position: relative; overflow: hidden; aspect-ratio: 5 / 4; padding: 1rem 0.6rem 0.5rem;
+  color: rgb(17 17 17 / 0.93); font-family: var(--font-hand); font-weight: 600; line-height: 1.1; overflow-wrap: break-word; text-wrap: pretty;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.12) 0 0.75rem, rgb(120 90 0 / 0.1) 0.75rem calc(0.75rem + 1px), transparent calc(0.75rem + 1px)),
+    linear-gradient(174deg, #f7e478 0%, var(--c-postit) 46%, #e6ca50 100%);
+  box-shadow: 0 0 0 0.5px rgb(120 90 0 / 0.25), 0 1px 1px rgb(0 0 0 / 0.35);
+  transform-origin: 50% 0; transform: perspective(22rem) rotateX(var(--curl));
+}
+/* paper grain, and light on the curl: the lifted half catches a little more and darkens right at the edge */
+.dk-note__paper::before, .dk-pad i::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.3; background-image: var(--grain); }
+.dk-note__paper::after { content: ''; position: absolute; inset: 45% 0 0 0; pointer-events: none; background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.08) 65%, rgb(90 60 0 / 0.16)); }
+.dk-note__text { position: relative; font-size: 1rem; text-shadow: 0 0 0.6px rgb(0 0 0 / 0.35); }
+.dk-note__smooth { position: absolute; left: 0; top: 0; width: 45%; height: 0.75rem; opacity: 0; pointer-events: none; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.4), transparent); }
+.dk-note__paper--focus { font-size: var(--fs-xl); padding: 1.2rem 0.9rem 0.8rem; transform: none; aspect-ratio: auto; }
+:root { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.45 0 0 0 0 0.1 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.dk-note.is-add, .dk-note.is-edit, .dk-note.is-remove { z-index: 90 !important; }
+
+/* Words split into letters while the desk's motion works on them (see Ink.tsx and motion.ts). */
+.dk-w, .dk-ch { display: inline-block; }
+.dk-w { white-space: nowrap; }
+.dk-ink--unwritten .dk-ch { clip-path: inset(-40% 105% -40% -15%); }
+.dk-ink--struck { text-decoration: line-through; text-decoration-thickness: 0.12em; text-decoration-color: transparent; animation: dk-strike var(--scribble, 600ms) linear forwards; }
+@keyframes dk-strike { to { text-decoration-color: var(--c-ink); } }
+
+/* The pad a new post-it is written on, in the board's lower left. */
+.dk-fx { position: absolute; inset: 0; z-index: 85; pointer-events: none; overflow: hidden; border-radius: var(--r-md); }
+.dk-pad { position: absolute; left: 4.6rem; bottom: 4.2rem; width: 6.6rem; aspect-ratio: 1; translate: -50% -50%; rotate: -5deg; scale: 1.12; }
+.dk-pad i { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(174deg, #efd862, #e2c64c); border-bottom: 1px solid rgb(110 80 0 / 0.3); }
+.dk-pad i:nth-child(1) { translate: 0.2rem 0.34rem; background: #d9bd46; box-shadow: 0 1.2rem 1.6rem rgb(0 0 0 / 0.55), 0 0.3rem 0.4rem rgb(0 0 0 / 0.4); }
+.dk-pad i:nth-child(2) { translate: 0.13rem 0.22rem; }
+.dk-pad i:nth-child(3) { translate: 0.06rem 0.1rem; }
+
+/* The crumpled post-it is drawn here, above the notes and under the basket's rim while it drops in. */
+.dk-paperfx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 92; pointer-events: none; }
+
+/* Wire wastebasket, seen from above. */
+.dk-bin { position: absolute; right: -0.4rem; bottom: -0.4rem; width: 4.6rem; height: 4.6rem; z-index: 91; pointer-events: none; }
+.dk-bin svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dk-bin__in { filter: drop-shadow(0.25rem 0.45rem 0.5rem rgb(0 0 0 / 0.7)); }
+.dk-bin__rim { z-index: 1; }
+.dk-bin.is-over { z-index: 93; }
+
+/* Marker, pencil and eraser: no hands, each throws its own shadow, which grows as it lifts. */
+.dk-desk { position: relative; }
+.dk-tools { position: absolute; inset: 0; z-index: 150; pointer-events: none; overflow: visible; }
+.dk-tool { --lift: 0; position: absolute; left: 0; top: 0; opacity: 0; }
+.dk-tool svg { position: absolute; left: 0; overflow: visible; transform-origin: 0 50%;
+  filter: drop-shadow(calc(0.25rem + var(--lift) * 0.5rem) calc(0.45rem + var(--lift) * 0.7rem) calc(0.3rem + var(--lift) * 0.3rem) rgb(0 0 0 / 0.45)); }
+.dk-tool--marker svg { width: 9rem; height: 1.6rem; top: -0.8rem; rotate: -38deg; }
+.dk-tool--pencil svg { width: 9rem; height: 1.2rem; top: -0.6rem; rotate: -36deg; }
+/* The eraser's working corner is the point; the block trails up and to the right. */
+.dk-tool--eraser svg { width: 5.2rem; height: 2.4rem; top: -2rem; left: -0.35rem; rotate: var(--tilt, -14deg); transform-origin: 0.35rem 2rem; }
+
+@keyframes dk-appear { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Notebook ---------- */
+.dk-book { position: relative; min-height: 0; padding: 0.2rem 0 0.2rem 0.3rem; }
+.dk-book__cover { position: absolute; inset: 0 -0.35rem 0 0; background: #1a1a1a; border: 1px solid var(--c-rule); border-radius: 3px 6px 6px 3px; box-shadow: 0 18px 40px rgb(0 0 0 / 0.6); }
+.dk-book__page { position: relative; height: 100%; display: flex; flex-direction: column; padding: 0.9rem 0.9rem 0.6rem 2rem; background-color: var(--c-sheet); color: var(--c-ink); border-radius: 1px 3px 3px 1px; box-shadow: inset 1rem 0 1.4rem -1rem rgb(0 0 0 / 0.35); }
+/* Binding holes down the left margin. */
+.dk-book__page::before { content: ''; position: absolute; left: 0.55rem; top: 0.6rem; bottom: 0.6rem; width: 0.7rem; background: radial-gradient(circle, #0f0f0f 0 0.28rem, transparent 0.3rem) 0 0 / 0.7rem 3.4rem repeat-y; opacity: 0.85; }
+.dk-book__title { font: 400 1.5rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.05em; padding-bottom: 0.4rem; border-bottom: 2px solid var(--c-ink); }
+.dk-book__body { --ruled: 1.5rem; flex: 1; min-height: 0; overflow: hidden; margin-top: 0.3rem; font-family: var(--font-hand); font-weight: 600; font-size: 1.2rem; line-height: var(--ruled); background-image: repeating-linear-gradient(transparent 0 calc(var(--ruled) - 1px), var(--c-sheet-rule) calc(var(--ruled) - 1px) var(--ruled)); background-position: 0 0.15rem; }
+.dk-book__list { margin: 0; padding: 0; list-style: none; }
+.dk-para { display: grid; grid-template-rows: 1fr; margin-bottom: calc(var(--ruled) * 0.5); }
+/* Graphite: a solid dark grey. */
+.dk-para__text { position: relative; min-height: 0; overflow: hidden; overflow-wrap: break-word; text-wrap: pretty; color: #34343a; }
+.dk-para__ghost { position: absolute; inset: 0; opacity: 0.07; pointer-events: none; animation: dk-fade-out var(--ms) linear both; }
+/* Rubbed out, then the lines below slide up into the gap. */
+.dk-para.is-collapsing { animation: dk-collapse var(--collapse, 420ms) cubic-bezier(0.65, 0, 0.35, 1) both; }
+.dk-book__page { position: relative; }
+.dk-book__tray { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.dk-crumb { --s: 0.2rem; position: absolute; width: var(--s); height: calc(var(--s) * 0.8); margin: calc(var(--s) * -0.5); border-radius: 45% 35% 50% 30%; background: #cf948c; box-shadow: 0 1px 1px rgb(0 0 0 / 0.25); }
+.dk-crumb[data-dirty] { background: #9b8783; }
+.dk-smear { position: absolute; border-radius: 40%; background: rgb(70 70 80 / 0.07); filter: blur(0.25rem); }
+@keyframes dk-collapse { to { grid-template-rows: 0fr; margin-bottom: 0; opacity: 0; } }
+.dk-book__empty { color: var(--c-ink-muted); font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-sm); line-height: 1.4; padding-top: 0.4rem; }
+.dk-book__pager { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding-top: 0.3rem; font: 400 var(--fs-xs)/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.dk-book__flip { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; background: transparent; border: 1px solid var(--c-ink); border-radius: 2px; color: var(--c-ink); cursor: pointer; touch-action: manipulation; }
+.dk-book__flip:hover:not(:disabled) { background: var(--c-ink); color: var(--c-paper); }
+.dk-book__flip:disabled { border-style: dashed; opacity: 0.4; cursor: not-allowed; }
+.dk-book__flip:focus-visible { outline-color: var(--c-ink); }
+
+/* One character at full size, on a solid backdrop: the board does not show through the words. */
+.dk-desk:has(.dk-focus) { grid-template-columns: minmax(0, 1fr); }
+.dk-desk:has(.dk-focus) .dk-book { display: none; }
+/* The detail takes the whole wall: the phone stays mounted (its ring and call state live in it) but out of sight. */
+.display__body:has(.dk-focus) { grid-template-columns: minmax(0, 1fr); }
+.display__body:has(.dk-focus) .display__dock { display: none; }
+.dk-focus { position: absolute; inset: 0; z-index: 200; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: var(--s-5); background: var(--c-desk); border: 1px solid var(--c-board-edge); border-radius: var(--r-md); animation: dk-appear var(--t-base) var(--ease-out) both; }
+/* The basket hangs over the board's corner, past the backdrop. */
+.dk-boardwrap:has(.dk-focus) .dk-bin { visibility: hidden; }
+.dk-focus__card { width: min(100%, 90rem); height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'photo notes' 'back back'; gap: var(--s-5); align-items: start; }
+.dk-focus__card > .dk-polaroid { grid-area: photo; }
+.dk-focus__notes { grid-area: notes; min-height: 0; max-height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--c-brass) transparent; }
+.dk-focus__back { grid-area: back; justify-self: start; }
+.dk-focus__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+/* Nobody has written about them yet: the places where the post-its would hang, level with the photo. */
+.dk-none { display: grid; align-content: center; gap: var(--s-5); min-height: min(18rem, calc((100dvh - 16rem) * 0.99)); padding: var(--s-2) var(--s-3); }
+.dk-none__title { font: 400 3rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; text-wrap: balance; }
+.dk-none__text { margin-top: var(--s-2); max-width: 34ch; font-size: var(--fs-lg); line-height: 1.4; color: var(--c-text-muted); text-wrap: pretty; overflow-wrap: break-word; }
+.dk-none__slots { display: flex; gap: var(--s-5); }
+.dk-none__slots i { flex: 0 1 9rem; aspect-ratio: 5 / 4; border: 2px dashed var(--c-line); border-radius: 1px; rotate: -2deg; }
+.dk-none__slots i:nth-child(2) { rotate: 1.5deg; opacity: 0.6; }
+.dk-none__slots i:nth-child(3) { rotate: -1deg; opacity: 0.3; }
+
+.stamp { display: inline-block; padding: 0.05em 0.4em; font-family: var(--font-typewriter); font-size: var(--fs-2xl); line-height: 1.2; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-string-solid); border: 0.2em solid currentColor; border-radius: 6px; transform: rotate(-5deg); animation: stamp-in var(--t-base) var(--ease-out) both; }
+.display__end .stamp { font-size: calc(var(--fs-2xl) * 1.4); }
+@keyframes stamp-in { from { transform: rotate(-5deg) scale(1.6); opacity: 0; } to { transform: rotate(-5deg) scale(1); opacity: 1; } }
+
+
+/* ---------- Join ----------
+   The sign-in's desk and skeleton: text straight on the desk, one object beside it, the keypad under the object. The
+   object is the blank copy of the Lead's ticket (`.stub`), on the paper the arrival is printed on. It is drawn with
+   gradients and box shadows only: TVs have weak graphics, so no filters, masks or blend modes. Lines and rings are in
+   rem, so they grow with the wall and stay visible on a 4K TV. */
+.djoin { flex: 1; display: grid; padding: var(--display-safe-y) var(--display-safe-x);
+  background:
+    radial-gradient(ellipse 55% 65% at 70% 38%, rgb(255 226 170 / 0.11), transparent 72%),
+    linear-gradient(transparent, var(--c-desk) 70%),
+    repeating-linear-gradient(166deg, transparent 0 2.1rem, rgb(232 197 71 / 0.04) 2.1rem 3.6rem); }
+.djoin__stage { position: relative; width: 100%; max-width: 31rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: var(--s-6); }
+.djoin__brand { font: 400 1.5rem/1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.djoin__head { display: grid; gap: var(--s-3); }
+.djoin__rule { width: 3rem; height: 0.19rem; background: var(--c-string-solid); }
+/* Narrow enough that "Conectar" and "el tablero" always take a line each. */
+.djoin__title { max-width: 3.4em; font: 400 min(3.4rem, 14.5vw)/0.92 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; }
+.djoin__lead { max-width: 22rem; line-height: 1.4; color: var(--c-text-muted); text-wrap: pretty; }
+.djoin__desk { min-width: 0; }
+
+.djoin__ticket { --side: 2.25rem; --ink-soft: rgb(29 22 12 / 0.55); position: relative; display: grid; grid-template-columns: var(--side) minmax(0, 1fr); rotate: -1deg; color: var(--c-manila-ink); border-radius: var(--r-md);
+  background: radial-gradient(rgb(0 0 0 / 0.05) 0.5px, transparent 0.9px) 0 0 / 3px 3px, linear-gradient(170deg, rgb(255 255 255 / 0.28), transparent 45%, rgb(29 22 12 / 0.06)), var(--c-file-paper);
+  box-shadow: 0 1.2rem 2.4rem rgb(0 0 0 / 0.6), 0 2px 4px rgb(0 0 0 / 0.5); }
+/* The notches of the perforation, in the colour of the desk behind. */
+.djoin__ticket::before, .djoin__ticket::after { content: ''; position: absolute; left: var(--side); width: 1.3rem; height: 0.65rem; translate: -50% 0; background: var(--c-desk); }
+.djoin__ticket::before { top: 0; border-radius: 0 0 1rem 1rem; }
+.djoin__ticket::after { bottom: 0; border-radius: 1rem 1rem 0 0; }
+.djoin__side { display: grid; place-items: center; border-right: 0.12rem dashed var(--ink-soft); font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.24em; text-transform: uppercase; color: var(--c-stamp-ink); }
+.djoin__side span { writing-mode: vertical-rl; rotate: 180deg; }
+.djoin__body { min-width: 0; padding: 0.9rem 0.9rem 1.1rem; }
+.djoin__row { display: flex; justify-content: space-between; gap: var(--s-4); padding-bottom: var(--s-2); border-bottom: 1px solid var(--ink-soft); font: 700 var(--fs-xs)/1.2 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.djoin__one { display: none; font-weight: 400; }
+.djoin__field { position: relative; margin-top: var(--s-3); }
+.djoin__slots { display: flex; gap: 0.7rem; }
+.djoin__group { flex: 1; display: flex; gap: 0.2rem; }
+.djoin__slot { flex: 1; display: grid; place-items: center; height: 3.2rem; border-bottom: 0.19rem solid var(--ink-soft); font: 700 2rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.djoin__slot.is-filled { border-color: currentColor; }
+.djoin__slot.is-next { background: rgb(29 22 12 / 0.12); border-color: var(--c-stamp-ink); }
+.djoin__digit { animation: djoin-strike var(--t-fast) var(--ease-out); }
+@keyframes djoin-strike { from { scale: 1.35; opacity: 0.3; } }
+.djoin__ticket.is-failed .djoin__slot { color: var(--c-stamp-ink); border-color: currentColor; }
+
+/* Accepted: the ticket is stamped over its top edge, clear of the digits. */
+.djoin__stamp { position: absolute; top: -0.7rem; right: 0.5rem; padding: 0.35rem 0.8rem 0.2rem; rotate: 4deg; border: 0.22rem solid currentColor; border-radius: var(--r-md); background: var(--c-file-paper); color: var(--c-stamp-ink); font: 400 1.6rem/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; animation: djoin-thud var(--t-base) cubic-bezier(0.5, 0, 0.75, 0) both; }
+@keyframes djoin-thud { from { scale: 1.9; opacity: 0; } }
+
+/* One line under the ticket for what went wrong or right; its height is kept, so the keypad never moves. */
+.djoin__note { min-height: 1.6em; margin: 1.2rem 0 var(--s-3); display: flex; align-items: center; gap: var(--s-2); line-height: 1.3; }
+.djoin__note svg { flex: none; width: 1.4em; height: 1.4em; }
+.djoin__note--error { color: var(--c-string); }
+.djoin__note--granted { color: var(--c-brass); }
+
+.pad { display: grid; grid-template-columns: repeat(10, 1fr); gap: 0.6rem; }
+.pad__key { grid-column: span 2; min-height: max(44px, min(4rem, 10vh)); padding: 0; font: 700 1.6rem/1 var(--font-mono); color: var(--c-text); background: var(--c-raised); border: 1px solid var(--c-line-lit); border-radius: var(--r-md); cursor: pointer; }
+.pad__key--delete, .pad__key--go { font: 700 var(--fs-md)/1 var(--font-sans); }
+.pad__key--delete { grid-column: span 4; }
+.pad__key--go { grid-column: span 6; background: var(--c-brass); color: var(--c-on-brass); border-color: var(--c-brass); }
+.pad__key:disabled { cursor: not-allowed; color: var(--c-text-muted); background: transparent; border: 1px dashed var(--c-line-lit); }
+.pad__key:hover:not(:disabled) { border-color: var(--c-brass); }
+.pad__key:active:not(:disabled) { translate: 0 2px; }
+/* From the sofa: the focused key turns to paper inside the brass ring. Entrar is brass already and keeps its fill. */
+.pad__key:focus-visible { outline: 0.22rem solid var(--c-focus); outline-offset: 0.22rem; border-radius: var(--r-md); }
+.pad__key:focus-visible:not(.pad__key--go) { background: var(--c-paper); border-color: var(--c-paper); color: var(--c-ink); }
+
+/* Laptop and TV: text on the left, the ticket and its keypad on the right. */
+@media (min-width: 900px) {
+  .djoin__stage { max-width: 64rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 4rem; }
+  .djoin__brand { position: absolute; top: var(--s-2); left: 0; }
+  .djoin__head { gap: 1.25rem; }
+  .djoin__title { font-size: min(7rem, 11vw); }
+  .djoin__lead { font-size: var(--fs-lg); }
+  .djoin__ticket { --side: 3.25rem; }
+  .djoin__body { padding: 1.1rem 1.5rem 1.4rem; }
+  .djoin__one { display: inline; }
+  .djoin__field { margin-top: 0.9rem; }
+  .djoin__slots { gap: 1.2rem; }
+  .djoin__group { gap: 0.4rem; }
+  .djoin__slot { height: 4.4rem; font-size: 3rem; }
+  .djoin__stamp { top: -0.9rem; right: 0.9rem; font-size: 2rem; }
+}
+
+
+/* ---------- Device classes ---------- */
+@media (max-width: 899px) {
+  .display { height: auto; min-height: 100dvh; overflow: visible; padding-bottom: calc(5rem + var(--safe-bottom)); }
+  .display__body { display: block; }
+  .display__main { min-height: 60dvh; }
+  .band { grid-template-columns: 1fr; }
+  .band__status { justify-content: flex-start; align-items: center; max-width: none; }
+  .band__status .vnav-wrap { align-items: flex-start; }
+  .vnav__tab { padding: 0 var(--s-3); }
+  .vnav__legend { text-align: left; }
+  .sound__panel { right: auto; left: 0; }
+  .dk-desk { height: auto; grid-template-columns: 1fr; gap: var(--s-5); }
+  .dk-boardwrap { height: 60dvh; min-height: 22rem; }
+  .dk-book { height: 22rem; }
+  /* Photo on top, notes below it. */
+  .dk-focus { padding: var(--s-4); }
+  .dk-focus__card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'photo' 'notes' 'back'; gap: var(--s-4); }
+  .polaroid.dk-polaroid--static { width: 8.5rem; }
+  .dk-none { min-height: 0; align-content: start; gap: var(--s-4); padding: var(--s-2) 0; }
+  .dk-none__title { font-size: 2rem; }
+  .dk-none__text { margin-top: var(--s-1); font-size: var(--fs-md); }
+  .dk-none__slots { gap: var(--s-3); }
+  .dk-none__slots i { flex-basis: 5rem; }
+  .takeover { position: fixed; z-index: 70; border-radius: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk-desk, .dk-focus, .dk-para, .stamp, .takeover, .takeover__timer, .dk-para__ghost, .dk-ink--struck { animation: none !important; }
+  /* No tools, no peel, no crumple: the words simply come and go. */
+  .dk-note.is-add .dk-note__paper, .dk-note.is-edit .dk-note__paper, .dk-para.is-add, .dk-para.is-edit { animation: dk-appear 300ms ease-out both !important; }
+  .dk-note.is-remove .dk-note__paper, .dk-para.is-remove { animation: dk-fade-out 300ms ease-in both !important; }
+}
+@keyframes dk-fade-out { to { opacity: 0; } }
+
+/* Guidelines review: contained scrolling in the dock, panels and overlays; steady digits */
+.dk-focus, .takeover, .dk-book__body { overscroll-behavior: contain; }
+.band__badge, .takeover__timer { font-variant-numeric: tabular-nums; }
+.pad__key, .vnav__tab, .sound__button { touch-action: manipulation; }
+/* 44px floor for touch, whatever the root scale */
+.vnav__tab, .sound__button { min-height: max(44px, 2.2rem); }
+.display .skip-link { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* Icon-first controls: glyphs scale with the wall root, labels show on the active item only. */
+.vnav__tab svg, .sound__button svg, .dk-focus__back svg { width: 1.5rem; height: 1.5rem; flex: none; }
+.vnav__tab { min-width: max(44px, 3rem); justify-content: center; }
+.sound__button { min-width: max(44px, 3rem); justify-content: center; padding: 0 var(--s-2); }
+.vnav__tab:focus-visible, .sound__button:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; }
+.dk-focus__back .icon-btn { min-width: max(44px, 3.25rem); min-height: max(44px, 3.25rem); }
+
+
+/* ---------- Wall v3 (from 900px): folder tabs on the board, a wide notebook, the phone docked in its column ----------
+   The body is a size container. The phone lies in the notebook column with only its top showing and rises,
+   centred over a dimmed column, while something happens on it (a call, a message, someone using it).
+   --ph-w/--ph-h resolve in the body's container units wherever they are used (dock and notebook alike). */
+@media (min-width: 900px) {
+  .display__body {
+    --tab-h: max(44px, 2.6rem);
+    --desk-gap: var(--s-5);
+    --ph-w: min(calc((100cqw - var(--desk-gap)) / 3 * 0.6), calc((100cqh - var(--tab-h)) * 0.94 * 9 / 19.5));
+    --ph-h: calc(var(--ph-w) * 19.5 / 9);
+    --ph-peek: calc(var(--ph-h) * 0.36);
+    position: relative;
+    display: block;
+    container-type: size;
+  }
+  .display__main { height: 100%; }
+  .display__body:has(.dk-focus) { display: block; }
+
+  /* folder tabs */
+  .vnav-wrap { display: flex; align-items: flex-end; gap: var(--s-4); padding-left: var(--s-4); }
+  .vnav { position: relative; z-index: 1; display: flex; gap: var(--s-1); padding: 0; border: 0; border-radius: 0; }
+  .vnav__tab { height: var(--tab-h); min-height: var(--tab-h); margin-bottom: -1px; padding: 0 var(--s-5) 0 var(--s-4); background: var(--c-surface); border: 1px solid var(--c-board-edge); border-bottom-color: transparent; border-radius: 0.6rem 0.6rem 0 0; font: 400 var(--fs-lg)/1 var(--font-display); letter-spacing: 0.05em; color: var(--c-text-muted); }
+  .vnav__tab[aria-selected='true'] { background: var(--c-board); color: var(--c-text); border-bottom-color: var(--c-board); }
+  .vnav__tab[aria-selected='true'] svg { color: var(--c-brass); }
+  .vnav__tab[aria-selected='true'] .vnav__key { background: var(--c-brass); color: var(--c-ink); } /* the wall's selected tab is charcoal, not brass */
+  .vnav__tab:focus-visible { outline-offset: -4px; }
+  .vnav__key, .phone-key { --key: 1.75rem; font-size: 1rem; }
+  .vnav__legend { padding-bottom: var(--s-2); text-align: left; max-width: none; }
+  .display__panel > .dk-desk > .dk-boardwrap > .dk-board, .display__panel > .acc, .display__panel > .display__evidences { border-top-left-radius: 0; }
+
+  /* board two thirds, notebook one third; its bottom stays clear for the docked phone */
+  .dk-desk { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--desk-gap); }
+  .display__body[data-view='board'] .dk-book__page { padding-bottom: calc(var(--ph-peek) + var(--s-3)); }
+
+  /* the dock covers the notebook column; only the phone takes pointer input */
+  .display__dock { position: absolute; z-index: 30; right: 0; bottom: 0; top: var(--tab-h); width: calc((100cqw - var(--desk-gap)) / 3); display: block; overflow: hidden; overflow: clip; pointer-events: none; }
+  .display__dock::before { content: ''; position: absolute; inset: 0; background: rgb(5 5 5 / 0.72); border-radius: var(--r-md); opacity: 0; transition: opacity var(--t-slow) var(--ease-out); }
+  .display__dock:has(.phone.is-raised, .phone .ph-frame:focus-within)::before { opacity: 1; }
+  .display__dock .phone-stage { container-type: normal; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
+  .display__dock .ph-device {
+    width: var(--ph-w);
+    height: var(--ph-h);
+    pointer-events: auto;
+    transform: translateY(calc(var(--ph-h) - var(--ph-peek))) rotate(-4deg);
+    transition: transform var(--t-slow) var(--ease-out), visibility 0s;
+  }
+  .display__dock .phone:is(.is-raised, :has(.ph-frame:focus-within)) .ph-device { transform: translateY(calc((100cqh - var(--tab-h) - var(--ph-h)) / -2)) rotate(0deg); }
+  /* evidences and accusation: the docked phone is put away and only comes up when something happens */
+  .display__body:not([data-view='board']) .display__dock .phone:not(.is-raised, :has(.ph-frame:focus-within)) .ph-device { transform: translateY(calc(var(--ph-h) + 2rem)); visibility: hidden; transition: transform var(--t-slow) var(--ease-out), visibility 0s var(--t-slow); }
+  .ph-peek-badge { position: absolute; z-index: 4; right: 8%; top: -0.5rem; min-width: 1.6rem; padding: 0.25rem 0.45rem; background: var(--c-string-solid); color: #fff; border-radius: var(--r-sm); font: 700 0.875rem/1 var(--font-mono); text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 4px 10px rgb(0 0 0 / 0.5); }
+  .phone:is(.is-raised, :has(.ph-frame:focus-within)) .ph-peek-badge { display: none; }
+  /* The key that picks the phone up, sitting on its corner. Focusing it leaves the phone lying: OK raises it. */
+  .phone-key { position: absolute; z-index: 4; top: 0; left: 0; transform: translate(-25%, -25%); border: 0; box-shadow: var(--shadow-lift); cursor: pointer; }
+  .phone-key::after { content: ''; position: absolute; inset: -0.75rem; } /* the circle is small; the tap target is not */
+  .phone-key:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; }
+  .phone:has(.ph-frame:focus-within) .phone-key { display: none; }
+
+  /* bigger notebook writing for a third of the wall */
+  .dk-book__title { font-size: 2rem; }
+  .dk-book__body { --ruled: 2rem; font-size: 1.5rem; }
+}
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  /* Its contents too: base.css gives everything a 1ms transition, so the buttons of a phone coming out of hiding would still be hidden when `3` focuses them. */
+  .display__dock .ph-device, .display__dock .ph-device *, .display__dock::before { transition: none; }
+}
+@media (min-width: 900px) {
+  /* A small wall (1024 wide) docks a narrow phone: its smallest labels (0.8em) must still reach 12px. */
+  .display__dock .ph-screen { font-size: max(15px, 5.9cqw); }
+}
+@media (min-width: 900px) {
+  /* Raised on the wall: a visible way to put the phone back down (a call keeps it up). */
+  .display__dock .phone-putaway { position: absolute; top: var(--s-3); right: var(--s-3); z-index: 5; pointer-events: auto; display: grid; place-items: center; width: max(48px, 3rem); height: max(48px, 3rem); padding: 0; background: var(--c-surface); color: var(--c-text); border: 2px solid var(--c-line); border-radius: 50%; cursor: pointer; touch-action: manipulation; box-shadow: var(--shadow-lift); }
+  .display__dock .phone-putaway:hover { border-color: var(--c-brass); }
+  .display__dock .phone-putaway:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; }
+  /* The dimmed column around a raised phone: a tap there puts it away. */
+  .display__dock .phone-backdrop { position: absolute; inset: 0; z-index: 1; pointer-events: auto; background: transparent; border: 0; padding: 0; cursor: pointer; }
+  .display__dock .ph-device { z-index: 2; }
+  /* Docked, the whole phone is the button that picks it up. */
+  .display__dock .phone:not(.is-raised, :has(.ph-frame:focus-within)) .ph-device { cursor: pointer; }
+  .display__dock .phone:not(.is-raised, :has(.ph-frame:focus-within)) .ph-device:hover { transform: translateY(calc(var(--ph-h) - var(--ph-peek) - 0.75rem)) rotate(-3deg); }
+  /* A takeover or a character opened full size has the wall: the phone stays out of the way until it ends. */
+  .display__dock .phone.is-held .ph-device { transform: translateY(calc(var(--ph-h) + 2rem)); visibility: hidden; transition: transform var(--t-slow) var(--ease-out), visibility 0s var(--t-slow); }
+  .display__dock:has(.phone.is-held)::before { opacity: 0; }
+  .display__dock .phone.is-held .phone-putaway { display: none; }
+}
+
+/* ---------- Tape moments (TapeMoment): over the whole wall, under the sound gate ----------
+   Unlock: a barrier torn open on the new stage. Solution: the sheet peeled open, 30 s. Accusation: the scene taped off.
+   Starting states are hidden here; the choreography (WAAPI, motion.ts) brings each part in. */
+.moment { position: fixed; inset: 0; z-index: 120; overflow: hidden; }
+.moment__dim { position: absolute; inset: 0; background: rgb(10 10 10 / 0.95); opacity: 0; }
+
+.moment__barrier { position: absolute; inset: 0; rotate: -4deg; }
+.moment__half { --h: 3.4rem; top: 50%; margin-top: calc(var(--h) / -2); }
+.moment__half--left { transform-origin: 0% 50%; }
+.moment__half--right { transform-origin: 100% 50%; }
+.moment__reveal { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s-3); padding: var(--s-6) var(--s-6) 8rem; text-align: center; opacity: 0; }
+.moment__num { font: 400 4.8rem/0.9 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.moment__num b { font-weight: 400; color: #f2c230; }
+.moment__title { font: 400 2.1rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; max-width: 24ch; text-wrap: balance; }
+.moment__meta { font: 400 var(--fs-sm)/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-muted); }
+
+.moment__sol { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--s-6); }
+.moment__sheet { position: relative; width: min(100%, 60rem); max-height: 100%; overflow: hidden; display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-6) var(--s-7) var(--s-5); background: var(--c-sheet); color: var(--c-ink); box-shadow: var(--shadow-lift); transform: rotate(-0.6deg); opacity: 0; }
+.moment__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-2) var(--s-5); padding-bottom: var(--s-3); border-bottom: 2px solid var(--c-ink); }
+.moment__label { font: 700 var(--fs-sm)/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.moment__q { max-width: 46ch; color: var(--c-ink-muted); text-align: right; }
+.moment__body { display: flex; flex-direction: column; gap: var(--s-5); min-height: 0; }
+.moment__answer { flex: none; opacity: 0; font: 400 3.2rem/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; text-wrap: balance; }
+/* One column, read from the sofa. A text that does not fit steps down once; past that it scrolls as it is told. */
+.moment__how { display: flex; flex-direction: column; min-height: 0; }
+.moment__walk { max-width: 70ch; min-height: 0; overflow-y: auto; scrollbar-width: none; scroll-behavior: smooth; font-size: 1.2rem; line-height: 1.42; text-wrap: pretty; overflow-wrap: break-word; }
+.moment__walk[data-size="sm"] { max-width: 75ch; font-size: 1.05rem; }
+.moment__walk p { position: relative; }
+.moment__walk p + p { margin-top: 0.7em; }
+.moment__rest { opacity: 0; }
+/* out of the flow, so the caret never breaks a word or moves a line */
+.moment__told::after { content: ''; position: absolute; width: 0.5em; height: 1.05em; margin: 0.18em 0 0 0.08em; background: var(--c-ink); animation: finale-caret 900ms steps(1) infinite; }
+.moment__foot { flex: none; display: flex; justify-content: flex-end; }
+.moment .moment__close { color: var(--c-ink); border-color: var(--c-ink-line); }
+.moment .moment__close:hover, .moment .moment__close:focus-visible { border-color: var(--c-ink); }
+/* brass is lost on the light sheet */
+.moment .moment__close:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 3px; box-shadow: none; }
+.moment__timer { position: absolute; left: 0; right: 0; bottom: 0; height: 0.3rem; background: var(--c-ink); opacity: 0.55; transform-origin: left; }
+.moment__seal { position: absolute; left: -30%; width: 160%; top: 50%; height: 3rem; margin-top: -1.5rem; }
+.moment__seal--a { rotate: -21deg; }
+.moment__seal--b { rotate: 17deg; }
+.moment__seal .tape { --h: 3rem; left: 0; width: 100%; top: 0; }
+/* the tape folded back at the peel front, adhesive side up */
+.moment__curl { position: absolute; top: -8%; bottom: -8%; left: 0; width: 2.8rem; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.35), #b98e14 30%, #d7aa25 70%, rgb(255 255 255 / 0.35));
+  border-radius: 0 40% 40% 0 / 0 50% 50% 0; box-shadow: 0.5rem 0.4rem 0.9rem rgb(0 0 0 / 0.5); transform: translateX(-100%); }
+.moment__curl[data-dir="rtl"] { transform: scaleX(-1); }
+
+.moment__seal-all { position: absolute; inset: 0; }
+.moment__hero { --h: 7rem; left: -10vw; width: 120vw; top: 50%; margin-top: -3.5rem; justify-content: center; opacity: 0; }
+.moment__hero-text { display: grid; justify-items: center; gap: 0.7rem; }
+.moment__hero-text strong { font: 400 4.5rem/0.9 var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; }
+.moment__hero-text small { font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+
+@media (prefers-reduced-motion: reduce) {
+  .moment__walk { scroll-behavior: auto; }
+}
+/* A phone on its side: the room goes to the answer and its walkthrough; the question is on the wall behind. */
+@media (max-height: 480px) {
+  .moment__sol { padding: var(--s-3); }
+  .moment__sheet { padding: var(--s-4) var(--s-5) var(--s-3); gap: var(--s-2); }
+  .moment__q { display: none; }
+  .moment__body { gap: var(--s-3); }
+  .moment__answer { font-size: 2rem; }
+}
+@media (max-width: 699px) {
+  .moment__reveal { padding-bottom: 14rem; }
+  .moment__title { font-size: 1.75rem; }
+  .moment__sol { padding: var(--s-4); }
+  .moment__sheet { padding: var(--s-5) var(--s-4) var(--s-4); gap: var(--s-4); }
+  .moment__q { text-align: left; }
+  .moment__body { gap: var(--s-4); }
+  .moment__answer { font-size: 2.6rem; }
+  .moment__walk { font-size: 1.125rem; }
+  .moment__walk[data-size="sm"] { font-size: var(--fs-md); }
+  .moment .moment__close { width: 100%; }
+  .moment__hero { --h: 6rem; margin-top: -3rem; }
+  .moment__hero-text strong { font-size: 3.6rem; }
+}
+
+
+/* ===== teletype.css ===== */
+/* ---------- Teletype (Teletype): Central's message, between an accepted code and what it opens ----------
+   A desk object over the whole screen: the message prints on file paper with tractor-feed holes, is torn off, and its
+   values fly to their places on the page underneath (the Display's stage band, the Detective's codename). The paper,
+   ink and red ink are object colours. Shared by the Display's arrival and the Detective's join. */
+.teletype { position: fixed; inset: 0; z-index: 150; overflow: hidden; }
+.teletype__desk { position: absolute; inset: 0; background: var(--c-desk); }
+.teletype__desk::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 50% 60% at 50% 45%, rgb(255 226 170 / 0.08), transparent 70%); }
+.teletype__machine { position: absolute; left: 50%; bottom: 14vh; width: min(36rem, 92vw); translate: -50% 0; }
+/* Paper comes up out of the platen: the window is bottom-anchored, so each new line pushes the sheet up. */
+.teletype__window { position: absolute; left: 6%; right: 6%; bottom: 100%; height: 72vh; display: flex; flex-direction: column; justify-content: flex-end; }
+.teletype__sheet { position: relative; padding: 2.2rem 2.4rem 0.8rem; color: var(--c-manila-ink); box-shadow: 0 1rem 2.2rem rgb(0 0 0 / 0.55);
+  font: 700 min(1.05rem, 3.3vw)/1.55 var(--font-mono); letter-spacing: 0.02em; text-transform: uppercase;
+  background:
+    radial-gradient(circle, var(--c-desk) 0 0.22rem, transparent 0.26rem) 0.25rem 0.4rem / 1rem 1.25rem repeat-y,
+    radial-gradient(circle, var(--c-desk) 0 0.22rem, transparent 0.26rem) right 0.25rem top 0.4rem / 1rem 1.25rem repeat-y,
+    var(--c-file-paper); }
+.teletype__sheet[data-torn] { clip-path: polygon(0 0, 100% 0, 100% 100%, 95% 98.4%, 90% 100%, 85% 98.2%, 80% 100%, 75% 98.6%, 70% 100%, 65% 98.3%, 60% 100%, 55% 98.5%, 50% 100%, 45% 98.2%, 40% 100%, 35% 98.6%, 30% 100%, 25% 98.3%, 20% 100%, 15% 98.5%, 10% 100%, 5% 98.3%, 0 100%); }
+/* A line shows once the printer reaches it (the choreography sets display). The value column wraps under itself. */
+.teletype__line { display: none; grid-template-columns: max-content minmax(0, 1fr); white-space: pre; }
+.teletype__line .teletype__value { justify-self: start; white-space: normal; overflow-wrap: anywhere; }
+.teletype__line--head { color: var(--c-stamp-ink); }
+.teletype__line--rule { height: 1.55em; background: linear-gradient(currentColor, currentColor) 0 50% / 100% 1px no-repeat; opacity: 0.6; }
+/* The one value a message is for (the Detective's codename) prints in the ribbon's red half. */
+.teletype__line--red .teletype__value { color: var(--c-stamp-ink); }
+.teletype__platen { position: relative; height: 4.2rem; display: grid; place-items: center; border-radius: 0.5rem 0.5rem 0.2rem 0.2rem;
+  background: linear-gradient(#3a3c40, #1b1c1e 55%, #0f1011); box-shadow: 0 1rem 2rem rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-text-muted); }
+.teletype__platen::before { content: ''; position: absolute; left: 4%; right: 4%; top: -0.55rem; height: 1.1rem; border-radius: 0.55rem; background: linear-gradient(#151515, #2e2e2e 50%, #0c0c0c); }
+.teletype__layer { position: absolute; inset: 0; pointer-events: none; }
+/* A printed value in flight: two faces stacked, the paper's and the page's, crossfaded on the way. */
+.teletype__flyer { position: fixed; display: grid; line-height: 1; white-space: nowrap; text-transform: uppercase; transform-origin: 0 50%; will-change: transform; }
+.teletype__flyer i { grid-area: 1 / 1; font-style: normal; }
+
+/* A phone: a narrower margin, so a line of the message still fits. */
+@media (max-width: 34rem) {
+  .teletype__machine { bottom: 12vh; width: 94vw; }
+  .teletype__sheet { padding: 1.6rem 1.5rem 0.7rem; }
+}

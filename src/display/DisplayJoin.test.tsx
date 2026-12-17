@@ -129,6 +129,9 @@ describe('DisplayJoin', () => {
     mount()
     expect(await screen.findByText('live wall')).toBeInTheDocument()
     expect(window.location.hash).toBe('')
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+    const posts = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'POST')
+    expect(posts).toHaveLength(1)
+    // The wall's first reads are already on their way, under the stamp.
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/investigations/inv-2'))).toBe(true))
   })
 })

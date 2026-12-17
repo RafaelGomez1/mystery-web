@@ -39,7 +39,7 @@ function Time({ value }: { value: number }) {
   return <td className={value > TARGET_MS ? 'is-over' : undefined}>{ms(value)}</td>
 }
 
-function Table({ head, children }: { head: [string, string, string, string]; children: ReactNode }) {
+function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
     <table>
       <thead>
@@ -89,11 +89,12 @@ export default function PerfProbe() {
         </Table>
       ) : null}
       {spanRows.length > 0 ? (
-        <Table head={[`Animación (meta ${TARGET_MS} ms)`, 'Veces', 'Parón', 'Perdido']}>
+        <Table head={[`Parón (meta ${TARGET_MS} ms)`, 'Veces', 'Mediana', 'Peor', 'Perdido']}>
           {spanRows.map((row) => (
             <tr key={row.name}>
               <th scope="row">{SPANS[row.name]}</th>
               <td>{row.count}</td>
+              <Time value={row.median} />
               <Time value={row.freeze} />
               <td>{Math.round(row.lost * 100)}%</td>
             </tr>

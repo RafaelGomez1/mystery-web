@@ -80,7 +80,6 @@
   /* Objects on the desk (Display board, accusation polaroids, Detective photos) */
   --c-board: #1d1e1c;            /* charcoal felt */
   --c-board-edge: #2b2c2a;
-  --c-board-grain: rgb(255 255 255 / 0.035);
   --c-postit: #f1d964;
   --c-postit-ink: #0f0f0f;
   --c-polaroid: #d8d8d5;

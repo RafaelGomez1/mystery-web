@@ -2,23 +2,26 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CurrentStage } from '../api/client'
 import { Teletype, type TeletypeLine } from '../components/Teletype'
-import { flyValues, pad, printLines, showPrinted, tearOff, teletypeParts, useInputBlock, until, type TeletypeCue } from '../components/teletypeMotion'
+import { feedLines, flyValues, pad, showPrinted, tearOff, teletypeParts, useInputBlock, until, type TeletypeCue } from '../components/teletypeMotion'
 import { cue, useChoreography } from './choreography'
-import { play, sleep } from './motion'
+import { calm, play, sleep } from './motion'
 import { measured } from './perf'
 
-/** The stage and the patrol come with the wall's first reads; a line still without its data past this is left out. */
-export const ARRIVAL_READY_MS = 1500
+/** The printer waits this long for the wall behind it; then it prints without the lines whose data has not come. */
+export const ARRIVAL_READY_MS = 3000
+/** And this long for the TV to be done with whatever answering the sound question set off. */
+const CALM_MS = 600
 /** Where each printed value lives in the stage band: the "to the header" flight lands on these. */
 const TARGETS: Record<string, string> = { stage: '.band__chip--stage', title: '.band__title', patrol: '.band__badge span' }
 
-/** The message, top to bottom. `stage`, `title` and `patrol` wait for their data. */
+/** The message, top to bottom. `stage`, `title` and `patrol` come with the wall's first reads. */
 const ORDER = ['head', 'route', 'rule', 'stage', 'title', 'patrol', 'time', 'status', 'end']
-const DATA_LINES = new Set(['stage', 'title', 'patrol'])
 
 type Props = {
   /** The sound question is still up: the desk waits, the printer is silent. */
   held: boolean
+  /** The wall behind is read and drawn: the ticket has the TV to itself. */
+  ready: boolean
   stage?: CurrentStage
   /** Lead plus detectives, as the band counts them. Undefined until the list is read. */
   detectives?: number
@@ -27,17 +30,17 @@ type Props = {
 
 /**
  * The way in to the wall, right after the display code is accepted. Central sends the case down the line: a teleprinter
- * types the stage, its title, the patrol on duty and the time, the message is torn off, and the values the stage band
+ * prints the stage, its title, the patrol on duty and the time, the message is torn off, and the values the stage band
  * shows lift off the paper and fly to their places in it, so the wall opens on exactly what the message announced. It
  * covers the wall's first reads. It always plays to the end: keys and clicks do nothing meanwhile. Reduced motion
  * shows the printed sheet, then fades.
  */
-export function ArrivalMoment({ held, stage, detectives, onDone }: Props) {
+export function ArrivalMoment({ held, ready, stage, detectives, onDone }: Props) {
   const { t } = useTranslation()
   const root = useRef<HTMLDivElement>(null)
-  const latest = useRef({ held })
+  const latest = useRef({ held, ready })
   useLayoutEffect(() => {
-    latest.current = { held }
+    latest.current = { held, ready }
   })
   const [time] = useState(() => new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(new Date()))
 
@@ -62,18 +65,20 @@ export function ArrivalMoment({ held, stage, detectives, onDone }: Props) {
 
   useChoreography(async (signal, reduced) => {
     await until(() => !latest.current.held, signal)
+    await until(() => latest.current.ready, signal, ARRIVAL_READY_MS)
     if (signal.aborted) return
     const parts = teletypeParts(root)
     const voice: TeletypeCue = (name, seconds) => cue(name, signal, 0, seconds)
 
     if (reduced) {
-      await showPrinted(parts.sheet, ORDER, { pending: DATA_LINES, readyMs: ARRIVAL_READY_MS }, signal)
+      showPrinted(parts.sheet, ORDER)
       await sleep(1400, signal)
       await play(root.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 }, signal)
       return
     }
 
-    await measured('ticketPrint', () => printLines(parts.sheet, ORDER, { pending: DATA_LINES, readyMs: ARRIVAL_READY_MS, cue: voice }, signal))
+    await calm(signal, CALM_MS)
+    await measured('ticketPrint', () => feedLines(parts.sheet, ORDER, voice, signal))
     await measured('ticketFly', async () => {
       await tearOff(parts.sheet, signal, voice)
       await flyValues(parts, { target: (key) => (TARGETS[key] ? document.querySelector<HTMLElement>(TARGETS[key]) : null), cue: voice }, signal)

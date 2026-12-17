@@ -48,6 +48,28 @@ export function sleep(ms: number, signal: AbortSignal): Promise<void> {
   })
 }
 
+/** A frame longer than this means the TV is still busy with something else. */
+const BUSY_FRAME_MS = 34
+const CALM_FRAMES = 4
+
+/** Waits for a few frames in a row to come on time, so that a moment does not start over leftover work. `maxMs` at most. */
+export function calm(signal: AbortSignal, maxMs: number): Promise<void> {
+  if (typeof requestAnimationFrame !== 'function') return Promise.resolve()
+  const found = new AbortController()
+  let last = performance.now()
+  let inTime = 0
+  const tick = () => {
+    if (signal.aborted || found.signal.aborted) return
+    const now = performance.now()
+    inTime = now - last <= BUSY_FRAME_MS ? inTime + 1 : 0
+    last = now
+    if (inTime >= CALM_FRAMES) found.abort()
+    else requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+  return Promise.race([sleep(maxMs, found.signal), sleep(maxMs, signal)]).then(() => found.abort())
+}
+
 /** Plays keyframes and resolves when they end (on the clock alone where animations are not supported). */
 export function play(el: Element | null | undefined, keyframes: Keyframe[], options: KeyframeAnimationOptions & { duration: number }, signal: AbortSignal) {
   if (canAnimate(el) && !signal.aborted) el.animate(keyframes, { easing: EASE, fill: 'both', ...options })

@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -8,9 +8,11 @@ import { APP_NAME } from '../config'
 import { seatStore } from '../seat/seatStore'
 import '../styles/display.css'
 import { arrival } from './arrival'
+import { loadDisplayLive } from './displayPages'
 import { useRemote } from './remote'
 import { sound } from './sound'
 import { useWallRoot } from './useWallRoot'
+import { prefetchWall } from './wallQueries'
 
 const CODE_LENGTH = 8
 const GROUP = CODE_LENGTH / 2
@@ -31,6 +33,7 @@ export default function DisplayJoin() {
   useWallRoot()
   useRemote()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const deleteKey = useRef<HTMLButtonElement>(null)
   const enterKey = useRef<HTMLButtonElement>(null)
   const [code, setCode] = useState('')
@@ -38,14 +41,20 @@ export default function DisplayJoin() {
   // The investigation the accepted code opened: the ticket is stamped, then the wall opens on it.
   const [granted, setGranted] = useState<string | null>(null)
 
-  // The code takes a while to type with a remote: the sounds arrive meanwhile instead of competing with the wall's photos.
-  useEffect(() => sound.preload(), [])
+  // The code takes a while to type with a remote: the sounds, the wall's code and its handwriting arrive meanwhile
+  // instead of competing with the wall's photos. Whatever fails is asked for again where it is needed.
+  useEffect(() => {
+    sound.preload()
+    loadDisplayLive().catch(() => {})
+    document.fonts?.load('600 1rem Caveat').catch(() => {})
+  }, [])
 
   const join = useMutation({
     mutationFn: (value: string) => api.registerDisplay(value),
     onSuccess: (member) => {
       seatStore.save({ investigationId: member.investigationId, memberId: member.id, role: 'DISPLAY' })
       arrival.mark()
+      void prefetchWall(queryClient, member.investigationId)
       setGranted(member.investigationId)
     },
   })

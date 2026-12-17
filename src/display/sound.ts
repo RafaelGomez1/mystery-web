@@ -230,9 +230,32 @@ const RECIPES: Partial<Record<Cue, { length: number; make: Recipe }>> = {
   teletype: {
     length: 0.4,
     make: (c, o, t, length) => {
+      // One noise and one thump gated per strike, not new ones: a TV prints the ticket at the same time.
+      const noise = c.createBufferSource()
+      noise.buffer = noiseBuffer(c, length + 0.05)
+      const filter = c.createBiquadFilter()
+      filter.type = 'bandpass'
+      filter.Q.value = 1.6
+      const hammer = c.createGain()
+      const osc = c.createOscillator()
+      osc.type = 'square'
+      osc.frequency.setValueAtTime(95, t)
+      const thump = c.createGain()
+      const strike = (gain: AudioParam, at: number, attack: number, level: number, end: number) => {
+        gain.setValueAtTime(0.0001, at)
+        gain.exponentialRampToValueAtTime(level, at + attack)
+        gain.exponentialRampToValueAtTime(0.0001, at + end)
+      }
       for (let at = t; at < t + length - 0.02; at += 0.034 + Math.random() * 0.012) {
-        burst(c, o, at, 0.014, 0.14 + Math.random() * 0.06, 1500 + Math.random() * 700, 1.6)
-        tone(c, o, 95, at, 0.02, 0.05, 'square')
+        filter.frequency.setValueAtTime(1500 + Math.random() * 700, at)
+        strike(hammer.gain, at, 0.005, 0.14 + Math.random() * 0.06, 0.014)
+        strike(thump.gain, at, 0.01, 0.05, 0.02)
+      }
+      noise.connect(filter).connect(hammer).connect(o)
+      osc.connect(thump).connect(o)
+      for (const source of [noise, osc]) {
+        source.start(t)
+        source.stop(t + length + 0.05)
       }
     },
   },

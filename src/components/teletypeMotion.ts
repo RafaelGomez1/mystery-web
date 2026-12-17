@@ -67,9 +67,6 @@ export async function until(ready: () => boolean, signal: AbortSignal, timeout =
 const lineEl = (sheet: HTMLElement | null, id: string) => sheet?.querySelector<HTMLElement>(`[data-line="${id}"]`) ?? null
 
 type PrintOptions = {
-  /** Lines that come with data: each waits up to `readyMs` to be drawn and is left off the message otherwise. */
-  pending?: ReadonlySet<string>
-  readyMs?: number
   /** Lines whose value is keyed out slowly. */
   slow?: ReadonlySet<string>
   cue?: TeletypeCue
@@ -77,10 +74,9 @@ type PrintOptions = {
 
 /** Prints the message, a line at a time; each new line feeds the paper up. */
 export async function printLines(sheet: HTMLElement | null, order: readonly string[], options: PrintOptions, signal: AbortSignal) {
-  const { pending, readyMs = 0, slow, cue } = options
+  const { slow, cue } = options
   for (const id of order) {
     if (signal.aborted) return
-    if (pending?.has(id)) await until(() => Boolean(lineEl(sheet, id)), signal, readyMs)
     const el = lineEl(sheet, id)
     if (!el) continue
     const isSlow = slow?.has(id) ?? false
@@ -97,10 +93,41 @@ export async function printLines(sheet: HTMLElement | null, order: readonly stri
   }
 }
 
-/** Reduced motion: the whole message, already printed and torn off (waiting up to `readyMs` for its data lines). */
-export async function showPrinted(sheet: HTMLElement | null, order: readonly string[], options: Pick<PrintOptions, 'pending' | 'readyMs'>, signal: AbortSignal) {
-  const { pending, readyMs = 0 } = options
-  await until(() => order.every((id) => !pending?.has(id) || lineEl(sheet, id)), signal, readyMs)
+/** How long the paper takes to move up one line; the rest of the line's time it stands still. */
+const FEED_MS = 110
+/** The roller in front of the paper hides this much above the platen's edge, in rem (`.teletype__platen::before`). */
+const ROLLER_REM = 0.55
+
+/**
+ * The Display's print: the whole message is already on the sheet, behind the platen, and the paper comes up a line at a
+ * time in the time `printLines` would take to type it. It is a single animation of `transform` worked out beforehand, so
+ * a TV moves a finished picture instead of drawing every letter. A line whose data never came is left out.
+ */
+export async function feedLines(sheet: HTMLElement | null, order: readonly string[], cue: TeletypeCue | undefined, signal: AbortSignal) {
+  if (!sheet || signal.aborted) return
+  const blank = sheet.offsetHeight
+  const lines = order.flatMap((id) => lineEl(sheet, id) ?? [])
+  for (const el of lines) el.style.display = 'grid'
+  const height = sheet.offsetHeight
+  const roller = ROLLER_REM * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
+  // It starts where the blank sheet already showed.
+  const stops = [{ at: 0, y: height - blank }]
+  let at = 0
+  lines.forEach((el, i) => {
+    const ms = el.dataset.line === 'rule' ? 120 : Math.max(1, (el.textContent ?? '').length) * CHAR_MS
+    const y = i === lines.length - 1 ? 0 : Math.min(stops[stops.length - 1].y, Math.max(0, height - el.offsetTop - el.offsetHeight - roller))
+    stops.push({ at, y: stops[stops.length - 1].y }, { at: at + Math.min(FEED_MS, ms), y })
+    void sleep(at, signal).then(() => {
+      if (!signal.aborted) cue?.('teletype', ms / 1000)
+    })
+    at += ms + 40
+  })
+  stops.push({ at, y: 0 })
+  await play(sheet, stops.map((s) => ({ transform: `translateY(${s.y}px)`, offset: s.at / at })), { duration: at, easing: 'linear' }, signal)
+}
+
+/** Reduced motion: the whole message, already printed and torn off. */
+export function showPrinted(sheet: HTMLElement | null, order: readonly string[]) {
   for (const id of order) lineEl(sheet, id)?.style.setProperty('display', 'grid')
   if (sheet) sheet.dataset.torn = ''
 }
