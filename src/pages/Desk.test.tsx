@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ENDING_HOLD_MS } from '../accusation/endingGate'
 import { config } from '../config'
 import { previewCases } from '../preview/fixtures'
 import { seatStore } from '../seat/seatStore'
@@ -87,13 +88,20 @@ function renderDesk() {
 const seat = (code?: string) =>
   seatStore.save({ investigationId: ID, memberId: 'm-lead', role: 'LEAD' }, code)
 
+const HOLD = { ...ENDING_HOLD_MS }
+
 describe('Desk', () => {
   beforeEach(() => {
+    // The wait for the wall's moment has its own tests.
+    Object.assign(ENDING_HOLD_MS, { solved: 0, exhausted: 0 })
     permissions = ALL
     FakeEventSource.reset()
     vi.stubGlobal('EventSource', FakeEventSource)
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    Object.assign(ENDING_HOLD_MS, HOLD)
+    vi.unstubAllGlobals()
+  })
 
   it('opens the briefing every time the desk loads, without remembering anything in the browser', async () => {
     seat()

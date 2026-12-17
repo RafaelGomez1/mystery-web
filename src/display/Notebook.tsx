@@ -1,11 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BoardNote } from '../api/client'
 import { fxNow, useDeskFx } from './deskFx'
 import { Ink, type InkMode } from './Ink'
-import { cleanUp, eraseLine, rewriteLine, writeLine } from './noteMotion'
+import { eraseLine, rewriteLine, writeLine } from './noteMotion'
+import { settle } from './motion'
 import { pageOfNote, paginate } from './notebookModel'
-import { FIXED_MS, type Phase } from './noteStage'
+import type { Phase } from './noteStage'
 import { beginSpan } from './perf'
 
 /** Used until the page has been measured (and in tests, where nothing has a size). */
@@ -30,7 +31,6 @@ export function Notebook({
 }) {
   const { t } = useTranslation()
   const body = useRef<HTMLDivElement>(null)
-  const tray = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState(FALLBACK)
   const [wanted, setWanted] = useState(0)
 
@@ -82,12 +82,11 @@ export function Notebook({
           ) : (
             <ul className="dk-book__list">
               {pages[page].map((n) => (
-                <Paragraph key={n.id} note={n} phase={phases[n.id]} reduced={reduced} tray={tray} />
+                <Paragraph key={n.id} note={n} phase={phases[n.id]} reduced={reduced} />
               ))}
             </ul>
           )}
         </div>
-        <div className="dk-book__tray" ref={tray} aria-hidden="true" />
         {pages.length > 1 && (
           <nav className="dk-book__pager" aria-label={t('display.notebook.pages')}>
             <button type="button" className="dk-book__flip" onClick={() => turn(-1)} disabled={page === 0} aria-label={t('display.notebook.prev')}>
@@ -118,15 +117,13 @@ export function Notebook({
 
 const SPAN = { add: 'bookAdd', edit: 'bookEdit', remove: 'bookRemove' } as const
 
-type Step = { phase: Phase; name: 'write' | 'collapse' }
-
 /** One general note. Its phase plays here: the eraser and the pencil, then the gap closing. */
-function Paragraph({ note, phase, reduced, tray }: { note: BoardNote; phase?: Phase; reduced: boolean; tray: RefObject<HTMLDivElement | null> }) {
+function Paragraph({ note, phase, reduced }: { note: BoardNote; phase?: Phase; reduced: boolean }) {
   const root = useRef<HTMLLIElement>(null)
   const fx = useDeskFx()
-  const [step, setStep] = useState<Step | null>(null)
+  // An edit switches from the old words to the new ones half way through: remembered for the phase it belongs to.
+  const [rewritten, setRewritten] = useState<Phase | null>(null)
   const active = phase && !reduced ? phase : undefined
-  const now = step && step.phase === active ? step.name : null
 
   useLayoutEffect(() => {
     const el = root.current
@@ -134,29 +131,27 @@ function Paragraph({ note, phase, reduced, tray }: { note: BoardNote; phase?: Ph
     const ctrl = new AbortController()
     const tools = fxNow(fx)
     const end = beginSpan(SPAN[active.kind])
-    const crumbs = tray.current
     if (active.kind === 'add') void writeLine(el, active, tools, ctrl.signal)
-    else if (active.kind === 'edit') void rewriteLine(el, active, tools, crumbs, () => setStep({ phase: active, name: 'write' }), ctrl.signal)
-    else void eraseLine(el, active, tools, crumbs, () => setStep({ phase: active, name: 'collapse' }), ctrl.signal)
+    else if (active.kind === 'edit') void rewriteLine(el, active, tools, () => setRewritten(active), ctrl.signal)
+    else void eraseLine(el, active, tools, ctrl.signal)
     return () => {
       ctrl.abort()
-      cleanUp(el, tools, crumbs)
+      settle(el)
       end()
     }
-  }, [active, fx, tray])
+  }, [active, fx])
 
-  const rewriting = active?.kind === 'edit'
-  const old = rewriting && now !== 'write'
-  const mode: InkMode = !active ? 'plain' : active.kind === 'add' || (rewriting && now === 'write') ? 'unwritten' : 'letters'
-  const k = phase ? Math.max(0, phase.ms - phase.typeMs - phase.eraseMs) / FIXED_MS.book[phase.kind] : 1
+  const newWords = active?.kind === 'edit' && rewritten === active
+  const old = active?.kind === 'edit' && !newWords
+  const mode: InkMode = !active ? 'plain' : active.kind === 'add' || newWords ? 'unwritten' : 'words'
   return (
     <li
       ref={root}
-      className={`dk-para${phase ? ` is-${phase.kind}` : ''}${now === 'collapse' ? ' is-collapsing' : ''}`}
-      style={phase ? ({ '--ms': `${phase.ms}ms`, '--collapse': `${Math.round(420 * k)}ms` } as CSSProperties) : undefined}
+      className={`dk-para${phase ? ` is-${phase.kind}` : ''}`}
+      style={phase ? ({ '--ms': `${phase.ms}ms` } as CSSProperties) : undefined}
     >
       <span className="dk-para__text">
-        {rewriting && now === 'write' && (
+        {newWords && (
           <span className="dk-para__ghost" aria-hidden="true">
             {active.oldText}
           </span>

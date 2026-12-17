@@ -11,7 +11,7 @@ learned on the way.
 | 1. `?perf` readout | Live |
 | 2. Ticket, flat board, earlier loading | Live (`58cb34c`), measured on the LG. The ticket passes |
 | 2b. Portrait ring on its own layer (`FocusRing`) | Merged into `main` (pull request 24, `8d92669`). Deployed. **Not measured on the LG** |
-| 3. Notes, accusation and the other moments | Accusation: brief agreed and approved (`docs/mockups/display/acusacion-ligera/`), live (pull request 25) and measured on the LG: 967 to 150 ms. Post-its and notebook: mockup built (`docs/mockups/display/notas-ligeras/`), not approved or measured yet |
+| 3. Notes, accusation and the other moments | Accusation: brief agreed and approved (`docs/mockups/display/acusacion-ligera/`), live (pull request 25) and measured on the LG: 967 to 150 ms. Post-its and notebook: built in the app on `display-light-notes`, with the paper ball. **Not measured on the LG**; its mockup stayed at 72 ms or less (figures in the plan) |
 | 4. TVs from 2022 | Not started |
 
 Delivery 2b passed lint, build and 980 unit tests. `npm run test:e2e` has not been run on it.
@@ -19,8 +19,8 @@ Delivery 2b passed lint, build and 980 unit tests. `npm run test:e2e` has not be
 ## Next work, in order
 
 1. Measure about 15 portrait moves on the LG with `?perf`, for the ring of delivery 2b: the run of `636e082` had none.
-2. New stage (233 ms): the accusation's fix is built on `display-light-new-stage`. Measure it on the LG.
-3. Post-its and notebook: try `docs/mockups/display/notas-ligeras/` on the LG, choose the ball or the flat sheet, then build it.
+2. New stage (233 ms): the accusation's fix is on `main`. Measure it on the LG.
+3. Post-its and notebook: deploy `display-light-notes` and measure all six actions on the LG.
 
 The target on the LG: no freeze over 100 ms. Latest figures, worst first:
 
@@ -54,7 +54,7 @@ passed the time before (83 and 74 ms): measure them again before touching them.
 
 - Accusation: the same six strips, angles, 150 ms beat and sounds. Fewer strips, or the wide strip alone, were ruled out.
 
-**Still open:** how a post-it is thrown away, the paper ball or the flat sheet. Both are in the mockup.
+- A post-it is thrown away as a paper ball (six ready-made drawings), not as a flat sheet.
 
 ## Where to look
 
@@ -70,13 +70,7 @@ separately, as "Medir" did for delivery 2: the flat board turned out to help por
 - `.tape` has a `drop-shadow` filter (`components.css`). Seven tapes wider than the screen move with it. New stage and
   solution use the same tape, so a lighter one may help all three.
 
-**Post-its and notebook** (`noteMotion.ts`, `motion.ts`, `Ink.tsx`, `Notebook.tsx`)
-- `handwrite` runs one `clip-path` animation per letter, and reads the letter's position on every frame to move the pen.
-- `rubOut` changes the opacity of single letters on every frame and adds up to 46 crumbs and blurred smears.
-- `place` sets `--lift` on every frame, which redraws the tool's `drop-shadow` filter.
-- A post-it being stuck down animates `--curl`, which redraws a 3D-tilted sheet with gradients, shadows and SVG grain.
-- Throwing one away (`throwPostIt`, `paper.ts`, `paperCanvas.ts`) draws a mesh on a canvas the size of the board, at the
-  screen's density (2 at most), from pictures of the note painted just before it starts.
+**Post-its and notebook:** done. `docs/noir-theme.md` ("Board motion", "Board effects") describes how they work now.
 
 **New stage, solution, finale:** the halves of a torn tape move with a `clip-path` and a filter; the new stage's text is
 uncovered with `clip-path`; the finale builds the end board behind the black screen (`onSwap`).
@@ -87,6 +81,7 @@ uncovered with `clip-path`; the finale builds the end board behind the black scr
 
 - Draw the finished thing once on a layer of its own, then move it with a single `transform` or `opacity` animation
   worked out beforehand (`feedLines` in `teletypeMotion.ts`).
+- Give every post-it and portrait a layer of its own: one leaving a shared layer froze the board for about 100 ms.
 - Keep what moves off the layer that holds the portraits and post-its (`FocusRing.tsx`).
 - Ready-made pictures instead of gradients and blurs (`src/styles/felt/`, drawn by `scripts/felt.py`).
 - Start an animation only once loading is over (`calm` in `motion.ts`, `wallQueries.ts`).
@@ -116,9 +111,9 @@ only `noteMotion` and `Ink`; both hand over to the app's code while "Hoy" is on.
   fades layers. Moves are in px: from what is known of Chrome, a move in % of the box's own size is drawn on the main
   thread (not checked on the LG).
 - A line of words appears through a window that slides one way while the words inside slide the other way.
-- `dibujos.mjs` draws the ball's six steps from `src/display/paper.ts`, and the paper grain.
-- "Medir" plays the six actions, today and light: 2 warm-ups and 3 runs each, about 3 minutes. "Piezas" puts one part of
-  the light version back as it is today (letters, tool shadow, paper) to see what each is worth.
+- `dibujos.mjs` draws the ball's six steps from `scripts/paper.ts`, and the paper grain. The app's copy is `scripts/postit.mjs`.
+- "Medir" compares the post-its as in version 2 with every note and portrait on its own layer: 5 runs each. "Todo" plays
+  all six actions, today and light: 3 runs each. Both start with 2 warm-ups, and pause while the page is hidden.
 
 ## The next mockups
 

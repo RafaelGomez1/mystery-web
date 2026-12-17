@@ -45,6 +45,10 @@
 .dk-note.li-copy { list-style: none; translate: none; rotate: none; }
 .li-copy .dk-note__shadow { display: none; }
 
+/* 5. Every post-it and portrait is drawn on its own: lifting one off does not make the TV draw the rest of the board again. */
+[data-capas='propias'] .dk-note, [data-capas='propias'] .dk-note:is(.is-add, .is-edit, .is-remove) { will-change: translate, rotate, scale; }
+[data-capas='propias'] .polaroid.dk-polaroid { will-change: transform; }
+
 /* ---------- The mockup's own controls ---------- */
 .mk { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.4rem var(--display-safe-x); background: #000; border-bottom: 1px solid var(--c-rule); }
 .mk button, .mk-results button { min-height: max(44px, 2.4rem); padding: 0 0.6rem; background: transparent; color: var(--c-text); border: 1px solid var(--c-line); border-radius: var(--r-md); font: 400 var(--fs-sm)/1 var(--font-sans); white-space: nowrap; cursor: pointer; }

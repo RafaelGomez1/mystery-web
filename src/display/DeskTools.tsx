@@ -51,7 +51,7 @@ const WIRES = Array.from({ length: 28 }, (_, i) => {
   return `M${50 + 29 * Math.cos(a)} ${50 + 29 * Math.sin(a)}L${50 + 46 * Math.cos(a)} ${50 + 46 * Math.sin(a)}`
 }).join('')
 
-/** A wire wastebasket seen from above. The rim is its own layer so a ball dropping in goes under it. */
+/** A wire wastebasket seen from above. */
 export function Wastebasket({ binRef, label }: { binRef: RefObject<HTMLDivElement | null>; label: string }) {
   return (
     <div className="dk-bin" ref={binRef} role="img" aria-label={label}>
