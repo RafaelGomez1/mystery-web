@@ -1,10 +1,10 @@
 // Draws the light notes' ready-made pictures, with no library. Run from the repo root (Node 22+):
 //   node docs/mockups/display/notas-ligeras/dibujos.mjs
-// img/bola.png: the paper being crumpled, in steps, from the app's own crumple maths (src/display/paper.ts).
+// img/bola.png: the paper being crumpled, in steps, from the app's own crumple maths (scripts/paper.ts).
 // img/papel.png: the post-it's grain, instead of an SVG filter.
 import { writeFileSync } from 'node:fs'
 import { crc32, deflateSync } from 'node:zlib'
-import { createPaper, PAPER_N, PAPER_PHASES } from '../../../../src/display/paper.ts'
+import { createPaper, PAPER_N, PAPER_PHASES } from '../../../../scripts/paper.ts'
 
 function png(name, w, h, px) {
   const raw = Buffer.alloc((w * 4 + 1) * h)

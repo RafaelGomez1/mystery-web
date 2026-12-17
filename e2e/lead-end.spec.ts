@@ -90,7 +90,7 @@ test.describe('accusation', () => {
     await expect(app.getByRole('radio', { name: 'Elvira Montes, inocente' })).toBeDisabled()
     await expect(app.getByText('En directo')).toBeVisible()
     await accuse(app, 'Ramón el revisor')
-    await expect(app.getByRole('heading', { level: 1, name: 'Caso sin resolver' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: 'Caso sin resolver' })).toBeVisible({ timeout: 10_000 })
     const sheet = dialog(app, 'Caso sin resolver')
     // The sheet names the culprit even when the room missed: who it was, the attempts used up and who was accused.
     await expect(sheet).toContainText('Fue Don Aurelio.')
@@ -106,7 +106,7 @@ test.describe('accusation', () => {
   test('the right suspect solves the case with a sheet that shows the culprit', async ({ app, backend }) => {
     await openFinalStage(app, backend)
     await accuse(app, 'Don Aurelio')
-    await expect(app.getByRole('heading', { level: 1, name: '¡Caso resuelto!' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: '¡Caso resuelto!' })).toBeVisible({ timeout: 10_000 })
     const sheet = dialog(app, 'Caso resuelto')
     await expect(sheet).toContainText('Don Aurelio')
     await expect(sheet).toContainText('Acertasteis al primer intento')
@@ -141,7 +141,7 @@ test.describe('accusation', () => {
     await openFinalStage(app, backend)
     backend.status = 'FINISHED'
     await backend.emit('accusation.succeeded', { characterId: 'c3' })
-    await expect(app.getByRole('heading', { level: 1, name: '¡Caso resuelto!' })).toBeVisible()
+    await expect(app.getByRole('heading', { level: 1, name: '¡Caso resuelto!' })).toBeVisible({ timeout: 10_000 })
   })
 })
 

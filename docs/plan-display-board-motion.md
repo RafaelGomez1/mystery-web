@@ -2,6 +2,9 @@
 
 Agreed on 2026-12-09 through `/impeccable shape`: the brief is `docs/design-brief-board-motion.md` and the approved mockup is `docs/mockups/display/animaciones.html`. Previous plan archived at `docs/plan-detective-desk-shell.md`.
 
+> Since 2026-12-17 the drawing is lighter, for TVs: no canvas, crumbs or letter-by-letter writing. `docs/noir-theme.md`
+> ("Board motion") describes how it works now; `docs/plan-display-tv-performance.md` says why.
+
 ## Decisions
 1. Post-it created: a pad slides in, a marker writes on it, the sheet peels off (bottom edge first) and is carried to its place and stuck down by its glue strip, then the free edge settles into a curl. No pin on post-its.
 2. Post-it at rest: glue strip, warm gradient, paper grain, a bottom edge curled about 4°, and a shadow mostly under the curl.

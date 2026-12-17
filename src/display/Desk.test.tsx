@@ -176,10 +176,10 @@ describe('Desk', () => {
       const postit = screen.getByText('Tenía una llave.', { selector: '.sr-only' })
       expect(postit.closest('.dk-note')).toHaveClass('is-add')
       expect(screen.getByRole('status')).toHaveTextContent('Nota nueva de Ramón: Tenía una llave.')
-      // Letter by letter, still to be uncovered by the marker; no pin on a post-it.
+      // Word by word, still to be written by the marker; no pin on a post-it.
       const ink = document.querySelector('.dk-note.is-add .dk-ink--unwritten') as HTMLElement
       expect(ink).toHaveAttribute('aria-hidden', 'true')
-      expect(ink.querySelectorAll('.dk-ch')).toHaveLength('Tenía una llave.'.replace(/ /g, '').length)
+      expect(ink.querySelectorAll('.dk-w')).toHaveLength(3)
       expect(document.querySelector('.dk-note .dk-pin')).toBeNull()
       // The pad it is written on, on the board's fx layer.
       expect(document.querySelector('.dk-fx .dk-pad')).not.toBeNull()
@@ -208,10 +208,10 @@ describe('Desk', () => {
       const edited = columns().map((c) => (c.id === 'c1' ? { ...c, notes: [{ id: 'n1', text: 'Se validó a las 3:58.' }] } : c))
       rerender(<Desk {...props({ liveSignal: 1, columns: edited })} />)
       const note = document.querySelector('.dk-note.is-edit') as HTMLElement
-      expect(note.querySelector('.dk-ink--struck')).toHaveTextContent('Su billete se validó a las 2:58.')
+      expect(note.querySelector('.dk-ink--words')).toHaveTextContent('Su billete se validó a las 2:58.')
       expect(screen.getByRole('status')).toHaveTextContent('Nota cambiada de Elvira')
       await act(() => vi.advanceTimersByTimeAsync(1200))
-      expect(note.querySelector('.dk-ink--struck')).toBeNull()
+      expect(note.querySelector('.dk-ink--words')).toBeNull()
       expect(note.querySelector('.dk-ink--unwritten')).toHaveTextContent('Se validó a las 3:58.')
       await act(() => vi.advanceTimersByTimeAsync(2000))
       expect(document.querySelector('.dk-note.is-edit')).toBeNull()
@@ -224,7 +224,7 @@ describe('Desk', () => {
       rerender(<Desk {...props({ liveSignal: 1 })} />)
       const removed = columns().map((c) => (c.id === 'c1' ? { ...c, notes: [] } : c))
       rerender(<Desk {...props({ liveSignal: 1, columns: removed })} />)
-      expect(document.querySelector('.dk-note.is-remove .dk-ink--letters')).not.toBeNull()
+      expect(document.querySelector('.dk-note.is-remove .dk-ink--words')).not.toBeNull()
       expect(screen.getByRole('status')).toHaveTextContent('Nota quitada de Elvira')
       await act(() => vi.advanceTimersByTimeAsync(2500))
       expect(screen.queryByText('Su billete se validó a las 2:58.')).not.toBeInTheDocument()
@@ -236,7 +236,7 @@ describe('Desk', () => {
       const { rerender } = render(<Desk {...props()} />)
       rerender(<Desk {...props({ liveSignal: 1 })} />)
       rerender(<Desk {...props({ liveSignal: 1, general: [{ id: 'g1', text: 'Fue a las 3:20.' }] })} />)
-      expect(document.querySelector('.dk-para.is-edit .dk-ink--letters')).toHaveTextContent('La llamada fue a las 3:12.')
+      expect(document.querySelector('.dk-para.is-edit .dk-ink--words')).toHaveTextContent('La llamada fue a las 3:12.')
       await act(() => vi.advanceTimersByTimeAsync(1600))
       expect(document.querySelector('.dk-para__ghost')).toHaveTextContent('La llamada fue a las 3:12.')
       expect(document.querySelector('.dk-para.is-edit .dk-ink--unwritten')).toHaveTextContent('Fue a las 3:20.')
@@ -252,7 +252,7 @@ describe('Desk', () => {
       rerender(<Desk {...props({ liveSignal: 1, general: [] })} />)
       expect(document.querySelector('.dk-para.is-remove')).not.toBeNull()
       await act(() => vi.advanceTimersByTimeAsync(PACE * 1600))
-      expect(document.querySelector('.dk-para.is-collapsing')).not.toBeNull()
+      expect(document.querySelector('.dk-para.is-remove')).not.toBeNull()
       await act(() => vi.advanceTimersByTimeAsync(PACE * 600))
       expect(screen.queryByText('La llamada fue a las 3:12.')).not.toBeInTheDocument()
     })

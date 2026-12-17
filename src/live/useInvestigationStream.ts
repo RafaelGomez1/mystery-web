@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import { endingGate } from '../accusation/endingGate'
 import { ApiError, withSeat } from '../api/client'
 import { config } from '../config'
 import { previewBus } from '../preview/fixtures'
@@ -34,6 +35,7 @@ export const TERMINAL_EVENTS = new Set(['investigation.ended', 'investigation.ca
  * One SSE stream per seat. Events only say "something changed": they invalidate queries and REST
  * reads stay the source of truth. Stops on a terminal event and never reconnects after it.
  * `onEvent` is for feedback only (animation, sound, view changes) and receives the `replayed` flag.
+ * On the phones (Lead, detective) a live end of the case, and whatever follows it, waits for the Display's moment.
  */
 export function useInvestigationStream(
   investigationId: string,
@@ -59,15 +61,29 @@ export function useInvestigationStream(
       if (type === 'stage.unlocked') void queryClient.invalidateQueries({ queryKey: ['evidences', investigationId] })
     }
 
-    if (config.previewMock) {
-      const listener = (e: Event) => {
-        const event = (e as CustomEvent<StreamEvent>).detail
+    let disposed = false
+    // Set while the end of the case is held back: later events queue behind it, in order.
+    let held: Promise<void> | undefined
+    const deliver = (event: StreamEvent) => {
+      const run = () => {
+        if (disposed) return
         refresh(event.type)
         onEventRef.current?.(event)
         if (TERMINAL_EVENTS.has(event.type)) setState('closed')
       }
+      const kind = event.type === 'accusation.succeeded' ? 'solved' : event.type === 'accusation.attemptsExhausted' ? 'exhausted' : null
+      if (kind && !event.replayed && role !== 'DISPLAY') held = endingGate(queryClient, investigationId, kind)
+      if (held) held = held.then(run)
+      else run()
+    }
+
+    if (config.previewMock) {
+      const listener = (e: Event) => deliver((e as CustomEvent<StreamEvent>).detail)
       previewBus.addEventListener('event', listener)
-      return () => previewBus.removeEventListener('event', listener)
+      return () => {
+        disposed = true
+        previewBus.removeEventListener('event', listener)
+      }
     }
 
     let source: EventSource | undefined
@@ -83,14 +99,13 @@ export function useInvestigationStream(
         return
       }
       if (typeof data.sequence === 'number') lastSequence.current = data.sequence
-      refresh(type)
-      // A replayed event only refreshes state: callers must not animate or play sound for it.
-      onEventRef.current?.({ type, replayed: data.replayed === true, payload: data.payload ?? {} })
+      // The source is closed on arrival, even when the event is held: the server ends the stream right after it.
       if (TERMINAL_EVENTS.has(type)) {
         stopped = true
         source?.close()
-        setState('closed')
       }
+      // A replayed event only refreshes state: callers must not animate or play sound for it.
+      deliver({ type, replayed: data.replayed === true, payload: data.payload ?? {} })
     }
 
     // The browser gave up on the stream. A seat call that answers 401, 403 or 404 means the seat is gone
@@ -128,6 +143,7 @@ export function useInvestigationStream(
 
     connect()
     return () => {
+      disposed = true
       stopped = true
       clearTimeout(retry)
       source?.close()

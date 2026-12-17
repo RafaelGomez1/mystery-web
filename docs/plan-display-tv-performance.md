@@ -199,7 +199,36 @@ Order agreed on 2026-12-17: accusation, post-its, notebook. One mockup and one L
 - The post-it crumple is simplified.
 - One mockup covers post-its and the notebook, because they share the pen and the eraser
   (`docs/mockups/display/notas-ligeras/`, agreed on 2026-12-17). It shows two ways to throw a post-it away: a paper ball in
-  six ready-made drawings, or the flat sheet flying to the basket. *To choose on the LG.* Not measured yet.
+  six ready-made drawings, or the flat sheet flying to the basket. The ball was chosen on 2026-12-17.
+  - Measured on the LG (Chrome 132, 1536x856 at 1.25x, version 2 of the mockup, two sessions of 3 runs each). Freeze in
+    ms, typical / worst, then frames lost:
+
+    | | Today | Light |
+    |---|---|---|
+    | Post-it: write | 96 / 113, 55% and 65 / 76, 52% | 39 / 52, 13% and 44 / 56, 10% |
+    | Post-it: edit | 108 / 159, 61% and 85 / 97, 60% | 93 / 95, 15% and 109 / 115, 14% |
+    | Post-it: throw away, ball | 179 / 180, 81% and 166 / 171, 80% | 104 / 126, 12% and 117 / 130, 11% |
+    | Post-it: throw away, flat sheet | - | 101 / 113, 8% and 92 / 119, 10% |
+    | Notebook: write | 70 / 71, 48% and 61 / 97, 49% | 56 / 72, 8% and 44 / 51, 10% |
+    | Notebook: edit | 134 / 167, 60% and 129 / 136, 60% | 50 / 63, 8% and 47 / 49, 8% |
+    | Notebook: delete | 103 / 116, 61% and 116 / 138, 62% | 41 / 44, 7% and 34 / 38, 5% |
+
+  - The notebook and writing a post-it pass with room to spare. Editing and throwing away a post-it do not: their worst
+    freeze comes in the first 6% of the animation.
+  - Version 3 draws every post-it and portrait on a layer of its own ("Capas propias"). Measured on the LG, 5 runs each.
+    Typical / worst, frames lost, and the worst freeze in the 600 ms after the end ("Después"), which `?perf` does not count:
+
+    | | Version 2 | Own layers |
+    |---|---|---|
+    | Post-it: write | 40 / 48, 8%, after 173 | 39 / 46, 8%, after 28 |
+    | Post-it: edit | 91 / 98, 12%, after 76 | 50 / 50, 10%, after 31 |
+    | Post-it: throw away, ball | 110 / 126, 9%, after 27 | 35 / 49, 7%, after 24 |
+    | Post-it: throw away, flat sheet | - | 31 / 50, 4%, after 21 |
+
+  - So the cost was the board being drawn again whenever a note left or joined it. With own layers all post-it actions
+    stay at 50 ms or less, and the ball costs no more than the flat sheet.
+  - Built in the app on `display-light-notes` (`handwriting.ts`, `noteMotion.ts`, `src/styles/postit/`). *Not measured on
+    the LG yet.*
 - From the "numbers first" list, what missed the target, worst first: accusation, finale, new stage, solution.
 
 ## Delivery 4: 2022 TVs

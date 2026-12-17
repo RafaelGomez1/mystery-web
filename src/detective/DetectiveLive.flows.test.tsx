@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ENDING_HOLD_MS } from '../accusation/endingGate'
 import { config } from '../config'
 import { seatStore } from '../seat/seatStore'
 import { FakeEventSource } from '../test/FakeEventSource'
@@ -45,15 +46,20 @@ function viewport(width: number) {
   return () => void (window.matchMedia = original)
 }
 
+const HOLD = { ...ENDING_HOLD_MS }
+
 describe('DetectiveLive flows', () => {
   let restore = () => undefined as void
   beforeEach(() => {
+    // The wait for the wall's moment has its own tests.
+    Object.assign(ENDING_HOLD_MS, { solved: 0, exhausted: 0 })
     FakeEventSource.reset()
     vi.stubGlobal('EventSource', FakeEventSource)
     seatStore.save({ investigationId: 'inv-1', memberId: 'm1', role: 'DETECTIVE', name: 'Lince Astuto' })
     restore = () => undefined
   })
   afterEach(() => {
+    Object.assign(ENDING_HOLD_MS, HOLD)
     restore()
     vi.unstubAllGlobals()
     vi.useRealTimers()
@@ -121,6 +127,21 @@ describe('DetectiveLive flows', () => {
     expect(screen.getByText('Fue Bruno Gil. Caso archivado.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Leer «Así fue»' }))
     expect(screen.getByRole('dialog', { name: 'Caso resuelto' })).not.toHaveClass('is-live')
+  })
+
+  it('keeps the ending off the screen until the wall has had its moment, though the stream already ended', async () => {
+    ENDING_HOLD_MS.solved = 300
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    await screen.findByText('Ana Ruiz')
+    emit('accusation.succeeded', { payload: { characterId: 'c2' } })
+    emit('investigation.ended')
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Mira la hora.')).toBeInTheDocument()
+    expect(screen.queryByText(/Bruno Gil\./)).not.toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Caso resuelto' })).toBeInTheDocument()
   })
 
   it('running out of attempts opens the unsolved finale with everyone the room accused', async () => {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
 import type { FinaleKind } from '../accusation/finaleModel'
 import { useCulprit } from '../accusation/useCulprit'
+import { holdEnding } from '../accusation/endingGate'
 import { api, ApiError, type InvestigationState } from '../api/client'
 import { ConnectionLamp } from '../components/ConnectionLamp'
 import { DeskPanel, DeskShell } from '../components/DeskShell'
@@ -52,7 +53,7 @@ export default function DetectiveLive() {
     queryKey: ['investigation', investigationId],
     enabled: hasSeat,
     retry: false,
-    queryFn: () => api.findInvestigation('DETECTIVE', investigationId),
+    queryFn: async () => holdEnding(queryClient, investigationId, await api.findInvestigation('DETECTIVE', investigationId)),
   })
   const caseId = state.data?.caseId
   const characters = useQuery({

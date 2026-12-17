@@ -295,7 +295,7 @@ test.describe('detective live events', () => {
     backend.status = 'FINISHED'
     await backend.emit('accusation.succeeded', { characterId: 'c3' })
     const sheet = app.getByRole('dialog', { name: 'Caso resuelto' })
-    await expect(sheet).toContainText('Fue Don Aurelio.')
+    await expect(sheet).toContainText('Fue Don Aurelio.', { timeout: 10_000 })
     await expect(sheet).toContainText('Acertasteis al primer intento')
     await expect(app.getByText('Lo tenéis. Caso cerrado.')).toHaveCount(0)
     await sheet.getByRole('button', { name: 'Cerrar' }).click()
