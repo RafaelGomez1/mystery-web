@@ -11,7 +11,7 @@ learned on the way.
 | 1. `?perf` readout | Live |
 | 2. Ticket, flat board, earlier loading | Live (`58cb34c`), measured on the LG. The ticket passes |
 | 2b. Portrait ring on its own layer (`FocusRing`) | Merged into `main` (pull request 24, `8d92669`). Deployed. **Not measured on the LG** |
-| 3. Notes, accusation and the other moments | Accusation: brief agreed and approved (`docs/mockups/display/acusacion-ligera/`), live (pull request 25) and measured on the LG: 967 to 150 ms. Post-its and notebook: not started |
+| 3. Notes, accusation and the other moments | Accusation: brief agreed and approved (`docs/mockups/display/acusacion-ligera/`), live (pull request 25) and measured on the LG: 967 to 150 ms. Post-its and notebook: mockup built (`docs/mockups/display/notas-ligeras/`), not approved or measured yet |
 | 4. TVs from 2022 | Not started |
 
 Delivery 2b passed lint, build and 980 unit tests. `npm run test:e2e` has not been run on it.
@@ -20,7 +20,7 @@ Delivery 2b passed lint, build and 980 unit tests. `npm run test:e2e` has not be
 
 1. Measure about 15 portrait moves on the LG with `?perf`, for the ring of delivery 2b: the run of `636e082` had none.
 2. New stage (233 ms): the accusation's fix is built on `display-light-new-stage`. Measure it on the LG.
-3. Then post-its, then the notebook, each with its own mockup and LG test (order agreed on 2026-12-17).
+3. Post-its and notebook: try `docs/mockups/display/notas-ligeras/` on the LG, choose the ball or the flat sheet, then build it.
 
 The target on the LG: no freeze over 100 ms. Latest figures, worst first:
 
@@ -54,7 +54,7 @@ passed the time before (83 and 74 ms): measure them again before touching them.
 
 - Accusation: the same six strips, angles, 150 ms beat and sounds. Fewer strips, or the wide strip alone, were ruled out.
 
-**Still open:** what the simplified crumple looks like.
+**Still open:** how a post-it is thrown away, the paper ball or the flat sheet. Both are in the mockup.
 
 ## Where to look
 
@@ -106,6 +106,19 @@ the real code. Do not run it again once the app changes: it would replace the "b
 - A first version was measured (figures in the plan): 136 ms, 116 without the shake. The second is `src/LightAccusation.jsx`
   plus `goUp` in `src/main.jsx` (the board in steps); its light look is still `ligero.css`.
 - The page must be on screen: a hidden browser tab draws no frames and the figures mean nothing.
+
+## The notes mockup
+
+`docs/mockups/display/notas-ligeras/`, post-its and notebook together. `build.mjs` bundles the app's own desk and swaps
+only `noteMotion` and `Ink`; both hand over to the app's code while "Hoy" is on. Same warning about running it again.
+
+- `src/noteMotion.js` is the light version. It measures once, before anything moves, then only slides, turns, grows or
+  fades layers. Moves are in px: from what is known of Chrome, a move in % of the box's own size is drawn on the main
+  thread (not checked on the LG).
+- A line of words appears through a window that slides one way while the words inside slide the other way.
+- `dibujos.mjs` draws the ball's six steps from `src/display/paper.ts`, and the paper grain.
+- "Medir" plays the six actions, today and light: 2 warm-ups and 3 runs each, about 3 minutes. "Piezas" puts one part of
+  the light version back as it is today (letters, tool shadow, paper) to see what each is worth.
 
 ## The next mockups
 

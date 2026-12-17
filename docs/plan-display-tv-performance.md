@@ -197,6 +197,9 @@ Order agreed on 2026-12-17: accusation, post-its, notebook. One mockup and one L
   crumbs. Sounds still match (`cues`).
 - Post-its lose the real 3D tilt and keep a drawn curl and shadow *(suspected cost)*. Needs a before/after mockup.
 - The post-it crumple is simplified.
+- One mockup covers post-its and the notebook, because they share the pen and the eraser
+  (`docs/mockups/display/notas-ligeras/`, agreed on 2026-12-17). It shows two ways to throw a post-it away: a paper ball in
+  six ready-made drawings, or the flat sheet flying to the basket. *To choose on the LG.* Not measured yet.
 - From the "numbers first" list, what missed the target, worst first: accusation, finale, new stage, solution.
 
 ## Delivery 4: 2022 TVs
