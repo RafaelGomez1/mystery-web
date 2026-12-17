@@ -129,9 +129,10 @@ function move(event: KeyboardEvent) {
     const [best] = others.splice(at, 1)
     if (!covered(best.el, best.box)) next = best.el
   }
-  // Up out of a view always ends on its tab, wherever in the header something else sits closer.
+  // Up out of a view always ends on its tab, or on a finished case on the way out, wherever in the header
+  // something else sits closer.
   if (direction === 'ArrowUp' && active.closest('.display__panel') && !next?.closest('.display__panel')) {
-    next = controls.find((el) => el.matches('[role="tab"][aria-selected="true"]')) ?? next
+    next = controls.find((el) => el.matches('[role="tab"][aria-selected="true"], .band__leave')) ?? next
   }
   if (!next) return
   event.preventDefault()

@@ -95,6 +95,22 @@ describe('useRemote', () => {
     expect(screen.getByText('derecha')).toHaveFocus()
   })
 
+  it('goes Up from a finished case to the way out, past a closer control in the header', () => {
+    place({ salir: box(0, 0), sonido: box(600, 0), informe: box(600, 100) })
+    render(
+      <Wired>
+        <button className="band__leave">salir</button>
+        <button>sonido</button>
+        <div className="display__panel">
+          <button>informe</button>
+        </div>
+      </Wired>,
+    )
+    screen.getByText('informe').focus()
+    fireEvent.keyDown(screen.getByText('informe'), { key: 'ArrowUp' })
+    expect(screen.getByText('salir')).toHaveFocus()
+  })
+
   it('hands focus on when the focused control switches itself off or goes away', async () => {
     place({})
     render(<Wall />)

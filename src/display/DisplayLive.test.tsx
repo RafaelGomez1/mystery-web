@@ -1,5 +1,5 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -233,6 +233,36 @@ describe('DisplayLive', () => {
     expect(screen.getByText('Habéis resuelto el caso.')).toBeInTheDocument()
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Corcho de la investigación' })).toBeInTheDocument()
+  })
+
+  describe('leaving a finished case', () => {
+    const finish = async () => {
+      routes()
+      mount()
+      await screen.findByText('¿Desde dónde se llamó?')
+      fireEvent.click(await screen.findByRole('button', { name: 'Seguir sin sonido' }))
+      expect(screen.queryByRole('button', { name: 'Volver al inicio' })).not.toBeInTheDocument()
+      act(() => stream().onopen?.())
+      act(() => stream().emit('investigation.ended'))
+      return screen.findByRole('button', { name: 'Volver al inicio' })
+    }
+
+    it('rests the remote on the way out, and cancelling stays on the case', async () => {
+      const button = await finish()
+      expect(button).toHaveFocus()
+      fireEvent.click(button)
+      const dialog = screen.getByRole('dialog', { name: '¿Salir de este caso?' })
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(seatStore.get('inv-1', 'DISPLAY')).toBeDefined()
+    })
+
+    it('gives up the seat and goes back to the join once confirmed', async () => {
+      fireEvent.click(await finish())
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salir' }))
+      expect(await screen.findByText('join page')).toBeInTheDocument()
+      expect(seatStore.get('inv-1', 'DISPLAY')).toBeUndefined()
+    })
   })
 
   describe('when the network comes back after the seat has expired', () => {
