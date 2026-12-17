@@ -123,12 +123,12 @@ export interface paths {
         put?: never;
         /**
          * Store a document of a catalogue case, replacing the one already stored.
-         * @description Stores the uploaded file (the `file` part of a `multipart/form-data` body) as the document of the catalogue case named by the `kind` and `targetId` query parameters. Temporary, for development only: it needs no access token, so anyone who can reach the API can store documents; it will get its authentication back. The documents belong to the catalogue case (`caseReference`), so they are shared by every purchased copy of it. `kind` is `cover` (no `targetId`), `character` (`targetId` is a character id of the case), `evidence` (an evidence id of the case) or `phone` (a phone event id of the case). Storing again replaces the document. Images (cover, character, evidence) are at most 10 MB; a phone recording is at most 25 MB. While it is public, anyone who can reach the API can upload up to 25 MB per request.
+         * @description Stores the uploaded file (the `file` part of a `multipart/form-data` body) as the document of the catalogue case named by the `kind` and `targetId` query parameters. Needs the admin token with the scope `documents:store`. The documents belong to the catalogue case (`caseReference`), so they are shared by every purchased copy of it. `kind` is `cover` (no `targetId`), `character` (`targetId` is a character id of the case), `evidence` (an evidence id of the case) or `phone` (a phone event id of the case). Storing again replaces the document. Images (cover, character, evidence) are at most 10 MB; a phone recording is at most 25 MB.
          */
         post: operations["storeDocument"];
         /**
          * Delete a document of a catalogue case.
-         * @description Deletes the document named by `kind` and `targetId` (same rules as when storing). Temporary, for development only: it needs no access token. The documents belong to the catalogue case, so the deletion affects every purchased copy. Deleting a document that is not stored changes nothing and answers `204` too.
+         * @description Deletes the document named by `kind` and `targetId` (same rules as when storing). Needs the admin token with the scope `documents:delete`. The documents belong to the catalogue case, so the deletion affects every purchased copy. Deleting a document that is not stored changes nothing and answers `204` too.
          */
         delete: operations["deleteDocument"];
         options?: never;
@@ -205,7 +205,7 @@ export interface paths {
         };
         /**
          * Read the status of an investigation and the content of its current stage.
-         * @description Returns the investigation's status and its current stage: title, number, the challenge and the number of stages of the case. Only the current stage is returned, never the ones before it. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter, exactly as on the event stream; the `Authorization` header is ignored and any role of the seat may read it. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`. What the answer holds depends on the seat's role. The display and the lead also get `hintsUsed`, `accusationAttemptsLeft`, every hint of the current stage (`hints`, ordered by `number`, each with its `id`, `number`, `text` and whether it is `revealed`) and, once the solution is revealed, `solution` (the answer of a question stage or the walkthrough of the culprit selection stage, the latter deprecated) and `walkthrough` (when the stage has one). A detective gets neither `hintsUsed`, `accusationAttemptsLeft`, `solution` nor `walkthrough`, and only the hints already revealed (without `revealed`); `FINISHED` with `accusationAttemptsLeft` 0 means the lead used every accusation attempt. A hint that has not been revealed is never returned to a detective, nor is the solution before it is revealed, the culprit, the display code or the owner. The `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed` and `accusation.succeeded` events on the event stream tell a client when to read this again.
+         * @description Returns the investigation's status and its current stage: title, number, the challenge and the number of stages of the case. Only the current stage is returned, never the ones before it. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter, exactly as on the event stream; the `Authorization` header is ignored and any role of the seat may read it. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`. What the answer holds depends on the seat's role. The display and the lead also get `hintsUsed`, `accusationAttemptsLeft`, every hint of the current stage (`hints`, ordered by `number`, each with its `id`, `number`, `text` and whether it is `revealed`) and, once the solution is revealed, `solution` (the answer of a question stage or the walkthrough of the culprit selection stage, the latter deprecated) and `walkthrough` (when the stage has one). A detective gets neither `hintsUsed` nor `accusationAttemptsLeft`, only the hints already revealed (without `revealed`), and the revealed `solution` and `walkthrough` of every stage except the last one, whose walkthrough a detective reads from `GET /v1/api/investigations/{investigationId}/culprit` once the investigation is finished; `FINISHED` with `accusationAttemptsLeft` 0 means the lead used every accusation attempt. A hint that has not been revealed is never returned to a detective, nor is the solution before it is revealed, the culprit, the display code or the owner. The `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed` and `accusation.succeeded` events on the event stream tell a client when to read this again.
          */
         get: operations["findInvestigation"];
         put?: never;
@@ -231,7 +231,7 @@ export interface paths {
         put?: never;
         /**
          * Record an event of an investigation.
-         * @description Appends one event to the investigation's event log; the server assigns the next sequence number. Only the user who owns the investigation can record events. Temporary, for development only: it requires no scope and will be removed.
+         * @description Appends one event to the investigation's event log; the server assigns the next sequence number. Only the user who owns the investigation can record events. Temporary, for development only: it requires no scope and will be removed. It does not know the case, so it records every `stage.solutionRevealed` for everyone (`EVERYONE`), even on the last stage.
          */
         post: operations["recordInvestigationEvent"];
         delete?: never;
@@ -1063,7 +1063,7 @@ export interface components {
             id: string;
             name: string;
         };
-        /** @description The stage the investigation is on. `hints` holds every hint of the stage for the display and the lead and only the revealed ones for a detective. `solution` is absent for a detective and until the lead reveals it, and `solutionRevealed` tells the display and the lead whether it was revealed; it is absent for a detective. Every stage has a solution, so there is nothing else to wait for: the next stage can be unlocked once it is `true`. `walkthrough` follows the same visibility as `solution`. */
+        /** @description The stage the investigation is on. `hints` holds every hint of the stage for the display and the lead and only the revealed ones for a detective. `solution` is absent until the lead reveals it, and `solutionRevealed` tells whether it was revealed. Every stage has a solution, so there is nothing else to wait for: the next stage can be unlocked once `solutionRevealed` is `true`. `walkthrough` follows the same visibility as `solution`. On the last stage the three are always absent for a detective. */
         CurrentStageResponse: {
             id: string;
             /** Format: int32 */
@@ -1079,11 +1079,11 @@ export interface components {
             challenge: components["schemas"]["StageChallengeResponse"];
             /** @description The hints of this stage, ordered by number. The display and the lead get all of them; a detective gets only the ones the lead has revealed. */
             hints?: components["schemas"]["StageHintResponse"][];
-            /** @description The answer of a question stage, or the walkthrough of the culprit selection stage, once the lead has revealed it. Absent before that and for a detective. Deprecated for the culprit selection stage: read `walkthrough` instead. */
+            /** @description The answer of a question stage, or the walkthrough of the culprit selection stage, once the lead has revealed it. Absent before that, and always for a detective on the last stage. Deprecated for the culprit selection stage: read `walkthrough` instead. */
             solution?: string;
-            /** @description The context of the solution of the stage, once the lead has revealed it. Absent before that, for a detective and for a question stage that has none. */
+            /** @description The context of the solution of the stage, once the lead has revealed it. Absent before that, for a question stage that has none, and always for a detective on the last stage. */
             walkthrough?: string;
-            /** @description Whether the lead has revealed the solution of this stage. Absent for a detective. */
+            /** @description Whether the lead has revealed the solution of this stage. Absent for a detective on the last stage. */
             solutionRevealed?: boolean;
         };
         /** @description The challenge of the stage, discriminated by `type`. */
@@ -1308,7 +1308,7 @@ export interface components {
             /** Format: int64 */
             sequence: number;
             /**
-             * @description One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`, `accusation.started`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `phone.messageReceived`, `phone.callReceived` and `accusation.started` are for the display only (`DISPLAY_ONLY`). `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
+             * @description One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`, `accusation.started`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `stage.solutionRevealed` is for everyone (`EVERYONE`), except on the last stage, where it is for the display and the lead (`DISPLAY_AND_LEAD`). `phone.messageReceived`, `phone.callReceived` and `accusation.started` are for the display only (`DISPLAY_ONLY`). `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
              * @example stage.unlocked
              */
             type: string;
@@ -1325,7 +1325,7 @@ export interface components {
             /** Format: int64 */
             sequence: number;
             /**
-             * @description One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`, `accusation.started`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `phone.messageReceived`, `phone.callReceived` and `accusation.started` are for the display only (`DISPLAY_ONLY`). `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
+             * @description One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`, `accusation.started`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `stage.solutionRevealed` is for everyone (`EVERYONE`), except on the last stage, where it is for the display and the lead (`DISPLAY_AND_LEAD`). `phone.messageReceived`, `phone.callReceived` and `accusation.started` are for the display only (`DISPLAY_ONLY`). `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
              * @example stage.unlocked
              */
             type: string;
@@ -1945,6 +1945,24 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["CatalogueCaseErrorResponse"] | components["schemas"]["DocumentErrorResponse"];
                 };
             };
+            /** @description The access token is missing, expired or not accepted (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The token is not the admin token or does not carry the scope the operation requires (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description `CATALOGUE_CASE_NOT_FOUND` when the catalogue case does not exist or is deleted, or `DOCUMENT_TARGET_NOT_FOUND` when the case has no such character, evidence or phone event (`CatalogueCaseErrorResponse`). */
             404: {
                 headers: {
@@ -2014,6 +2032,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"] | components["schemas"]["CatalogueCaseErrorResponse"] | components["schemas"]["DocumentErrorResponse"];
+                };
+            };
+            /** @description The access token is missing, expired or not accepted (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The token is not the admin token or does not carry the scope the operation requires (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description `CATALOGUE_CASE_NOT_FOUND` when the catalogue case does not exist or is deleted, or `DOCUMENT_TARGET_NOT_FOUND` when the case has no such character, evidence or phone event (`CatalogueCaseErrorResponse`). */

@@ -282,7 +282,7 @@ describe('DetectiveLive flows', () => {
     })
   })
 
-  it('echoes a new stage with a tape strip naming it, and a revealed solution with where to look', async () => {
+  it('echoes a new stage with a tape strip naming it, and a revealed solution with where to read it', async () => {
     serve()
     mount()
     await screen.findByText('Mira la hora.')
@@ -291,9 +291,29 @@ describe('DetectiveLive flows', () => {
     expect(await screen.findByText('Etapa 2 desbloqueada')).toBeInTheDocument()
     emit('stage.solutionRevealed')
     expect(await screen.findByText('Solución revelada')).toBeInTheDocument()
-    expect(screen.getByText('Mira el tablero')).toBeInTheDocument()
+    expect(screen.getByText('Está en el expediente')).toBeInTheDocument()
     expect(screen.queryByText('Etapa 2 desbloqueada')).not.toBeInTheDocument()
-    expect(screen.getByText('Solución revelada. Mira el tablero.')).toHaveAttribute('role', 'status')
+    expect(screen.getByText('Solución revelada. Está en el expediente.')).toHaveAttribute('role', 'status')
+  })
+
+  it('adds the revealed solution to the case file, marked as new until the detective leaves it', async () => {
+    serve()
+    mount()
+    await screen.findByText('Mira la hora.')
+    const tabs = within(screen.getByRole('tablist', { name: 'Secciones' }))
+    await userEvent.click(tabs.getByRole('tab', { name: /Sospechosos/ }))
+
+    serve({ state: { ...investigation, currentStage: { ...stage, solutionRevealed: true, solution: 'Desde la cabina.', walkthrough: 'El registro lo dice.' } } })
+    emit('stage.solutionRevealed')
+    expect(await screen.findByText('Desde la cabina.')).toBeInTheDocument()
+    expect(screen.getByText('El registro lo dice.')).toBeInTheDocument()
+    expect(screen.getByText('Pruebas nuevas')).toBeInTheDocument()
+
+    await userEvent.click(tabs.getByRole('tab', { name: /Pruebas/ }))
+    expect(screen.getByRole('heading', { name: /Solución\s*· Nueva/ })).toBeInTheDocument()
+    await userEvent.click(tabs.getByRole('tab', { name: /Sospechosos/ }))
+    expect(screen.queryByRole('heading', { name: /Solución\s*· Nueva/, hidden: true })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Solución', hidden: true })).toBeInTheDocument()
   })
 
   it('shows no strip for a replayed event', async () => {

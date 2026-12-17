@@ -196,7 +196,7 @@ const previewApi: typeof realApi = {
   registerDetective: async (inviteCode) => previewDetectiveMember(inviteCode),
   findInvestigation: async (role, investigationId) => {
     const state = previewGame.state(investigationId)
-    // The real API narrows the state per seat: a detective gets revealed hints only and never the solution.
+    // The real API narrows the state per seat: a detective gets revealed hints only, and no solution on the last stage.
     return role === 'DETECTIVE' ? forDetective(state) : state
   },
   issueInviteCode: async () => previewInviteCode(),

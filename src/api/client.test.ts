@@ -270,7 +270,7 @@ describe('preview api', () => {
     await p.revealSolution('t', 'i1', 's2')
     expect((await p.findInvestigation('LEAD', 'i1')).currentStage.solution).toBeTruthy()
     const detective = await p.findInvestigation('DETECTIVE', 'i2')
-    expect(detective.currentStage.solution).toBeUndefined()
+    expect(detective.currentStage.solution).toBeTruthy()
     expect((detective.currentStage.hints ?? []).every((h) => h.revealed)).toBe(true)
     expect(lead.currentStage.number).toBe(2)
     await p.revealHint('t', 'i1', 's2', 'h1-2')
@@ -278,6 +278,8 @@ describe('preview api', () => {
     await p.unlockNextStage('t', 'i1', 's2')
     expect((await p.findInvestigation('LEAD', 'i1')).currentStage.number).toBe(3)
     expect((await p.findInvestigation('LEAD', 'i1')).currentStage.isLastStage).toBe(true)
+    await p.revealSolution('t', 'i1', 's3')
+    expect((await p.findInvestigation('DETECTIVE', 'i2')).currentStage.solution).toBeUndefined()
     expect((await p.findInvestigation('LEAD', 'i1')).accusationStartedAt).toBeUndefined()
     await p.startAccusation('t', 'i1')
     const startedAt = (await p.findInvestigation('LEAD', 'i1')).accusationStartedAt

@@ -37,11 +37,11 @@ describe('TapeStrip', () => {
     expect(screen.getByText('Nueva etapa desbloqueada')).toBeInTheDocument()
   })
 
-  it('for a solution says where to look, never what it is, and a tap pulls it off sooner', () => {
+  it('for a solution says where to read it, never what it is, and a tap pulls it off sooner', () => {
     const onDone = vi.fn()
     const { container } = render(<TapeStrip kind="solution" stage={stage({ solution: 'secreto' })} onDone={onDone} />)
     expect(screen.getByText('Solución revelada')).toBeInTheDocument()
-    expect(screen.getByText('Mira el tablero')).toBeInTheDocument()
+    expect(screen.getByText('Está en el expediente')).toBeInTheDocument()
     expect(screen.queryByText('secreto')).not.toBeInTheDocument()
     fireEvent.click(container.querySelector('.dstrip') as Element)
     act(() => void vi.advanceTimersByTime(STRIP_OUT_MS))

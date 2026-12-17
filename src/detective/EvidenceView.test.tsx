@@ -45,6 +45,17 @@ describe('EvidenceView', () => {
     expect(screen.getByText('2 pistas reveladas')).toBeInTheDocument()
   })
 
+  it('shows the solution only once the API sends it, with no walkthrough when there is none', () => {
+    show({ solutionRevealed: true, solution: 'Fue el revisor' })
+    expect(screen.getByRole('heading', { name: 'Solución' })).toBeInTheDocument()
+    expect(screen.getByText('Fue el revisor')).toBeInTheDocument()
+  })
+
+  it('has no solution card before the reveal', () => {
+    show({})
+    expect(screen.queryByRole('heading', { name: /Solución/ })).not.toBeInTheDocument()
+  })
+
   it('drops a hint that is explicitly not revealed and marks the fresh one', () => {
     show({ hints: [{ id: 'h1', number: 1, text: 'Primera', revealed: true }, { id: 'h2', number: 2, text: 'Oculta', revealed: false }] }, 1)
     expect(screen.queryByText('Oculta')).not.toBeInTheDocument()

@@ -91,18 +91,17 @@ export class FakeBackend {
     }
   }
 
-  /** Detective seats never see unrevealed hints, the solution or the lead-only counters. */
+  /** Detective seats never see unrevealed hints, the last stage's solution or the lead-only counters. */
   detectiveState() {
     const s = this.state()
-    const { solution: _s, solutionRevealed: _r, ...stage } = s.currentStage as typeof s.currentStage & { solution?: string }
-    void _s
-    void _r
+    const { solution, walkthrough, solutionRevealed, ...stage } = s.currentStage as typeof s.currentStage & { solution?: string; walkthrough?: string }
+    const revealed = stage.isLastStage ? {} : { solution, walkthrough, solutionRevealed }
     const { hintsUsed: _h, accusationAttemptsLeft: _a, accusationStartedAt: _t, accusedCharacters: _c, ...rest } = s as typeof s & { accusationStartedAt?: string }
     void _h
     void _a
     void _t
     void _c
-    return { ...rest, currentStage: { ...stage, hints: stage.hints.filter((h) => h.revealed) } }
+    return { ...rest, currentStage: { ...stage, ...revealed, hints: stage.hints.filter((h) => h.revealed) } }
   }
 
   /** Pushes a server-sent event to every open stream (see installEventSource). */
