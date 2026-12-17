@@ -44,6 +44,7 @@ export function nearest(from: Box, boxes: readonly Box[], direction: Direction):
 
 /** The wall's sections. An arrow moves within one; `exits` is the whole list of ways out. */
 type Section = 'mute' | 'tabs' | 'view' | 'side'
+// `mute` is the whole band: the sound button and, on a finished case, the way out.
 
 /** Null off the wall (join and status screens): there the arrows go by position alone. */
 function sectionOf(el: Element): Section | null {
@@ -200,7 +201,10 @@ function move(event: KeyboardEvent) {
     const away = (b: Box) => Math.hypot(b.left + b.right - from.left - from.right, b.top + b.bottom - from.top - from.bottom)
     const closest = (boxes: Box[]) => boxes.reduce((best, b, i) => (best < 0 || away(b) < away(boxes[best]) ? i : best), -1)
     for (const to of exits(section, direction, selectedTab() !== null)) {
-      next = first(boxed(controls.filter((el) => sectionOf(el) === to)), closest)
+      const there = controls.filter((el) => sectionOf(el) === to)
+      // Up out of a finished case's view ends on the way out, even with the mute button closer.
+      const leave = section === 'view' && direction === 'ArrowUp' ? there.filter((el) => el.matches('.band__leave')) : []
+      next = first(boxed(leave.length ? leave : there), closest)
       if (next) break
     }
   }

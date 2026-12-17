@@ -387,9 +387,41 @@ test.describe('display with a TV remote', () => {
     const sound = app.locator('.sound__button')
     await expect(sound).toBeFocused()
     await expect(light).toHaveCount(0, { timeout: 5_000 })
+    const leave = app.getByRole('button', { name: 'Volver al inicio' })
+    await expect(leave).toBeFocused()
     await app.keyboard.press('ArrowDown')
     await expect(app.locator('.report__body')).toBeFocused()
     await app.keyboard.press('ArrowUp')
-    await expect(sound).toBeFocused()
+    await expect(leave).toBeFocused()
+  })
+
+  test('finished case: the arrows reach all that is on screen, from the way out', async ({ app, backend }) => {
+    await joinDisplay(app)
+    backend.status = 'FINISHED'
+    await backend.emit('investigation.ended', {})
+    // The phone slides off a finished case: until it has gone, its circle would count as a control.
+    await expect(app.getByRole('button', { name: 'Abrir el teléfono, tecla 3' })).toBeHidden()
+    await expect(app.getByRole('button', { name: 'Volver al inicio' })).toBeFocused()
+    expect(await remoteGaps(app)).toEqual(NONE)
+  })
+
+  test('finished case: OK asks before leaving, Back stays, confirming goes to the join', async ({ app, backend }) => {
+    await joinDisplay(app)
+    backend.status = 'FINISHED'
+    await backend.emit('investigation.ended', {})
+    const leave = app.getByRole('button', { name: 'Volver al inicio' })
+    await expect(leave).toBeFocused()
+    await app.keyboard.press('Enter')
+    const dialog = app.getByRole('dialog', { name: '¿Salir de este caso?' })
+    await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused()
+    expect(await remoteGaps(app)).toEqual(NONE)
+    await app.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(leave).toBeFocused()
+    await app.keyboard.press('Enter')
+    await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused()
+    await app.keyboard.press('ArrowRight')
+    await app.keyboard.press('Enter')
+    await expect(app.getByRole('button', { name: '1', exact: true })).toBeFocused()
   })
 })

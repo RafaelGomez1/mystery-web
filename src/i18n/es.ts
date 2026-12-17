@@ -695,6 +695,14 @@ export const es = {
       exhaustedTitle: 'Caso sin resolver',
       exhaustedText: 'Cayó, pero no gracias a vosotros.',
     },
+    leave: {
+      action: 'Volver al inicio',
+      title: '¿Salir de este caso?',
+      text: 'No podrás volver a ver la solución en esta pantalla.',
+      // closed before any accusation: there was no solution on screen
+      textClosed: 'No podrás volver a este caso en esta pantalla.',
+      confirm: 'Salir',
+    },
     gone: {
       title: 'Caso cerrado',
       text: 'Archivado o abandonado. Mete otro código.',

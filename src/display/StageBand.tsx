@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CurrentStage } from '../api/client'
 import { ConnectionLamp } from '../components/ConnectionLamp'
@@ -13,7 +14,7 @@ type Props = {
   /** Lead plus detectives; the Display seat is not counted. Undefined until the list is read. */
   detectives?: number
   /** Replaces the stage question once the investigation has ended. */
-  closing?: { text: string }
+  closing?: { text: string; action?: ReactNode }
 }
 
 /** The stage question: one slim strip across the top of the desk, always on screen. */
@@ -29,11 +30,12 @@ export function StageBand({ stage, stageFailed, stream, detectives, closing }: P
     <header className="band">
       <div className="band__main">
         {closing ? (
-          <>
+          <div className="band__closing">
             <p className="band__prompt band__prompt--closing" role="status">
               {closing.text}
             </p>
-          </>
+            {closing.action}
+          </div>
         ) : (
           <>
             <div className="band__head">

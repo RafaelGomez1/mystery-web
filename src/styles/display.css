@@ -28,6 +28,9 @@
   border-bottom: 1px solid var(--c-rule);
 }
 .band__main { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.band__closing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-6); }
+.band__leave { min-height: 2.75rem; }
+.band__leave:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; }
 .band__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
 .band__chip { display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 var(--s-3); border: 1px solid var(--c-line); border-radius: 999px; font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); font-variant-numeric: tabular-nums; }
 .band__chip--stage { color: var(--c-brass); border-color: var(--c-brass); }

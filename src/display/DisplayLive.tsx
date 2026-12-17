@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { accusedIds, attemptsLeftOf, characterById, verdictFor, type Verdict } from '../accusation/accusationModel'
 import { FINALE_READY_MS, type FinaleKind } from '../accusation/finaleModel'
 import { useCulprit } from '../accusation/useCulprit'
@@ -19,6 +19,7 @@ import { ClosedTicket } from './ClosedTicket'
 import { Desk } from './Desk'
 import { buildColumns, homeView, viewForKey, viewsFor, type ViewId } from './displayModel'
 import { FinaleMoment } from './FinaleMoment'
+import { LeaveCase } from './LeaveCase'
 import { PhoneDevice } from './PhoneDevice'
 import { focusView, useRemote } from './remote'
 import { SoundGate } from './SoundGate'
@@ -46,6 +47,7 @@ export default function DisplayLive() {
   useBackGuard()
   useRemote()
   const { investigationId = '' } = useParams()
+  const navigate = useNavigate()
   const seat = seatStore.get(investigationId, 'DISPLAY')
   const hasSeat = seat?.role === 'DISPLAY'
 
@@ -283,7 +285,17 @@ export default function DisplayLive() {
   const activeView: ViewId = views.includes(shown) ? shown : 'board'
   const accusationShown = accusationEnd || (!finished && activeView === 'accusation')
   const endTitle = t(exhausted ? 'display.end.exhaustedTitle' : 'display.end.solvedTitle')
-  const closing = finished ? { text: t(exhausted ? 'display.end.exhaustedText' : 'display.end.solvedText') } : undefined
+  const leave = () => {
+    seatStore.remove(investigationId, 'DISPLAY')
+    void navigate('/display/join', { replace: true })
+  }
+  // Offered once the title card and the cell door are over: the end of the case is not cut short.
+  const closing = finished
+    ? {
+        text: t(exhausted ? 'display.end.exhaustedText' : 'display.end.solvedText'),
+        action: finale === null && <LeaveCase covered={gate} solution={accusationEnd} onLeave={leave} />,
+      }
+    : undefined
   const boardRead = Boolean(board.data && characters.data)
   const boardStatus = finished && boardRead ? 'ready' : board.isError || characters.isError ? 'error' : boardRead ? 'ready' : 'loading'
   // Everything the arrival covers has been read (or has failed) and drawn.

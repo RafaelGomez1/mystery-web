@@ -41,6 +41,10 @@ Arrows move within a section and stop at its edges. These are the only ways out:
 | Column (notebook arrows, phone) | Left: the selected tab | mute | stop |
 
 A closed case has no tabs: from mute, Down goes into the view and Left to the column; Up from the view goes to mute.
+
+On a finished case, `Volver al inicio` (`.band__leave`) is in the mute section with the sound button: Left and Right
+move between the two, and Up from the view always lands on it. It takes focus once the finale is over, and OK asks
+before leaving, with focus on `Cancelar`.
 A new control on the wall belongs to one of these sections (`sectionOf` in `remote.ts`), or it breaks R10.
 
 ## How it works
