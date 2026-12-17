@@ -48,7 +48,9 @@ describe('PerfRecorder', () => {
     first(300)
     first(900)
     recorder.begin('phone', 1000)(1016)
-    expect(recorder.figures().spans.phone).toMatchObject({ count: 2, freeze: 300 })
+    expect(recorder.figures().spans.phone).toMatchObject({ count: 2, median: 300, freeze: 300 })
+    recorder.begin('phone', 2000)(2016)
+    expect(recorder.figures().spans.phone).toMatchObject({ count: 3, median: 16, freeze: 300 })
   })
 
   it('measures animations that overlap, and forgets them when the page is hidden', () => {
@@ -58,7 +60,7 @@ describe('PerfRecorder', () => {
     recorder.drop()
     a(60_000)
     expect(recorder.busy).toBe(false)
-    expect(recorder.figures().spans).toEqual({ postitAdd: { count: 1, freeze: 40, lost: 1 } })
+    expect(recorder.figures().spans).toEqual({ postitAdd: { count: 1, median: 40, freeze: 40, lost: 1 } })
   })
 
   it('gives the median and the worst key, corrected by the browser when it took longer', () => {
@@ -152,8 +154,8 @@ describe('PerfProbe', () => {
     expect(screen.queryByText('Mensaje: impresión')).not.toBeInTheDocument()
     end()
     await rest()
-    expect(row('Mensaje: impresión')).toHaveTextContent('Mensaje: impresión125088%')
-    expect(screen.getByText('250')).toHaveClass('is-over')
+    expect(row('Mensaje: impresión')).toHaveTextContent('Mensaje: impresión125025088%')
+    for (const cell of screen.getAllByText('250')) expect(cell).toHaveClass('is-over')
   })
 
   it('tells a change of portrait from any other key', async () => {
@@ -173,6 +175,18 @@ describe('PerfProbe', () => {
     expect(row('Otras teclas')).toHaveTextContent('Otras teclas14040')
     expect(row('Cambiar de retrato')).toHaveTextContent('Cambiar de retrato16060')
     expect(row('Cambio de retrato')).toHaveTextContent('60')
+  })
+
+  it('does not take closing a card for a change of portrait', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<button class="dk-polaroid"></button><div class="dk-focus"><button id="back"></button></div>')
+    render(<PerfProbe />)
+    document.getElementById('back')!.focus()
+    press()
+    document.querySelector<HTMLElement>('.dk-polaroid')!.focus()
+    await draw(40)
+    await rest()
+    expect(row('Otras teclas')).toHaveTextContent('Otras teclas14040')
+    expect(screen.queryByText('Cambiar de retrato')).not.toBeInTheDocument()
   })
 
   it('takes the longer figure of the browser, and copes with a clock of its own', async () => {

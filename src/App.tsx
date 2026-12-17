@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { LeadLayout } from './components/LeadLayout'
 import { StatusPanel } from './components/StatusPanel'
+import { DisplayLiveRoute } from './display/displayPages'
 import i18n from './i18n'
 import {
   loadAuthLayout,
@@ -28,7 +29,6 @@ const Catalogue = pageRoute(loadCatalogue)
 const CatalogueCase = pageRoute(loadCatalogueCase)
 // Display tree: anonymous seat, lazy so the Lead and a future detective never download it.
 const DisplayJoin = lazy(() => import('./display/DisplayJoin'))
-const DisplayLive = lazy(() => import('./display/DisplayLive'))
 // Detective tree: anonymous seat on a phone, lazy for the same reason.
 const DetectiveJoin = lazy(() => import('./detective/DetectiveJoin'))
 const DetectiveLive = lazy(() => import('./detective/DetectiveLive'))
@@ -85,7 +85,7 @@ export default function App() {
             <Route path="/join" element={<DetectiveJoin />} />
             <Route path="/detective/:investigationId" element={<DetectiveLive />} />
             <Route path="/display/join" element={<DisplayJoin />} />
-            <Route path="/display/:investigationId" element={<DisplayLive />} />
+            <Route path="/display/:investigationId" element={<DisplayLiveRoute />} />
             <Route element={<AuthLayout />}>
               <Route path="/signin" element={<SignIn />} />
               <Route path="/callback" element={<Callback />} />

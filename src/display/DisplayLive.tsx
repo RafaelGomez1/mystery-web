@@ -5,7 +5,7 @@ import { Link, Navigate, useParams } from 'react-router'
 import { accusedIds, attemptsLeftOf, characterById, verdictFor, type Verdict } from '../accusation/accusationModel'
 import { FINALE_READY_MS, type FinaleKind } from '../accusation/finaleModel'
 import { useCulprit } from '../accusation/useCulprit'
-import { api, ApiError, type CurrentStage, type InvestigationState } from '../api/client'
+import { ApiError, type CurrentStage, type InvestigationState } from '../api/client'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StatusPanel } from '../components/StatusPanel'
 import { SIGNED_URL_REFRESH_MS } from '../config'
@@ -31,6 +31,7 @@ import { useHintLog } from './useHintLog'
 import { useMediaQuery } from './useMediaQuery'
 import { useWallRoot } from './useWallRoot'
 import { ViewNav } from './ViewNav'
+import { boardQuery, charactersQuery, decodePhotos, investigationQuery, membersQuery, photosOf } from './wallQueries'
 
 /** A phone event never gets ahead of the stage change it follows, but never waits longer than this for it. */
 export const STAGE_SETTLE_MS = 1500
@@ -84,10 +85,8 @@ export default function DisplayLive() {
   }, [hasSeat])
 
   const state = useQuery({
-    queryKey: ['investigation', investigationId],
+    ...investigationQuery(investigationId),
     enabled: hasSeat,
-    retry: false,
-    queryFn: () => api.findInvestigation('DISPLAY', investigationId),
   })
   const caseId = state.data?.caseId
   const started = Boolean(state.data?.accusationStartedAt) || startedSignal
@@ -95,21 +94,30 @@ export default function DisplayLive() {
   const { view, moment, momentPending, whenCalm, select, touch, react, setEvidenceOpen, endMoment } = useDisplayView(homeView(started))
   const hints = useHintLog(state.data?.currentStage)
   const characters = useQuery({
-    queryKey: ['characters', caseId, investigationId],
+    ...charactersQuery(caseId ?? '', investigationId),
     enabled: Boolean(caseId),
     refetchInterval: SIGNED_URL_REFRESH_MS,
-    queryFn: () => api.searchCharacters('DISPLAY', caseId as string, investigationId),
   })
   const board = useQuery({
-    queryKey: ['board', investigationId],
+    ...boardQuery(investigationId),
     enabled: hasSeat,
-    queryFn: () => api.searchBoard('DISPLAY', investigationId),
   })
   const members = useQuery({
-    queryKey: ['members', investigationId],
+    ...membersQuery(investigationId),
     enabled: hasSeat,
-    queryFn: () => api.searchMembers('DISPLAY', investigationId),
   })
+  // The arrival prints once the photos behind it are decoded: a TV cannot do both smoothly.
+  const [photosReady, setPhotosReady] = useState(false)
+  useEffect(() => {
+    if (!arriving || !characters.data) return
+    let current = true
+    void decodePhotos(photosOf(characters.data)).then(() => {
+      if (current) setPhotosReady(true)
+    })
+    return () => {
+      current = false
+    }
+  }, [arriving, characters.data])
 
   const onEvent = useCallback(
     (event: StreamEvent) => {
@@ -275,6 +283,8 @@ export default function DisplayLive() {
   const closing = finished ? { text: t(exhausted ? 'display.end.exhaustedText' : 'display.end.solvedText') } : undefined
   const boardRead = Boolean(board.data && characters.data)
   const boardStatus = finished && boardRead ? 'ready' : board.isError || characters.isError ? 'error' : boardRead ? 'ready' : 'loading'
+  // Everything the arrival covers has been read (or has failed) and drawn.
+  const wallReady = boardStatus !== 'loading' && !members.isPending && (photosReady || characters.isError)
   const retryBoard = () => {
     void board.refetch()
     void characters.refetch()
@@ -370,7 +380,7 @@ export default function DisplayLive() {
           onDone={() => setFinale(null)}
         />
       )}
-      {arriving && !closing && <ArrivalMoment held={gate} stage={liveStage} detectives={detectives} onDone={() => setArriving(false)} />}
+      {arriving && !closing && <ArrivalMoment held={gate} ready={wallReady} stage={liveStage} detectives={detectives} onDone={() => setArriving(false)} />}
       {!closing && moment && !arriving && (
         <TapeMoment
           key={moment.id}

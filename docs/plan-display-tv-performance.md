@@ -1,6 +1,7 @@
 # Plan: Display performance and older TVs
 
-Status: agreed in `/grill-me` on 2026-12-16. Delivery 1 built, waiting for the "before" numbers of the LG. Causes marked *(suspected)* come from reading the code and
+Status: agreed in `/grill-me` on 2026-12-16. Delivery 1 is live and the LG was measured on 2026-12-17.
+Delivery 2 is built and waits for a new measurement on the LG. Causes marked *(suspected)* come from reading the code and
 have not been measured on a TV.
 
 ## Problem
@@ -41,7 +42,51 @@ relies on (container units, `:has()`, `dvh`, standalone `rotate`/`translate`/`sc
 - **Then:** "before" numbers on the LG, including the join ticket with OK pressed at once and after about 15 s. If
   waiting makes it smooth, loading is the main cause; if not, the animation itself is.
 
-## Delivery 2: join ticket and portrait selection
+## "Before" numbers (2026 LG, 2026-12-17, commit `0957f45`)
+
+Chrome 132, viewport 1536x856 at 1.25x, 4 cores. Longest freeze in ms, then frames lost. `?perf` keeps the worst run of
+each figure, so these say "too slow", not how often. Post-it and notebook actions ran once per session.
+
+| | Session 1 | Session 2 |
+|---|---|---|
+| Sound question | OK at once | OK after 16 s |
+| Ticket: print | 683, 75% | 383, 77% |
+| Ticket: flight | 67, 24% | 100, 26% |
+| Portrait change | 620, 96% (31 moves) | 428, 96% (14 moves) |
+| Post-it: write / edit / throw away | 817, 75% / 550, 73% / 683, 93% | 467, 63% / 417, 67% / 550, 87% |
+| Notebook: write / edit / delete | 500, 90% / 400, 80% / 350, 81% | 433, 88% / 422, 85% / 362, 81% |
+| Phone | 250, 41% (6 moves) | 33, 2% (2 moves) |
+| Key to screen, portrait: median / worst | 44 / 372 | 37 / 213 |
+| Key to screen, other: median / worst | 26 / 1939 | 17 / 242 |
+
+A second ticket in session 1, without reloading the page, lost 92%.
+
+- Loading causes the longest stalls (683 to 383 ms, and the 2 s key press), but waiting did not lose fewer frames: the
+  print itself is too heavy. Both need fixing.
+- The post-it crumple missed the target, so it is simplified in delivery 3.
+- The phone disagrees between sessions: measure it again after delivery 2 before touching it.
+- The flat board moved from delivery 3 to delivery 2, as the suspected cost shared by ticket, portraits and notes. The
+  mockup proved it for portraits only (below).
+- `?perf` needs a typical figure for animations, and must not count closing a character's card as a portrait change.
+
+## Mockup numbers (same LG, `docs/mockups/display/ligero/`, "Medir")
+
+Longest freeze in ms, typical and worst, then frames lost.
+
+| | As today | Flat board only | All light |
+|---|---|---|---|
+| Portrait (16 moves) | 94 / 241, 48% | 39 / 53, 39% | 25 / 96, 3% |
+| Ticket (2 runs) | 51 / 51, 22% | 55 / 55, 29% | 29 / 29, 1% |
+
+- The flat board halves the portrait freezes and does nothing for the ticket; the light ring and ticket do the rest.
+- The app's ticket is far worse than the mockup's copy of it (383 ms, 77%), so more than the drawing is at work while it
+  prints *(suspected: the wall's reads and photos, and the ~60 sound nodes per printed line)*. Delivery 2 moves all of
+  it out of the way; only the LG can say whether that was it.
+
+## Delivery 2: join ticket, portrait selection and flat board
+
+**Board:** the felt texture becomes a ready-made image on a layer of its own. Same look, approved as a before/after mockup
+(`docs/mockups/display/ligero/`).
 
 **Load earlier**
 
@@ -67,8 +112,8 @@ focus. Cut the work per arrow press in `remote.ts`, which re-measures every cont
 
 - Post-it and notebook: pen and eraser sweep whole lines, and words appear or fade line by line. Flat tool shadow, no
   crumbs. Sounds still match (`cues`).
-- Board texture becomes a ready-made image. Post-its lose the real 3D tilt and keep a drawn curl and shadow
-  *(suspected cost)*. Needs a before/after mockup.
+- Post-its lose the real 3D tilt and keep a drawn curl and shadow *(suspected cost)*. Needs a before/after mockup.
+- The post-it crumple is simplified.
 - Anything from the "numbers first" list that missed the target.
 
 ## Delivery 4: 2022 TVs

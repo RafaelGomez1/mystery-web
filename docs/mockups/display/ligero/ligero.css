@@ -1,0 +1,49 @@
+/* Fonts of the app, next to the page: only this folder has to be served to a TV. */
+@font-face { font-family: 'League Gothic'; src: url(real/league-gothic-400.woff2) format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; src: url(real/atkinson-hyperlegible-400.woff2) format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 700; src: url(real/atkinson-hyperlegible-700.woff2) format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url(real/jetbrains-mono-400.woff2) format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 700; src: url(real/jetbrains-mono-700.woff2) format('woff2'); }
+@font-face { font-family: 'Caveat'; font-weight: 600; src: url(real/caveat-600.woff2) format('woff2'); }
+
+/* ---------- What changes ---------- */
+
+/* 1. Flat felt: ready-made pictures on a layer of their own, under everything that moves. */
+.mk-felt { display: none; }
+[data-fondo='ligero'] .mk-felt { display: block; position: absolute; inset: 0; will-change: transform; border: 1px solid var(--c-board-edge); border-radius: var(--r-md);
+  background: url(img/luz.png) 0 0 / 100% 100% no-repeat, url(img/fieltro.png) 0 0 / 45px 45px, var(--c-board); box-shadow: 0 18px 40px rgb(0 0 0 / 0.6); }
+[data-fondo='ligero'] .dk-board { background: none; box-shadow: none; border-color: transparent; }
+
+/* 2. Instant ring: the print stays exactly as it hangs; only the ring comes and goes. */
+[data-anillo='ligero'] .polaroid.dk-polaroid, [data-anillo='ligero'] .dk-polaroid > .tack { transition: none; }
+[data-anillo='ligero'] button.polaroid.dk-polaroid:is(:hover, :focus) { --rot: var(--tilt); box-shadow: 0 1px 1px rgb(0 0 0 / 0.55), 0.15rem 0.5rem 0.55rem rgb(0 0 0 / 0.5); }
+[data-anillo='ligero'] button.polaroid.dk-polaroid:focus { outline: max(4px, 0.24rem) solid var(--c-brass); outline-offset: max(3px, 0.18rem); }
+
+/* 3. The ticket is printed in full, hidden behind the platen, and slides up a line at a time. */
+.teletype--ligero .teletype__window { left: 0; right: 0; padding: 0 6%; overflow: hidden; }
+.teletype--ligero .teletype__line { display: grid; }
+.teletype--ligero .teletype__sheet { will-change: transform, translate; }
+
+/* ---------- The mockup's own controls ---------- */
+.mk { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-height: 3.5rem; padding: 0.4rem var(--display-safe-x); background: #000; border-bottom: 1px solid var(--c-rule); }
+.mk button, .mk-results button { min-height: max(44px, 2.4rem); padding: 0 1rem; background: transparent; border: 1px solid var(--c-line); border-radius: var(--r-md); font: 400 var(--fs-sm)/1 var(--font-sans); cursor: pointer; }
+.mk button[aria-pressed='true'] { background: var(--c-paper); border-color: var(--c-paper); color: var(--c-ink); }
+.mk button:disabled { opacity: 0.5; }
+.mk #print { margin-left: auto; }
+.mk-lamp { display: inline-flex; align-items: center; gap: var(--s-2); font: 400 var(--fs-xs)/1 var(--font-mono); }
+.mk-lamp i { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--c-brass); }
+@media (min-width: 900px) {
+  .mk { height: 3.5rem; flex-wrap: nowrap; }
+  .display { height: calc(100dvh - 3.5rem); padding-top: var(--s-3); }
+}
+@media (max-width: 899px) { .mk #print { margin-left: 0; } }
+.mk-results { position: fixed; inset: 0; z-index: 300; display: grid; place-content: center; justify-items: start; gap: var(--s-4); padding: var(--s-4); overflow: auto; background: var(--c-desk); }
+.mk-results h2 { font: 400 2rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; }
+.mk-results p { max-width: 44rem; color: var(--c-text-muted); font-size: var(--fs-sm); }
+.mk-results table { border-collapse: collapse; font: 400 var(--fs-sm)/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
+.mk-results th { font-weight: 400; color: var(--c-text-muted); text-align: right; border-bottom: 1px solid var(--c-line); }
+.mk-results td { text-align: right; }
+.mk-results :is(th, td) { padding: 0.35rem 0 0.35rem 1.2rem; }
+.mk-results :is(th, td):first-child { text-align: left; padding-left: 0; }
+.mk-results tbody tr:nth-child(4) td { border-top: 1px solid var(--c-rule); }
+.mk-results .is-over { color: var(--c-string); font-weight: 700; }

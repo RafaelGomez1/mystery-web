@@ -59,6 +59,29 @@ function place(places: Record<string, ReturnType<typeof box>>) {
 describe('useRemote', () => {
   afterEach(() => vi.restoreAllMocks())
 
+  it('passes over a control with something on top, checking no more than it needs', () => {
+    render(<Wall />)
+    const phone = document.createElement('div')
+    phone.className = 'ph-device'
+    place({ tab: box(0, 0), izquierda: box(120, 0), derecha: box(240, 0) })
+    const asked: number[] = []
+    Object.defineProperty(document, 'elementFromPoint', {
+      configurable: true,
+      value: (x: number) => {
+        asked.push(x)
+        return x < 230 ? phone : screen.getByRole('button', { name: 'derecha' })
+      },
+    })
+    try {
+      screen.getByRole('tab').focus()
+      fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' })
+      expect(screen.getByRole('button', { name: 'derecha' })).toHaveFocus()
+      expect(asked).toEqual([170, 290])
+    } finally {
+      Reflect.deleteProperty(document, 'elementFromPoint')
+    }
+  })
+
   it('moves focus with the arrows, and finds it again when it was lost', () => {
     place({ tab: box(0, 0), izquierda: box(0, 100), derecha: box(200, 100) })
     render(<Wall />)

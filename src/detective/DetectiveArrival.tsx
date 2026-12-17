@@ -44,7 +44,7 @@ export function DetectiveArrival({ name, target, reveal, onDone }: Props) {
   useChoreography(async (signal, reduced) => {
     const parts = teletypeParts(root)
     if (reduced) {
-      await showPrinted(parts.sheet, ORDER, {}, signal)
+      showPrinted(parts.sheet, ORDER)
       await sleep(1400, signal)
       await play(root.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 }, signal)
       return

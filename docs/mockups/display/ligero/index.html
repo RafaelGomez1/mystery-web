@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es" class="is-wall">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla · Tablero ligero (mockup)</title>
+<link rel="stylesheet" href="real/hoy.css">
+<link rel="stylesheet" href="ligero.css">
+<script type="module" src="ligero.js"></script>
+</head>
+<!-- Mockup for delivery 2 of docs/plan-display-tv-performance.md: flat felt, instant ring, ticket that slides out by lines.
+     "Hoy" runs the app's own code and CSS (./real, see build.mjs). Silent. Arrows and OK work as on the TV. -->
+<body data-fondo="ligero" data-anillo="ligero" data-mensaje="ligero">
+<div class="mk" role="toolbar" aria-label="Controles de la maqueta">
+  <button type="button" data-version="hoy" aria-pressed="false">Hoy</button>
+  <button type="button" data-version="ligero" aria-pressed="true">Ligero</button>
+  <button type="button" id="print">Imprimir mensaje</button>
+  <button type="button" id="measure">Medir</button>
+</div>
+<div class="display">
+  <header class="band">
+    <div class="band__main">
+      <div class="band__head"><p class="band__chip band__chip--stage">Etapa 1 de 3</p><h1 class="band__title">La última llamada</h1></div>
+      <p class="band__prompt" data-size="lg">¿Desde dónde se hizo la llamada de las 3:12?</p>
+    </div>
+    <div class="band__status">
+      <span class="mk-lamp"><i></i>En directo</span>
+      <p class="band__badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14c2.2.9 3.5 3 3.5 6"/></svg><span>3</span></p>
+    </div>
+  </header>
+  <div class="display__body" data-view="board">
+    <main class="display__main">
+      <div class="dk-desk">
+        <div class="dk-boardwrap">
+          <div class="mk-felt" aria-hidden="true"></div>
+          <div class="dk-board" id="board"><ul class="dk-islands"></ul></div>
+        </div>
+        <section class="dk-book" aria-label="Libreta">
+          <div class="dk-book__cover"></div>
+          <div class="dk-book__page">
+            <h2 class="dk-book__title">Libreta</h2>
+            <div class="dk-book__body"><ul class="dk-book__list">
+              <li class="dk-para"><p class="dk-para__text">El reloj del andén se paró a las 3:10.</p></li>
+              <li class="dk-para"><p class="dk-para__text">Preguntar quién tenía llave de la cabina.</p></li>
+            </ul></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<div id="moment"></div>
+<div id="results" hidden></div>
+</body>
+</html>

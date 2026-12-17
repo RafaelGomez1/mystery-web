@@ -119,11 +119,16 @@ function move(event: KeyboardEvent) {
   }
   if (canScroll(active, direction)) return
   const phone = active.closest(PHONE_UP)
-  const others = controls
-    .filter((el) => el !== active && (!phone || phone.contains(el)))
-    .map((el) => ({ el, box: el.getBoundingClientRect() }))
-    .filter(({ el, box }) => !covered(el, box))
-  let next: HTMLElement | undefined = others[nearest(active.getBoundingClientRect(), others.map((o) => o.box), direction)]?.el
+  const from = active.getBoundingClientRect()
+  const others = controls.filter((el) => el !== active && (!phone || phone.contains(el))).map((el) => ({ el, box: el.getBoundingClientRect() }))
+  let next: HTMLElement | undefined
+  // Asking what lies on top is the slow part on a TV: only the control it would land on is checked, then the next best.
+  while (!next) {
+    const at = nearest(from, others.map((o) => o.box), direction)
+    if (at < 0) break
+    const [best] = others.splice(at, 1)
+    if (!covered(best.el, best.box)) next = best.el
+  }
   // Up out of a view always ends on its tab, wherever in the header something else sits closer.
   if (direction === 'ArrowUp' && active.closest('.display__panel') && !next?.closest('.display__panel')) {
     next = controls.find((el) => el.matches('[role="tab"][aria-selected="true"]')) ?? next

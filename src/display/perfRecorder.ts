@@ -7,12 +7,14 @@ import type { SpanName } from './perf'
 
 /** One frame of a 60 Hz screen: a longer gap between two frames is frames lost. */
 const FRAME_MS = 1000 / 60
-const KEPT_KEYS = 200
+/** Keys and runs a median is worked out from. */
+const KEPT = 200
+const median = (list: readonly number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]
 
 export type KeyKind = 'portrait' | 'other'
 export type KeyFigures = { count: number; median: number; worst: number }
-/** The worst run of each figure, not the average: one bad unlock is the one the room sees. */
-export type SpanFigures = { count: number; freeze: number; lost: number }
+/** `freeze` and `lost` are the worst run's, since one bad unlock is the one the room sees; `median` is the usual freeze. */
+export type SpanFigures = { count: number; median: number; freeze: number; lost: number }
 export type Figures = { keys: Partial<Record<KeyKind, KeyFigures>>; spans: Partial<Record<SpanName, SpanFigures>> }
 
 type Run = { name: SpanName; last: number; frames: number; lost: number; freeze: number }
@@ -25,6 +27,7 @@ export class PerfRecorder {
     other: { count: 0, worst: 0, samples: [] },
   }
   private readonly spans: Figures['spans'] = {}
+  private readonly freezes = new Map<SpanName, number[]>()
 
   get busy() {
     return this.runs.size > 0
@@ -39,7 +42,9 @@ export class PerfRecorder {
       this.advance(run, end)
       const before = this.spans[name]
       const lost = run.frames + run.lost > 0 ? run.lost / (run.frames + run.lost) : 0
-      this.spans[name] = { count: (before?.count ?? 0) + 1, freeze: Math.max(before?.freeze ?? 0, run.freeze), lost: Math.max(before?.lost ?? 0, lost) }
+      const freezes = [...(this.freezes.get(name) ?? []), run.freeze].slice(-KEPT)
+      this.freezes.set(name, freezes)
+      this.spans[name] = { count: (before?.count ?? 0) + 1, median: median(freezes), freeze: Math.max(before?.freeze ?? 0, run.freeze), lost: Math.max(before?.lost ?? 0, lost) }
     }
   }
 
@@ -65,7 +70,7 @@ export class PerfRecorder {
     keys.count += 1
     keys.worst = Math.max(keys.worst, ms)
     keys.samples.push({ at, ms })
-    if (keys.samples.length > KEPT_KEYS) keys.samples.shift()
+    if (keys.samples.length > KEPT) keys.samples.shift()
   }
 
   /** The browser's own figure for a key already counted. It includes the painting, so the longer of the two holds. */
@@ -89,7 +94,7 @@ export class PerfRecorder {
     const keys: Figures['keys'] = {}
     for (const kind of ['portrait', 'other'] as const) {
       const { count, worst, samples } = this.keys[kind]
-      if (count > 0) keys[kind] = { count, worst, median: samples.map((s) => s.ms).sort((a, b) => a - b)[Math.floor(samples.length / 2)] }
+      if (count > 0) keys[kind] = { count, worst, median: median(samples.map((s) => s.ms)) }
     }
     return { keys, spans: { ...this.spans } }
   }
