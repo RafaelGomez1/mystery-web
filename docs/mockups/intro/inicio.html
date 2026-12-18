@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escena inicial · Inspector, Tablero y Detective (mockup)</title>
+<!-- The app's own styles, so only the proposal blocks below are new. Brief: docs/design-brief-intro.md -->
+<link rel="stylesheet" href="../../../node_modules/@fontsource/atkinson-hyperlegible/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/atkinson-hyperlegible/700.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/league-gothic/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/700.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/base.css">
+<link rel="stylesheet" href="../../../src/styles/components.css">
+<link rel="stylesheet" href="../../../src/styles/pages.css">
+<link rel="stylesheet" href="../../../src/styles/lead.css">
+<link rel="stylesheet" href="../../../src/styles/detective.css">
+<link rel="stylesheet" href="../../../src/styles/display.css" id="css-display" disabled>
+<style>
+/* ===================== PROPOSAL · Inspector (Lead) ===================== */
+/* The yellow "next step" card, as on every stage, now holds the opening of the case. */
+/* The masthead keeps its place; no steps bar: the opening scene is not a stage. */
+.lead .mast .challenge { max-width: 52ch; }
+
+/* ===================== PROPOSAL · Tablero (Display) ===================== */
+.iwait { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); margin: calc(var(--display-safe-y) * -1) calc(var(--display-safe-x) * -1); padding: var(--display-safe-y) var(--display-safe-x);
+  background:
+    radial-gradient(ellipse 55% 65% at 70% 38%, rgb(255 226 170 / 0.11), transparent 72%),
+    linear-gradient(transparent, var(--c-desk) 70%),
+    repeating-linear-gradient(166deg, transparent 0 2.1rem, rgb(232 197 71 / 0.04) 2.1rem 3.6rem); }
+.iwait__top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.iwait__brand { font: 400 1.5rem/1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.iwait__status { display: flex; align-items: center; gap: var(--s-3); }
+.iwait__stage { align-self: center; display: grid; gap: var(--s-6); width: 100%; max-width: 52rem; margin-inline: auto; }
+.iwait__head { display: grid; gap: var(--s-3); }
+.iwait__label { font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text-muted); }
+.iwait__rule { width: 3rem; height: 0.19rem; background: var(--c-string-solid); }
+.iwait__title { font: 400 min(4.2rem, 11vw)/0.92 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; text-wrap: balance; }
+.iwait__lead { max-width: 30rem; font-size: var(--fs-lg); line-height: 1.35; color: var(--c-text); text-wrap: pretty; }
+.iwait__lead small { display: block; margin-top: var(--s-2); font-size: var(--fs-md); color: var(--c-text-muted); }
+.iwait__roster { display: grid; gap: var(--s-3); }
+.iwait__list { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+.iwait__list li { display: inline-flex; align-items: center; gap: var(--s-3); min-height: 3rem; padding: var(--s-2) var(--s-4); background: var(--c-surface); border: 1px solid var(--c-raised); border-radius: var(--r-md); font: 400 1.35rem/1 var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; }
+.iwait__list li svg { width: 1.3rem; height: 1.3rem; color: var(--c-text-muted); flex: none; }
+.iwait__list li.is-lead svg { color: var(--c-brass); }
+.iwait__list li.is-new { border-color: var(--c-brass); animation: arrive 640ms cubic-bezier(.22,1,.36,1) both; }
+.iwait__list li.is-new small { font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.04em; color: var(--c-brass); }
+.iwait__list li.is-empty { background: transparent; border: 2px dashed var(--c-rule); color: var(--c-text-muted); font: 400 var(--fs-sm)/1 var(--font-sans); text-transform: none; letter-spacing: 0; }
+@keyframes arrive { from { opacity: 0; transform: translateY(0.6rem); } }
+@media (prefers-reduced-motion: reduce) { .iwait__list li.is-new { animation: none; } }
+
+/* Playing: the film alone, edge to edge, nothing over it. */
+.iplay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #000; }
+.iplay__film { width: 100%; max-height: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
+.iplay__film--mock { position: relative; overflow: hidden;
+  background:
+    radial-gradient(ellipse 20% 30% at 72% 30%, rgb(255 214 150 / 0.55), transparent 70%),
+    linear-gradient(180deg, transparent 58%, rgb(0 0 0 / 0.85) 58.4%, #0b0d10 100%),
+    linear-gradient(170deg, #1b2a36, #0c1218 60%); }
+.iplay__film--mock::before { content: ''; position: absolute; left: 8%; right: 8%; top: 56%; height: 1.2%; background: #3c4650; box-shadow: 0 2.4vh 0 #262c32; }
+.iplay__film--mock::after { content: ''; position: absolute; left: 22%; top: 30%; width: 3.5%; height: 27%; background: #07090b; border-radius: 40% 40% 0 0 / 12% 12% 0 0; box-shadow: 0 -2.2vh 0 -0.6vh #07090b; }
+.iplay__mocknote { position: absolute; left: 50%; bottom: 6%; translate: -50% 0; font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: rgb(255 255 255 / 0.45); }
+.iplay__film.is-paused { opacity: 0.35; }
+/* After the film: the dark holds until Central sends stage 1, then the usual tape moment plays. */
+.iplay__after { position: absolute; inset: auto 0 12% 0; text-align: center; font: 400 var(--fs-sm)/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text-muted); }
+
+/* The recording cannot be played: a status on the desk, waiting for the Inspector. */
+.ifail { align-self: center; display: grid; gap: var(--s-4); justify-items: start; width: 100%; max-width: 40rem; margin-inline: auto; padding: var(--s-6); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.ifail svg { width: 2.5rem; height: 2.5rem; color: var(--c-string); }
+.ifail h1 { font: 400 var(--fs-2xl)/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.ifail p { color: var(--c-text-muted); font-size: var(--fs-md); text-wrap: pretty; }
+
+/* ===================== PROPOSAL · Detective ===================== */
+.dwait { display: grid; gap: var(--s-5); align-content: center; min-height: calc(100dvh - 10rem); padding-block: var(--s-6); }
+.dwait__object { width: 7rem; height: 7rem; display: grid; place-items: center; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text-muted); }
+.dwait__object svg { display: block; width: 3.5rem; height: 3.5rem; margin: auto; }
+.dwait__object.is-live { border-color: var(--c-brass); color: var(--c-brass); }
+.dwait .display { font-size: clamp(3.25rem, 15vw, 4.5rem); }
+.dwait p.text { max-width: 34ch; font-size: var(--fs-md); line-height: 1.45; text-wrap: pretty; }
+.dwait p.text + p.text { color: var(--c-text-muted); }
+
+/* ===================== mockup only ===================== */
+body > [data-surface] { display: none; }
+body[data-surface='lead'] [data-surface='lead'], body[data-surface='display'] [data-surface='display'], body[data-surface='detective'] [data-surface='detective'] { display: revert; }
+body[data-surface='display'] [data-surface='display'] { display: flex; }
+[data-when]:not(.is-on) { display: none !important; }
+.mk { position: fixed; z-index: 500; left: 50%; bottom: 8px; translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 4px; background: #000; border: 1px solid #6b6b6b; border-radius: 4px; width: max-content; max-width: calc(100vw - 16px); font-size: 13px; }
+.mk button { flex: none; min-height: 30px; padding: 0 10px; border: 0; border-radius: 2px; background: transparent; color: #d4d4d4; font: 400 13px/1 "Atkinson Hyperlegible", sans-serif; cursor: pointer; }
+.mk button[aria-pressed='true'] { background: #d4d4d4; color: #0f0f0f; }
+.mk .sep { width: 1px; background: #6b6b6b; margin: 2px 4px; }
+.mk small { align-self: center; color: #a3a3a3; padding: 0 6px; font: 400 12px/1 "Atkinson Hyperlegible", sans-serif; }
+body.no-mk .mk { display: none; }
+</style>
+</head>
+<body data-surface="lead" data-state="wait">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect width="20" height="15" x="2" y="7" rx="2"/><path d="m17 2-5 5-5-5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/></symbol>
+  <symbol id="i-video-off" viewBox="0 0 24 24"><path d="M10.66 6H14a2 2 0 0 1 2 2v2.5l5.248-3.062A.5.5 0 0 1 22 7.87v8.196"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-hat" viewBox="0 0 24 24"><path d="M3 14h18"/><path d="M6 14l1.5-7h9L18 14"/><circle cx="8" cy="18" r="2.2"/><circle cx="16" cy="18" r="2.2"/><path d="M10.2 18h3.6"/></symbol>
+</svg>
+
+<!-- ============================ INSPECTOR (Lead) ============================ -->
+<div class="shell lead" data-surface="lead">
+  <div class="desk">
+    <header class="desk__top">
+      <a class="brand" translate="no" href="#">Kulprits</a>
+      <div class="desk__room">
+        <span class="lamp lamp--open" role="status"><span class="lamp__dot" aria-hidden="true"></span><span class="lamp__text">En directo</span></span>
+        <span class="icon-btn-wrap"><button type="button" class="icon-btn icon-btn--ghost" aria-label="Instrucciones de servicio"><svg class="lucide" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-help"/></svg></button></span>
+        <button type="button" class="chip chip--count" aria-label="3 de servicio"><svg class="lucide" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"/></svg><span>3</span></button>
+        <div class="profile"><button type="button" class="profile__chip" aria-label="Cuenta de Lucía"><span aria-hidden="true">L</span></button></div>
+      </div>
+    </header>
+    <aside class="desk__rail">
+      <div class="desk__tabs" role="tablist" aria-label="Secciones de la investigación">
+        <button type="button" role="tab" class="tab" aria-selected="true"><span class="tab__icon"><svg class="lucide" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg></span><span>Investigación</span></button>
+        <button type="button" role="tab" class="tab" aria-selected="false" tabindex="-1"><span class="tab__icon"><svg class="lucide" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-folder"/></svg></span><span>Pruebas</span></button>
+        <button type="button" role="tab" class="tab" aria-selected="false" tabindex="-1"><span class="tab__icon"><svg class="lucide" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-pin"/></svg></span><span>Corcho</span></button>
+        <button type="button" role="tab" class="tab" aria-selected="false" tabindex="-1"><span class="tab__icon"><svg class="lucide" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"/></svg></span><span>Patrulla</span></button>
+      </div>
+    </aside>
+    <main class="desk__main" id="main" tabindex="0">
+      <section role="tabpanel" class="panel panel--investigation is-active">
+        <h2 class="panel__title">Investigación</h2>
+        <div class="stage">
+          <section class="section mast masthead" aria-label="Mesa de investigación">
+            <span class="rule-red" aria-hidden="true"></span>
+            <h1 class="display">La última noche de Elvira</h1>
+            <p class="label dateline">El último tren a Chamartín · Escena inicial</p>
+            <p class="challenge" data-when="wait noscope starting playing skipconfirm">La patrulla aún no ha visto el caso. Cuando empieces, el tablero pone la escena inicial y la etapa 1 llega sola al terminar.</p>
+          </section>
+
+          <section class="section next-wrap" aria-labelledby="next-title">
+            <!-- Not started -->
+            <div class="next" data-when="wait noscope starting playing skipconfirm">
+              <h2 class="display" id="next-title" data-when="wait noscope starting">¿Todos en sus puestos?</h2>
+              <p data-when="wait noscope starting">Empieza cuando la patrulla esté lista. Todo arranca en el tablero.</p>
+              <h2 class="display" data-when="playing skipconfirm">Rodando en el tablero</h2>
+              <p data-when="playing skipconfirm">La patrulla está viendo la escena inicial. Al terminar, llega la etapa 1.</p>
+              <button type="button" class="btn btn--ink" data-when="wait">Empezar la investigación</button>
+              <button type="button" class="btn btn--ink" disabled data-when="starting">Avisando al tablero…</button>
+              <button type="button" class="btn btn--ink" disabled aria-describedby="reason-scope" data-when="noscope">Empezar la investigación</button>
+              <p class="reason" id="reason-scope" data-when="noscope">No tienes rango para empezar la investigación.</p>
+              <button type="button" class="btn btn--ink" data-when="playing skipconfirm" data-open-skip>Saltar la escena inicial</button>
+            </div>
+            <!-- Playing -->
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog class="confirm" id="skip-dialog" aria-labelledby="skip-title">
+    <h2 class="confirm__title" id="skip-title">¿Saltar la escena inicial?</h2>
+    <div class="confirm__body"><p>La patrulla pasa directa a la etapa 1. La escena no se puede volver a ver.</p></div>
+    <div class="confirm__actions"><button type="button" class="btn btn--secondary" data-close>Cancelar</button><button type="button" class="btn btn--primary" data-close>Saltar la escena</button></div>
+  </dialog>
+</div>
+
+<!-- ============================ TABLERO (Display) ============================ -->
+<div class="display" data-surface="display">
+  <!-- Not started: the waiting room. No wall, no tabs, no phone. -->
+  <div class="iwait" data-when="wait arrive">
+    <header class="iwait__top">
+      <p class="iwait__brand" translate="no">Kulprits</p>
+      <div class="iwait__status">
+        <span class="lamp lamp--open" role="status"><span class="lamp__dot" aria-hidden="true"></span><span class="lamp__text">En directo</span></span>
+        <button type="button" class="sound__button" aria-pressed="true" autofocus><svg class="lucide" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-volume"/></svg><span class="sr-only">Sonido</span></button>
+      </div>
+    </header>
+    <section class="iwait__stage" aria-labelledby="wait-title">
+      <div class="iwait__head">
+        <p class="iwait__label">Central de investigación · Caso abierto</p>
+        <span class="iwait__rule" aria-hidden="true"></span>
+        <h1 class="iwait__title" id="wait-title">El último tren a Chamartín</h1>
+        <p class="iwait__lead">Esperando la señal del inspector.<small>La escena inicial empieza aquí, con sonido.</small></p>
+      </div>
+      <div class="iwait__roster">
+        <p class="iwait__label" aria-live="polite"><span data-when="wait">2 de servicio</span><span data-when="arrive">3 de servicio</span></p>
+        <ul class="iwait__list">
+          <li class="is-lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>Inspector</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-hat"/></svg>Zorro Veloz</li>
+          <li class="is-new" data-when="arrive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-hat"/></svg>Lince Astuto <small>Recién llegado</small></li>
+          <li class="is-empty" data-when="wait">Escanead el pase del inspector para entrar</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <!-- Playing: the film, full screen. -->
+  <div class="iplay" data-when="playing tap after">
+    <div class="iplay__film iplay__film--mock" data-when="playing tap"><span class="iplay__mocknote">mockup · aquí va el vídeo (object-fit: contain)</span></div>
+    <p class="iplay__after" data-when="after">Central abre la etapa 1…</p>
+  </div>
+  <!-- Autoplay was refused: one button, focused, OK plays it. -->
+  <div class="gate" role="dialog" aria-modal="true" aria-labelledby="tap-title" data-when="tap">
+    <div class="gate__card">
+      <p class="gate__label">Escena inicial</p>
+      <h1 class="gate__title" id="tap-title">Todo listo</h1>
+      <p class="gate__text">La tele necesita un toque para empezar. Pulsa OK en el mando.</p>
+      <div class="gate__actions"><button type="button" class="btn btn--primary" autofocus><svg class="lucide" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none"><use href="#i-play"/></svg>Reproducir</button></div>
+    </div>
+  </div>
+
+  <!-- The recording cannot be played (no url, or a second error). -->
+  <div class="iwait" data-when="unavailable">
+    <header class="iwait__top">
+      <p class="iwait__brand" translate="no">Kulprits</p>
+      <div class="iwait__status">
+        <span class="lamp lamp--open" role="status"><span class="lamp__dot" aria-hidden="true"></span><span class="lamp__text">En directo</span></span>
+        <button type="button" class="sound__button" aria-pressed="true"><svg class="lucide" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-volume"/></svg><span class="sr-only">Sonido</span></button>
+      </div>
+    </header>
+    <section class="ifail" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-video-off"/></svg>
+      <h1>La escena no aparece</h1>
+      <p>La grabación no está disponible. El inspector puede saltarla desde su móvil y la investigación sigue.</p>
+    </section>
+  </div>
+</div>
+
+<!-- ============================ DETECTIVE ============================ -->
+<div class="shell lead detective" data-surface="detective">
+  <div class="desk">
+    <header class="desk__top">
+      <p class="brand" translate="no">Kulprits</p>
+      <div class="desk__room">
+        <p class="who" translate="no">Detective Zorro Veloz</p>
+        <span class="lamp lamp--open" role="status"><span class="lamp__dot" aria-hidden="true"></span><span class="lamp__text">En directo</span></span>
+      </div>
+    </header>
+    <main class="desk__main" id="dmain" tabindex="0">
+      <section class="panel is-active">
+        <div class="dwait" role="status">
+          <div class="dwait__object" aria-hidden="true" data-when="wait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-tv"/></svg></div>
+          <div class="dwait__object is-live" aria-hidden="true" data-when="playing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-tv"/></svg></div>
+          <div class="masthead">
+            <span class="rule-red" aria-hidden="true"></span>
+            <h1 class="display" data-when="wait">Espera la señal</h1>
+            <h1 class="display" data-when="playing">Mira el tablero</h1>
+            <p class="label dateline">El último tren a Chamartín · La última noche de Elvira</p>
+          </div>
+          <p class="text" data-when="wait">El inspector empezará cuando estéis todos. La escena inicial se ve en el tablero.</p>
+          <p class="text" data-when="playing">Empieza la escena inicial. Que nadie se la pierda.</p>
+          <p class="text" data-when="playing">Cuando termine, la etapa 1 llegará a este móvil.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="mk" role="toolbar" aria-label="Estados del mockup">
+  <button type="button" data-surface-btn="lead">Inspector</button>
+  <button type="button" data-surface-btn="display">Tablero</button>
+  <button type="button" data-surface-btn="detective">Detective</button>
+  <span class="sep"></span>
+  <span id="mk-states" style="display:contents"></span>
+  <span class="sep"></span>
+  <small>H oculta</small>
+</div>
+
+<script>
+const STATES = {
+  lead: [['wait', 'Sin empezar'], ['noscope', 'Sin rango'], ['starting', 'Enviando'], ['playing', 'En el tablero'], ['skipconfirm', 'Saltar (confirmar)']],
+  display: [['wait', 'Sala de espera'], ['arrive', 'Llega un detective'], ['tap', 'Toque para reproducir'], ['playing', 'Reproduciendo'], ['after', 'Al terminar'], ['unavailable', 'No disponible']],
+  detective: [['wait', 'Sin empezar'], ['playing', 'En el tablero']],
+}
+const body = document.body
+const params = new URLSearchParams(location.search)
+const dialog = document.getElementById('skip-dialog')
+
+function render() {
+  const { surface, state } = body.dataset
+  document.documentElement.classList.toggle('is-wall', surface === 'display')
+  document.getElementById('css-display').disabled = surface !== 'display'
+  document.querySelectorAll('[data-surface-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.surfaceBtn === surface)))
+  const box = document.getElementById('mk-states')
+  box.replaceChildren(...STATES[surface].map(([id, label]) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', String(id === state))
+    b.onclick = () => { body.dataset.state = id; render() }
+    return b
+  }))
+  document.querySelector(`[data-surface='${surface}']`).querySelectorAll('[data-when]').forEach(el => el.classList.toggle('is-on', el.dataset.when.split(' ').includes(state)))
+  if (surface === 'lead' && state === 'skipconfirm') { if (!dialog.open) dialog.showModal() } else if (dialog.open) dialog.close()
+  history.replaceState(null, '', `?s=${surface}&e=${state}`)
+  document.querySelector(`[data-surface='${surface}'] .is-on [autofocus], [data-surface='${surface}'] [autofocus]:not([data-when] [autofocus])`)?.focus({ preventScroll: true })
+}
+document.querySelectorAll('[data-surface-btn]').forEach(b => b.onclick = () => { body.dataset.surface = b.dataset.surfaceBtn; body.dataset.state = STATES[b.dataset.surfaceBtn][0][0]; render() })
+document.querySelectorAll('[data-open-skip]').forEach(b => b.onclick = () => { body.dataset.state = 'skipconfirm'; render() })
+dialog.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { body.dataset.state = 'playing'; render() })
+dialog.addEventListener('cancel', () => { body.dataset.state = 'playing'; render() })
+document.addEventListener('keydown', e => { if (e.key === 'h' || e.key === 'H') body.classList.toggle('no-mk') })
+if (params.get('s') && STATES[params.get('s')]) { body.dataset.surface = params.get('s'); body.dataset.state = params.get('e') || STATES[params.get('s')][0][0] }
+if (params.has('clean')) body.classList.add('no-mk')
+render()
+</script>
+</body>
+</html>
