@@ -5,7 +5,7 @@ import { Link, Navigate, useParams } from 'react-router'
 import type { FinaleKind } from '../accusation/finaleModel'
 import { useCulprit } from '../accusation/useCulprit'
 import { holdEnding } from '../accusation/endingGate'
-import { api, ApiError, challengeStage, type InvestigationState } from '../api/client'
+import { api, ApiError, challengeStage, isIntroStage, type InvestigationState } from '../api/client'
 import { ConnectionLamp } from '../components/ConnectionLamp'
 import { DeskPanel, DeskShell } from '../components/DeskShell'
 import { FinaleSheet } from '../components/FinaleSheet'
@@ -18,6 +18,7 @@ import '../styles/detective.css'
 import { CharactersView } from './CharactersView'
 import { announcementKey, marksEvidenceAsNew, outcomeFor, type DetectiveTab, type Outcome } from './detectiveModel'
 import { EvidenceView } from './EvidenceView'
+import { IntroWait } from './IntroWait'
 import { OutcomeSheet } from './OutcomeSheet'
 import { TapeStrip, type StripKind } from './TapeStrip'
 
@@ -159,6 +160,14 @@ export default function DetectiveLive() {
     </p>
   )
 
+  const intro = isIntroStage(state.data?.currentStage) ? state.data.currentStage : undefined
+  const status = (
+    <>
+      {who}
+      <ConnectionLamp state={stream} />
+    </>
+  )
+
   const live = (
     <>
       <div className="sr-only" role="status" aria-live="polite">
@@ -222,6 +231,27 @@ export default function DetectiveLive() {
     )
   }
 
+  if (intro) {
+    // La escena inicial: no tabs, no case file. The top bar stays; the card waits for the Display's film.
+    return (
+      <div className="shell lead detective">
+        <a className="skip-link" href="#main">
+          {t('common.skipToContent')}
+        </a>
+        <div className="desk desk--intro">
+          <header className="desk__top">
+            {brand}
+            <div className="desk__room">{status}</div>
+          </header>
+          <main className="desk__main" id="main" tabIndex={0}>
+            <IntroWait stage={intro} />
+          </main>
+        </div>
+        {live}
+      </div>
+    )
+  }
+
   return (
     <div className="shell lead detective">
       <a className="skip-link" href="#main">
@@ -233,12 +263,7 @@ export default function DetectiveLive() {
         active={tab}
         onSelect={select}
         brand={brand}
-        status={
-          <>
-            {who}
-            <ConnectionLamp state={stream} />
-          </>
-        }
+        status={status}
       >
         <DeskPanel id="evidence" active={tab === 'evidence'}>
           <EvidenceView investigationId={investigationId} state={state.data} failed={state.isError} onRetry={() => void state.refetch()} freshHint={freshHint} freshSolution={solutionIsFresh} />

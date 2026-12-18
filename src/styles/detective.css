@@ -116,3 +116,15 @@ html:has(.detective) { scroll-padding-bottom: calc(4rem + var(--safe-bottom) + v
 }
 @keyframes dstrip-fade-in { from { opacity: 0; } }
 @keyframes dstrip-fade-out { to { opacity: 0; } }
+
+/* ---------- La escena inicial: one card on the flat desk, no tabs ---------- */
+.dwait { display: grid; gap: var(--s-5); align-content: center; justify-items: start; min-height: calc(100dvh - 10rem); padding-block: var(--s-6); }
+.dwait > [role='status'] { display: grid; gap: var(--s-5); }
+.dwait__object { width: 7rem; height: 7rem; display: grid; place-items: center; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text-muted); }
+.dwait__object svg { display: block; margin: auto; }
+.dwait__object.is-live { border-color: var(--c-brass); color: var(--c-brass); }
+.dwait .display { font-size: clamp(3.25rem, 15vw, 4.5rem); }
+.dwait p.text { max-width: 34ch; font-size: var(--fs-md); line-height: 1.45; text-wrap: pretty; }
+.dwait p.text + p.text { color: var(--c-text-muted); }
+/* No rail, so the single column takes the whole width from the laptop up */
+@media (min-width: 1024px) { .lead .desk--intro { grid-template-columns: minmax(0, 1fr); } .lead .desk--intro .desk__main { grid-column: 1; } }
