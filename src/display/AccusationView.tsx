@@ -39,7 +39,7 @@ type Props = {
 /**
  * The wall during the accusation: the suspects pinned in a grid, the attempts left, and the verdict of each
  * accusation stamped on the board itself. The Lead is the only one who can accuse; this view only mirrors. Once the
- * case has ended it becomes the end board: the culprit's print and the "Así fue" report.
+ * case has ended it becomes the end board: the culprit's print and the "Sentencia" report.
  */
 export function AccusationView(props: Props) {
   const { characters, outcome, culpritId, accused } = props

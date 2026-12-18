@@ -43,8 +43,9 @@ export async function joinDisplay(page: Page, sound: 'skip' | 'on' | 'keep' = 's
   await page.waitForURL(`**/display/${INVESTIGATION_ID}`)
   const gate = page.getByRole('dialog', { name: '¿Con sonido?' })
   await expect(gate).toBeVisible()
-  // Events pushed before the stream is open are lost by the fake: wait for the lamp.
-  await expect(page.getByText('En directo')).toBeVisible()
+  // Events pushed before the stream is open are lost by the fake: wait for the lamp. A case already finished has
+  // none, and nothing to wait for: its way out says the wall is there.
+  await expect(page.getByText('En directo').or(page.getByRole('button', { name: 'Volver al inicio' }))).toBeVisible()
   if (sound === 'keep') return
   await page.getByRole('button', { name: sound === 'on' ? 'Activar el sonido' : 'Seguir sin sonido' }).click()
   await expect(gate).toBeHidden()

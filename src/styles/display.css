@@ -270,7 +270,7 @@ button.polaroid.dk-polaroid:focus-visible { outline: none; outline-offset: 0; }
 .djoin__brand { font: 400 1.5rem/1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
 .djoin__head { display: grid; gap: var(--s-3); }
 .djoin__rule { width: 3rem; height: 0.19rem; background: var(--c-string-solid); }
-/* Narrow enough that "Conectar" and "el tablero" always take a line each. */
+/* Narrow enough that the title breaks into short lines, never one long one. */
 .djoin__title { max-width: 3.4em; font: 400 min(3.4rem, 14.5vw)/0.92 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; }
 .djoin__lead { max-width: 22rem; line-height: 1.4; color: var(--c-text-muted); text-wrap: pretty; }
 .djoin__desk { min-width: 0; }

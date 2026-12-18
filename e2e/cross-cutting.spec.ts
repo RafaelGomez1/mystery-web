@@ -244,7 +244,7 @@ test.describe('lazy chunks', () => {
   test('opening /display/join does not download the Lead or Detective chunks', async ({ app }) => {
     const urls = scripts(app)
     await app.goto('/display/join')
-    await expect(app.getByRole('heading', { name: 'Conectar el tablero' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Ha entrado un caso' })).toBeVisible()
     expect(urls.filter((u) => /\/assets\/DisplayJoin-/.test(u))).not.toHaveLength(0)
     expect(urls.filter((u) => lead.test(u) || /\/assets\/Detective(Join|Live)-/.test(u))).toEqual([])
   })

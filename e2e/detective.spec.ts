@@ -259,7 +259,7 @@ test.describe('detective live events', () => {
 
     await expect(app.getByText('Nueva pista revelada.')).toHaveCount(0)
     await expect(app.getByText('Acusación fallida.')).toHaveCount(0)
-    await expect(app.getByText('Falso', { exact: true })).toHaveCount(0)
+    await expect(app.getByText('Inocente', { exact: true })).toHaveCount(0)
     await expect(app.getByText('Pruebas nuevas')).toHaveCount(0)
 
     await app.getByRole('tablist', { name: 'Secciones' }).getByRole('tab', { name: /Pruebas/ }).click()
@@ -270,13 +270,13 @@ test.describe('detective live events', () => {
     await joinDetective(app)
     await backend.emit('accusation.failed', { characterId: 'c1' })
 
-    await expect(app.getByText('Falso', { exact: true })).toBeVisible()
+    await expect(app.getByText('Inocente', { exact: true })).toBeVisible()
     await expect(app.getByText('Elvira Montes tiene coartada.')).toBeVisible()
     await expect(app.getByText('Acusación fallida.')).toHaveCount(1)
     await expectHealthyLayout(app)
 
     await app.getByRole('button', { name: 'Cerrar' }).click()
-    await expect(app.getByText('Falso', { exact: true })).toBeHidden()
+    await expect(app.getByText('Inocente', { exact: true })).toBeHidden()
     // The case stays usable afterwards.
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
   })
@@ -304,7 +304,7 @@ test.describe('detective live events', () => {
     await backend.emit('investigation.ended', {})
     await expect(app.getByRole('heading', { name: 'Fin de las diligencias' })).toBeVisible()
     await expect(app.getByText('Fue Don Aurelio. Caso archivado.')).toBeVisible()
-    await expect(app.getByRole('button', { name: 'Leer «Así fue»' })).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Leer «Sentencia»' })).toBeVisible()
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toHaveCount(0)
     await expect(app.getByText('En directo')).toHaveCount(0)
   })

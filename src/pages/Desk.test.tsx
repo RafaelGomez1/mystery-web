@@ -512,7 +512,7 @@ describe('Desk', () => {
       await userEvent.click(within(sheet).getByRole('button', { name: 'Cerrar' }))
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Caso resuelto' })).not.toBeInTheDocument())
       expect(screen.getByText('Fue Don Aurelio. Habéis señalado al culpable.')).toBeInTheDocument()
-      await userEvent.click(screen.getByRole('button', { name: 'Leer «Así fue»' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Leer «Sentencia»' }))
       expect(screen.getByRole('dialog', { name: 'Caso resuelto' })).toHaveTextContent('La llave.')
     })
 
@@ -548,7 +548,7 @@ describe('Desk', () => {
       serve(() => finalState({ status: 'FINISHED', started: false }))
       renderDesk()
       await screen.findByRole('heading', { name: '¡Caso resuelto!' })
-      expect(screen.queryByRole('button', { name: 'Leer «Así fue»' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Leer «Sentencia»' })).not.toBeInTheDocument()
     })
 
     it('ignores a replayed verdict: no sheet after a reconnect', async () => {

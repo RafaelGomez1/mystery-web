@@ -128,7 +128,7 @@ describe('DetectiveLive', () => {
       FakeEventSource.instances[0].emit('accusation.failed', { replayed: true, payload: { characterId: 'c1' } })
     })
     expect(screen.queryByText('Pruebas nuevas')).not.toBeInTheDocument()
-    expect(screen.queryByText('Falso')).not.toBeInTheDocument()
+    expect(screen.queryByText('Inocente')).not.toBeInTheDocument()
     expect(screen.queryByText('Nueva pista revelada.')).not.toBeInTheDocument()
   })
 
@@ -138,7 +138,7 @@ describe('DetectiveLive', () => {
     await screen.findByText('Mira la hora.')
     await screen.findByText('Ana Ruiz')
     act(() => FakeEventSource.instances[0].emit('accusation.failed', { payload: { characterId: 'c1' } }))
-    expect(await screen.findByText('Falso')).toBeInTheDocument()
+    expect(await screen.findByText('Inocente')).toBeInTheDocument()
     expect(screen.getByText(/Ana Ruiz tiene coartada/)).toBeInTheDocument()
     expect(screen.queryByText(/intentos/)).not.toBeInTheDocument()
   })

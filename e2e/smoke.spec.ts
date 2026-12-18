@@ -43,7 +43,7 @@ test('detective: join with the invite code and read the case', async ({ page }) 
 
 test('display: join with the code and see the wall', async ({ page }) => {
   await page.goto('/display/join')
-  await expect(page.getByRole('heading', { name: 'Conectar el tablero' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Ha entrado un caso' })).toBeVisible()
   await expectHealthyLayout(page)
 
   await typeDisplayCode(page, DISPLAY_CODE) // eight digits submit by themselves

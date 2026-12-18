@@ -24,7 +24,7 @@ type Props = {
   live: boolean
 }
 
-/** The end of the accusation board: the culprit's print behind its cell door on the left, the "Así fue" report on the right. */
+/** The end of the accusation board: the culprit's print behind its cell door on the left, the "Sentencia" report on the right. */
 export function FinaleBoard({ kind, culprit, accused, walkthrough, loading, failed, onRetry, arriving, live }: Props) {
   const { t } = useTranslation()
   const walk = paragraphs(walkthrough)

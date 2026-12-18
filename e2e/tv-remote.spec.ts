@@ -44,7 +44,7 @@ test.describe('display with a TV remote', () => {
 
   test('join: the arrows reach the whole keypad', async ({ app }) => {
     await app.goto('/display/join')
-    await expect(app.getByRole('heading', { name: 'Conectar el tablero' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Ha entrado un caso' })).toBeVisible()
     expect(await remoteGaps(app)).toEqual(NONE)
   })
 

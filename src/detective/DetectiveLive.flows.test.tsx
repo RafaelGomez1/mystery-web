@@ -125,7 +125,7 @@ describe('DetectiveLive flows', () => {
     await userEvent.click(within(sheet).getByRole('button', { name: 'Cerrar' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByText('Fue Bruno Gil. Caso archivado.')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Leer «Así fue»' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Leer «Sentencia»' }))
     expect(screen.getByRole('dialog', { name: 'Caso resuelto' })).not.toHaveClass('is-live')
   })
 
@@ -170,9 +170,9 @@ describe('DetectiveLive flows', () => {
     await screen.findByText('Mira la hora.')
     vi.useFakeTimers({ shouldAdvanceTime: true })
     emit('accusation.failed')
-    expect(screen.getByText('Falso')).toBeInTheDocument()
+    expect(screen.getByText('Inocente')).toBeInTheDocument()
     act(() => void vi.advanceTimersByTime(6100))
-    expect(screen.queryByText('Falso')).not.toBeInTheDocument()
+    expect(screen.queryByText('Inocente')).not.toBeInTheDocument()
   })
 
   it('shows the closed-case page when the investigation is already finished, with no connection lamp', async () => {

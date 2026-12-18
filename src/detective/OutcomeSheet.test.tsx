@@ -12,7 +12,7 @@ describe('OutcomeSheet', () => {
 
   it('stamps a wrong accusation and names the accused with their portrait', () => {
     const { container } = render(<OutcomeSheet outcome={{ kind: 'wrong', characterId: 'c1' }} accused={ana} onDismiss={() => undefined} />)
-    expect(screen.getByText('Falso')).toHaveClass('dstamp--wrong')
+    expect(screen.getByText('Inocente')).toHaveClass('dstamp--wrong')
     expect(screen.getByText('Ana Ruiz')).toBeInTheDocument()
     expect(screen.getByText('Ana Ruiz tiene coartada.')).toBeInTheDocument()
     expect(container.querySelector('img')).toHaveAttribute('src', 'ana.png')

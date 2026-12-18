@@ -41,7 +41,7 @@ const tab = (page: Page, name: string) => page.getByRole('tab', { name })
 test.describe('display join', () => {
   test('a valid 8-digit code opens the wall', async ({ app, backend }) => {
     await app.goto('/display/join')
-    await expect(app.getByRole('heading', { name: 'Conectar el tablero' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Ha entrado un caso' })).toBeVisible()
     await expect(app.getByRole('button', { name: '1', exact: true })).toBeFocused()
     await expectHealthyLayout(app)
 
@@ -350,7 +350,6 @@ test.describe('display takeovers', () => {
     await expect(out).toBeVisible()
     await expect(out.getByText('Inocente', { exact: true })).toBeVisible()
     await expect(app.getByText('Quedan 2 intentos', { exact: true })).toBeVisible()
-    await expect(app.getByText('Falso', { exact: true })).toHaveCount(0)
     await expect(app.getByRole('listitem', { name: 'Ramón el revisor' })).toBeVisible()
   })
 
@@ -388,7 +387,6 @@ test.describe('display takeovers', () => {
 
     await expect(app.getByText('Pistas: 1 de 2')).toBeVisible()
     await expect(app.getByText('Pista 1', { exact: true })).toHaveCount(0)
-    await expect(app.getByText('Falso', { exact: true })).toHaveCount(0)
     await expect(tab(app, 'Corcho')).toHaveAttribute('aria-selected', 'true')
   })
 })
@@ -461,7 +459,7 @@ test.describe('display ending', () => {
     await expect(end).toBeVisible({ timeout: FINALE_TIMEOUT })
     await expect(end.getByAltText('Culpable', { exact: true })).toBeVisible({ timeout: FINALE_TIMEOUT })
     await expect(end.getByText('Acertasteis al primer intento')).toBeVisible()
-    await expect(app.getByRole('heading', { name: 'Así fue' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Sentencia' })).toBeVisible()
     await expect(app.locator(TOLD)).toHaveText(['Fue Elvira.'], { timeout: FINALE_TIMEOUT })
     await expect(app.getByText('Habéis resuelto el caso.')).toBeVisible()
     await expect(app.getByRole('tablist', { name: 'Vistas del tablero' })).toHaveCount(0)

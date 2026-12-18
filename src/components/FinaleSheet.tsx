@@ -28,7 +28,7 @@ const READ_MS = 2000
 
 /**
  * The end of the case in the hand, for the Lead and the detectives: the culprit's print behind a cell door, how the
- * room got there, and "Así fue" to read at their own pace. Live, it opens dark and a lamp comes on over the cell, with
+ * room got there, and "Sentencia" to read at their own pace. Live, it opens dark and a lamp comes on over the cell, with
  * the buzz: the phones are silent. Full screen on a phone, a sheet over the desk from tablet up.
  */
 export function FinaleSheet({ kind, culprit, accused, walkthrough, loading, failed, onRetry, live, onClose }: Props) {

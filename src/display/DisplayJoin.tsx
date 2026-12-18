@@ -144,7 +144,6 @@ export default function DisplayJoin() {
         <div className="djoin__head">
           <span className="djoin__rule" aria-hidden="true" />
           <h1 className="djoin__title">{t('display.join.title')}</h1>
-          <p className="djoin__lead">{t('display.join.lead')}</p>
         </div>
 
         <div className="djoin__desk">

@@ -177,7 +177,7 @@ for (const scheme of SCHEMES) {
           await backend.emit('accusation.succeeded', { characterId: 'c3' })
           await backend.emit('investigation.ended', {})
           // The end board is built behind the finale's title card: wait for the card to go and the report to be told.
-          await expect(app.getByRole('heading', { name: 'Así fue' })).toBeVisible({ timeout: 15_000 })
+          await expect(app.getByRole('heading', { name: 'Sentencia' })).toBeVisible({ timeout: 15_000 })
           await expect(app.locator('.finale-title')).toHaveCount(0)
           await expect(app.locator('.report__body:not([aria-hidden]) > p')).toHaveText(['Fue Elvira.'])
           await app.waitForTimeout(1200)

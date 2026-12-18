@@ -417,7 +417,7 @@ export const es = {
   },
   finale: {
     stamp: 'Culpable',
-    how: 'Así fue',
+    how: 'Sentencia',
     unknown: 'Sin identificar',
     solvedOn_1: 'Acertasteis al primer intento',
     solvedOn_2: 'Acertasteis al segundo intento',
@@ -426,10 +426,10 @@ export const es = {
     before: 'Antes: {{names}}',
     accused: 'Acusasteis a {{names}}',
     it: 'Fue',
-    loading: 'Leyendo la confesión…',
-    failed: 'La confesión no llega.',
+    loading: 'Dictando sentencia…',
+    failed: 'La sentencia no llega.',
     retry: 'Reintentar',
-    read: 'Leer «Así fue»',
+    read: 'Leer «Sentencia»',
     close: 'Cerrar',
     announceSolved: 'Caso resuelto. Fue {{name}}.',
     announceUnsolved: 'Caso sin resolver. Fue {{name}}.',
@@ -512,7 +512,7 @@ export const es = {
       inFile: 'Está en el expediente',
     },
     outcome: {
-      wrong: 'Falso',
+      wrong: 'Inocente',
       wrongText: '{{name}} tiene coartada.',
       wrongTextAnon: 'Tiene coartada.',
       solved: 'Caso resuelto',
@@ -537,8 +537,7 @@ export const es = {
   display: {
     title: 'Tablero',
     join: {
-      title: 'Conectar el tablero',
-      lead: 'El código de 8 cifras está en el móvil del inspector.',
+      title: 'Ha entrado un caso',
       codeLabel: 'Código del tablero',
       placeholder: '········',
       enter: 'Entrar',
