@@ -37,8 +37,9 @@ for (const scheme of ['dark'] as const) {
     })
 
     test('detective join', async ({ app }) => {
+      // A link without a code: the join's only screen of its own (a code goes straight to the teletype).
       await app.goto('/join')
-      await expect(app.getByLabel('Código del pase')).toBeVisible()
+      await expect(app.getByRole('heading', { name: 'Pase incompleto' })).toBeVisible()
       await expectNoHorizontalOverflow(app)
       await expectReadableText(app, { paragraphs: true })
       await expectTapTargets(app)

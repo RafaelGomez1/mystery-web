@@ -13,10 +13,11 @@ export const stateReads = (backend: { calls: { method: string; path: string }[] 
   backend.calls.filter((c) => c.method === 'GET' && c.path === `/v1/api/investigations/${INVESTIGATION_ID}`).length
 
 /** Detective journey up to the live case view: join with the invite code, open the notebook, wait for the stream. */
+/** The Lead's invite link (the QR holds the same): detectives never type a code. */
+export const inviteLink = (code = INVITE_CODE) => `/join#code=${encodeURIComponent(code)}`
+
 export async function joinDetective(page: Page) {
-  await page.goto('/join')
-  await page.getByLabel('Código del pase').fill(INVITE_CODE)
-  await page.getByRole('button', { name: 'Entrar' }).click()
+  await page.goto(inviteLink())
   await page.getByRole('button', { name: 'Abrir el expediente' }).click()
   await page.waitForURL(`**/detective/${INVESTIGATION_ID}`)
   await expect(page.getByText('En directo')).toBeVisible()

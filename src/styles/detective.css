@@ -57,15 +57,6 @@
 .welcome__lead { font: 400 var(--fs-xs)/1.4 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }
 .welcome__name { font: 400 clamp(3rem, 12vw, 4rem)/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; }
 .djoin-d__lead, .welcome__text { max-width: 36ch; }
-.djoin-d__label { font: 400 var(--fs-xs)/1.4 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); margin-top: var(--s-2); }
-.djoin-d__input { width: 100%; min-height: var(--tap); padding: var(--s-2) var(--s-3); font: 700 var(--fs-lg)/1.2 var(--font-mono); letter-spacing: 0.08em; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); caret-color: var(--c-brass); }
-.djoin-d__input:hover { border-color: var(--c-brass); }
-.djoin-d__input[aria-invalid='true'] { border-color: var(--c-string-solid); }
-.djoin-d__error { min-height: 1.55em; color: var(--c-string); font-weight: 700; }
-/* Accepted: the code goes brass and a check line reads "Acceso concedido" before the teletype (as the Display's join). */
-.djoin-d__input.is-granted { border-color: var(--c-brass); color: var(--c-brass); }
-.djoin-d__granted { min-height: 1.55em; display: flex; align-items: center; gap: var(--s-2); font: 400 var(--fs-xs)/1.55 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-brass); }
-.djoin-d__granted::before { content: ''; width: 0.9em; height: 0.5em; border: solid currentColor; border-width: 0 0 2px 2px; rotate: -45deg; translate: 0 -0.15em; }
 .djoin-d .btn--primary, .welcome .btn--primary { width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {

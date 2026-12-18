@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -14,45 +14,37 @@ const mountJoin = () => renderRoute(<DetectiveJoin />, { path: '/join', route: '
 
 afterEach(() => window.history.replaceState(null, '', '/'))
 
+const fromLink = (code = 'abc') => {
+  window.history.replaceState(null, '', `/join#code=${code}`)
+  return mountJoin()
+}
+
 describe('DetectiveJoin errors and states', () => {
-  it('disables Entrar until there is a code, and ignores a blank one', async () => {
-    mountJoin()
-    const enter = screen.getByRole('button', { name: 'Entrar' })
-    expect(enter).toBeDisabled()
-    await userEvent.type(screen.getByLabelText('Código del pase'), '   ')
-    expect(enter).toBeDisabled()
+  it('a cut line offers a retry that sends the same code again and gets in', async () => {
+    const codes: unknown[] = []
+    let calls = 0
+    server.use(
+      http.post(endpoint, async ({ request }) => {
+        codes.push(((await request.json()) as { inviteCode: string }).inviteCode)
+        calls += 1
+        return calls === 1 ? HttpResponse.error() : HttpResponse.json({ id: 'm1', investigationId: 'inv-1', role: 'DETECTIVE', name: 'Lince Astuto', registeredAt: 'x' }, { status: 201 })
+      }),
+    )
+    fromLink('k7q')
+    expect(await screen.findByRole('alert', {}, { timeout: 4000 })).toHaveTextContent('No hemos podido hablar con Central')
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('heading', { name: /Lince Astuto/ }, { timeout: 4000 })).toBeInTheDocument()
+    expect(codes).toEqual(['k7q', 'k7q'])
   })
 
-  it('explains a network failure, and focuses the code field for the fix', async () => {
-    server.use(http.post(endpoint, () => HttpResponse.error()))
-    mountJoin()
-    const input = screen.getByLabelText('Código del pase')
-    await userEvent.type(input, 'abc{Enter}')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Se ha cortado la línea')
-    expect(input).toHaveFocus()
-    expect(input).toHaveAttribute('aria-invalid', 'true')
-    expect(input).toHaveAttribute('aria-describedby', 'invite-code-error')
-  })
-
-  it('says the investigation is full', async () => {
+  it('says the investigation is full, with nothing to press', async () => {
     server.use(http.post(endpoint, () => apiError(409, 'INVESTIGATION_FULL')))
-    mountJoin()
-    await userEvent.type(screen.getByLabelText('Código del pase'), 'abc{Enter}')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Patrulla completa')
+    fromLink()
+    expect(await screen.findByRole('alert', {}, { timeout: 4000 })).toHaveTextContent('No caben más agentes en este caso')
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('clears the error as soon as the code is edited', async () => {
-    server.use(http.post(endpoint, () => apiError(404, 'INVESTIGATION_NOT_JOINABLE')))
-    mountJoin()
-    const input = screen.getByLabelText('Código del pase')
-    await userEvent.type(input, 'abc{Enter}')
-    await screen.findByText(/Pase no válido/)
-    await userEvent.type(input, 'd')
-    expect(screen.getByRole('alert')).toBeEmptyDOMElement()
-    expect(input).not.toHaveAttribute('aria-invalid')
-  })
-
-  it('shows progress while joining, and does not send a second request', async () => {
+  it('a nameless member still gets a seat and a welcome, from one request', async () => {
     let calls = 0
     server.use(
       http.post(endpoint, async () => {
@@ -61,20 +53,64 @@ describe('DetectiveJoin errors and states', () => {
         return HttpResponse.json({ id: 'm1', investigationId: 'inv-1', role: 'DETECTIVE', registeredAt: 'x' }, { status: 201 })
       }),
     )
-    mountJoin()
-    await userEvent.type(screen.getByLabelText('Código del pase'), 'abc')
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-    expect(await screen.findByRole('button', { name: 'Abriendo la puerta…' })).toBeDisabled()
-    // A nameless member still gets a seat and a welcome.
-    expect(await screen.findByRole('button', { name: 'Abrir el expediente' })).toBeInTheDocument()
+    fromLink()
+    expect(await screen.findByRole('button', { name: 'Abrir el expediente' }, { timeout: 8000 })).toBeInTheDocument()
     expect(calls).toBe(1)
     expect(seatStore.get('inv-1', 'DETECTIVE')?.role).toBe('DETECTIVE')
     expect(seatStore.get('inv-1', 'DETECTIVE')?.name).toBeUndefined()
-  })
+  }, 10_000)
 
-  it('a link with an empty code falls back to the typed form', () => {
-    window.history.replaceState(null, '', '/join#code=')
+  it.each([['/join'], ['/join#code=']])('%s without a code asks for the link again: no field, no request', (url) => {
+    let calls = 0
+    server.use(http.post(endpoint, () => ((calls += 1), HttpResponse.error())))
+    window.history.replaceState(null, '', url)
     mountJoin()
-    expect(screen.getByLabelText('Código del pase')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Pase incompleto' })).toBeInTheDocument()
+    expect(screen.getByText(/Pide al inspector que te lo envíe otra vez/)).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(document.querySelector('.teletype')).toBeNull()
+    expect(calls).toBe(0)
+  })
+  it.each([
+    ['a refused pass', 'not-the-code'],
+    ['a link without a code', ''],
+  ])('after %s, a new link opened in the same tab is taken without a reload', async (_, first) => {
+    const codes: string[] = []
+    server.use(
+      http.post(endpoint, async ({ request }) => {
+        const { inviteCode } = (await request.json()) as { inviteCode: string }
+        codes.push(inviteCode)
+        return inviteCode === 'good'
+          ? HttpResponse.json({ id: 'm1', investigationId: 'inv-1', role: 'DETECTIVE', name: 'Lince Astuto', registeredAt: 'x' }, { status: 201 })
+          : apiError(404, 'INVESTIGATION_NOT_JOINABLE')
+      }),
+    )
+    if (first) {
+      fromLink(first)
+      await screen.findByRole('alert', {}, { timeout: 4000 })
+    } else {
+      window.history.replaceState(null, '', '/join')
+      mountJoin()
+      screen.getByRole('heading', { name: 'Pase incompleto' })
+    }
+    // Only the hash changes: the browser loads nothing and fires `hashchange`.
+    act(() => {
+      window.history.replaceState(null, '', '/join#code=good')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(window.location.hash).toBe('')
+    expect(await screen.findByRole('heading', { name: /Lince Astuto/ }, { timeout: 8000 })).toBeInTheDocument()
+    expect(codes).toEqual(first ? [first, 'good'] : ['good'])
+  }, 10_000)
+
+  it('a hash change without a code changes nothing', () => {
+    window.history.replaceState(null, '', '/join')
+    mountJoin()
+    act(() => {
+      window.history.replaceState(null, '', '/join#other')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(screen.getByRole('heading', { name: 'Pase incompleto' })).toBeInTheDocument()
   })
 })

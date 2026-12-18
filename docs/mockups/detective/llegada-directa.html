@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detective · Llegada directa (mockup)</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<!-- Mockup: the Detective's join without a form. A scanned link opens straight on Central's teletype; the code is checked
+     while the machine waits on the line, then it prints the posting order (accepted) or a short refusal (rejected).
+     A link without a code gets a card asking for the link again. Silent on purpose.
+     ?state=accepted|invalid|full|network|nocode   ?wait=ms (how long the server takes; default 1200)
+     ?rm=1 reduced motion   ?at=idle|end freeze on the waiting machine or the final frame   ?chrome=0 hide the mockup controls -->
+<style>
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--c-desk); color: var(--c-text); overflow: hidden; font-family: var(--font-sans); }
+  ::selection { background: var(--c-brass); color: var(--c-on-brass); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+
+  /* ---------- Cards on the desk: the welcome (as today) and the incomplete pass ---------- */
+  .djoin-d { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--s-5) var(--s-4); }
+  .djoin-d > .card { grid-area: 1 / 1; }
+  .notebook { background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+  .card { width: min(100%, 26rem); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); padding: var(--s-6) var(--s-5); box-sizing: border-box; }
+  .card__title, .welcome__name { font: 400 clamp(3rem, 12vw, 4rem)/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; margin: 0; text-wrap: balance; }
+  .card__title::after, .welcome__title::after { content: ''; display: block; width: 3rem; height: 3px; margin-top: var(--s-3); background: var(--c-string-solid); }
+  .welcome__title { margin: 0; font-weight: 400; display: flex; flex-direction: column; gap: var(--s-1); }
+  .welcome__lead { font: 400 var(--fs-xs)/1.4 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); }
+  .welcome__name { overflow-wrap: anywhere; }
+  .card__text, .welcome__text { max-width: 36ch; margin: 0; line-height: 1.5; }
+  .card .btn { width: 100%; justify-content: center; }
+  .welcome, .nocode { visibility: hidden; }
+  [data-phase='done'] .welcome, [data-phase='fly'] .welcome { visibility: visible; }
+  [data-phase='nocode'] .nocode { visibility: visible; }
+
+  /* ---------- The teletype (src/styles/teletype.css), with a waiting state and a refusal ---------- */
+  .teletype { position: fixed; inset: 0; z-index: 10; overflow: hidden; }
+  [data-phase='done'] .teletype, [data-phase='nocode'] .teletype { visibility: hidden; }
+  .teletype__desk { position: absolute; inset: 0; background: var(--c-desk); }
+  .teletype__desk::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 50% 60% at 50% 45%, rgb(255 226 170 / 0.08), transparent 70%); }
+  .teletype__machine { position: absolute; left: 50%; bottom: 14vh; width: min(36rem, 92vw); translate: -50% 0; }
+  .teletype__window { position: absolute; inset: auto 0 100%; height: 72vh; padding: 0 6%; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  .teletype__sheet { position: relative; padding: 2.2rem 2.4rem 0.8rem; color: var(--c-manila-ink); box-shadow: 0 1rem 2.2rem rgb(0 0 0 / 0.55);
+    font: 700 min(1.05rem, 3.3vw)/1.55 var(--font-mono); letter-spacing: 0.02em; text-transform: uppercase;
+    background:
+      radial-gradient(circle, var(--c-desk) 0 0.22rem, transparent 0.26rem) 0.25rem 0.4rem / 1rem 1.25rem repeat-y,
+      radial-gradient(circle, var(--c-desk) 0 0.22rem, transparent 0.26rem) right 0.25rem top 0.4rem / 1rem 1.25rem repeat-y,
+      var(--c-file-paper); }
+  .teletype__sheet[data-torn] { clip-path: polygon(0 0, 100% 0, 100% 100%, 95% 98.4%, 90% 100%, 85% 98.2%, 80% 100%, 75% 98.6%, 70% 100%, 65% 98.3%, 60% 100%, 55% 98.5%, 50% 100%, 45% 98.2%, 40% 100%, 35% 98.6%, 30% 100%, 25% 98.3%, 20% 100%, 15% 98.5%, 10% 100%, 5% 98.3%, 0 100%); }
+  .teletype__line { display: none; grid-template-columns: max-content minmax(0, 1fr); white-space: pre; margin: 0; }
+  .teletype__value { justify-self: start; white-space: normal; overflow-wrap: anywhere; }
+  .teletype__line--head { color: var(--c-stamp-ink); }
+  .teletype__line--rule { height: 1.55em; background: linear-gradient(currentColor, currentColor) 0 50% / 100% 1px no-repeat; opacity: 0.6; }
+  .teletype__line--red .teletype__value { color: var(--c-stamp-ink); }
+  .teletype__platen { position: relative; height: 4.2rem; display: grid; place-items: center; border-radius: 0.5rem 0.5rem 0.2rem 0.2rem;
+    background: linear-gradient(#3a3c40, #1b1c1e 55%, #0f1011); box-shadow: 0 1rem 2rem rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.08);
+    font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-text-muted); }
+  .teletype__platen::before { content: ''; position: absolute; left: 4%; right: 4%; top: -0.55rem; height: 1.1rem; border-radius: 0.55rem; background: linear-gradient(#151515, #2e2e2e 50%, #0c0c0c); }
+  .teletype__flyer { position: fixed; z-index: 20; display: grid; line-height: 1; white-space: nowrap; text-transform: uppercase; transform-origin: 0 50%; pointer-events: none; }
+  .teletype__flyer i { grid-area: 1 / 1; font-style: normal; }
+
+  /* NEW · waiting on the line: the sheet is empty paper (only its top margin shows above the platen), the print head
+     sits blinking at the start of the first line, and the line lamp on the platen pulses brass. The lamp holds steady
+     while it prints and goes red on a refusal. */
+  .teletype__sheet.is-blank { padding-bottom: 0.9rem; }
+  .teletype__head { display: none; width: 0.62em; height: 1.1em; margin-top: 0.22em; background: var(--c-manila-ink); animation: head-blink 1s steps(1, end) infinite; }
+  [data-phase='idle'] .teletype__head { display: block; }
+  @keyframes head-blink { 50% { opacity: 0; } }
+  .teletype__lamp { position: absolute; left: 1.4rem; top: 50%; translate: 0 -50%; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #3a2f12; box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.6); }
+  [data-phase='idle'] .teletype__lamp { animation: lamp-pulse 1.1s var(--ease-out, ease-out) infinite; }
+  [data-phase='print'] .teletype__lamp, [data-phase='fly'] .teletype__lamp { background: radial-gradient(circle at 35% 30%, #fff3c4, var(--c-brass) 55%); }
+  [data-phase='refused'] .teletype__lamp { background: radial-gradient(circle at 35% 30%, #ffb3ad, var(--c-string-solid) 55%); }
+  @keyframes lamp-pulse { 0%, 100% { background-color: #3a2f12; } 45% { background-color: var(--c-brass); } }
+
+  /* NEW · a refusal: the sheet stays on the platen (not torn, nothing flies), and what to do next is set in plain type
+     under the machine. A network failure adds the one action that can help. */
+  .refusal { position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: min(26rem, 88vw); display: none; flex-direction: column; align-items: stretch; gap: var(--s-3); padding-bottom: calc(var(--s-5) + env(safe-area-inset-bottom, 0px)); text-align: center; }
+  [data-phase='refused'] .refusal { display: flex; }
+  .refusal__text { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--c-text); text-wrap: balance; }
+  .refusal .btn { justify-content: center; }
+
+  /* A phone: a narrower margin, so a line of the message still fits. */
+  @media (max-width: 34rem) {
+    .teletype__machine { bottom: 12vh; width: 94vw; }
+    .teletype__sheet { padding: 1.6rem 1.5rem 0.7rem; }
+    .teletype__lamp { left: 1rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .teletype__head, .teletype__lamp { animation: none !important; }
+  }
+
+  /* Mockup chrome */
+  .chrome { position: fixed; right: 0.75rem; top: 0.75rem; z-index: 40; display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; max-width: 90vw; }
+  .chrome a, .chrome button { font: 700 0.6875rem/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.5rem 0.7rem; background: var(--c-raised); color: var(--c-text-muted); border: 1px solid var(--c-rule); border-radius: var(--r-md); cursor: pointer; text-decoration: none; }
+  .chrome a[aria-current] { color: var(--c-brass); border-color: var(--c-brass); }
+  [data-chrome='0'] .chrome { display: none; }
+</style>
+</head>
+<body data-phase="idle">
+
+<main class="djoin-d" id="main">
+  <!-- The welcome, as today: the codename lands here -->
+  <section class="notebook card welcome" aria-labelledby="welcome-title">
+    <h1 class="welcome__title" id="welcome-title">
+      <span class="welcome__lead">Tu nombre en clave:</span>
+      <span class="welcome__name" translate="no"></span>
+    </h1>
+    <p class="welcome__text">Así te verá la patrulla. Recargar no te lo quita.</p>
+    <button type="button" class="btn btn--primary">Abrir el expediente</button>
+  </section>
+
+  <!-- NEW · a link without a code: nothing to type, nothing to press -->
+  <section class="notebook card nocode" aria-labelledby="nocode-title">
+    <h1 class="card__title" id="nocode-title">Pase incompleto</h1>
+    <p class="card__text">A este enlace le falta el código. Pide al inspector que te lo envíe otra vez, o escanea su QR.</p>
+  </section>
+</main>
+
+<div class="teletype">
+  <div class="teletype__desk"></div>
+  <div class="teletype__machine" aria-hidden="true">
+    <div class="teletype__window">
+      <div class="teletype__sheet is-blank">
+        <span class="teletype__head"></span>
+        <!-- accepted -->
+        <p class="teletype__line teletype__line--head" data-line="head"><span>Central de investigación</span></p>
+        <p class="teletype__line" data-line="route"><span>De: Comisaría · A: Agente</span></p>
+        <p class="teletype__line teletype__line--rule" data-line="rule"></p>
+        <p class="teletype__line" data-line="status"><span>Alta ..... </span><span class="teletype__value">Aceptada</span></p>
+        <p class="teletype__line" data-line="time"><span>Hora ..... </span><span class="teletype__value" id="time"></span></p>
+        <p class="teletype__line" data-line="orders"><span>Órdenes .. </span><span class="teletype__value">Seguir el tablero</span></p>
+        <p class="teletype__line teletype__line--red" data-line="name"><span>Agente ... </span><span class="teletype__value" id="printed-name"></span></p>
+        <!-- refused -->
+        <p class="teletype__line teletype__line--red" data-line="refused"><span>Alta ..... </span><span class="teletype__value">Rechazada</span></p>
+        <p class="teletype__line" data-line="reason"><span>Motivo ... </span><span class="teletype__value" id="reason"></span></p>
+        <p class="teletype__line" data-line="end"><span>Fin del mensaje ■■■</span></p>
+      </div>
+    </div>
+    <div class="teletype__platen"><span class="teletype__lamp"></span><span>Central · Teletipo</span></div>
+  </div>
+  <div class="refusal">
+    <p class="refusal__text" id="refusal-text" role="alert"></p>
+    <button type="button" class="btn btn--primary" id="retry" hidden>Reintentar</button>
+  </div>
+</div>
+<p class="sr-only" role="status" id="announce"></p>
+
+<nav class="chrome" aria-label="Mockup">
+  <a href="?state=accepted">Aceptado</a>
+  <a href="?state=invalid">Pase no válido</a>
+  <a href="?state=full">Patrulla completa</a>
+  <a href="?state=network">Sin conexión</a>
+  <a href="?state=nocode">Sin código</a>
+  <button type="button" id="replay">Repetir</button>
+</nav>
+
+<script type="module">
+  const q = new URLSearchParams(location.search)
+  const STATE = q.get('state') || 'accepted'
+  const WAIT = Number(q.get('wait') ?? 1200)
+  const NAME = q.get('name') || 'Ortega'
+  const REDUCED = q.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
+  const CHAR_MS = 6
+  const NAME_CHAR_MS = 70
+  const ACCEPTED = ['head', 'route', 'rule', 'status', 'time', 'orders', 'name', 'end']
+  const REFUSED = ['head', 'route', 'rule', 'refused', 'reason', 'end']
+  const REFUSAL = {
+    invalid: { reason: 'Pase no válido', text: 'Este pase ya no sirve. Pide uno nuevo al inspector.' },
+    full: { reason: 'Patrulla completa', text: 'No caben más agentes en este caso. Habla con el inspector.' },
+    network: { reason: 'Línea cortada', text: 'No hemos podido hablar con Central. Revisa la conexión.' },
+  }
+  document.body.dataset.chrome = q.get('chrome') ?? '1'
+  document.querySelectorAll('.chrome a').forEach((a) => { if (a.getAttribute('href') === `?state=${STATE}`) a.setAttribute('aria-current', 'page') })
+
+  const $ = (s) => document.querySelector(s)
+  const sheet = $('.teletype__sheet'), machine = $('.teletype__machine'), desk = $('.teletype__desk'), teletype = $('.teletype')
+  const welcome = $('.welcome'), target = $('.welcome__name'), retry = $('#retry')
+  $('#printed-name').textContent = NAME
+  $('#time').textContent = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(new Date())
+
+  let job = new AbortController()
+  const sleep = (ms, signal) => new Promise((r) => { if (signal.aborted) return r(); const t = setTimeout(r, ms); signal.addEventListener('abort', () => { clearTimeout(t); r() }, { once: true }) })
+  const play = (el, kf, o, signal) => { if (!signal.aborted) el.animate(kf, { easing: EASE, fill: 'both', ...o }); return sleep(o.duration + (o.delay ?? 0), signal) }
+  const frames = (ms, signal, fn) => new Promise((r) => { const s = performance.now(); const tick = (now) => { if (signal.aborted) return r(); const t = Math.min(1, (now - s) / ms); fn(t); t < 1 ? requestAnimationFrame(tick) : r() }; requestAnimationFrame(tick) })
+  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3)
+  const clamp01 = (t) => Math.min(1, Math.max(0, t))
+  const phase = (p) => (document.body.dataset.phase = p)
+
+  function reset() {
+    for (const a of document.getAnimations()) a.cancel()
+    document.querySelectorAll('.teletype__flyer').forEach((f) => f.remove())
+    document.querySelectorAll('.teletype__line').forEach((l) => (l.style.display = ''))
+    delete sheet.dataset.torn
+    sheet.classList.add('is-blank')
+    $('#printed-name').style.visibility = ''
+    target.textContent = ''
+    $('#refusal-text').textContent = ''
+    $('#announce').textContent = ''
+    retry.hidden = true
+    welcome.style.visibility = ''
+    phase('idle')
+  }
+
+  function welcomeNow() {
+    job.abort()
+    for (const a of document.getAnimations()) a.cancel()
+    document.querySelectorAll('.teletype__flyer').forEach((f) => f.remove())
+    target.textContent = NAME
+    phase('done')
+    $('#announce').textContent = `Alta aceptada. Tu nombre en clave: ${NAME}.`
+    welcome.querySelector('.btn').focus({ preventScroll: true })
+  }
+
+  async function printLines(order, signal, slow = new Set()) {
+    sheet.classList.remove('is-blank')
+    for (const id of order) {
+      if (signal.aborted) return
+      const el = sheet.querySelector(`[data-line="${id}"]`)
+      el.style.display = 'grid'
+      const chars = Math.max(1, el.textContent.length)
+      let ms = id === 'rule' ? 120 : chars * CHAR_MS
+      if (slow.has(id)) {
+        await sleep(260, signal)
+        ms = el.firstElementChild.textContent.length * CHAR_MS + el.lastElementChild.textContent.length * NAME_CHAR_MS
+      }
+      void play(sheet, [{ translate: '0 1.55em' }, { translate: '0 0' }], { duration: 90, easing: 'ease-out', fill: 'none' }, signal)
+      await play(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: ms, easing: `steps(${chars}, end)` }, signal)
+      await sleep(slow.has(id) ? 320 : 40, signal)
+    }
+  }
+
+  function showPrinted(order) {
+    sheet.classList.remove('is-blank')
+    order.forEach((id) => (sheet.querySelector(`[data-line="${id}"]`).style.display = 'grid'))
+  }
+
+  async function run(outcome = STATE) {
+    job.abort(); job = new AbortController(); const signal = job.signal
+    reset()
+
+    if (outcome === 'nocode') { teletype.style.visibility = ''; phase('nocode'); return }
+
+    // 1 · from the first frame: the desk, and the machine rolling up with blank paper, waiting on the line.
+    //     The code is being checked meanwhile; nothing on screen asks for anything.
+    $('#announce').textContent = 'Comprobando el pase…'
+    if (!REDUCED) await play(machine, [{ transform: 'translateY(60vh)' }, { transform: 'none' }], { duration: 520 }, signal)
+    if (q.get('at') === 'idle') return
+    await sleep(Math.max(0, WAIT - (REDUCED ? 0 : 520)), signal)
+    if (signal.aborted) return
+
+    if (outcome === 'accepted') return accepted(signal)
+    return refused(outcome, signal)
+  }
+
+  async function accepted(signal) {
+    target.textContent = NAME // laid out (hidden) so the flight knows where to land
+    phase('print')
+    if (REDUCED || q.get('at') === 'end') {
+      if (q.get('at') === 'end') return welcomeNow()
+      showPrinted(ACCEPTED)
+      sheet.dataset.torn = ''
+      await sleep(1400, signal)
+      await play(teletype, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 }, signal)
+      if (!signal.aborted) { teletype.getAnimations().forEach((a) => a.cancel()); welcomeNow() }
+      return
+    }
+    await printLines(ACCEPTED, signal, new Set(['name']))
+    await sleep(250, signal)
+    sheet.dataset.torn = ''
+    await play(sheet, [{ transform: 'none' }, { transform: 'translateY(-2rem) rotate(-1.2deg)' }], { duration: 260 }, signal)
+    await fly(signal)
+    if (!signal.aborted) welcomeNow()
+  }
+
+  async function refused(kind, signal) {
+    const r = REFUSAL[kind]
+    $('#reason').textContent = r.reason
+    phase('refused')
+    if (REDUCED || q.get('at') === 'end') showPrinted(REFUSED)
+    else {
+      $('.refusal').style.visibility = 'hidden'
+      await printLines(REFUSED, signal)
+      if (signal.aborted) return
+    }
+    // the machine steps up to make room for what to do next, in plain type under it
+    const lift = matchMedia('(max-width: 34rem)').matches ? '-4.5rem' : '-3rem'
+    if (kind === 'network') retry.hidden = false
+    $('#refusal-text').textContent = r.text
+    $('.refusal').style.visibility = ''
+    if (!REDUCED && q.get('at') !== 'end') {
+      void play(machine, [{ transform: 'none' }, { transform: `translateY(${lift})` }], { duration: 420 }, signal)
+      await play($('.refusal'), [{ opacity: 0, translate: '-50% 0.5rem' }, { opacity: 1, translate: '-50% 0' }], { duration: 320, delay: 120 }, signal)
+    } else {
+      machine.animate([{ transform: `translateY(${lift})` }], { fill: 'both', duration: 0 })
+    }
+    if (kind === 'network') retry.focus({ preventScroll: true })
+  }
+
+  async function fly(signal) {
+    const value = $('#printed-name')
+    const ink = getComputedStyle(document.documentElement).getPropertyValue('--c-stamp-ink').trim()
+    void play(value, [{ boxShadow: 'inset 0 -0.14em 0 transparent' }, { boxShadow: `inset 0 -0.14em 0 ${ink}` }], { duration: 220 }, signal)
+    await sleep(450, signal)
+    if (signal.aborted) return
+    const FLIGHT = 900
+    const from = value.getBoundingClientRect(), to = target.getBoundingClientRect()
+    const vs = getComputedStyle(value), ts = getComputedStyle(target)
+    const el = document.createElement('span')
+    el.className = 'teletype__flyer'
+    el.style.left = `${from.left}px`; el.style.top = `${from.top + from.height / 2}px`; el.style.fontSize = ts.fontSize
+    const paper = document.createElement('i'); paper.textContent = NAME; paper.style.fontFamily = vs.fontFamily; paper.style.fontWeight = vs.fontWeight
+    const face = document.createElement('i'); face.textContent = NAME; face.style.fontFamily = ts.fontFamily; face.style.letterSpacing = ts.letterSpacing; face.style.opacity = '0'
+    el.append(paper, face); document.body.append(el)
+    value.style.visibility = 'hidden'
+    const s0 = (parseFloat(vs.fontSize) || 16) / (parseFloat(ts.fontSize) || 16)
+    phase('fly')
+    welcome.style.visibility = 'visible'
+    void play(welcome, [{ opacity: 0, translate: '0 0.75rem' }, { opacity: 1, translate: '0 0' }], { duration: FLIGHT * 0.7, delay: FLIGHT * 0.3 }, signal)
+    void play(target, [{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], { duration: FLIGHT, easing: 'linear' }, signal)
+    void play(desk, [{ opacity: 1 }, { opacity: 0 }], { duration: FLIGHT * 0.6 }, signal)
+    void play(machine, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(70vh)', opacity: 0 }], { duration: FLIGHT, easing: 'cubic-bezier(0.5, 0, 0.6, 1)' }, signal)
+    await frames(FLIGHT, signal, (t) => {
+      const k = easeInOut(t)
+      const dx = (to.left - from.left) * k, dy = (to.top + to.height / 2 - (from.top + from.height / 2)) * k
+      el.style.transform = `translate(${dx}px, ${dy}px) translateY(-50%) scale(${s0 + (1 - s0) * k})`
+      const swap = easeOut(clamp01((k - 0.08) / 0.3))
+      paper.style.opacity = String(1 - swap); face.style.opacity = String(swap)
+      el.style.color = k < 0.08 ? 'var(--c-stamp-ink)' : k < 0.75 ? 'var(--c-brass)' : 'var(--c-text)'
+      el.style.opacity = String(1 - clamp01((k - 0.9) / 0.1))
+    })
+    el.remove()
+    welcome.style.visibility = ''
+  }
+
+  // Retry after a cut line: the code is still in memory, so the machine just waits on the line again (and gets in).
+  retry.addEventListener('click', () => run('accepted'))
+  $('#replay').addEventListener('click', () => run())
+  document.fonts.ready.then(() => run())
+</script>
+</body>
+</html>

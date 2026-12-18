@@ -459,16 +459,12 @@ export const es = {
   },
   detective: {
     title: 'Cuaderno de campo',
+    // Detectives never type a code: they arrive from the Lead's QR or link. A link without one asks for it again.
     join: {
-      title: 'Preséntate en comisaría',
-      lead: 'Escanea el pase o escribe el código.',
-      entering: 'Abriendo la puerta…',
-      codeLabel: 'Código del pase',
-      enter: 'Entrar',
-      failed: 'Pase no válido. Pide otro al inspector.',
-      networkFailed: 'Se ha cortado la línea. Comprueba tu conexión.',
-      full: 'Patrulla completa. Habla con el inspector.',
-      granted: 'Acceso concedido',
+      noCodeTitle: 'Pase incompleto',
+      noCodeText: 'A este enlace le falta el código. Pide al inspector que te lo envíe otra vez, o escanea su QR.',
+      checking: 'Comprobando el pase…',
+      retry: 'Reintentar',
     },
     // The teletype arrival: Central's posting order to a new agent. Uppercase is the printer's, set in CSS.
     arrival: {
@@ -478,6 +474,15 @@ export const es = {
       orders: 'Órdenes',
       ordersValue: 'Seguir el tablero',
       agent: 'Agente',
+      // A refusal: the printed reason, and what to do next in plain type under the machine.
+      refused: 'Rechazada',
+      reason: 'Motivo',
+      invalid: 'Pase no válido',
+      invalidText: 'Este pase ya no sirve. Pide uno nuevo al inspector.',
+      full: 'Patrulla completa',
+      fullText: 'No caben más agentes en este caso. Habla con el inspector.',
+      network: 'Línea cortada',
+      networkText: 'No hemos podido hablar con Central. Revisa la conexión.',
       announce: 'Alta aceptada.',
       announceName: 'Alta aceptada. Tu nombre en clave: {{name}}.',
     },

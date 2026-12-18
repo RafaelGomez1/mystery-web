@@ -30,22 +30,23 @@ describe('DetectiveJoin', () => {
     window.history.replaceState(null, '', '/')
   })
 
-  it('says one generic thing for every failed code and never echoes it', async () => {
+  it('says one generic thing for every refused code and never echoes it', async () => {
     vi.mocked(fetch).mockResolvedValue(json(404, { code: 'INVESTIGATION_NOT_JOINABLE' }))
+    window.history.replaceState(null, '', '/join#code=secret-code')
     mount()
-    await userEvent.type(screen.getByLabelText('Código del pase'), 'secret-code')
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Pase no válido')
-    expect(screen.getByRole('alert').textContent).not.toContain('secret-code')
+    expect(await screen.findByRole('alert', {}, { timeout: 4000 })).toHaveTextContent('Este pase ya no sirve. Pide uno nuevo al inspector.')
+    expect(document.body.textContent).not.toContain('secret-code')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('registers once, keeps the seat with the assigned name and shows the welcome before the notebook', async () => {
+  it('opens on the teletype, registers once, keeps the seat and shows the welcome before the notebook', async () => {
     vi.mocked(fetch).mockResolvedValue(json(201, member))
+    window.history.replaceState(null, '', '/join#code=abc')
     mount()
-    await userEvent.type(screen.getByLabelText('Código del pase'), 'abc')
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-    // The code holds brass for a moment, then Central's teletype prints the order over the welcome.
-    expect(await screen.findByText('Acceso concedido')).toBeInTheDocument()
+    // No form: the machine is up from the first frame while the code is checked.
+    expect(document.querySelector('.teletype')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).toBeNull()
     expect(await screen.findByRole('heading', { name: /Lince Astuto/ })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Tu nombre en clave: Lince Astuto.')
     // Nothing opens the case early, not even a key on the button it covers.

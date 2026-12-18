@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { CHARACTERS, INVESTIGATION_ID, INVITE_CODE } from './support/backend'
 import { expectHealthyLayout } from './support/checks'
 import { expect, test } from './support/fixtures'
-import { dropStream, joinDetective, QUERY_RETRY_TIMEOUT, stateReads, streamUrls } from './support/seats'
+import { dropStream, inviteLink, joinDetective, QUERY_RETRY_TIMEOUT, stateReads, streamUrls } from './support/seats'
 
 /** Makes the Sospechosos section visible. */
 async function showCharacters(page: Page) {
@@ -11,13 +11,11 @@ async function showCharacters(page: Page) {
 }
 
 test.describe('detective join', () => {
-  test('a valid invite code assigns a name and opens the case', async ({ app, backend }) => {
-    await app.goto('/join')
-    await expect(app.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()
-    await expectHealthyLayout(app)
-
-    await app.getByLabel('Código del pase').fill(INVITE_CODE)
-    await app.getByRole('button', { name: 'Entrar' }).click()
+  test('the invite link opens on the teletype, assigns a name and opens the case', async ({ app, backend }) => {
+    await app.goto(inviteLink())
+    // No form: Central's machine is up from the first frame.
+    await expect(app.locator('.teletype')).toBeVisible()
+    await expect(app.getByRole('textbox')).toHaveCount(0)
 
     // By role: the teletype and its announcement carry the same words while the arrival plays.
     await expect(app.getByRole('heading', { name: 'Tu nombre en clave: Zorro Veloz' })).toBeVisible()
@@ -30,49 +28,49 @@ test.describe('detective join', () => {
   })
 
   test('the link from the lead joins on arrival and the code leaves the address bar', async ({ app }) => {
-    await app.goto(`/join#code=${INVITE_CODE}`)
+    await app.goto(inviteLink())
     await expect(app.getByRole('heading', { name: 'Tu nombre en clave: Zorro Veloz' })).toBeVisible()
     expect(app.url()).not.toContain('#')
     expect(app.url()).not.toContain(INVITE_CODE)
   })
 
-  test('an invalid code shows the generic failure and keeps the form', async ({ app, backend }) => {
-    await app.goto('/join')
-    const input = app.getByLabel('Código del pase')
-    await input.fill('not-the-code')
-    await app.getByRole('button', { name: 'Entrar' }).click()
-
-    await expect(app.getByRole('alert')).toHaveText('Pase no válido. Pide otro al inspector.')
-    await expect(input).toBeFocused()
-    await expect(input).toHaveAttribute('aria-invalid', 'true')
-    expect(app.url()).toMatch(/\/join$/)
+  test('an invalid code is refused on the teletype, with nothing to type or press', async ({ app, backend }) => {
+    await app.goto(inviteLink('not-the-code'))
+    await expect(app.getByRole('alert')).toHaveText('Este pase ya no sirve. Pide uno nuevo al inspector.')
+    await expect(app.getByText('Pase no válido')).toBeVisible()
+    await expect(app.getByRole('textbox')).toHaveCount(0)
+    await expect(app.getByRole('button')).toHaveCount(0)
+    expect(app.url()).not.toContain('not-the-code')
     expect(backend.seats.has('DETECTIVE')).toBe(false)
-
-    // Editing the code clears the message.
-    await input.fill(INVITE_CODE)
-    await expect(app.getByRole('alert')).toHaveText('')
+    await expectHealthyLayout(app)
   })
 
-  test('a full investigation and a dead network have their own messages', async ({ app, backend }) => {
+  test('a full investigation is refused; a cut line offers a retry that gets in', async ({ app, backend }) => {
     backend.failures['POST /v1/api/investigations/members/detective'] = { status: 409, code: 'INVESTIGATION_FULL' }
-    await app.goto('/join')
-    await app.getByLabel('Código del pase').fill(INVITE_CODE)
-    await app.getByRole('button', { name: 'Entrar' }).click()
-    await expect(app.getByRole('alert')).toHaveText('Patrulla completa. Habla con el inspector.')
+    await app.goto(inviteLink())
+    await expect(app.getByRole('alert')).toHaveText('No caben más agentes en este caso. Habla con el inspector.')
+    await expect(app.getByRole('button')).toHaveCount(0)
 
     backend.failures['POST /v1/api/investigations/members/detective'] = undefined
     await app.route('**/v1/api/investigations/members/detective', (route) => route.abort())
-    await app.getByLabel('Código del pase').fill(`${INVITE_CODE}-2`)
-    await app.getByRole('button', { name: 'Entrar' }).click()
-    await expect(app.getByRole('alert')).toHaveText('Se ha cortado la línea. Comprueba tu conexión.')
+    await app.goto(inviteLink())
+    await expect(app.getByRole('alert')).toHaveText('No hemos podido hablar con Central. Revisa la conexión.')
+    const retry = app.getByRole('button', { name: 'Reintentar' })
+    await expect(retry).toBeFocused()
+
+    await app.unroute('**/v1/api/investigations/members/detective')
+    await retry.click()
+    await expect(app.getByRole('heading', { name: 'Tu nombre en clave: Zorro Veloz' })).toBeVisible()
+    expect(backend.calls.filter((c) => c.path === '/v1/api/investigations/members/detective').at(-1)?.body).toEqual({ inviteCode: INVITE_CODE })
   })
 
-  test('the submit button stays disabled until there is a code', async ({ app }) => {
+  test('a link without a code asks for the link again and sends nothing', async ({ app, backend }) => {
     await app.goto('/join')
-    const enter = app.getByRole('button', { name: 'Entrar' })
-    await expect(enter).toBeDisabled()
-    await app.getByLabel('Código del pase').fill('x')
-    await expect(enter).toBeEnabled()
+    await expect(app.getByRole('heading', { name: 'Pase incompleto' })).toBeVisible()
+    await expect(app.getByRole('textbox')).toHaveCount(0)
+    await expect(app.getByRole('button')).toHaveCount(0)
+    expect(backend.calls.filter((c) => c.path.endsWith('/members/detective'))).toHaveLength(0)
+    await expectHealthyLayout(app)
   })
 
   test('a returning detective skips the form and keeps the seat after a reload', async ({ app }) => {
@@ -86,7 +84,7 @@ test.describe('detective join', () => {
   test('the live route without a seat redirects to join', async ({ app }) => {
     await app.goto(`/detective/${INVESTIGATION_ID}`)
     await app.waitForURL('**/join')
-    await expect(app.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Pase incompleto' })).toBeVisible()
   })
 })
 
@@ -130,9 +128,7 @@ test.describe('detective case view', () => {
 
   test('a failed state read offers a retry that recovers', async ({ app, backend }) => {
     backend.failures[`GET /v1/api/investigations/${INVESTIGATION_ID}`] = { status: 500, code: 'BOOM' }
-    await app.goto('/join')
-    await app.getByLabel('Código del pase').fill(INVITE_CODE)
-    await app.getByRole('button', { name: 'Entrar' }).click()
+    await app.goto(inviteLink())
     await app.getByRole('button', { name: 'Abrir el expediente' }).click()
 
     await expect(app.getByRole('alert')).toContainText('Tu mesa no responde')
@@ -325,8 +321,7 @@ test.describe('detective live events', () => {
     await expect(app.getByText('El inspector ha archivado el caso.')).toBeVisible()
     await app.getByRole('link', { name: 'Usar otro pase' }).click()
     await app.waitForURL('**/join')
-    await expect(app.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()
-    await expect(app.getByLabel('Código del pase')).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Pase incompleto' })).toBeVisible()
   })
 })
 

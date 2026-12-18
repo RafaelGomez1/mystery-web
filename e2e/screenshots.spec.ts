@@ -222,15 +222,14 @@ for (const scheme of SCHEMES) {
         })
 
         test('detective-join', async ({ app }) => {
+          // A link without a code: the only join screen with something to read (a code goes straight to the teletype).
           await app.goto('/join')
-          await expect(app.getByLabel('Código del pase')).toBeVisible()
+          await expect(app.getByRole('heading', { name: 'Pase incompleto' })).toBeVisible()
           await shoot(app, 'detective-join')
         })
 
         test('detective-welcome', async ({ app }) => {
-          await app.goto('/join')
-          await app.getByLabel('Código del pase').fill(INVITE_CODE)
-          await app.getByRole('button', { name: 'Entrar' }).click()
+          await app.goto(`/join#code=${encodeURIComponent(INVITE_CODE)}`)
           await expect(app.getByText('Tu nombre en clave:', { exact: true })).toBeVisible()
           // Let Central's teletype print the order and fly the codename in, so the capture is the resting welcome.
           await expect(app.locator('.teletype')).toHaveCount(0, { timeout: 10_000 })

@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import { createRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../i18n'
-import { DetectiveArrival } from './DetectiveArrival'
+import { DetectiveArrival, type JoinOutcome } from './DetectiveArrival'
 
 function motion(reduced: boolean) {
   const original = window.matchMedia
@@ -27,6 +27,9 @@ function welcome() {
   return { target, reveal, card }
 }
 
+const accepted = (name?: string): JoinOutcome => ({ kind: 'accepted', name })
+const refused = (reason: 'invalid' | 'full' | 'network'): JoinOutcome => ({ kind: 'refused', reason })
+
 describe('DetectiveArrival', () => {
   let restore: () => void
   beforeEach(() => {
@@ -43,7 +46,7 @@ describe('DetectiveArrival', () => {
   it('prints the posting order, keys the codename out last, tears it off and flies the name into the welcome', async () => {
     const { target, reveal } = welcome()
     const onDone = vi.fn()
-    render(<DetectiveArrival name="Lince Astuto" target={target} reveal={reveal} onDone={onDone} />)
+    render(<DetectiveArrival outcome={accepted('Lince Astuto')} target={target} reveal={reveal} onRetry={vi.fn()} onDone={onDone} />)
     expect(screen.getByRole('status')).toHaveTextContent('Alta aceptada. Tu nombre en clave: Lince Astuto.')
     expect(screen.getByText('Lince Astuto', { selector: '.teletype__value' })).toBeInTheDocument()
     await act(() => vi.advanceTimersByTimeAsync(800))
@@ -59,7 +62,7 @@ describe('DetectiveArrival', () => {
   it('a nameless member gets the order without a name line', async () => {
     const { target, reveal } = welcome()
     const onDone = vi.fn()
-    render(<DetectiveArrival target={target} reveal={reveal} onDone={onDone} />)
+    render(<DetectiveArrival outcome={accepted()} target={target} reveal={reveal} onRetry={vi.fn()} onDone={onDone} />)
     expect(screen.getByRole('status')).toHaveTextContent('Alta aceptada.')
     await act(() => vi.advanceTimersByTimeAsync(10_000))
     expect(document.querySelector('[data-line="name"]')).toBeNull()
@@ -78,7 +81,7 @@ describe('DetectiveArrival', () => {
       card.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
     }
     const onDone = vi.fn()
-    const { unmount } = render(<DetectiveArrival name="Lince Astuto" target={target} reveal={reveal} onDone={onDone} />)
+    const { unmount } = render(<DetectiveArrival outcome={accepted('Lince Astuto')} target={target} reveal={reveal} onRetry={vi.fn()} onDone={onDone} />)
     for (let i = 0; i < 10; i++) {
       act(press)
       await act(() => vi.advanceTimersByTimeAsync(200))
@@ -95,7 +98,7 @@ describe('DetectiveArrival', () => {
 
   it('leaves the browser its own shortcuts', () => {
     const { target, reveal } = welcome()
-    render(<DetectiveArrival name="Lince Astuto" target={target} reveal={reveal} onDone={vi.fn()} />)
+    render(<DetectiveArrival outcome={accepted('Lince Astuto')} target={target} reveal={reveal} onRetry={vi.fn()} onDone={vi.fn()} />)
     // `dispatchEvent` is false when the key was taken from the browser.
     const free = (init: KeyboardEventInit) => document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }))
     expect(free({ key: 'r', metaKey: true })).toBe(true)
@@ -108,12 +111,72 @@ describe('DetectiveArrival', () => {
     restore = motion(true)
     const { target, reveal } = welcome()
     const onDone = vi.fn()
-    render(<DetectiveArrival name="Lince Astuto" target={target} reveal={reveal} onDone={onDone} />)
+    render(<DetectiveArrival outcome={accepted('Lince Astuto')} target={target} reveal={reveal} onRetry={vi.fn()} onDone={onDone} />)
     await act(() => vi.advanceTimersByTimeAsync(100))
     for (const id of ['head', 'status', 'name', 'end']) expect(shown(id)).toBe(true)
     expect(document.querySelector('.teletype__sheet')).toHaveAttribute('data-torn')
     expect(onDone).not.toHaveBeenCalled()
     await act(() => vi.advanceTimersByTimeAsync(2000))
     expect(onDone).toHaveBeenCalledOnce()
+  })
+
+  it('waits on the line with blank paper until the code is checked, then prints the order', async () => {
+    const { target, reveal } = welcome()
+    const onDone = vi.fn()
+    const props = { target, reveal, onRetry: vi.fn(), onDone }
+    const { rerender } = render(<DetectiveArrival outcome={{ kind: 'waiting' }} {...props} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Comprobando el pase…')
+    expect(document.querySelector('.teletype')).toHaveAttribute('data-state', 'waiting')
+    expect(document.querySelector('.teletype__head')).toBeInTheDocument()
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(shown('head')).toBe(false)
+    rerender(<DetectiveArrival outcome={accepted('Lince Astuto')} {...props} />)
+    await act(() => vi.advanceTimersByTimeAsync(400))
+    expect(document.querySelector('.teletype')).toHaveAttribute('data-state', 'printing')
+    expect(shown('head')).toBe(true)
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(onDone).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['invalid', 'Pase no válido', 'Pide uno nuevo al inspector.'],
+    ['full', 'Patrulla completa', 'Habla con el inspector.'],
+  ] as const)('a refused pass (%s) prints why, stays on the platen and offers nothing to press', async (reason, printed, text) => {
+    const { target, reveal } = welcome()
+    const onDone = vi.fn()
+    render(<DetectiveArrival outcome={refused(reason)} target={target} reveal={reveal} onRetry={vi.fn()} onDone={onDone} />)
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    for (const id of ['head', 'status', 'reason', 'end']) expect(shown(id)).toBe(true)
+    expect(screen.getByText(printed, { selector: '.teletype__value' })).toBeInTheDocument()
+    expect(screen.getByText('Rechazada', { selector: '.teletype__value' })).toBeInTheDocument()
+    expect(document.querySelector('.teletype__sheet')).not.toHaveAttribute('data-torn')
+    expect(document.querySelector('.teletype')).toHaveAttribute('data-state', 'refused')
+    expect(screen.getByRole('alert')).toHaveTextContent(text)
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('a cut line offers a retry, the one thing that takes a press', async () => {
+    const { target, reveal } = welcome()
+    const onRetry = vi.fn()
+    render(<DetectiveArrival outcome={refused('network')} target={target} reveal={reveal} onRetry={onRetry} onDone={vi.fn()} />)
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(screen.getByText('Línea cortada', { selector: '.teletype__value' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Revisa la conexión.')
+    const retry = screen.getByRole('button', { name: 'Reintentar' })
+    expect(retry).toHaveFocus()
+    act(() => retry.click())
+    expect(onRetry).toHaveBeenCalledOnce()
+  })
+
+  it('under reduced motion a refusal is printed at once', async () => {
+    restore()
+    restore = motion(true)
+    const { target, reveal } = welcome()
+    render(<DetectiveArrival outcome={refused('invalid')} target={target} reveal={reveal} onRetry={vi.fn()} onDone={vi.fn()} />)
+    await act(() => vi.advanceTimersByTimeAsync(100))
+    for (const id of ['head', 'status', 'reason', 'end']) expect(shown(id)).toBe(true)
+    expect(document.querySelector('.teletype__sheet')).not.toHaveAttribute('data-torn')
+    expect(screen.getByRole('alert')).toBeInTheDocument()
   })
 })

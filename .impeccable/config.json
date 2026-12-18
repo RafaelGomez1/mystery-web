@@ -72,6 +72,15 @@
         ],
         "createdAt": "2026-12-15T23:03:59.388Z",
         "reason": "agent: static mockup; the sample QR src is set by the page's inline script and was seen rendering"
+      },
+      {
+        "rule": "organic-clip-path",
+        "value": "*",
+        "files": [
+          "docs/mockups/detective/llegada-directa.html"
+        ],
+        "createdAt": "2026-12-18T11:36:35.787Z",
+        "reason": "Mockup copies the shipped teletype torn edge from src/styles/teletype.css (approved arrival design, unchanged by this work)"
       }
     ]
   }

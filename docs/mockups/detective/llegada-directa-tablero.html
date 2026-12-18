@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detective · Llegada directa · tablero de revisión</title>
+<link rel="stylesheet" href="../shared/v3.css">
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<!-- Review board: every frame of llegada-directa.html at phone (375×812) and laptop (1280×720), frozen on its final frame
+     unless it is the waiting machine. Open a frame on its own to watch it play. -->
+<style>
+  body { margin: 0; background: #0a0a0a; color: var(--c-text); font-family: var(--font-sans); padding: var(--s-6) var(--s-5) var(--s-8); }
+  h1 { font: 400 clamp(2.4rem, 5vw, 3.4rem)/0.95 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; margin: 0 0 var(--s-2); }
+  .intro { max-width: 70ch; margin: 0 0 var(--s-6); color: var(--c-text-muted); line-height: 1.5; }
+  section { margin-bottom: var(--s-7); }
+  h2 { font: 400 var(--fs-2xl)/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; margin: 0 0 var(--s-1); }
+  h2 + p { margin: 0 0 var(--s-4); max-width: 70ch; color: var(--c-text-muted); line-height: 1.5; }
+  .row { display: flex; gap: var(--s-5); align-items: flex-start; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { font: 400 var(--fs-xs)/1.4 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-text-muted); margin-bottom: var(--s-2); }
+  figcaption a { color: var(--c-brass); }
+  .frame { overflow: hidden; border: 1px solid var(--c-rule); border-radius: var(--r-md); }
+  .frame iframe { border: 0; transform-origin: 0 0; display: block; }
+  .phone { width: calc(375px * 0.6); height: calc(812px * 0.6); }
+  .phone iframe { width: 375px; height: 812px; transform: scale(0.6); }
+  .laptop { width: calc(1280px * 0.42); height: calc(720px * 0.42); }
+  .laptop iframe { width: 1280px; height: 720px; transform: scale(0.42); }
+</style>
+</head>
+<body>
+<h1>Llegada directa</h1>
+<p class="intro">El detective escanea el QR y entra directamente en el teletipo: no hay formulario ni código que escribir. Cada fila es un estado, a tamaño de móvil y de portátil. Pulsa «abrir» para verlo animado.</p>
+<div id="board"></div>
+<script type="module">
+  const STATES = [
+    ['idle', 'Esperando la línea', 'El primer fotograma tras escanear. La máquina sube con papel en blanco, el cabezal parpadea y la luz de línea late mientras se comprueba el código. Casi siempre acaba antes de que la máquina termine de subir.', 'state=accepted&at=idle'],
+    ['accepted', 'Aceptado → bienvenida', 'Igual que hoy desde aquí: se imprime la orden, se arranca la hoja y el nombre en clave vuela a la tarjeta. Este es el último fotograma.', 'state=accepted&at=end'],
+    ['invalid', 'Pase no válido', 'La hoja se queda en el rodillo y la luz se pone roja. Debajo, en letra normal, qué hacer. No hay botón: solo el inspector puede arreglarlo.', 'state=invalid&at=end'],
+    ['full', 'Patrulla completa', 'La misma negativa con otro motivo.', 'state=full&at=end'],
+    ['network', 'Sin conexión', 'El único caso con acción: «Reintentar» vuelve a esperar la línea con el mismo código, que sigue en memoria.', 'state=network&at=end'],
+    ['nocode', 'Enlace sin código', 'Un enlace cortado o /join abierto a mano. Una tarjeta en el escritorio, sin campo ni botón.', 'state=nocode'],
+  ]
+  const board = document.getElementById('board')
+  for (const [id, title, text, qs] of STATES) {
+    const src = `llegada-directa.html?${qs}&chrome=0`
+    const live = `llegada-directa.html?${qs.replace(/&at=\w+/, '')}`
+    board.insertAdjacentHTML('beforeend', `
+      <section id="${id}">
+        <h2>${title}</h2>
+        <p>${text}</p>
+        <div class="row">
+          <figure><figcaption>Móvil 375×812 · <a href="${live}">abrir</a></figcaption><div class="frame phone"><iframe src="${src}" title="${title}, móvil" loading="lazy"></iframe></div></figure>
+          <figure><figcaption>Portátil 1280×720 · <a href="${live}">abrir</a></figcaption><div class="frame laptop"><iframe src="${src}" title="${title}, portátil" loading="lazy"></iframe></div></figure>
+        </div>
+      </section>`)
+  }
+</script>
+</body>
+</html>

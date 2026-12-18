@@ -1,9 +1,9 @@
 import { AUTH0 } from '../playwright.config'
-import { INVESTIGATION_ID, INVITE_CODE } from './support/backend'
+import { INVESTIGATION_ID } from './support/backend'
 import { expectHealthyLayout } from './support/checks'
 import { expect, test } from './support/fixtures'
 import { CASE_TITLE, openCase, signInAsLead, skipBriefing } from './support/lead'
-import { joinDisplay, typeDisplayCode } from './support/seats'
+import { inviteLink, joinDisplay, typeDisplayCode } from './support/seats'
 
 const NETWORK = 'Se ha cortado la línea. Comprueba tu conexión.'
 const SLOW = { timeout: 20_000 } // the case list retries three times with backoff before it shows the error
@@ -55,7 +55,7 @@ test.describe('language', () => {
     await expect(app.getByRole('button', { name: 'Continuar con Google' })).toBeVisible()
 
     await app.goto('/join')
-    await expect(app.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Pase incompleto' })).toBeVisible()
     await expect(app.locator('html')).toHaveAttribute('lang', 'es')
   })
 
@@ -100,10 +100,9 @@ test.describe('API errors', () => {
 
   test('a network failure while joining as a detective says so', async ({ app }) => {
     await app.route('**/v1/api/investigations/members/detective', (route) => route.abort('failed'))
-    await app.goto('/join')
-    await app.getByLabel('Código del pase').fill(INVITE_CODE)
-    await app.getByRole('button', { name: 'Entrar' }).click()
-    await expect(app.getByText(NETWORK)).toBeVisible()
+    await app.goto(inviteLink())
+    await expect(app.getByRole('alert')).toHaveText('No hemos podido hablar con Central. Revisa la conexión.')
+    await expect(app.getByRole('button', { name: 'Reintentar' })).toBeVisible()
   })
 
   test('401 on the Lead registration re-logs in once, then stops instead of looping', async ({ app, backend }) => {
@@ -135,23 +134,12 @@ test.describe('API errors', () => {
 })
 
 test.describe('join codes', () => {
-  test('an invalid invite code is refused with one generic message', async ({ app, backend }) => {
-    await app.goto('/join')
-    const code = app.getByLabel('Código del pase')
-    await expect(app.getByRole('button', { name: 'Entrar' })).toBeDisabled()
-    await code.fill('codigo-que-no-vale')
-    await app.getByRole('button', { name: 'Entrar' }).click()
-
-    await expect(app.getByRole('alert').getByText('Pase no válido. Pide otro al inspector.')).toBeVisible()
-    await expect(code).toHaveAttribute('aria-invalid', 'true')
-    await expect(code).toBeFocused()
+  test('an invalid invite code is refused with one generic message, sent once', async ({ app, backend }) => {
+    await app.goto(inviteLink('codigo-que-no-vale'))
+    await expect(app.getByRole('alert')).toHaveText('Este pase ya no sirve. Pide uno nuevo al inspector.')
     await expect(app).toHaveURL(/\/join$/)
     expect(backend.calls.filter((c) => c.path.endsWith('/members/detective'))).toHaveLength(1)
     await expectHealthyLayout(app)
-
-    // Editing the code clears the error.
-    await code.fill(INVITE_CODE.slice(0, 5))
-    await expect(code).not.toHaveAttribute('aria-invalid', 'true')
   })
 
   test('an invalid display code is refused; a short code cannot be submitted', async ({ app, backend }) => {
@@ -200,9 +188,7 @@ test.describe('replayed events', () => {
   })
 
   test('on a phone a replayed event refreshes the case without an announcement', async ({ app, backend }) => {
-    await app.goto('/join')
-    await app.getByLabel('Código del pase').fill(INVITE_CODE)
-    await app.getByRole('button', { name: 'Entrar' }).click()
+    await app.goto(inviteLink())
     await app.getByRole('button', { name: 'Abrir el expediente' }).click()
     await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
     await expect(app.getByText('En directo')).toBeVisible()
@@ -235,7 +221,7 @@ test.describe('lazy chunks', () => {
   test('opening /join does not download the Lead or Display chunks', async ({ app }) => {
     const urls = scripts(app)
     await app.goto('/join')
-    await expect(app.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Pase incompleto' })).toBeVisible()
     expect(urls.filter((u) => /\/assets\//.test(u)).length).toBeGreaterThan(0) // the listener really sees the bundle
     expect(urls.filter((u) => /\/assets\/DetectiveJoin-/.test(u))).not.toHaveLength(0)
     expect(urls.filter((u) => lead.test(u) || /\/assets\/Display(Join|Live)-/.test(u))).toEqual([])

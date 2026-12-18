@@ -1,38 +1,43 @@
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate } from 'react-router'
-import { api, ApiError, type MemberResponse } from '../api/client'
+import { api, ApiError } from '../api/client'
 import { seatStore } from '../seat/seatStore'
 import '../styles/detective.css'
-import { DetectiveArrival } from './DetectiveArrival'
+import { DetectiveArrival, type JoinOutcome, type Refusal } from './DetectiveArrival'
 import { codeFromHash } from './detectiveModel'
 
 const RETRIES = 3
-/** How long "Acceso concedido" holds on the brass code before the teletype (the Display stamps its ticket instead). */
-const GRANTED_MS = 650
+
+/** Why the server turned the code down, as the teletype prints it. Every bad code reads the same: the code is never echoed. */
+function refusalOf(error: unknown): Refusal {
+  if (error instanceof ApiError && error.code === 'NETWORK') return 'network'
+  if (error instanceof ApiError && error.code === 'INVESTIGATION_FULL') return 'full'
+  return 'invalid'
+}
 
 /**
- * Join step of a Detective: the invite code from the Lead's link (`#code=`) or typed. The code is a
- * secret: removed from the address bar once read, never logged or stored. One generic message for every
- * failed code. A browser that already holds a detective seat goes straight back in: registering again
- * would create a second detective with a new name. An accepted code goes brass for a moment, then Central's teletype
- * prints the posting order and the codename flies into the welcome card.
+ * Join step of a Detective. Detectives never type a code: they arrive from the Lead's QR or link (`#code=`). The code is a
+ * secret: removed from the address bar once read, kept in memory for a retry, never logged or stored. The page opens on
+ * Central's teletype straight away, which waits on the line while the code is checked and then prints the posting order
+ * (the codename flies into the welcome card) or why it was turned down. A link without a code asks for the link again.
+ * A link opened in the same tab later (a new pass pasted over a refusal) changes only the `#`, which loads nothing: the
+ * page takes that code too. A browser that already holds a detective seat goes straight back in: registering again
+ * would create a second detective with a new name.
  */
 export default function DetectiveJoin() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [code, setCode] = useState('')
-  // The accepted member: the code holds brass, then the welcome opens under the teletype.
-  const [granted, setGranted] = useState<MemberResponse>()
-  const [joined, setJoined] = useState<MemberResponse>()
+  const [code, setCode] = useState(() => codeFromHash(window.location.hash))
+  const [stored] = useState(() => (code ? undefined : seatStore.findByRole('DETECTIVE')))
+  // Each try gets a fresh machine: a retry after a cut line rolls it up and waits on the line again.
+  const [attempt, setAttempt] = useState(0)
   const [arriving, setArriving] = useState(true)
   const welcome = useRef<HTMLElement>(null)
   const nameRef = useRef<HTMLSpanElement>(null)
   const open = useRef<HTMLButtonElement>(null)
-  const autoSubmitted = useRef(false)
-  const input = useRef<HTMLInputElement>(null)
-  const [stored] = useState(() => (codeFromHash(window.location.hash) ? undefined : seatStore.findByRole('DETECTIVE')))
+  const sent = useRef(false)
 
   const join = useMutation({
     mutationFn: (inviteCode: string) => api.registerDetective(inviteCode),
@@ -41,117 +46,93 @@ export default function DetectiveJoin() {
     retryDelay: 400,
     onSuccess: (member) => {
       seatStore.save({ investigationId: member.investigationId, memberId: member.id, role: 'DETECTIVE', name: member.name ?? undefined })
-      setGranted(member)
     },
   })
 
+  const forgetHash = () => window.history.replaceState(null, '', window.location.pathname + window.location.search)
+
+  /** Sends a code on a fresh machine, which rolls up and waits on the line. */
+  const send = (next: string) => {
+    join.reset()
+    setCode(next)
+    setArriving(true)
+    setAttempt((n) => n + 1)
+    join.mutate(next)
+  }
+
   useEffect(() => {
-    const fromLink = codeFromHash(window.location.hash)
-    if (!fromLink) return
-    window.history.replaceState(null, '', window.location.pathname + window.location.search)
-    if (!autoSubmitted.current) {
-      autoSubmitted.current = true
-      join.mutate(fromLink)
+    if (!code) return
+    forgetHash()
+    if (!sent.current) {
+      sent.current = true
+      join.mutate(code)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on arrival
   }, [])
 
+  const onHashChange = useEffectEvent(() => {
+    const next = codeFromHash(window.location.hash)
+    if (!next) return
+    forgetHash()
+    send(next)
+  })
   useEffect(() => {
-    if (!granted) return
-    const timer = setTimeout(() => setJoined(granted), GRANTED_MS)
-    return () => clearTimeout(timer)
-  }, [granted])
-
-  // After a failed join the cursor goes back to the code, so the fix starts where the problem is.
-  useEffect(() => {
-    if (join.isError) input.current?.focus()
-  }, [join.isError])
+    const listener = () => onHashChange()
+    window.addEventListener('hashchange', listener)
+    return () => window.removeEventListener('hashchange', listener)
+  }, [])
 
   if (stored) return <Navigate to={`/detective/${stored.investigationId}`} replace />
 
-  if (joined) {
+  if (!code) {
     return (
       <main className="djoin-d" id="main">
-        <section ref={welcome} className="notebook welcome" aria-labelledby="welcome-title">
-          <h1 className="welcome__title" id="welcome-title">
-            <span className="welcome__lead">{t('detective.welcome.lead')}</span>
-            <span ref={nameRef} className="welcome__name" translate="no">
-              {joined.name}
-            </span>
+        <section className="notebook djoin-d__card" aria-labelledby="nocode-title">
+          <h1 className="djoin-d__title" id="nocode-title">
+            {t('detective.join.noCodeTitle')}
           </h1>
-          <p className="welcome__text">{t('detective.welcome.text')}</p>
-          <button ref={open} type="button" className="btn btn--primary" onClick={() => navigate(`/detective/${joined.investigationId}`, { replace: true })}>
-            {t('detective.welcome.open')}
-          </button>
+          <p className="djoin-d__lead">{t('detective.join.noCodeText')}</p>
         </section>
-        {arriving && (
-          <DetectiveArrival
-            name={joined.name ?? undefined}
-            target={nameRef}
-            reveal={welcome}
-            onDone={() => {
-              setArriving(false)
-              open.current?.focus()
-            }}
-          />
-        )}
       </main>
     )
   }
 
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault()
-    const value = code.trim()
-    if (value && !join.isPending && !granted) join.mutate(value)
-  }
-
-  const failure = !join.isError
-    ? ''
-    : join.error instanceof ApiError && join.error.code === 'NETWORK'
-      ? t('detective.join.networkFailed')
-      : join.error instanceof ApiError && join.error.code === 'INVESTIGATION_FULL'
-        ? t('detective.join.full')
-        : t('detective.join.failed')
+  const member = join.data
+  const outcome: JoinOutcome = member
+    ? { kind: 'accepted', name: member.name ?? undefined }
+    : join.isError
+      ? { kind: 'refused', reason: refusalOf(join.error) }
+      : { kind: 'waiting' }
 
   return (
     <main className="djoin-d" id="main">
-      <form className="notebook djoin-d__card" onSubmit={onSubmit}>
-        <h1 className="djoin-d__title">{t('detective.join.title')}</h1>
-        <p className="djoin-d__lead">{join.isPending || granted ? t('detective.join.entering') : t('detective.join.lead')}</p>
-        <label className="djoin-d__label" htmlFor="invite-code">
-          {t('detective.join.codeLabel')}
-        </label>
-        <input
-          ref={input}
-          id="invite-code"
-          name="inviteCode"
-          className={`djoin-d__input${granted ? ' is-granted' : ''}`}
-          readOnly={Boolean(granted)}
-          autoComplete="off"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          value={code}
-          aria-invalid={failure ? true : undefined}
-          aria-describedby={failure ? 'invite-code-error' : undefined}
-          onChange={(e) => {
-            setCode(e.target.value)
-            if (join.isError) join.reset()
+      {member && (
+        <section ref={welcome} className="notebook welcome" aria-labelledby="welcome-title">
+          <h1 className="welcome__title" id="welcome-title">
+            <span className="welcome__lead">{t('detective.welcome.lead')}</span>
+            <span ref={nameRef} className="welcome__name" translate="no">
+              {member.name}
+            </span>
+          </h1>
+          <p className="welcome__text">{t('detective.welcome.text')}</p>
+          <button ref={open} type="button" className="btn btn--primary" onClick={() => navigate(`/detective/${member.investigationId}`, { replace: true })}>
+            {t('detective.welcome.open')}
+          </button>
+        </section>
+      )}
+      {arriving && (
+        <DetectiveArrival
+          key={attempt}
+          outcome={outcome}
+          target={nameRef}
+          reveal={welcome}
+          onRetry={() => send(code)}
+          onDone={() => {
+            setArriving(false)
+            open.current?.focus()
           }}
         />
-        {granted ? (
-          <p className="djoin-d__granted" role="status">
-            {t('detective.join.granted')}
-          </p>
-        ) : (
-          <p className="djoin-d__error" id="invite-code-error" role="alert">
-            {failure}
-          </p>
-        )}
-        <button type="submit" className="btn btn--primary" disabled={!code.trim() || join.isPending || Boolean(granted)}>
-          {join.isPending || granted ? t('detective.join.entering') : t('detective.join.enter')}
-        </button>
-      </form>
+      )}
     </main>
   )
 }

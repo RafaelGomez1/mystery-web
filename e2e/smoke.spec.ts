@@ -25,13 +25,9 @@ test('lead: sign in, case list, open a case, desk', async ({ page }) => {
   await expectHealthyLayout(page)
 })
 
-test('detective: join with the invite code and read the case', async ({ page }) => {
-  await page.goto('/join')
-  await expect(page.getByRole('heading', { name: 'Preséntate en comisaría' })).toBeVisible()
-  await expectHealthyLayout(page)
-
-  await page.getByLabel('Código del pase').fill(INVITE_CODE)
-  await page.getByRole('button', { name: 'Entrar' }).click()
+test('detective: join from the invite link and read the case', async ({ page }) => {
+  // The Lead's link (the QR holds the same): detectives never type a code.
+  await page.goto(`/join#code=${encodeURIComponent(INVITE_CODE)}`)
   await expect(page.getByText('Tu nombre en clave:', { exact: true })).toBeVisible()
   await expectHealthyLayout(page)
 
