@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { accusedIds, attemptsLeftOf, characterById, verdictFor, type Verdict } from '../accusation/accusationModel'
-import { api, ApiError } from '../api/client'
+import { api, ApiError, challengeStage, isIntroStage } from '../api/client'
 import { errorMessage } from '../i18n'
 import { useCases } from '../api/hooks'
 import { useLeadAuth } from '../auth/useLeadAuth'
@@ -182,8 +182,10 @@ export default function Desk() {
     )
   }
 
-  const stage = state.data?.currentStage
-  const stageText = state.isError ? t('desk.stageError') : t('desk.stageLoading')
+  const stage = challengeStage(state.data?.currentStage)
+  // On the intro there is no stage to show yet: the intro screens (own task) replace this; the masthead just names the scene.
+  const introTitle = isIntroStage(state.data?.currentStage) ? state.data.currentStage.title : undefined
+  const stageText = introTitle ? '' : state.isError ? t('desk.stageError') : t('desk.stageLoading')
 
   const select = (id: SectionId) => setActive(id)
 
@@ -233,7 +235,7 @@ export default function Desk() {
               <div className={`stage${accusing ? ' stage--accusing' : ''}`}>
                 <StageMasthead
                   label={t('desk.title')}
-                  title={stage?.title ?? caseTitle ?? t('desk.title')}
+                  title={stage?.title ?? introTitle ?? caseTitle ?? t('desk.title')}
                   dateline={[caseTitle, stage ? t('desk.stage', { number: stage.number, total: stage.totalStages }) : stageText].filter(Boolean).join(' · ')}
                   prompt={prompt}
                   steps={stage ? { number: stage.number, total: stage.totalStages } : undefined}

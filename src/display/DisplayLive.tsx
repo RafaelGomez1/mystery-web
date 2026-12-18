@@ -5,7 +5,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { accusedIds, attemptsLeftOf, characterById, verdictFor, type Verdict } from '../accusation/accusationModel'
 import { FINALE_READY_MS, type FinaleKind } from '../accusation/finaleModel'
 import { useCulprit } from '../accusation/useCulprit'
-import { ApiError, type CurrentStage, type InvestigationState } from '../api/client'
+import { ApiError, challengeStage, type CurrentStage, type InvestigationState } from '../api/client'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StatusPanel } from '../components/StatusPanel'
 import { SIGNED_URL_REFRESH_MS } from '../config'
@@ -94,7 +94,7 @@ export default function DisplayLive() {
   const started = Boolean(state.data?.accusationStartedAt) || startedSignal
   const views = viewsFor(started)
   const { shown, uncover, moment, momentPending, whenCalm, select, touch, react, setEvidenceOpen, endMoment } = useDisplayView(homeView(started))
-  const hints = useHintLog(state.data?.currentStage)
+  const hints = useHintLog(challengeStage(state.data?.currentStage))
   const characters = useQuery({
     ...charactersQuery(caseId ?? '', investigationId),
     enabled: Boolean(caseId),
@@ -135,7 +135,7 @@ export default function DisplayLive() {
       if (event.replayed) return
       if (event.type === 'stage.hintRevealed') setHintSignal((n) => n + 1)
       if (event.type === 'stage.unlocked') {
-        const before = queryClient.getQueryData<InvestigationState>(['investigation', investigationId])?.currentStage
+        const before = challengeStage(queryClient.getQueryData<InvestigationState>(['investigation', investigationId])?.currentStage)
         setUnlockFrom(before?.id)
         setHeldStage(before)
       }
@@ -271,7 +271,7 @@ export default function DisplayLive() {
 
   // Nothing else to wait for (the moment was skipped, or taken over by a hand-picked view): let go of the old stage.
   if (heldStage && !moment && !momentPending) setHeldStage(undefined)
-  const liveStage = data?.currentStage
+  const liveStage = challengeStage(data?.currentStage)
   const stage = heldStage ?? liveStage
   const exhausted = verdict?.kind === 'exhausted' || data?.accusationAttemptsLeft === 0
   const outcome = finished ? (exhausted && verdict?.kind !== 'solved' ? 'exhausted' : 'solved') : null

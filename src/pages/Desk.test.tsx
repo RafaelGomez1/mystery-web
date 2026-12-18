@@ -118,6 +118,15 @@ describe('Desk', () => {
     expect(within(again).getByRole('button', { name: 'Saltar' })).toBeInTheDocument()
   })
 
+  it('does not crash on the intro stage: no stage number, steps, hints or evidences', async () => {
+    seat()
+    serve(() => ({ ...state(), currentStage: { kind: 'INTRO', id: 's0', title: 'La escena inicial', phase: 'NOT_STARTED' } }))
+    renderDesk()
+    expect(await screen.findByRole('heading', { name: 'La escena inicial' })).toBeInTheDocument()
+    expect(screen.queryByText(/Etapa \d/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Cargando/)).not.toBeInTheDocument()
+  })
+
   it('reopens the briefing from the header help icon, as a guide to come back to', async () => {
     seat()
     serve(() => state())

@@ -1,5 +1,6 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLeadAuth } from '../auth/useLeadAuth'
+import type { SeatRole } from '../seat/seatStore'
 import { ApiError, api, type CatalogueCase, type CatalogueCaseDetail } from './client'
 
 type GetTokens = ReturnType<typeof useLeadAuth>['getTokens']
@@ -42,5 +43,39 @@ export function useCatalogueCase(catalogueCaseId: string) {
     retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 1,
     placeholderData: () =>
       queryClient.getQueryData<CatalogueCase[]>(['catalogue'])?.find((c) => c.id === catalogueCaseId),
+  })
+}
+
+/**
+ * The Display's read of the opening scene (`{ phase, url? }`). Events only say when to read it again
+ * (`investigation.introStarted`, `stage.unlocked`): the stream invalidates this key.
+ */
+export const introQuery = (investigationId: string) =>
+  queryOptions({ queryKey: ['intro', investigationId], retry: false, queryFn: () => api.findIntro(investigationId) })
+
+export function useIntro(investigationId: string, enabled = true) {
+  return useQuery({ ...introQuery(investigationId), enabled })
+}
+
+/** Lead: "Empezar la investigación". The investigation is read again so the phase flips even before the event. */
+export function useStartIntro(investigationId: string) {
+  const { getTokens } = useLeadAuth()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => api.startIntro((await getTokens()).accessToken, investigationId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['investigation', investigationId] }),
+  })
+}
+
+/** The Display at the end of the film, or the Lead skipping it. */
+export function useFinishIntro(investigationId: string, role: Extract<SeatRole, 'LEAD' | 'DISPLAY'>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.finishIntro(investigationId, role),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['investigation', investigationId] }),
+        queryClient.invalidateQueries({ queryKey: ['intro', investigationId] }),
+      ]),
   })
 }

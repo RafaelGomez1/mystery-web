@@ -5,7 +5,7 @@ import { Link, Navigate, useParams } from 'react-router'
 import type { FinaleKind } from '../accusation/finaleModel'
 import { useCulprit } from '../accusation/useCulprit'
 import { holdEnding } from '../accusation/endingGate'
-import { api, ApiError, type InvestigationState } from '../api/client'
+import { api, ApiError, challengeStage, type InvestigationState } from '../api/client'
 import { ConnectionLamp } from '../components/ConnectionLamp'
 import { DeskPanel, DeskShell } from '../components/DeskShell'
 import { FinaleSheet } from '../components/FinaleSheet'
@@ -146,7 +146,7 @@ export default function DetectiveLive() {
       setSolutionIsFresh(false)
     }
   }
-  const hints = state.data?.currentStage?.hints ?? []
+  const hints = challengeStage(state.data?.currentStage)?.hints ?? []
   const freshHint = hintIsFresh && hints.length > 0 ? Math.max(...hints.map((h) => h.number)) : undefined
   const sections = [
     { id: 'evidence', Icon: IconFolder, label: t('detective.tabs.evidence'), newLabel: evidenceIsNew ? t('detective.tabs.new') : undefined },
@@ -165,7 +165,7 @@ export default function DetectiveLive() {
         {announcement}
       </div>
       {outcome && <OutcomeSheet outcome={outcome} accused={accused} onDismiss={dismissOutcome} />}
-      {strip && !finished && <TapeStrip key={strip.id} kind={strip.kind} stage={state.data?.currentStage} fromStageId={strip.from} onDone={endStrip} />}
+      {strip && !finished && <TapeStrip key={strip.id} kind={strip.kind} stage={challengeStage(state.data?.currentStage)} fromStageId={strip.from} onDone={endStrip} />}
     </>
   )
 

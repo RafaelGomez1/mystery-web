@@ -13,6 +13,8 @@ import type {
   InviteCode,
   InvestigationResponse,
   InvestigationState,
+  Intro,
+  IntroStage,
   MemberResponse,
   UserResponse,
 } from '../api/client'
@@ -117,7 +119,7 @@ export const previewDetectiveMember = (inviteCode: string): MemberResponse => {
 /** What a detective's seat gets from the real API: revealed hints only, no total, no solution on the last stage. */
 export function forDetective(state: InvestigationState): InvestigationState {
   const stage = state.currentStage
-  if (!stage) return state
+  if (!stage || stage.kind === 'INTRO') return state
   const { solution, walkthrough, solutionRevealed, ...rest } = stage
   const revealed = stage.isLastStage ? {} : { solution, walkthrough, solutionRevealed }
   // Detectives get neither the accusation phase nor who was already ruled out (see docs/plan.md).
@@ -173,6 +175,40 @@ const EVIDENCES: (Evidence & { stageNumber: number })[] = [
   { id: 'e5', name: 'Plano de la estación', stageId: 's3', stageNumber: 3, documentUrl: document_('Plano de la estación', 150) },
 ]
 
+/**
+ * Preview only: the opening scene (intro). Off by default, so the sample game starts on stage 2 as always.
+ * Opt in with `?intro=` on any preview page: `not_started` (waiting for the Lead), `started` (the film plays on
+ * the Display) or `started_no_url` (started but the video is unavailable). `?intro=off` goes back to the default.
+ * Persisted in localStorage, so reloads and the other tabs (Lead, Display, Detective) share it; a change made in
+ * one tab is announced to the others with the same events the API sends (`investigation.introStarted`,
+ * `stage.unlocked`). Finishing it lands on stage 1.
+ */
+export type PreviewIntro = 'off' | 'not_started' | 'started' | 'started_no_url'
+const INTRO_KEY = 'mystery.preview.intro'
+const INTRO_MODES: PreviewIntro[] = ['off', 'not_started', 'started', 'started_no_url']
+/** A few seconds of placeholder film (public/preview-intro.mp4) for the preview and the browser tests. */
+export const PREVIEW_INTRO_URL = '/preview-intro.mp4'
+const readIntro = (): PreviewIntro => {
+  const stored = typeof localStorage === 'undefined' ? null : localStorage.getItem(INTRO_KEY)
+  return INTRO_MODES.find((m) => m === stored) ?? 'off'
+}
+const writeIntro = (mode: PreviewIntro) => {
+  if (typeof localStorage !== 'undefined') localStorage.setItem(INTRO_KEY, mode)
+}
+const emitPreview = (type: string) =>
+  previewBus.dispatchEvent(new CustomEvent('event', { detail: { type, replayed: false, payload: {} } }))
+if (typeof window !== 'undefined') {
+  const asked = new URLSearchParams(window.location.search).get('intro')
+  const mode = INTRO_MODES.find((m) => m === asked)
+  if (mode) writeIntro(mode)
+  // Another tab moved the scene: tell this one like the stream would.
+  window.addEventListener('storage', (e) => {
+    if (e.key !== INTRO_KEY) return
+    if (e.newValue === 'started' || e.newValue === 'started_no_url') emitPreview('investigation.introStarted')
+    if (e.newValue === 'off') emitPreview('stage.unlocked')
+  })
+}
+
 let stageIndex = 1
 let revealedHints = 1
 let solutionRevealed = false
@@ -184,6 +220,11 @@ const CULPRIT = 'c3'
 
 export const previewGame = {
   state(id: string): InvestigationState {
+    const intro = readIntro()
+    if (intro !== 'off') {
+      const currentStage: IntroStage = { kind: 'INTRO', id: 's0', title: 'La escena inicial', phase: intro === 'not_started' ? 'NOT_STARTED' : 'STARTED' }
+      return { id, caseId: previewCases[0].id, status, startedAt: new Date().toISOString(), hintsUsed: 0, accusationAttemptsLeft: attemptsLeft, accusedCharacters: [], currentStage } as InvestigationState
+    }
     const st = STAGES[stageIndex]
     const hints: StageHint[] = st.hints.map((text, i) => ({ id: `h${stageIndex}-${i + 1}`, number: i + 1, text, revealed: i < revealedHints }))
     return {
@@ -251,7 +292,30 @@ export const previewGame = {
   revealSolution() {
     solutionRevealed = true
   },
+  /** Lead: start the scene. Idempotent, like the API; with the intro off (already finished) it changes nothing. */
+  startIntro() {
+    if (readIntro() !== 'not_started') return
+    writeIntro('started')
+    emitPreview('investigation.introStarted')
+  },
+  /** Display or Lead: the scene is over. Idempotent; the first stage unlocks. */
+  finishIntro() {
+    if (readIntro() === 'off') return
+    writeIntro('off')
+    stageIndex = 0
+    revealedHints = 0
+    solutionRevealed = false
+    emitPreview('stage.unlocked')
+  },
+  /** Display read. `url` only while started, and not in the `started_no_url` mode (video unavailable). */
+  intro(): Intro {
+    const intro = readIntro()
+    if (intro === 'off') return { phase: 'FINISHED' }
+    if (intro === 'not_started') return { phase: 'NOT_STARTED' }
+    return intro === 'started' ? { phase: 'STARTED', url: PREVIEW_INTRO_URL } : { phase: 'STARTED' }
+  },
   unlock() {
+    if (readIntro() !== 'off') throw new ApiError(409, 'INTRO_NOT_FINISHED')
     if (stageIndex < STAGES.length - 1) {
       stageIndex += 1
       revealedHints = 0

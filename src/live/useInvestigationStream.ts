@@ -11,6 +11,7 @@ export type StreamState = 'connecting' | 'open' | 'closed'
 export type StreamEvent = { type: string; replayed: boolean; payload: Record<string, unknown> }
 
 export const EVENT_TYPES = [
+  'investigation.introStarted',
   'stage.unlocked',
   'stage.hintRevealed',
   'stage.solutionRevealed',
@@ -59,6 +60,8 @@ export function useInvestigationStream(
       else if (type.startsWith('board.')) void queryClient.invalidateQueries({ queryKey: ['board', investigationId] })
       else void queryClient.invalidateQueries({ queryKey: ['investigation', investigationId] })
       if (type === 'stage.unlocked') void queryClient.invalidateQueries({ queryKey: ['evidences', investigationId] })
+      // The Display's read of the scene (phase and signed url) follows the same two events.
+      if (type === 'investigation.introStarted' || type === 'stage.unlocked') void queryClient.invalidateQueries({ queryKey: ['intro', investigationId] })
     }
 
     let disposed = false

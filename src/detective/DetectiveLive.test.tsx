@@ -105,6 +105,16 @@ describe('DetectiveLive', () => {
     expect(screen.queryByText(/de \d+ reveladas/)).not.toBeInTheDocument()
   })
 
+  it('does not crash on the intro stage and shows the stage once it unlocks', async () => {
+    routes(200, { kind: 'INTRO', id: 's0', title: 'La escena inicial', phase: 'NOT_STARTED' })
+    mount()
+    expect(await screen.findByText('Detective Lince Astuto')).toBeInTheDocument()
+    expect(screen.queryByText('Mira la hora.')).not.toBeInTheDocument()
+    routes()
+    act(() => FakeEventSource.instances[0].emit('stage.unlocked'))
+    expect(await screen.findByText('Mira la hora.')).toBeInTheDocument()
+  })
+
   it('puts a new dot on the Evidencias tab when a hint arrives elsewhere, and clears it on visit', async () => {
     restore = phone()
     routes()

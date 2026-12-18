@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { config } from '../config'
 import { apiError } from '../test/handlers'
 import { server } from '../test/server'
-import { api, ApiError, bearerFetch, seatFetch, withSeat } from './client'
+import { api, ApiError, bearerFetch, challengeStage, isIntroStage, seatFetch, withSeat, type CurrentStage, type StageVariant } from './client'
+
+/** The challenge stage of a read the test knows is on a challenge. */
+const cs = (stage: StageVariant) => challengeStage(stage)!
 
 const url = (p: string) => `${config.apiBaseUrl}${p}`
 
@@ -176,6 +179,10 @@ describe('real api endpoints', () => {
     await api.revealHint('T', 'i1', 's1', 'h1')
     await api.revealSolution('T', 'i1', 's1')
     await api.unlockNextStage('T', 'i1', 's1')
+    await api.startIntro('T', 'i1')
+    await api.findIntro('i1')
+    await api.finishIntro('i1', 'DISPLAY')
+    await api.finishIntro('i1', 'LEAD')
     const B = 'Bearer T'
     expect(calls).toEqual([
       { method: 'POST', path: '/v1/api/users', auth: B, body: undefined },
@@ -202,6 +209,10 @@ describe('real api endpoints', () => {
       { method: 'POST', path: '/v1/api/investigations/i1/stages/s1/hints/h1/reveal', auth: B, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/stages/s1/reveal', auth: B, body: undefined },
       { method: 'POST', path: '/v1/api/investigations/i1/stages/s1/unlock', auth: B, body: undefined },
+      { method: 'POST', path: '/v1/api/investigations/i1/intro/start', auth: B, body: undefined },
+      { method: 'GET', path: '/v1/api/investigations/i1/intro?seat=display', auth: null, body: undefined },
+      { method: 'POST', path: '/v1/api/investigations/i1/intro/finish?seat=display', auth: null, body: undefined },
+      { method: 'POST', path: '/v1/api/investigations/i1/intro/finish?seat=lead', auth: null, body: undefined },
     ])
   })
 
@@ -266,20 +277,20 @@ describe('preview api', () => {
   it('narrows the state for a detective seat and advances the game', async () => {
     const { api: p } = await loadPreview()
     const lead = await p.findInvestigation('LEAD', 'i1')
-    expect(lead.currentStage.solutionRevealed).toBe(false)
+    expect(cs(lead.currentStage).solutionRevealed).toBe(false)
     await p.revealSolution('t', 'i1', 's2')
-    expect((await p.findInvestigation('LEAD', 'i1')).currentStage.solution).toBeTruthy()
+    expect(cs((await p.findInvestigation('LEAD', 'i1')).currentStage).solution).toBeTruthy()
     const detective = await p.findInvestigation('DETECTIVE', 'i2')
-    expect(detective.currentStage.solution).toBeTruthy()
-    expect((detective.currentStage.hints ?? []).every((h) => h.revealed)).toBe(true)
-    expect(lead.currentStage.number).toBe(2)
+    expect(cs(detective.currentStage).solution).toBeTruthy()
+    expect((cs(detective.currentStage).hints ?? []).every((h) => h.revealed)).toBe(true)
+    expect(cs(lead.currentStage).number).toBe(2)
     await p.revealHint('t', 'i1', 's2', 'h1-2')
     expect((await p.findInvestigation('LEAD', 'i1')).hintsUsed).toBe(2)
     await p.unlockNextStage('t', 'i1', 's2')
-    expect((await p.findInvestigation('LEAD', 'i1')).currentStage.number).toBe(3)
-    expect((await p.findInvestigation('LEAD', 'i1')).currentStage.isLastStage).toBe(true)
+    expect(cs((await p.findInvestigation('LEAD', 'i1')).currentStage).number).toBe(3)
+    expect(cs((await p.findInvestigation('LEAD', 'i1')).currentStage).isLastStage).toBe(true)
     await p.revealSolution('t', 'i1', 's3')
-    expect((await p.findInvestigation('DETECTIVE', 'i2')).currentStage.solution).toBeUndefined()
+    expect(cs((await p.findInvestigation('DETECTIVE', 'i2')).currentStage).solution).toBeUndefined()
     expect((await p.findInvestigation('LEAD', 'i1')).accusationStartedAt).toBeUndefined()
     await p.startAccusation('t', 'i1')
     const startedAt = (await p.findInvestigation('LEAD', 'i1')).accusationStartedAt
@@ -318,5 +329,104 @@ describe('preview game accusation', () => {
     previewGame.jumpToLastStage({ accused: ['c1'] })
     expect((await p.findInvestigation('LEAD', 'i1')).accusationAttemptsLeft).toBe(2)
     vi.doUnmock('../config')
+  })
+})
+
+describe('stage union', () => {
+  const challenge: CurrentStage = { id: 's1', number: 1, title: 'T', totalStages: 3, isLastStage: false, challenge: { type: 'question', text: '?' } }
+  it('tells the intro from a challenge, with or without `kind`', () => {
+    const intro = { kind: 'INTRO', id: 's0', title: 'La escena', phase: 'NOT_STARTED' } as const
+    expect(isIntroStage(intro)).toBe(true)
+    expect(isIntroStage({ ...challenge, kind: 'CHALLENGE' })).toBe(false)
+    expect(isIntroStage(challenge as StageVariant)).toBe(false)
+    expect(isIntroStage(undefined)).toBe(false)
+    expect(isIntroStage(null)).toBe(false)
+  })
+
+  it('challengeStage gives the stage, and nothing for the intro or an unread state', () => {
+    const stage = { ...challenge, kind: 'CHALLENGE' } as StageVariant
+    expect(challengeStage(stage)).toBe(stage)
+    expect(challengeStage(challenge as StageVariant)).toMatchObject({ number: 1 })
+    expect(challengeStage({ kind: 'INTRO', id: 's0', title: 'x', phase: 'STARTED' })).toBeUndefined()
+    expect(challengeStage(undefined)).toBeUndefined()
+    expect(challengeStage(null)).toBeUndefined()
+  })
+})
+
+describe('preview intro', () => {
+  const KEY = 'mystery.preview.intro'
+  afterEach(() => {
+    vi.doUnmock('../config')
+    vi.resetModules()
+    localStorage.clear()
+  })
+  async function load(mode?: string) {
+    localStorage.clear()
+    if (mode) localStorage.setItem(KEY, mode)
+    vi.resetModules()
+    vi.doMock('../config', async (orig) => ({ ...(await orig<typeof import('../config')>()), config: { ...(await orig<typeof import('../config')>()).config, previewMock: true } }))
+    const { api: p } = await import('./client')
+    const { previewBus } = await import('../preview/fixtures')
+    const events: string[] = []
+    previewBus.addEventListener('event', (e) => events.push((e as CustomEvent<{ type: string }>).detail.type))
+    return { p, events }
+  }
+
+  it('is off by default: stage 2, and the intro reads as finished', async () => {
+    const { p, events } = await load()
+    expect(cs((await p.findInvestigation('LEAD', 'i')).currentStage).number).toBe(2)
+    expect(await p.findIntro('i')).toEqual({ phase: 'FINISHED' })
+    await p.startIntro('t', 'i')
+    await p.finishIntro('i', 'DISPLAY')
+    expect(events).toEqual([])
+    expect(cs((await p.findInvestigation('LEAD', 'i')).currentStage).number).toBe(2)
+  })
+
+  it('moves NOT_STARTED -> STARTED -> first stage, emitting the events, idempotently', async () => {
+    const { p, events } = await load('not_started')
+    for (const role of ['LEAD', 'DISPLAY', 'DETECTIVE'] as const) {
+      expect((await p.findInvestigation(role, 'i')).currentStage).toMatchObject({ kind: 'INTRO', phase: 'NOT_STARTED' })
+    }
+    expect(await p.findIntro('i')).toEqual({ phase: 'NOT_STARTED' })
+    await expect(p.unlockNextStage('t', 'i', 's0')).rejects.toMatchObject({ status: 409, code: 'INTRO_NOT_FINISHED' })
+    await p.startIntro('t', 'i')
+    await p.startIntro('t', 'i')
+    expect(events).toEqual(['investigation.introStarted'])
+    expect((await p.findInvestigation('DISPLAY', 'i')).currentStage).toMatchObject({ kind: 'INTRO', phase: 'STARTED' })
+    expect(await p.findIntro('i')).toEqual({ phase: 'STARTED', url: '/preview-intro.mp4' })
+    await p.finishIntro('i', 'DISPLAY')
+    await p.finishIntro('i', 'LEAD')
+    expect(events).toEqual(['investigation.introStarted', 'stage.unlocked'])
+    const stage = cs((await p.findInvestigation('LEAD', 'i')).currentStage)
+    expect(stage).toMatchObject({ number: 1, solutionRevealed: false })
+    expect(await p.findIntro('i')).toEqual({ phase: 'FINISHED' })
+  })
+
+  it('the Lead can skip a started scene, and a started scene may come without url', async () => {
+    const { p, events } = await load('started_no_url')
+    expect(await p.findIntro('i')).toEqual({ phase: 'STARTED' })
+    await p.startIntro('t', 'i') // already started: nothing
+    await p.finishIntro('i', 'LEAD')
+    expect(events).toEqual(['stage.unlocked'])
+    expect(cs((await p.findInvestigation('LEAD', 'i')).currentStage).number).toBe(1)
+  })
+
+  it('ignores an unknown stored mode', async () => {
+    const { p } = await load('nonsense')
+    expect(await p.findIntro('i')).toEqual({ phase: 'FINISHED' })
+  })
+
+  it('applies ?intro= on load and announces another tab\'s change', async () => {
+    localStorage.clear()
+    window.history.replaceState(null, '', '/?intro=not_started')
+    vi.resetModules()
+    const { previewGame, previewBus } = await import('../preview/fixtures')
+    expect(previewGame.intro()).toEqual({ phase: 'NOT_STARTED' })
+    const events: string[] = []
+    previewBus.addEventListener('event', (e) => events.push((e as CustomEvent<{ type: string }>).detail.type))
+    for (const newValue of ['started', 'off', 'not_started']) window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'other', newValue: 'off' }))
+    expect(events).toEqual(['investigation.introStarted', 'stage.unlocked'])
+    window.history.replaceState(null, '', '/')
   })
 })

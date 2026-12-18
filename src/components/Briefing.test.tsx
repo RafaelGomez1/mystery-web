@@ -184,7 +184,7 @@ describe('Briefing', () => {
     await next()
     expect(screen.getByRole('heading', { level: 2, name: 'La acusación' })).toBeInTheDocument()
     expect(screen.getByText(/Puedes volver a esta guía/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Abrir diligencias' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ir a mi mesa' }))
     expect(onClose).toHaveBeenCalled()
   })
 

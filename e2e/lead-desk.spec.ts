@@ -92,7 +92,7 @@ test.describe('briefing', () => {
     await expectNoScroll(briefing)
     await briefing.getByRole('button', { name: 'Siguiente' }).click()
     await expectNoScroll(briefing)
-    await briefing.getByRole('button', { name: 'Abrir diligencias' }).click()
+    await briefing.getByRole('button', { name: 'Ir a mi mesa' }).click()
     await expect(briefing).toBeHidden()
     await expect(app.getByText('Etapa 1 de 3')).toBeVisible()
 
