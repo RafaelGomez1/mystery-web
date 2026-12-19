@@ -205,8 +205,18 @@ if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
     if (e.key !== INTRO_KEY) return
     if (e.newValue === 'started' || e.newValue === 'started_no_url') emitPreview('investigation.introStarted')
-    if (e.newValue === 'off') emitPreview('stage.unlocked')
+    if (e.newValue === 'off') {
+      // The scene ended in another tab: this tab's sample game opens on stage 1 too, like the one that finished it.
+      if (e.oldValue && e.oldValue !== 'off') toFirstStage()
+      emitPreview('stage.unlocked')
+    }
   })
+}
+/** After the scene: the sample game starts over on stage 1, nothing revealed. */
+function toFirstStage() {
+  stageIndex = 0
+  revealedHints = 0
+  solutionRevealed = false
 }
 
 let stageIndex = 1
@@ -302,9 +312,7 @@ export const previewGame = {
   finishIntro() {
     if (readIntro() === 'off') return
     writeIntro('off')
-    stageIndex = 0
-    revealedHints = 0
-    solutionRevealed = false
+    toFirstStage()
     emitPreview('stage.unlocked')
   },
   /** Display read. `url` only while started, and not in the `started_no_url` mode (video unavailable). */

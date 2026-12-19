@@ -429,4 +429,13 @@ describe('preview intro', () => {
     expect(events).toEqual(['investigation.introStarted', 'stage.unlocked'])
     window.history.replaceState(null, '', '/')
   })
+
+  it('opens this tab on stage 1 when another tab finishes the scene', async () => {
+    localStorage.clear()
+    vi.resetModules()
+    const { previewGame } = await import('../preview/fixtures')
+    expect(cs(previewGame.state('i').currentStage).number).toBe(2)
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY, oldValue: 'started', newValue: 'off' }))
+    expect(cs(previewGame.state('i').currentStage)).toMatchObject({ number: 1, solutionRevealed: false })
+  })
 })
