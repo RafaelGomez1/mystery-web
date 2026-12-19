@@ -105,14 +105,48 @@ describe('DetectiveLive', () => {
     expect(screen.queryByText(/de \d+ reveladas/)).not.toBeInTheDocument()
   })
 
-  it('does not crash on the intro stage and shows the stage once it unlocks', async () => {
-    routes(200, { kind: 'INTRO', id: 's0', title: 'La escena inicial', phase: 'NOT_STARTED' })
+  const intro = (phase: 'NOT_STARTED' | 'STARTED') => ({ ...state, currentStage: { kind: 'INTRO', id: 's0', title: 'La última noche de Elvira', phase } })
+
+  it('waits on one card before the scene starts: no tabs, no case file', async () => {
+    routes(200, intro('NOT_STARTED'))
     mount()
-    expect(await screen.findByText('Detective Lince Astuto')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Espera la señal' })).toBeInTheDocument()
+    expect(screen.getByText('La última noche de Elvira')).toBeInTheDocument()
+    expect(screen.getByText(/El inspector empezará cuando estéis todos/)).toBeInTheDocument()
+    expect(screen.getByText('Detective Lince Astuto')).toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
     expect(screen.queryByText('Mira la hora.')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Cuando termine/)).not.toBeInTheDocument()
+  })
+
+  it('says to look at the board while the scene plays, announced through one status region', async () => {
+    routes(200, intro('NOT_STARTED'))
+    mount()
+    await screen.findByRole('heading', { name: 'Espera la señal' })
+    routes(200, intro('STARTED'))
+    act(() => FakeEventSource.instances[0].emit('investigation.introStarted'))
+    const heading = await screen.findByRole('heading', { name: 'Mira el tablero' })
+    expect(heading.closest('[role="status"]')).toHaveTextContent('Cuando termine, la etapa 1 llegará a este móvil.')
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+  })
+
+  it('lands on the card when joining while the scene plays', async () => {
+    routes(200, intro('STARTED'))
+    mount()
+    expect(await screen.findByRole('heading', { name: 'Mira el tablero' })).toBeInTheDocument()
+  })
+
+  it('moves to stage 1 when it unlocks, with a plain tape strip and no trace of the scene', async () => {
+    routes(200, intro('STARTED'))
+    mount()
+    await screen.findByRole('heading', { name: 'Mira el tablero' })
     routes()
     act(() => FakeEventSource.instances[0].emit('stage.unlocked'))
     expect(await screen.findByText('Mira la hora.')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Pruebas/ })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Mira el tablero' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Etapa 1 desbloqueada')).toBeInTheDocument()
+    expect(screen.queryByText(/cerrada|La última noche de Elvira/)).not.toBeInTheDocument()
   })
 
   it('puts a new dot on the Evidencias tab when a hint arrives elsewhere, and clears it on visit', async () => {
