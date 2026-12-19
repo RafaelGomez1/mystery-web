@@ -8,8 +8,8 @@ ends, stage 1 arrives by itself. Backend contract: the `mystery` repo, branch `f
 Preview mock (`VITE_PREVIEW_MOCK`): the sample game starts on stage 2 as always. Add `?intro=not_started|started|started_no_url`
 to any preview page to open on the scene instead (`?intro=off` goes back). The mode is kept in localStorage, so
 Lead, Display and Detective tabs share it; `startIntro` / `finishIntro` move it and emit `investigation.introStarted` /
-`stage.unlocked` (also across tabs). The film is `public/preview-intro.mp4` (5 s, 64 px, a looped Homebrew test fixture,
-since ffmpeg is not installed here). From the console: `mysteryPreview.game.startIntro()` / `.finishIntro()`.
+`stage.unlocked` (also across tabs). The film is `public/preview-intro.mp4` (5 s, 320×180, silent, H.264: our own
+"Escena inicial · vídeo de prueba" title card, drawn on a canvas and recorded with the browser's MediaRecorder). From the console: `mysteryPreview.game.startIntro()` / `.finishIntro()`.
 
 ## Glossary addition
 
