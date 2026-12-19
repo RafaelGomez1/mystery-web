@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import { DISPLAY_CODE, INVESTIGATION_ID } from './support/backend'
 import { viewportKind } from './support/checks'
 import { expect, test } from './support/fixtures'
+import { installIntro, stubFilm } from './support/intro'
 import { remoteGaps } from './support/remote'
 import { dropStream, joinDisplay, ticketDigits, typeDisplayCode } from './support/seats'
 
@@ -66,6 +67,61 @@ test.describe('display with a TV remote', () => {
     await expect(board).toBeFocused()
     await app.keyboard.press('ArrowRight')
     await expect(app.getByRole('tab', { name: 'Pruebas' })).toBeFocused()
+  })
+
+  // La escena inicial (docs/design-brief-intro.md): the waiting room, the film and its stops hold the remote with one control or none.
+  test('opening scene, waiting room: focus rests on the sound button and the remote cannot leave it', async ({ app, backend }) => {
+    await installIntro(app, backend)
+    await joinDisplay(app)
+    await expect(app.getByRole('heading', { name: 'El último tren a Chamartín' })).toBeVisible()
+    await expect(app.getByRole('tab')).toHaveCount(0)
+    const sound = app.getByRole('button', { name: /Sonido/ })
+    await expect(sound).toBeFocused()
+    expect(await remoteGaps(app)).toEqual(NONE)
+    for (const key of ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', '2', 'Escape']) await app.keyboard.press(key)
+    await pressTvBack(app)
+    await expect(app.getByRole('heading', { name: 'El último tren a Chamartín' })).toBeVisible()
+    await expect(sound).toBeFocused()
+  })
+
+  test('opening scene, film: nothing is focusable and no key does harm; the end waits dark for stage 1', async ({ app, backend }) => {
+    await stubFilm(app, 'allow')
+    const intro = await installIntro(app, backend, { phase: 'STARTED', url: '/preview-intro.mp4' })
+    await joinDisplay(app)
+    const film = app.locator('video')
+    await expect(film).toBeVisible()
+    await expect(app.locator('button, a[href], [tabindex]:not([tabindex="-1"])')).toHaveCount(0)
+    for (const key of ['ArrowDown', 'ArrowLeft', 'Enter', '1', '2', 'Escape']) await app.keyboard.press(key)
+    await pressTvBack(app)
+    await expect(film).toBeVisible()
+    await film.evaluate((el) => el.dispatchEvent(new Event('ended')))
+    await expect(app.getByText('Central abre la etapa 1…')).toBeVisible()
+    await expect.poll(() => intro.finished).toBe(1)
+    intro.phase = 'GONE'
+    await backend.emit('stage.unlocked', {})
+    await expect(app.getByText('Etapa 1 de 3')).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('opening scene, "Todo listo": Reproducir is focused, reachable, and OK plays the film', async ({ app, backend }) => {
+    await stubFilm(app, 'refuse')
+    await installIntro(app, backend, { phase: 'STARTED', url: '/preview-intro.mp4' })
+    await joinDisplay(app)
+    const play = app.getByRole('button', { name: 'Reproducir' })
+    await expect(play).toBeFocused()
+    expect(await remoteGaps(app)).toEqual(NONE)
+    await app.keyboard.press('Enter')
+    await expect(app.getByRole('dialog', { name: 'Todo listo' })).toBeHidden()
+    await expect(app.locator('video')).toBeVisible()
+  })
+
+  test('opening scene, "La escena no aparece": focus rests on the sound button, Back stays', async ({ app, backend }) => {
+    await installIntro(app, backend, { phase: 'STARTED' })
+    await joinDisplay(app)
+    await expect(app.getByRole('alert')).toContainText('La escena no aparece')
+    await expect(app.getByRole('button', { name: /Sonido/ })).toBeFocused()
+    expect(await remoteGaps(app)).toEqual(NONE)
+    await pressTvBack(app)
+    await expect(app.getByRole('alert')).toBeVisible()
   })
 
   test('board: the arrows reach cards, sound and phone, and come back', async ({ app }) => {

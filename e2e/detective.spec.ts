@@ -359,3 +359,47 @@ test.describe('detective stream', () => {
     await expect(app.getByRole('link', { name: 'Usar otro pase' })).toBeVisible()
   })
 })
+
+test.describe('detective intro (la escena inicial)', () => {
+  /** The fake backend starts on stage 1; a later route answers the detective's state read with the intro until `scene.phase` is null. */
+  async function openOnIntro(app: Page, phase: 'NOT_STARTED' | 'STARTED') {
+    const scene: { phase: 'NOT_STARTED' | 'STARTED' | null } = { phase }
+    await app.route(new RegExp(`/v1/api/investigations/${INVESTIGATION_ID}\\?seat=detective`), async (route) => {
+      if (scene.phase === null) return route.fallback()
+      const response = await route.fetch()
+      const body = await response.json()
+      return route.fulfill({ response, json: { ...body, currentStage: { kind: 'INTRO', id: 's0', title: 'La última noche de Elvira', phase: scene.phase } } })
+    })
+    return scene
+  }
+
+  test('waits on one card, looks at the board once it starts, and gets stage 1 when it unlocks', async ({ app, backend }) => {
+    const scene = await openOnIntro(app, 'NOT_STARTED')
+    await joinDetective(app)
+
+    await expect(app.getByRole('heading', { name: 'Espera la señal' })).toBeVisible()
+    await expect(app.getByText('El inspector empezará cuando estéis todos.')).toBeVisible()
+    await expect(app.getByRole('tab')).toHaveCount(0)
+    await expect(app.locator('.who')).toContainText('Detective')
+    await expectHealthyLayout(app)
+
+    scene.phase = 'STARTED'
+    await backend.emit('investigation.introStarted')
+    await expect(app.getByRole('heading', { name: 'Mira el tablero' })).toBeVisible()
+    await expect(app.getByText('Cuando termine, la etapa 1 llegará a este móvil.')).toBeVisible()
+    await expect(app.getByRole('tab')).toHaveCount(0)
+
+    scene.phase = null
+    await backend.emit('stage.unlocked', { stageId: 's1' })
+    await expect(app.getByRole('heading', { name: 'La llamada de madrugada' })).toBeVisible()
+    await expect(app.getByRole('tab', { name: /Pruebas/ })).toBeVisible()
+    await expect(app.getByRole('heading', { name: 'Mira el tablero' })).toHaveCount(0)
+  })
+
+  test('reloading during the scene lands on the card again', async ({ app }) => {
+    await openOnIntro(app, 'STARTED')
+    await joinDetective(app)
+    await app.reload()
+    await expect(app.getByRole('heading', { name: 'Mira el tablero' })).toBeVisible()
+  })
+})

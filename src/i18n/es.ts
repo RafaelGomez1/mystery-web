@@ -158,7 +158,7 @@ export const es = {
     close: 'Cerrar la guía',
     back: 'Atrás',
     next: 'Siguiente',
-    start: 'Abrir diligencias',
+    start: 'Ir a mi mesa',
     resume: 'Volver al caso',
     seats: {
       title: 'El caso es tuyo',
@@ -459,6 +459,13 @@ export const es = {
   },
   detective: {
     title: 'Cuaderno de campo',
+    intro: {
+      waitTitle: 'Espera la señal',
+      waitText: 'El inspector empezará cuando estéis todos. La escena inicial se ve en el tablero.',
+      playingTitle: 'Mira el tablero',
+      playingText: 'Empieza la escena inicial. Que nadie se la pierda.',
+      playingNext: 'Cuando termine, la etapa 1 llegará a este móvil.',
+    },
     // Detectives never type a code: they arrive from the Lead's QR or link. A link without one asks for it again.
     join: {
       noCodeTitle: 'Pase incompleto',
@@ -541,6 +548,23 @@ export const es = {
   },
   display: {
     title: 'Tablero',
+    intro: {
+      label: 'Central de investigación · Caso abierto',
+      waiting: 'Esperando la señal del inspector.',
+      withSound: 'La escena inicial empieza aquí, con sonido.',
+      onDuty_one: '{{count}} de servicio',
+      onDuty_other: '{{count}} de servicio',
+      newcomer: 'Recién llegado',
+      empty: 'Escanead el pase del inspector para entrar',
+      tapLabel: 'Escena inicial',
+      tapTitle: 'Todo listo',
+      tapText: 'La tele necesita un toque para empezar. Pulsa OK en el mando.',
+      play: 'Reproducir',
+      unavailableTitle: 'La escena no aparece',
+      unavailableText: 'La grabación no está disponible. El inspector puede saltarla desde su móvil y la investigación sigue.',
+      after: 'Central abre la etapa 1…',
+      inspector: 'Inspector',
+    },
     join: {
       title: 'Ha entrado un caso',
       codeLabel: 'Código del tablero',
@@ -720,6 +744,25 @@ export const es = {
     },
   },
   notFound: { title: 'Pista falsa', text: 'Aquí no hay nada que ver.', home: 'Volver al inicio' },
+  // La escena inicial: the intro video every case opens with (Lead copy; Display and Detective live in their own groups).
+  intro: {
+    dateline: '{{case}} · Escena inicial',
+    lead: {
+      waitText: 'La patrulla aún no ha visto el caso. Cuando empieces, el tablero pone la escena inicial y la etapa 1 llega sola al terminar.',
+      waitTitle: '¿Todos en sus puestos?',
+      waitCard: 'Empieza cuando la patrulla esté lista. Todo arranca en el tablero.',
+      start: 'Empezar la investigación',
+      playingTitle: 'Rodando en el tablero',
+      playingText: 'La patrulla está viendo la escena inicial. Al terminar, llega la etapa 1.',
+      starting: 'Avisando al tablero…',
+      noScope: 'No tienes rango para empezar la investigación.',
+    },
+    skip: 'Saltar la escena inicial',
+    skipTitle: '¿Saltar la escena inicial?',
+    skipText: 'La patrulla pasa directa a la etapa 1. La escena no se puede volver a ver.',
+    skipConfirm: 'Saltar la escena',
+    failed: 'La orden no ha llegado. Prueba otra vez.',
+  },
   errors: {
     NETWORK: 'Se ha cortado la línea. Comprueba tu conexión.',
     UNAUTHORIZED: 'Tu placa ha caducado. Vuelve a identificarte.',
@@ -727,6 +770,7 @@ export const es = {
     CASE_NOT_FOUND: 'Ese caso no está en tu archivo.',
     STAGE_NOT_FINAL: 'Aún no hay pruebas para acusar. Llega a la última etapa.',
     INVESTIGATION_NOT_FINISHED: 'El caso sigue abierto.',
+    INTRO_NOT_FINISHED: 'La escena inicial aún no ha terminado.',
     CHARACTER_NOT_FOUND: 'Ese personaje no es de este caso.',
     BOARD_FULL: 'Corcho lleno (50 notas). Arranca alguna.',
     BOARD_NOT_FOUND: 'Este caso no tiene corcho.',

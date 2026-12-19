@@ -36,7 +36,26 @@ export type BoardNotes = components['schemas']['BoardNotesResponse']
 export type BoardNote = components['schemas']['BoardNoteResponse']
 export type Character = components['schemas']['CaseCharacterResponse']
 export type PhoneEntry = components['schemas']['PhoneEntryResponse']
-export type CurrentStage = components['schemas']['CurrentStageResponse']
+/**
+ * A challenge stage of the case (`kind: 'CHALLENGE'`). `kind` is optional here on purpose: a stage without it is a
+ * challenge too (older payloads and fixtures), so only `kind === 'INTRO'` is the intro.
+ */
+export type CurrentStage = Omit<components['schemas']['CurrentStageResponse'], 'kind'> & { kind?: 'CHALLENGE' }
+/** The intro stage (la escena inicial): no number, challenge, hints, `totalStages` or `isLastStage`. `phase` is `NOT_STARTED` or `STARTED`. */
+export type IntroStage = components['schemas']['IntroStageResponse']
+export type IntroPhase = IntroStage['phase']
+/** What `currentStage` of an investigation can be: the intro or a challenge stage. */
+export type StageVariant = components['schemas']['CurrentStageVariantResponse']
+/** The Display's read of the intro: `url` comes only while `STARTED`, and may be missing (video unavailable). */
+export type Intro = components['schemas']['IntroResponse']
+
+export function isIntroStage(stage: StageVariant | undefined | null): stage is IntroStage {
+  return stage?.kind === 'INTRO'
+}
+/** The challenge stage, or undefined while the investigation is on the intro (or the state is not read yet). Use it before reading `number`, `challenge`, `hints`, `totalStages` or `isLastStage`. */
+export function challengeStage(stage: StageVariant | undefined | null): CurrentStage | undefined {
+  return stage && !isIntroStage(stage) ? stage : undefined
+}
 export type StageHint = components['schemas']['StageHintResponse']
 export type Evidence = components['schemas']['InvestigationEvidenceResponse']
 export type Culprit = components['schemas']['CulpritResponse']
@@ -181,6 +200,14 @@ const realApi = {
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/stages/${stageId}/reveal`, token, { method: 'POST' }),
   unlockNextStage: (token: string, investigationId: string, stageId: string) =>
     bearerFetch<void>(`/v1/api/investigations/${investigationId}/stages/${stageId}/unlock`, token, { method: 'POST' }),
+  /** Lead command (scope `investigations:start-intro`): the Display starts the scene. 204, idempotent. */
+  startIntro: (token: string, investigationId: string) =>
+    bearerFetch<void>(`/v1/api/investigations/${investigationId}/intro/start`, token, { method: 'POST' }),
+  /** Display seat only. */
+  findIntro: (investigationId: string) => seatFetch<Intro>('DISPLAY', `/v1/api/investigations/${investigationId}/intro`),
+  /** The Display at the end of the film, or the Lead skipping it. 204, idempotent; a detective gets 403. */
+  finishIntro: (investigationId: string, role: 'LEAD' | 'DISPLAY') =>
+    seatFetch<void>(role, `/v1/api/investigations/${investigationId}/intro/finish`, { method: 'POST' }),
 }
 
 const previewApi: typeof realApi = {
@@ -216,6 +243,9 @@ const previewApi: typeof realApi = {
   revealHint: async (_t, _i, _s, hintId) => previewGame.revealHint(hintId),
   revealSolution: async () => previewGame.revealSolution(),
   unlockNextStage: async () => previewGame.unlock(),
+  startIntro: async () => previewGame.startIntro(),
+  findIntro: async () => previewGame.intro(),
+  finishIntro: async () => previewGame.finishIntro(),
 }
 
 export const api = config.previewMock ? previewApi : realApi

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { accusedIds, attemptsLeftOf, characterById, verdictFor, type Verdict } from '../accusation/accusationModel'
-import { api, ApiError } from '../api/client'
+import { api, ApiError, challengeStage, isIntroStage } from '../api/client'
 import { errorMessage } from '../i18n'
 import { useCases } from '../api/hooks'
 import { useLeadAuth } from '../auth/useLeadAuth'
@@ -18,6 +18,7 @@ import { AccusePanel } from '../components/AccusePanel'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StageMasthead } from '../components/StageMasthead'
 import { StageActions } from '../components/StageActions'
+import { IntroActions } from '../components/IntroActions'
 import { ConnectionLamp } from '../components/ConnectionLamp'
 import { DeskPanel, DeskShell } from '../components/DeskShell'
 import { HelpTip } from '../components/HelpTip'
@@ -182,8 +183,11 @@ export default function Desk() {
     )
   }
 
-  const stage = state.data?.currentStage
-  const stageText = state.isError ? t('desk.stageError') : t('desk.stageLoading')
+  const stage = challengeStage(state.data?.currentStage)
+  // On the opening scene there is no stage yet: the masthead names the scene and one card starts or skips it.
+  const intro = isIntroStage(state.data?.currentStage) ? state.data.currentStage : undefined
+  const introTitle = intro?.title
+  const stageText = intro ? t('intro.dateline', { case: caseTitle ?? '' }).replace(/^\s*·\s*/, '') : state.isError ? t('desk.stageError') : t('desk.stageLoading')
 
   const select = (id: SectionId) => setActive(id)
 
@@ -233,11 +237,12 @@ export default function Desk() {
               <div className={`stage${accusing ? ' stage--accusing' : ''}`}>
                 <StageMasthead
                   label={t('desk.title')}
-                  title={stage?.title ?? caseTitle ?? t('desk.title')}
-                  dateline={[caseTitle, stage ? t('desk.stage', { number: stage.number, total: stage.totalStages }) : stageText].filter(Boolean).join(' · ')}
-                  prompt={prompt}
+                  title={stage?.title ?? introTitle ?? caseTitle ?? t('desk.title')}
+                  dateline={intro ? stageText : [caseTitle, stage ? t('desk.stage', { number: stage.number, total: stage.totalStages }) : stageText].filter(Boolean).join(' · ')}
+                  prompt={intro ? t('intro.lead.waitText') : prompt}
                   steps={stage ? { number: stage.number, total: stage.totalStages } : undefined}
                 />
+                {intro && <IntroActions investigationId={investigationId} stage={intro} />}
                 {stage && <StageActions investigationId={investigationId} stage={stage} accusing={accusing} />}
                 {accusing && state.data && (
                   <AccusePanel

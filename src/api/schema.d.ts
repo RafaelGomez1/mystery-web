@@ -39,7 +39,7 @@ export interface paths {
         put?: never;
         /**
          * Add a case to the catalogue as a draft.
-         * @description Adds a case to the catalogue. It is created as a draft, and users cannot get a copy until it is published. The server generates its `caseReference`, the public id of the case (8 characters, `A-Z` and `0-9`), which names its documents in the media storage; `id` is the identifier the catalogue operations use. `price.amountMinor` is the price in the minor unit of `price.currency` (an ISO 4217 code) and must be greater than zero. A case needs at least one stage and one character, and its last stage, and only that one, is the culprit selection. Media (`recording`, image and voice-note `key`) are object keys in the media storage, never URLs.
+         * @description Adds a case to the catalogue. It is created as a draft, and users cannot get a copy until it is published. The server generates its `caseReference`, the public id of the case (8 characters, `A-Z` and `0-9`), which names its documents in the media storage; `id` is the identifier the catalogue operations use. `price.amountMinor` is the price in the minor unit of `price.currency` (an ISO 4217 code) and must be greater than zero. A case needs an `intro` (id and title), at least one stage and one character, and its last stage, and only that one, is the culprit selection. Media (`recording`, image and voice-note `key`) are object keys in the media storage, never URLs.
          */
         post: operations["createCatalogueCase"];
         delete?: never;
@@ -83,7 +83,7 @@ export interface paths {
         put?: never;
         /**
          * Publish a catalogue case.
-         * @description Makes a draft catalogue case live, so it is listed and users can get a copy. Publishing a case that is already live changes nothing and answers `204` too. A deleted case cannot be published and is reported as not found.
+         * @description Makes a draft catalogue case live, so it is listed and users can get a copy. The intro video of the case must already be stored (document kind `intro`), otherwise nothing changes and the answer is `409`. Publishing a case that is already live changes nothing and answers `204` too. A deleted case cannot be published and is reported as not found.
          */
         post: operations["publishCatalogueCase"];
         delete?: never;
@@ -123,7 +123,7 @@ export interface paths {
         put?: never;
         /**
          * Store a document of a catalogue case, replacing the one already stored.
-         * @description Stores the uploaded file (the `file` part of a `multipart/form-data` body) as the document of the catalogue case named by the `kind` and `targetId` query parameters. Needs the admin token with the scope `documents:store`. The documents belong to the catalogue case (`caseReference`), so they are shared by every purchased copy of it. `kind` is `cover` (no `targetId`), `character` (`targetId` is a character id of the case), `evidence` (an evidence id of the case) or `phone` (a phone event id of the case). Storing again replaces the document. Images (cover, character, evidence) are at most 10 MB; a phone recording is at most 25 MB.
+         * @description Stores the uploaded file (the `file` part of a `multipart/form-data` body) as the document of the catalogue case named by the `kind` and `targetId` query parameters. Needs the admin token with the scope `documents:store`. The documents belong to the catalogue case (`caseReference`), so they are shared by every purchased copy of it. `kind` is `cover` (no `targetId`), `character` (`targetId` is a character id of the case), `evidence` (an evidence id of the case), `phone` (a phone event id of the case) or `intro` (no `targetId`; an mp4 video, checked by its `ftyp` box, never by the content type the client declares, otherwise `INVALID_DOCUMENT`). Storing again replaces the document. Images (cover, character, evidence) are at most 10 MB; a phone recording is at most 25 MB; the intro video is at most 100 MB.
          */
         post: operations["storeDocument"];
         /**
@@ -260,6 +260,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/api/investigations/{investigationId}/intro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the phase of the intro video and, while it plays, its URL.
+         * @description Returns the phase of the intro of the investigation: `NOT_STARTED` (the lead has not pressed the start button yet), `STARTED` (the video is playing) or `FINISHED`. `url` is present only while the phase is `STARTED`: a signed URL of the mp4 that is valid for 4 hours and is signed again on every read. `NOT_STARTED` and `FINISHED` answer `200` without `url`. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter, exactly as on the event stream; the `Authorization` header is ignored. Only the display seat can read the intro: a lead or detective seat is answered `403` (`FORBIDDEN`). A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`.
+         */
+        get: operations["findIntro"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/api/investigations/{investigationId}/evidences": {
         parameters: {
             query?: never;
@@ -380,6 +400,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/api/investigations/{investigationId}/intro/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the intro of the investigation.
+         * @description Moves the intro of the investigation from not started to started and records the `investigation.introStarted` event, both in one transaction. Starting an intro that is already started or finished changes nothing and records no new event. Only the user who owns the investigation (the lead) can start the intro.
+         */
+        post: operations["startIntro"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/api/investigations/{investigationId}/stages/{stageId}/hints/{hintId}/reveal": {
         parameters: {
             query?: never;
@@ -431,9 +471,29 @@ export interface paths {
         put?: never;
         /**
          * Unlock the stage after the current one.
-         * @description Unlocks the stage that comes AFTER `stageId`, when `stageId` is the investigation's current stage. When it is not the current stage (a request that arrives late, after the investigation already moved on, or one for a stage that is not reached yet or does not exist), nothing changes, no event is recorded and the answer is still `204`, as long as the investigation is still ongoing and its case is still owned by the user (a canceled or finished investigation answers `409`, a missing case `404` `CASE_NOT_FOUND`). For the current stage, its solution must have been revealed first, otherwise the answer is `409` `SOLUTION_NOT_REVEALED`. On the last stage of the case there is nothing to unlock (`409` `NO_NEXT_STAGE`); abandoning the investigation is `/abandon`. On success the investigation moves to the next stage and the `stage.unlocked` event is recorded, both in one transaction. Only the user who owns the investigation (the lead) can unlock a stage.
+         * @description Unlocks the stage that comes AFTER `stageId`, when `stageId` is the investigation's current stage. When it is not the current stage (a request that arrives late, after the investigation already moved on, or one for a stage that is not reached yet or does not exist), nothing changes, no event is recorded and the answer is still `204`, as long as the investigation is still ongoing and its case is still owned by the user (a canceled or finished investigation answers `409`, a missing case `404` `CASE_NOT_FOUND`). For the current stage, its solution must have been revealed first, otherwise the answer is `409` `SOLUTION_NOT_REVEALED`. While the intro is the current stage nothing can be unlocked (`409` `INTRO_NOT_FINISHED`). On the last stage of the case there is nothing to unlock (`409` `NO_NEXT_STAGE`); abandoning the investigation is `/abandon`. On success the investigation moves to the next stage and the `stage.unlocked` event is recorded, both in one transaction. Only the user who owns the investigation (the lead) can unlock a stage.
          */
         post: operations["unlockNextStage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/investigations/{investigationId}/intro/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish the intro of the investigation and unlock its first stage.
+         * @description Ends the intro video: the investigation moves to its first stage, the `stage.unlocked` event is recorded and the phone events of the first stage are fired. The display calls it when the video ends and the lead calls it to skip the video, also while the intro has not started. Once the investigation is past the intro the call changes nothing, records no event and answers `204` too. The caller is identified only by the per-role seat cookie `part-{investigationId}-{role}` named by the required `seat` query parameter, exactly as on the event stream; the `Authorization` header is ignored. Only the display and lead seats can finish the intro: a detective seat is answered `403` (`FORBIDDEN`). The investigation, its case and its owner are those of the seat, never of the request. A seat exists only for an ongoing investigation or one finished less than 15 minutes ago, so a canceled, longer-finished or unknown investigation is answered `401`. This is the one seat route that is a `POST`: the cookie is `SameSite=Lax`, so a cross-site request does not carry it.
+         */
+        post: operations["finishIntro"];
         delete?: never;
         options?: never;
         head?: never;
@@ -662,7 +722,7 @@ export interface components {
          * @description Stable codes for catalogue case failures, one per business failure of the model.
          * @enum {string}
          */
-        CatalogueCaseErrorCode: "INVALID_CATALOGUE_CASE_ID" | "INVALID_PRICE" | "INVALID_CURRENCY" | "INVALID_CASE_CONTENT" | "CATALOGUE_CASE_NOT_FOUND" | "CASE_REFERENCE_ALREADY_TAKEN" | "DOCUMENT_TARGET_NOT_FOUND" | "CASE_WITHOUT_STAGES" | "CASE_WITHOUT_CHARACTERS" | "CASE_WITHOUT_CULPRIT_SELECTION" | "DUPLICATE_STAGE_ID" | "DUPLICATE_STAGE_NUMBER" | "STAGE_NUMBERS_NOT_CONSECUTIVE" | "DUPLICATE_CHARACTER_ID" | "DUPLICATE_HINT_ID" | "DUPLICATE_HINT_NUMBER" | "HINT_NUMBERS_NOT_CONSECUTIVE" | "DUPLICATE_EVIDENCE_ID" | "DUPLICATE_PHONE_EVENT_ID" | "CULPRIT_SELECTION_NOT_ON_LAST_STAGE" | "CULPRIT_NOT_A_CHARACTER" | "PHONE_EVENT_REFERENCES_UNKNOWN_STAGE" | "PHONE_EVENT_REFERENCES_UNKNOWN_HINT" | "PHONE_EVENT_REFERENCES_UNKNOWN_CHARACTER";
+        CatalogueCaseErrorCode: "INVALID_CATALOGUE_CASE_ID" | "INVALID_PRICE" | "INVALID_CURRENCY" | "INVALID_CASE_CONTENT" | "CATALOGUE_CASE_NOT_FOUND" | "CASE_REFERENCE_ALREADY_TAKEN" | "INTRO_VIDEO_NOT_STORED" | "DOCUMENT_TARGET_NOT_FOUND" | "CASE_WITHOUT_STAGES" | "CASE_WITHOUT_CHARACTERS" | "CASE_WITHOUT_CULPRIT_SELECTION" | "DUPLICATE_STAGE_ID" | "DUPLICATE_STAGE_NUMBER" | "STAGE_NUMBERS_NOT_CONSECUTIVE" | "DUPLICATE_CHARACTER_ID" | "DUPLICATE_HINT_ID" | "DUPLICATE_HINT_NUMBER" | "HINT_NUMBERS_NOT_CONSECUTIVE" | "DUPLICATE_EVIDENCE_ID" | "DUPLICATE_PHONE_EVENT_ID" | "CULPRIT_SELECTION_NOT_ON_LAST_STAGE" | "CULPRIT_NOT_A_CHARACTER" | "PHONE_EVENT_REFERENCES_UNKNOWN_STAGE" | "PHONE_EVENT_REFERENCES_UNKNOWN_HINT" | "PHONE_EVENT_REFERENCES_UNKNOWN_CHARACTER";
         CatalogueCaseErrorResponse: {
             /** Format: date-time */
             timestamp: string;
@@ -807,9 +867,15 @@ export interface components {
             durationMinutes: number;
             /** @description Public teaser of the case, 1 to 2000 characters after trimming. It must not reveal the culprit. Validated by the domain. */
             synopsis: string;
+            intro: components["schemas"]["CaseIntroRequest"];
             stages: components["schemas"]["CaseStageRequest"][];
             characters: components["schemas"]["CaseCharacterRequest"][];
             phoneEvents: components["schemas"]["CasePhoneEventRequest"][];
+        };
+        /** @description The opening cinematic of the case. It is not a stage: it has no number, challenge or hints, and its `id` must differ from every stage id. Its video is stored apart as the document of kind `intro`. */
+        CaseIntroRequest: {
+            id: string;
+            title: string;
         };
         PriceRequest: {
             /**
@@ -985,7 +1051,7 @@ export interface components {
          * @description Stable codes for investigation failures, one per business failure of the model.
          * @enum {string}
          */
-        InvestigationErrorCode: "INVALID_INVESTIGATION_ID" | "INVALID_CASE_ID" | "INVALID_USER_ID" | "INVALID_STAGE_ID" | "INVALID_HINT_ID" | "INVALID_DISPLAY_CODE" | "DISPLAY_CODE_GENERATION_EXHAUSTED" | "CASE_NOT_FOUND" | "CASE_WITHOUT_STAGES" | "INVESTIGATION_NOT_FOUND" | "STAGE_NOT_FOUND" | "HINT_NOT_FOUND" | "HINT_OUT_OF_ORDER" | "STAGE_NOT_CURRENT" | "SOLUTION_NOT_REVEALED" | "NO_NEXT_STAGE" | "INVESTIGATION_ALREADY_CANCELED" | "INVESTIGATION_ALREADY_FINISHED" | "STAGE_NOT_FINAL" | "INVESTIGATION_NOT_FINISHED" | "CHARACTER_NOT_FOUND" | "CHARACTER_ALREADY_ACCUSED" | "INVALID_CHARACTER_ID" | "TRANSITION_DATE_BEFORE_CURRENT_STATUS";
+        InvestigationErrorCode: "INVALID_INVESTIGATION_ID" | "INVALID_CASE_ID" | "INVALID_USER_ID" | "INVALID_STAGE_ID" | "INVALID_HINT_ID" | "INVALID_DISPLAY_CODE" | "DISPLAY_CODE_GENERATION_EXHAUSTED" | "CASE_NOT_FOUND" | "CASE_WITHOUT_STAGES" | "INVESTIGATION_NOT_FOUND" | "STAGE_NOT_FOUND" | "HINT_NOT_FOUND" | "HINT_OUT_OF_ORDER" | "STAGE_NOT_CURRENT" | "SOLUTION_NOT_REVEALED" | "NO_NEXT_STAGE" | "INVESTIGATION_ALREADY_CANCELED" | "INVESTIGATION_ALREADY_FINISHED" | "STAGE_NOT_FINAL" | "INVESTIGATION_NOT_FINISHED" | "CHARACTER_NOT_FOUND" | "CHARACTER_ALREADY_ACCUSED" | "INVALID_CHARACTER_ID" | "TRANSITION_DATE_BEFORE_CURRENT_STATUS" | "INTRO_NOT_FINISHED";
         InvestigationErrorResponse: {
             /** Format: date-time */
             timestamp: string;
@@ -1051,7 +1117,7 @@ export interface components {
             accusationStartedAt?: string;
             /** @description The characters the lead accused wrongly, in the order of the accusations, the last attempt included. Absent for a detective. It only covers the accusations made since the field was introduced. */
             accusedCharacters?: string[];
-            currentStage: components["schemas"]["CurrentStageResponse"];
+            currentStage: components["schemas"]["CurrentStageVariantResponse"];
         };
         /** @description The character who did it and the walkthrough of the final stage. */
         CulpritResponse: {
@@ -1063,8 +1129,30 @@ export interface components {
             id: string;
             name: string;
         };
-        /** @description The stage the investigation is on. `hints` holds every hint of the stage for the display and the lead and only the revealed ones for a detective. `solution` is absent until the lead reveals it, and `solutionRevealed` tells whether it was revealed. Every stage has a solution, so there is nothing else to wait for: the next stage can be unlocked once `solutionRevealed` is `true`. `walkthrough` follows the same visibility as `solution`. On the last stage the three are always absent for a detective. */
+        /** @description The stage the investigation is on, discriminated by `kind`: `INTRO` while the cinematic intro of the case is not finished (it is not one of the stages of the case), `CHALLENGE` for a stage of the case. */
+        CurrentStageVariantResponse: components["schemas"]["IntroStageResponse"] | components["schemas"]["CurrentStageResponse"];
+        /** @description The intro video of the case, the current stage of a new investigation until the intro is finished. It has no challenge, hints or url: the display reads the video with the intro operation. The intro is not a stage of the case: it is never counted in `totalStages` and never `isLastStage`. */
+        IntroStageResponse: {
+            /**
+             * @description Always `INTRO`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            kind: "INTRO";
+            id: string;
+            title: string;
+            /**
+             * @description `NOT_STARTED` until the lead starts the intro, `STARTED` while it plays. Once it is finished the current stage is the first stage of the case.
+             * @enum {string}
+             */
+            phase: "NOT_STARTED" | "STARTED";
+        };
+        /** @description The stage the investigation is on. `kind` is `CHALLENGE`; it is absent from clients written before the intro existed and they can ignore it. `totalStages` counts only the real stages of the case, never the intro. `hints` holds every hint of the stage for the display and the lead and only the revealed ones for a detective. `solution` is absent until the lead reveals it, and `solutionRevealed` tells whether it was revealed. Every stage has a solution, so there is nothing else to wait for: the next stage can be unlocked once `solutionRevealed` is `true`. `walkthrough` follows the same visibility as `solution`. On the last stage the three are always absent for a detective. */
         CurrentStageResponse: {
+            /**
+             * @description Always `CHALLENGE`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            kind: "CHALLENGE";
             id: string;
             /** Format: int32 */
             number: number;
@@ -1207,6 +1295,12 @@ export interface components {
             /** @description Signed URL of the document. It expires after 4 hours. */
             documentUrl: string;
         };
+        IntroResponse: {
+            /** @enum {string} */
+            phase: "NOT_STARTED" | "STARTED" | "FINISHED";
+            /** @description Signed URL of the intro mp4, valid for 4 hours. Present only while `phase` is `STARTED`. */
+            url?: string;
+        };
         PhoneEntriesResponse: {
             entries: components["schemas"]["PhoneEntryResponse"][];
         };
@@ -1308,7 +1402,7 @@ export interface components {
             /** Format: int64 */
             sequence: number;
             /**
-             * @description One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`, `accusation.started`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `stage.solutionRevealed` is for everyone (`EVERYONE`), except on the last stage, where it is for the display and the lead (`DISPLAY_AND_LEAD`). `phone.messageReceived`, `phone.callReceived` and `accusation.started` are for the display only (`DISPLAY_ONLY`). `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
+             * @description One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.introStarted`, `investigation.ended`, `investigation.canceled`, `accusation.started`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `investigation.introStarted` is for everyone (`EVERYONE`) and has an empty payload. `stage.solutionRevealed` is for everyone (`EVERYONE`), except on the last stage, where it is for the display and the lead (`DISPLAY_AND_LEAD`). `phone.messageReceived`, `phone.callReceived` and `accusation.started` are for the display only (`DISPLAY_ONLY`). `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
              * @example stage.unlocked
              */
             type: string;
@@ -1325,7 +1419,7 @@ export interface components {
             /** Format: int64 */
             sequence: number;
             /**
-             * @description One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.ended`, `investigation.canceled`, `accusation.started`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `stage.solutionRevealed` is for everyone (`EVERYONE`), except on the last stage, where it is for the display and the lead (`DISPLAY_AND_LEAD`). `phone.messageReceived`, `phone.callReceived` and `accusation.started` are for the display only (`DISPLAY_ONLY`). `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
+             * @description One of `stage.unlocked`, `stage.hintRevealed`, `stage.solutionRevealed`, `investigation.introStarted`, `investigation.ended`, `investigation.canceled`, `accusation.started`, `accusation.succeeded`, `accusation.failed`, `accusation.attemptsExhausted`, `phone.messageReceived`, `phone.callReceived`, `board.noteAdded`, `board.noteEdited`, `board.noteRemoved`, `member.joined` or `member.removed`. `accusation.attemptsExhausted` is for everyone (`EVERYONE`), like the other accusation events. `stage.hintRevealed` is for everyone (`EVERYONE`), detectives included. `investigation.introStarted` is for everyone (`EVERYONE`) and has an empty payload. `stage.solutionRevealed` is for everyone (`EVERYONE`), except on the last stage, where it is for the display and the lead (`DISPLAY_AND_LEAD`). `phone.messageReceived`, `phone.callReceived` and `accusation.started` are for the display only (`DISPLAY_ONLY`). `member.joined` and `member.removed` are for the display and the lead (`DISPLAY_AND_LEAD`); a removed display or lead seat can still receive its own `member.removed` until the feed's seat check (about 5 seconds) closes its stream.
              * @example stage.unlocked
              */
             type: string;
@@ -1814,6 +1908,15 @@ export interface operations {
                     "application/json": components["schemas"]["CatalogueCaseErrorResponse"];
                 };
             };
+            /** @description The intro video of the case is not stored yet (`INTRO_VIDEO_NOT_STORED`, `CatalogueCaseErrorResponse`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCaseErrorResponse"];
+                };
+            };
             /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
             500: {
                 headers: {
@@ -1905,9 +2008,9 @@ export interface operations {
     storeDocument: {
         parameters: {
             query: {
-                /** @description One of `cover`, `character`, `evidence` or `phone`. Validated by the domain. */
+                /** @description One of `cover`, `character`, `evidence`, `phone` or `intro`. Validated by the domain. */
                 kind: string;
-                /** @description Id of the character, evidence or phone event. Absent for the cover. */
+                /** @description Id of the character, evidence or phone event. Absent for the cover and the intro. */
                 targetId?: string;
             };
             header?: never;
@@ -1936,7 +2039,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when `kind` or the `file` part is missing or the body is malformed; `INVALID_CATALOGUE_CASE_ID` (`CatalogueCaseErrorResponse`), or `INVALID_DOCUMENT_KIND`, `INVALID_DOCUMENT_TARGET` or `INVALID_DOCUMENT` (`DocumentErrorResponse`, an empty file) when a value is not valid. */
+            /** @description Invalid request. `INVALID_REQUEST` (`ErrorResponse`) when `kind` or the `file` part is missing or the body is malformed; `INVALID_CATALOGUE_CASE_ID` (`CatalogueCaseErrorResponse`), or `INVALID_DOCUMENT_KIND`, `INVALID_DOCUMENT_TARGET` or `INVALID_DOCUMENT` (`DocumentErrorResponse`, an empty file, or an intro that is not an mp4) when a value is not valid. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2004,9 +2107,9 @@ export interface operations {
     deleteDocument: {
         parameters: {
             query: {
-                /** @description One of `cover`, `character`, `evidence` or `phone`. Validated by the domain. */
+                /** @description One of `cover`, `character`, `evidence`, `phone` or `intro`. Validated by the domain. */
                 kind: string;
-                /** @description Id of the character, evidence or phone event. Absent for the cover. */
+                /** @description Id of the character, evidence or phone event. Absent for the cover and the intro. */
                 targetId?: string;
             };
             header?: never;
@@ -2553,6 +2656,77 @@ export interface operations {
             };
         };
     };
+    findIntro: {
+        parameters: {
+            query: {
+                /** @description Role of the seat that authenticates the request: it names the only cookie read, `part-{investigationId}-{seat}`, so one browser can hold the lead, display and detective seats of the same investigation. A missing or invalid value, or a missing or foreign cookie of that role, is answered `401`; a valid seat whose role may not use the operation is answered `403`. */
+                seat: components["parameters"]["SeatParam"];
+            };
+            header?: never;
+            path: {
+                /** @description Identifier (UUID) of the investigation. Validated by the domain. */
+                investigationId: components["parameters"]["InvestigationIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The phase of the intro and, only while `STARTED`, its signed URL. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntroResponse"];
+                };
+            };
+            /** @description The investigation id or the owner of the seat is rejected by the domain (`INVALID_INVESTIGATION_ID` or `INVALID_USER_ID`, `InvestigationErrorResponse`; the second comes from the seat, so a client cannot cause it). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationErrorResponse"];
+                };
+            };
+            /** @description The `seat` parameter is missing or invalid, or the seat cookie of that role for this investigation is missing, unknown, belongs to another investigation or role, or the investigation is no longer active (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The seat is not the display's (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The investigation does not exist or is not readable (`INVESTIGATION_NOT_FOUND`, `InvestigationErrorResponse`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     searchEvidences: {
         parameters: {
             query: {
@@ -3028,6 +3202,90 @@ export interface operations {
             };
         };
     };
+    startIntro: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifier (UUID) of the investigation. Validated by the domain. */
+                investigationId: components["parameters"]["InvestigationIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The intro is started. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The investigation id is not valid (`INVALID_INVESTIGATION_ID`, `INVALID_USER_ID`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationErrorResponse"];
+                };
+            };
+            /** @description The access token is missing, expired or not accepted (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The access token does not carry the scope the operation requires (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The investigation does not exist or the signed-in user does not own it (`INVESTIGATION_NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationErrorResponse"];
+                };
+            };
+            /** @description The investigation was canceled or finished (`INVESTIGATION_ALREADY_CANCELED`, `INVESTIGATION_ALREADY_FINISHED`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationErrorResponse"];
+                };
+            };
+            /** @description The current time is before the date of the investigation's current status (`TRANSITION_DATE_BEFORE_CURRENT_STATUS`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     revealHint: {
         parameters: {
             query?: never;
@@ -3259,7 +3517,7 @@ export interface operations {
                     "application/json": components["schemas"]["InvestigationErrorResponse"];
                 };
             };
-            /** @description The investigation was canceled or finished (`INVESTIGATION_ALREADY_CANCELED`, `INVESTIGATION_ALREADY_FINISHED`), the solution of the current stage is not revealed (`SOLUTION_NOT_REVEALED`) or the current stage is the last one (`NO_NEXT_STAGE`). */
+            /** @description The investigation was canceled or finished (`INVESTIGATION_ALREADY_CANCELED`, `INVESTIGATION_ALREADY_FINISHED`), the solution of the current stage is not revealed (`SOLUTION_NOT_REVEALED`), the current stage is the last one (`NO_NEXT_STAGE`) or the intro of the case is not finished (`INTRO_NOT_FINISHED`). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3270,6 +3528,75 @@ export interface operations {
             };
             /** @description The current time is before the date of the investigation's current status (`TRANSITION_DATE_BEFORE_CURRENT_STATUS`). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure (`INTERNAL_SERVER_ERROR`). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    finishIntro: {
+        parameters: {
+            query: {
+                /** @description Role of the seat that authenticates the request: it names the only cookie read, `part-{investigationId}-{seat}`, so one browser can hold the lead, display and detective seats of the same investigation. A missing or invalid value, or a missing or foreign cookie of that role, is answered `401`; a valid seat whose role may not use the operation is answered `403`. */
+                seat: components["parameters"]["SeatParam"];
+            };
+            header?: never;
+            path: {
+                /** @description Identifier (UUID) of the investigation. Validated by the domain. */
+                investigationId: components["parameters"]["InvestigationIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The intro is finished, or the investigation was already past it. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The `seat` parameter is missing or invalid, or the seat cookie of that role for this investigation is missing, unknown, belongs to another investigation or role, or the investigation is no longer active (`UNAUTHORIZED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The seat is a detective's (`FORBIDDEN`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The investigation does not exist or the seat's user does not own it (`INVESTIGATION_NOT_FOUND`, `CASE_NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationErrorResponse"];
+                };
+            };
+            /** @description The investigation was canceled or finished (`INVESTIGATION_ALREADY_CANCELED`, `INVESTIGATION_ALREADY_FINISHED`). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

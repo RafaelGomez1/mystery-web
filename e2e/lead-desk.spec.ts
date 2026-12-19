@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expectHealthyLayout } from './support/checks'
 import { INVESTIGATION_ID } from './support/backend'
 import { expect, test } from './support/fixtures'
-import { callsTo, dialog, openCase, openDesk, openSection, signInAsLead, skipBriefing, type Section } from './support/lead'
+import { callsTo, dialog, FULL_LEAD, openCase, openDesk, openSection, signInAsLead, skipBriefing, type Section } from './support/lead'
 
 const SECTIONS: Section[] = ['Investigación', 'Pruebas', 'Corcho', 'Patrulla']
 const base = `/v1/api/investigations/${INVESTIGATION_ID}`
@@ -92,7 +92,7 @@ test.describe('briefing', () => {
     await expectNoScroll(briefing)
     await briefing.getByRole('button', { name: 'Siguiente' }).click()
     await expectNoScroll(briefing)
-    await briefing.getByRole('button', { name: 'Abrir diligencias' }).click()
+    await briefing.getByRole('button', { name: 'Ir a mi mesa' }).click()
     await expect(briefing).toBeHidden()
     await expect(app.getByText('Etapa 1 de 3')).toBeVisible()
 
@@ -491,4 +491,55 @@ test('Evidencias shows numbered document cards in stage strips, each image whole
   await expectHealthyLayout(app)
   await map.click()
   await expect(app.getByRole('dialog', { name: 'Plano de la estación' })).toBeVisible()
+})
+
+test.describe('opening scene', () => {
+  /** The fake API has no intro: this serves one over it (later routes win), moving NOT_STARTED → STARTED → stage 1. */
+  async function serveIntro(page: Page, backend: { state(): object }) {
+    let phase: 'NOT_STARTED' | 'STARTED' | 'DONE' = 'NOT_STARTED'
+    const posts: string[] = []
+    await page.route(
+      (url) => url.pathname === base,
+      (route) =>
+        phase === 'DONE' || route.request().method() !== 'GET'
+          ? route.fallback()
+          : route.fulfill({ json: { ...backend.state(), currentStage: { kind: 'INTRO', id: 's0', title: 'La escena inicial', phase } } }),
+    )
+    await page.route(
+      (url) => url.pathname === `${base}/intro/start` || url.pathname === `${base}/intro/finish`,
+      (route) => {
+        const step = new URL(route.request().url()).pathname.split('/').pop() as string
+        posts.push(`${step} ${route.request().headers()['authorization'] ?? ''}`)
+        phase = step === 'start' ? 'STARTED' : 'DONE'
+        return route.fulfill({ status: 204 })
+      },
+    )
+    return posts
+  }
+
+  test('starts the scene, then skips it behind a confirmation and lands on stage 1', async ({ app, backend }) => {
+    const posts = await serveIntro(app, backend)
+    await signInAsLead(app, { ...FULL_LEAD, permissions: [...FULL_LEAD.permissions, 'investigations:start-intro'] })
+    await openCase(app)
+    await expect(app.getByRole('heading', { level: 1, name: 'La escena inicial' })).toBeVisible()
+    await expect(app.getByText('El último tren a Chamartín · Escena inicial')).toBeVisible()
+    await expect(app.getByRole('button', { name: 'Saltar la escena inicial' })).toHaveCount(0)
+    await expect(app.getByRole('button', { name: /Revelar pista/ })).toHaveCount(0)
+
+    await app.getByRole('button', { name: 'Empezar la investigación' }).click()
+    await expect(app.getByRole('heading', { name: 'Rodando en el tablero' })).toBeVisible()
+    expect(posts).toEqual([expect.stringMatching(/^start Bearer /)])
+
+    await app.getByRole('button', { name: 'Saltar la escena inicial' }).click()
+    const confirm = dialog(app, '¿Saltar la escena inicial?')
+    await confirm.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(confirm).toBeHidden()
+    expect(posts).toHaveLength(1)
+
+    await app.getByRole('button', { name: 'Saltar la escena inicial' }).click()
+    await confirm.getByRole('button', { name: 'Saltar la escena' }).click()
+    await expect(app.getByText('Etapa 1 de 3')).toBeVisible()
+    expect(posts).toHaveLength(2)
+    expect(posts[1]).toMatch(/^finish /)
+  })
 })

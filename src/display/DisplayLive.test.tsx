@@ -111,6 +111,17 @@ describe('DisplayLive', () => {
     expect(screen.getByRole('img', { name: /Detectives de servicio.*2 de servicio/ })).toBeInTheDocument()
   })
 
+  it('does not crash on the intro stage and moves on to stage 1 when it unlocks', async () => {
+    let current: object = { ...state, currentStage: { kind: 'INTRO', id: 's0', title: 'La escena inicial', phase: 'NOT_STARTED' } }
+    routes({ '/investigations/inv-1?seat=display': () => new Response(JSON.stringify(current)) })
+    mount()
+    expect(await screen.findByText('Esperando la señal del inspector.')).toBeInTheDocument()
+    expect(screen.queryByText(/Etapa 1 de 3/)).not.toBeInTheDocument()
+    current = state
+    act(() => stream().emit('stage.unlocked'))
+    expect(await screen.findByText('Etapa 1 de 3')).toBeInTheDocument()
+  })
+
   it('asks for the sound first, and any key turns it on', async () => {
     routes()
     mount()

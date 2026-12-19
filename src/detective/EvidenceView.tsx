@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { InvestigationState } from '../api/client'
+import { challengeStage, type InvestigationState } from '../api/client'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StageMasthead } from '../components/StageMasthead'
 import { HintCards } from './HintCards'
@@ -27,7 +27,7 @@ export function EvidenceView({
   freshSolution?: boolean
 }) {
   const { t } = useTranslation()
-  const stage = state?.currentStage
+  const stage = challengeStage(state?.currentStage)
   const challenge = stage?.challenge
   const text = challenge && 'text' in challenge ? (challenge.text as string) : undefined
 

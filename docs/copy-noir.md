@@ -116,7 +116,7 @@ Today it is a manual. Proposed: an operations briefing, one line per job.
 | Key | Today | Proposed |
 |---|---|---|
 | briefing.name / open | Cómo se juega | **Instrucciones de servicio** |
-| briefing.start | Empezar el caso | **Abrir diligencias** |
+| briefing.start | Empezar el caso | **Ir a mi mesa** |
 | briefing.seats.title | Tú diriges el caso | **El caso es tuyo** |
 | briefing.seats.lede | Tres pantallas, conectadas en directo. Tú llevas el caso desde este móvil. | **Tres pantallas, una patrulla. Tú mandas desde este móvil.** |
 | briefing.seats.leadTag | El líder · tu móvil | **El inspector · tu móvil** |

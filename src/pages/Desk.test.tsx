@@ -20,6 +20,7 @@ const ALL = [
   'investigations:solve',
   'investigations:start-accusation',
   'investigations:abandon',
+  'investigations:start-intro',
 ]
 const jwt = (permissions: string[]) => `h.${btoa(JSON.stringify({ permissions }))}.s`
 let permissions = ALL
@@ -116,6 +117,130 @@ describe('Desk', () => {
     renderDesk()
     const again = await screen.findByRole('dialog', { name: 'Instrucciones de servicio' })
     expect(within(again).getByRole('button', { name: 'Saltar' })).toBeInTheDocument()
+  })
+
+  describe('the opening scene', () => {
+    const intro = (phase: 'NOT_STARTED' | 'STARTED') => ({ kind: 'INTRO', id: 's0', title: 'La escena inicial', phase })
+    const START = api(`/v1/api/investigations/${ID}/intro/start`)
+    const FINISH = api(`/v1/api/investigations/${ID}/intro/finish`)
+    async function openIntro(phase: 'NOT_STARTED' | 'STARTED') {
+      seat()
+      serve(() => ({ ...state(), currentStage: intro(phase) }))
+      renderDesk()
+      await userEvent.click(await screen.findByRole('button', { name: 'Saltar' }))
+      await screen.findByRole('heading', { level: 1, name: 'La escena inicial' })
+    }
+
+    it('shows the scene masthead and the start card, with no stage, hints, steps or skip', async () => {
+      await openIntro('NOT_STARTED')
+      expect(screen.getByText(`${CASE.title} · Escena inicial`)).toBeInTheDocument()
+      expect(screen.getByText(/La patrulla aún no ha visto el caso/)).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: '¿Todos en sus puestos?' })).toBeInTheDocument()
+      expect(screen.getByText('Empieza cuando la patrulla esté lista. Todo arranca en el tablero.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Empezar la investigación' })).toBeEnabled()
+      expect(screen.queryByRole('button', { name: 'Saltar la escena inicial' })).not.toBeInTheDocument()
+      expect(screen.queryByText(/Etapa \d/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Revelar pista/)).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Destapar|Pasar a la siguiente/ })).not.toBeInTheDocument()
+    })
+
+    it('starts the scene: the button waits disabled while the order is on its way, then the card reads "playing"', async () => {
+      let release!: () => void
+      const gate = new Promise<void>((r) => (release = r))
+      let phase: 'NOT_STARTED' | 'STARTED' = 'NOT_STARTED'
+      const calls: (string | null)[] = []
+      seat()
+      serve(() => ({ ...state(), currentStage: intro(phase) }))
+      server.use(
+        http.post(START, async ({ request }) => {
+          calls.push(request.headers.get('authorization'))
+          await gate
+          phase = 'STARTED'
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+      renderDesk()
+      await userEvent.click(await screen.findByRole('button', { name: 'Saltar' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Empezar la investigación' }))
+      expect(await screen.findByRole('button', { name: 'Avisando al tablero…' })).toBeDisabled()
+      release()
+      expect(await screen.findByRole('heading', { name: 'Rodando en el tablero' })).toBeInTheDocument()
+      expect(calls).toEqual([expect.stringMatching(/^Bearer /)])
+      expect(screen.getByRole('button', { name: 'Saltar la escena inicial' })).toBeEnabled()
+      expect(screen.queryByRole('button', { name: 'Empezar la investigación' })).not.toBeInTheDocument()
+    })
+
+    it('without the scope the start button is disabled with its reason', async () => {
+      permissions = []
+      await openIntro('NOT_STARTED')
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Empezar la investigación' })).toBeDisabled())
+      expect(screen.getByText('No tienes rango para empezar la investigación.')).toBeInTheDocument()
+    })
+
+    it('a failed start shows the reason line and lets the Inspector try again', async () => {
+      seat()
+      serve(() => ({ ...state(), currentStage: intro('NOT_STARTED') }))
+      server.use(http.post(START, () => apiError(409, 'INVESTIGATION_NOT_ACTIVE')))
+      renderDesk()
+      await userEvent.click(await screen.findByRole('button', { name: 'Saltar' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Empezar la investigación' }))
+      expect(await screen.findByText('La orden no ha llegado. Prueba otra vez.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Empezar la investigación' })).toBeEnabled()
+    })
+
+    it('while it plays: a playing card and a skip behind a confirmation; cancelling does nothing', async () => {
+      const finish = vi.fn()
+      server.use(http.post(FINISH, () => (finish(), new HttpResponse(null, { status: 204 }))))
+      await openIntro('STARTED')
+      expect(screen.getByRole('heading', { name: 'Rodando en el tablero' })).toBeInTheDocument()
+      expect(screen.getByText('La patrulla está viendo la escena inicial. Al terminar, llega la etapa 1.')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Saltar la escena inicial' }))
+      const confirm = screen.getByRole('dialog', { name: '¿Saltar la escena inicial?' })
+      expect(within(confirm).getByText(/La escena no se puede volver a ver/)).toBeInTheDocument()
+      await userEvent.click(within(confirm).getByRole('button', { name: 'Cancelar' }))
+      expect(finish).not.toHaveBeenCalled()
+    })
+
+    it('confirming the skip finishes the scene as the Lead and the desk moves on to stage 1', async () => {
+      let skipped = false
+      const finish = vi.fn()
+      seat()
+      serve(() => (skipped ? state() : { ...state(), currentStage: intro('STARTED') }))
+      server.use(
+        http.post(FINISH, () => {
+          finish()
+          skipped = true
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+      renderDesk()
+      await userEvent.click(await screen.findByRole('button', { name: 'Saltar' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Saltar la escena inicial' }))
+      await userEvent.click(within(screen.getByRole('dialog', { name: '¿Saltar la escena inicial?' })).getByRole('button', { name: 'Saltar la escena' }))
+      expect(await screen.findByRole('heading', { level: 1, name: 'La llamada' })).toBeInTheDocument()
+      expect(finish).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('button', { name: 'Revelar pista 2' })).toBeInTheDocument()
+    })
+
+    it('a failed skip shows the reason line', async () => {
+      server.use(http.post(FINISH, () => apiError(403, 'FORBIDDEN')))
+      await openIntro('STARTED')
+      await userEvent.click(screen.getByRole('button', { name: 'Saltar la escena inicial' }))
+      await userEvent.click(within(screen.getByRole('dialog', { name: '¿Saltar la escena inicial?' })).getByRole('button', { name: 'Saltar la escena' }))
+      expect(await screen.findByText('La orden no ha llegado. Prueba otra vez.')).toBeInTheDocument()
+    })
+
+    it('the stage.unlocked event brings stage 1', async () => {
+      let started = false
+      seat()
+      serve(() => (started ? state() : { ...state(), currentStage: intro('STARTED') }))
+      renderDesk()
+      await userEvent.click(await screen.findByRole('button', { name: 'Saltar' }))
+      await screen.findByRole('heading', { name: 'Rodando en el tablero' })
+      started = true
+      act(() => FakeEventSource.last.emit('stage.unlocked', { type: 'stage.unlocked', payload: {}, replayed: false, sequence: 1 }))
+      expect(await screen.findByRole('heading', { level: 1, name: 'La llamada' })).toBeInTheDocument()
+    })
   })
 
   it('reopens the briefing from the header help icon, as a guide to come back to', async () => {

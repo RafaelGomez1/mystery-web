@@ -147,6 +147,14 @@ describe('useInvestigationStream events', () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: ['evidences', 'inv-1'] })
   })
 
+  it('investigation.introStarted refreshes the investigation and the intro read', () => {
+    expect(EVENT_TYPES).toContain('investigation.introStarted')
+    const { spy } = mount()
+    FakeEventSource.last.emit('investigation.introStarted', { sequence: 1 })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['investigation', 'inv-1'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['intro', 'inv-1'] })
+  })
+
   it('passes type, replayed flag and payload to onEvent, defaulting payload and replayed', () => {
     const onEvent = vi.fn()
     mount(true, onEvent)
