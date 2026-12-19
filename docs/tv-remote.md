@@ -47,6 +47,19 @@ move between the two, and Up from the view always lands on it. It takes focus on
 before leaving, with focus on `Cancelar`.
 A new control on the wall belongs to one of these sections (`sectionOf` in `remote.ts`), or it breaks R10.
 
+## Opening scene (la escena inicial)
+
+Until stage 1 unlocks the Display shows no wall (no tabs, board, notebook or phone), so none of the wall sections apply:
+
+| Screen | Focus | Notes |
+|---|---|---|
+| Waiting room, "La escena no aparece" | The sound button, the only control | Arrows and Back do nothing; number keys do not pick views |
+| Film | Nothing: no control exists | Keys do nothing, Back is held by `useBackGuard`; the film is a bare `<video>` without controls |
+| "Todo listo" (play refused) | `Reproducir`, OK plays | Reuses the `.gate` dialog, so the arrows stay in it |
+| After the film | Nothing | Dark, "Central abre la etapa 1…" until `stage.unlocked` |
+
+Cases: `e2e/tv-remote.spec.ts` (`opening scene, …`).
+
 ## How it works
 
 `src/display/remote.ts` (`useRemote`, mounted by the join screen and the wall) moves focus by screen position and turns

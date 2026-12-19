@@ -556,3 +556,45 @@ button.polaroid.dk-polaroid:focus-visible { outline: none; outline-offset: 0; }
   .moment__hero-text strong { font-size: 3.6rem; }
 }
 
+
+/* ---------- Opening scene (la escena inicial) ----------
+   Before the wall: the waiting room (`iwait`) while the Inspector has not given the signal, the film alone (`iplay`)
+   while it runs, and a status (`ifail`) when it cannot be played. Docs: docs/design-brief-intro.md. */
+.iwait { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); margin: calc(var(--display-safe-y) * -1) calc(var(--display-safe-x) * -1); padding: var(--display-safe-y) var(--display-safe-x);
+  background:
+    radial-gradient(ellipse 55% 65% at 70% 38%, rgb(255 226 170 / 0.11), transparent 72%),
+    linear-gradient(transparent, var(--c-desk) 70%),
+    repeating-linear-gradient(166deg, transparent 0 2.1rem, rgb(232 197 71 / 0.04) 2.1rem 3.6rem); }
+.iwait__top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.iwait__brand { font: 400 1.5rem/1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.iwait__status { display: flex; align-items: center; gap: var(--s-3); }
+.iwait__stage { align-self: center; display: grid; gap: var(--s-6); width: 100%; max-width: 52rem; margin-inline: auto; }
+.iwait__head { display: grid; gap: var(--s-3); }
+.iwait__label { font: 400 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text-muted); }
+.iwait__rule { width: 3rem; height: 0.19rem; background: var(--c-string-solid); }
+.iwait__title { font: 400 min(4.2rem, 11vw)/0.92 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; text-wrap: balance; }
+.iwait__lead { max-width: 30rem; font-size: var(--fs-lg); line-height: 1.35; color: var(--c-text); text-wrap: pretty; }
+.iwait__lead small { display: block; margin-top: var(--s-2); font-size: var(--fs-md); color: var(--c-text-muted); }
+.iwait__roster { display: grid; gap: var(--s-3); }
+.iwait__list { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+.iwait__list li { display: inline-flex; align-items: center; gap: var(--s-3); min-height: 3rem; padding: var(--s-2) var(--s-4); background: var(--c-surface); border: 1px solid var(--c-raised); border-radius: var(--r-md); font: 400 1.35rem/1 var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; }
+.iwait__list li svg { width: 1.3rem; height: 1.3rem; color: var(--c-text-muted); flex: none; }
+.iwait__list li.is-lead svg { color: var(--c-brass); }
+.iwait__list li.is-new { border-color: var(--c-brass); animation: iwait-arrive 640ms cubic-bezier(.22,1,.36,1) both; }
+.iwait__list li.is-new small { font: 700 var(--fs-xs)/1 var(--font-mono); letter-spacing: 0.04em; color: var(--c-brass); }
+.iwait__list li.is-empty { background: transparent; border: 2px dashed var(--c-rule); color: var(--c-text-muted); font: 400 var(--fs-sm)/1 var(--font-sans); text-transform: none; letter-spacing: 0; }
+@keyframes iwait-arrive { from { opacity: 0; transform: translateY(0.6rem); } }
+@media (prefers-reduced-motion: reduce) { .iwait__list li.is-new { animation: none; } }
+
+/* The film alone, edge to edge, nothing over it. Under the sound question and the "Todo listo" gate. */
+.iplay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #000; }
+.iplay__film { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.iplay__film.is-paused { opacity: 0.35; }
+/* After the film: the dark holds until Central sends stage 1, then the usual tape moment plays. */
+.iplay__after { position: absolute; inset: auto 0 12% 0; text-align: center; font: 400 var(--fs-sm)/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text-muted); }
+
+/* The recording cannot be played: a status on the desk, waiting for the Inspector's skip. */
+.ifail { align-self: center; display: grid; gap: var(--s-4); justify-items: start; width: 100%; max-width: 40rem; margin-inline: auto; padding: var(--s-6); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+.ifail svg { width: 2.5rem; height: 2.5rem; color: var(--c-string); }
+.ifail h1 { font: 400 var(--fs-2xl)/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+.ifail p { color: var(--c-text-muted); font-size: var(--fs-md); text-wrap: pretty; }

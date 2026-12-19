@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import { DISPLAY_CODE, INVESTIGATION_ID, WALKTHROUGH } from './support/backend'
 import { expectHealthyLayout, viewportKind } from './support/checks'
 import { expect, test } from './support/fixtures'
+import { installIntro, playsCalled, stubFilm } from './support/intro'
 import { dropStream, joinDisplay, QUERY_RETRY_TIMEOUT, stateReads, TAKEOVER_TIMEOUT, ticketDigits, typeDisplayCode } from './support/seats'
 
 
@@ -525,5 +526,64 @@ test.describe('display stream', () => {
     await dropStream(app)
     await expect(app.getByRole('heading', { name: 'Tablero relevado del servicio' })).toBeVisible()
     await expect(app.getByRole('link', { name: 'Meter otro código' })).toBeVisible()
+  })
+})
+
+test.describe('display, la escena inicial', () => {
+  test('the waiting room shows the case and who is on duty, live, instead of the wall', async ({ app, backend }) => {
+    await installIntro(app, backend)
+    await joinDisplay(app)
+    await expect(app.getByRole('heading', { name: 'El último tren a Chamartín' })).toBeVisible()
+    await expect(app.getByText('Esperando la señal del inspector.')).toBeVisible()
+    await expect(app.getByText('Escanead el pase del inspector para entrar')).toBeVisible()
+    await expect(app.getByRole('tab')).toHaveCount(0)
+    backend.members.push({ id: 'm-d1', investigationId: INVESTIGATION_ID, role: 'DETECTIVE', name: 'Lince Astuto', registeredAt: '2026-12-06T18:06:00Z' })
+    await backend.emit('member.joined', {})
+    await expect(app.getByText('Lince Astuto')).toBeVisible()
+    await expect(app.getByText('Recién llegado')).toBeVisible()
+    await expect(app.getByText('2 de servicio')).toBeVisible()
+  })
+
+  test('starting plays the film once, even if the start is told again, and stage 1 arrives after it', async ({ app, backend }) => {
+    await stubFilm(app, 'allow')
+    const intro = await installIntro(app, backend)
+    await joinDisplay(app)
+    await expect(app.getByText('Esperando la señal del inspector.')).toBeVisible()
+    intro.phase = 'STARTED'
+    intro.url = '/preview-intro.mp4'
+    await backend.emit('investigation.introStarted', {})
+    await expect(app.locator('video')).toBeVisible()
+    await expect.poll(() => playsCalled(app)).toBe(1)
+    await backend.emit('investigation.introStarted', {}, true)
+    await backend.emit('investigation.introStarted', {})
+    await expect(app.locator('video')).toBeVisible()
+    expect(await playsCalled(app)).toBe(1)
+    await app.locator('video').evaluate((el) => el.dispatchEvent(new Event('ended')))
+    await expect(app.getByText('Central abre la etapa 1…')).toBeVisible()
+    await expect.poll(() => intro.finished).toBe(1)
+    intro.phase = 'GONE'
+    await backend.emit('stage.unlocked', {})
+    await expect(app.getByText('Etapa 1 de 3')).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('a refused autoplay asks for one press; a removed film waits for the Inspector\'s skip', async ({ app, backend }) => {
+    await stubFilm(app, 'refuse')
+    const intro = await installIntro(app, backend, { phase: 'STARTED', url: '/preview-intro.mp4' })
+    await joinDisplay(app)
+    await expect(app.getByRole('dialog', { name: 'Todo listo' })).toBeVisible()
+    await app.getByRole('button', { name: 'Reproducir' }).click()
+    await expect(app.getByRole('dialog', { name: 'Todo listo' })).toBeHidden()
+    intro.phase = 'GONE'
+    await backend.emit('stage.unlocked', {})
+    await expect(app.getByText('Etapa 1 de 3')).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('without a film it says so and goes on when the Inspector skips', async ({ app, backend }) => {
+    const intro = await installIntro(app, backend, { phase: 'STARTED' })
+    await joinDisplay(app)
+    await expect(app.getByRole('alert')).toContainText('La grabación no está disponible')
+    intro.phase = 'GONE'
+    await backend.emit('stage.unlocked', {})
+    await expect(app.getByText('Etapa 1 de 3')).toBeVisible({ timeout: 15_000 })
   })
 })
