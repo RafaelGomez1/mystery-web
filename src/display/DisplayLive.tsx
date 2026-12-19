@@ -5,7 +5,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { accusedIds, attemptsLeftOf, characterById, verdictFor, type Verdict } from '../accusation/accusationModel'
 import { FINALE_READY_MS, type FinaleKind } from '../accusation/finaleModel'
 import { useCulprit } from '../accusation/useCulprit'
-import { ApiError, challengeStage, type CurrentStage, type InvestigationState } from '../api/client'
+import { ApiError, challengeStage, isIntroStage, type CurrentStage, type InvestigationState } from '../api/client'
 import { EvidenceGallery } from '../components/EvidenceGallery'
 import { StatusPanel } from '../components/StatusPanel'
 import { SIGNED_URL_REFRESH_MS } from '../config'
@@ -19,6 +19,8 @@ import { ClosedTicket } from './ClosedTicket'
 import { Desk } from './Desk'
 import { buildColumns, homeView, viewForKey, viewsFor, type ViewId } from './displayModel'
 import { FinaleMoment } from './FinaleMoment'
+import { IntroFilm } from './IntroFilm'
+import { IntroWaiting } from './IntroRoom'
 import { LeaveCase } from './LeaveCase'
 import { PhoneDevice } from './PhoneDevice'
 import { focusView, useRemote } from './remote'
@@ -91,6 +93,8 @@ export default function DisplayLive() {
     enabled: hasSeat,
   })
   const caseId = state.data?.caseId
+  // La escena inicial: until it ends the wall is not there, only the waiting room or the film.
+  const introStage = isIntroStage(state.data?.currentStage) ? state.data.currentStage : undefined
   const started = Boolean(state.data?.accusationStartedAt) || startedSignal
   const views = viewsFor(started)
   const { shown, uncover, moment, momentPending, whenCalm, select, touch, react, setEvidenceOpen, endMoment } = useDisplayView(homeView(started))
@@ -185,6 +189,7 @@ export default function DisplayLive() {
     const onKey = (e: KeyboardEvent) => {
       touch()
       setTouched(true)
+      if (introStage) return
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
       const next = viewForKey(e.key, views)
@@ -202,7 +207,7 @@ export default function DisplayLive() {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('pointerdown', onPointer)
     }
-  }, [touch, select, views])
+  }, [touch, select, views, introStage])
 
   // Whatever still covers the wall (a character at full size, the sound question) keeps focus.
   useEffect(() => {
@@ -303,6 +308,20 @@ export default function DisplayLive() {
   const retryBoard = () => {
     void board.refetch()
     void characters.refetch()
+  }
+
+  if (introStage) {
+    return (
+      <div className="display display--intro">
+        {gate && <SoundGate onDone={() => setGate(false)} />}
+        {introStage.phase === 'STARTED' ? (
+          <IntroFilm investigationId={investigationId} stream={stream} covered={gate || arriving} />
+        ) : (
+          <IntroWaiting title={introStage.title} members={members.data} stream={stream} covered={gate || arriving} />
+        )}
+        {arriving && <ArrivalMoment held={gate} ready={wallReady} detectives={detectives} onDone={() => setArriving(false)} />}
+      </div>
+    )
   }
 
   const panel = (id: ViewId) => `view-panel-${id}`

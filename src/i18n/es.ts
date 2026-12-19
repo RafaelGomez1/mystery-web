@@ -563,6 +563,7 @@ export const es = {
       unavailableTitle: 'La escena no aparece',
       unavailableText: 'La grabación no está disponible. El inspector puede saltarla desde su móvil y la investigación sigue.',
       after: 'Central abre la etapa 1…',
+      inspector: 'Inspector',
     },
     join: {
       title: 'Ha entrado un caso',

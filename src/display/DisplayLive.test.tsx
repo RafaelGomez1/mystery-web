@@ -115,7 +115,7 @@ describe('DisplayLive', () => {
     let current: object = { ...state, currentStage: { kind: 'INTRO', id: 's0', title: 'La escena inicial', phase: 'NOT_STARTED' } }
     routes({ '/investigations/inv-1?seat=display': () => new Response(JSON.stringify(current)) })
     mount()
-    expect(await screen.findByRole('img', { name: /Detectives de servicio/ })).toBeInTheDocument()
+    expect(await screen.findByText('Esperando la señal del inspector.')).toBeInTheDocument()
     expect(screen.queryByText(/Etapa 1 de 3/)).not.toBeInTheDocument()
     current = state
     act(() => stream().emit('stage.unlocked'))
